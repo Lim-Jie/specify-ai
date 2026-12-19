@@ -1,0 +1,49 @@
+# What `pnpm dev:all` needs beside the Node programs. Ports are off the usual
+# ones so it can run next to other projects.
+name: specify-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: specify
+      POSTGRES_PASSWORD: specify
+      POSTGRES_DB: specify
+    ports:
+      - "127.0.0.1:55460:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U specify -d specify"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    command: --dev --bind 0.0.0.0 --node-ip 127.0.0.1
+    environment:
+      # `--dev` fixes the key to "devkey" and the secret to "secret".
+      LIVEKIT_CONFIG: |
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
+
+  mailpit:
+    image: axllent/mailpit:v1.33.1
+    ports:
+      - "127.0.0.1:1026:1025"
+      - "127.0.0.1:8026:8025"
+
+  inngest:
+    image: inngest/inngest:v1.51.0
+    command: inngest dev -u http://host.docker.internal:3100/api/inngest
+    ports:
+      - "127.0.0.1:8288:8288"
+
+volumes:
+  postgres-data:

@@ -5,6 +5,8 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dev:all": "node scripts/dev-all.mjs",
+    "dev:all:stop": "docker compose -f docker-compose.dev.yml stop",
     "dev:server": "sh scripts/dev-server.sh",
     "screenshot": "node scripts/screenshot.mjs",
     "webhook:receiver": "pnpm --filter web webhook:receiver",

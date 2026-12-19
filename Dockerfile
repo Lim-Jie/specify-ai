@@ -16,10 +16,12 @@ FROM base AS build
 # The root `prepare` script installs Git hooks, which a build has no use for.
 ENV HUSKY=0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm fetch --frozen-lockfile
+# No cache mounts: Railway only accepts ones named after its own service ID. The
+# fetch also links every workspace's packages into node_modules, the voice agent's
+# included, so drop that and let the install below link only what web needs.
+RUN pnpm fetch --frozen-lockfile && rm -rf node_modules
 COPY . .
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --frozen-lockfile --offline --filter "web..."
+RUN pnpm install --frozen-lockfile --offline --filter "web..."
 
 # Inlined into the build: changing any of them requires a rebuild.
 ARG BASE_URL
@@ -30,8 +32,9 @@ ARG NEXT_PUBLIC_GITHUB_APP_NAME
 ARG STORAGE_BUCKET_NAME
 # `web...` also builds the workspace packages and the Prisma client, in dependency
 # order. The app directory is moved out so the runtime stage copies it once, with
-# its own owner.
-RUN pnpm --filter "web..." build \
+# its own owner. Next's type check needs more memory than Node allows by default on
+# a machine with 8 GB.
+RUN NODE_OPTIONS=--max-old-space-size=4096 pnpm --filter "web..." build \
     && rm -rf apps/web/.next/cache \
     && mv apps/web /web
 

@@ -1,6 +1,6 @@
-# Self-hosted FasterFixes. Copy .env.docker.example to .env, fill it in, then run
-# `docker compose up -d --build`. See the self-hosting guide for details.
-name: faster-fixes
+# The whole of Specify on one server. Copy .env.docker.example to .env, fill it
+# in, then run `docker compose up -d --build`. The README lists the ports to open.
+name: specify
 
 services:
   postgres:
@@ -68,13 +68,85 @@ services:
       INNGEST_SIGNING_KEY: ${INNGEST_SIGNING_KEY}
       INNGEST_BASE_URL: http://inngest:8288
       INNGEST_SERVE_ORIGIN: http://app:3000
+      VOICE_SERVICE_SECRET: ${VOICE_SERVICE_SECRET:?Set VOICE_SERVICE_SECRET in .env}
+      VOICE_TOKEN_ENCRYPTION_KEY: ${VOICE_TOKEN_ENCRYPTION_KEY:?Set VOICE_TOKEN_ENCRYPTION_KEY in .env}
+      LIVEKIT_URL: ${LIVEKIT_URL:-ws://livekit:7880}
+      LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:?Set LIVEKIT_PUBLIC_URL in .env}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:?Set LIVEKIT_API_KEY in .env}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?Set LIVEKIT_API_SECRET in .env}
+      # Only voice-agent uses these. Blanked because env_file would pass them on.
+      SONIOX_API_KEY: ""
+      DEEPGRAM_API_KEY: ""
+      OPENAI_API_KEY: ""
+      CARTESIA_API_KEY: ""
+      CLAUDE_CODE_OAUTH_TOKEN: ""
     volumes:
       - app-storage:/data/storage
     # Bound to localhost for a reverse proxy on the host that terminates TLS.
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
 
+  voice-agent:
+    build:
+      context: .
+      dockerfile: apps/voice-agent/Dockerfile
+    restart: unless-stopped
+    init: true
+    depends_on:
+      app:
+        condition: service_started
+    # Named one by one: it reads pages it cannot trust, so it gets no database
+    # password and none of the dashboard's secrets.
+    environment:
+      LIVEKIT_URL: ${LIVEKIT_URL:-ws://livekit:7880}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+      WEB_INTERNAL_URL: http://app:3000
+      VOICE_SERVICE_SECRET: ${VOICE_SERVICE_SECRET}
+      # Left empty, it is soniox when there is a key for it and local otherwise.
+      STT_PROVIDER: ${STT_PROVIDER:-}
+      STT_MODEL: ${STT_MODEL:-}
+      TTS_PROVIDER: ${TTS_PROVIDER:-local}
+      TTS_VOICE: ${TTS_VOICE:-}
+      SONIOX_API_KEY: ${SONIOX_API_KEY:-}
+      SONIOX_STT_MODEL: ${SONIOX_STT_MODEL:-}
+      SONIOX_LANGUAGE_HINTS: ${SONIOX_LANGUAGE_HINTS:-}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      CARTESIA_API_KEY: ${CARTESIA_API_KEY:-}
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+    # Speech models, and the Claude sessions that let a conversation continue.
+    volumes:
+      - voice-data:/data
+
+  # Carries the audio. Left out when COMPOSE_PROFILES does not name it, so that
+  # LiveKit Cloud can be used instead.
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    profiles: ["livekit"]
+    restart: unless-stopped
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
+      # The voice agent reaches it on the internal address, browsers on the
+      # public one.
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: ${LIVEKIT_TCP_PORT:-7881}
+          udp_port: ${LIVEKIT_UDP_PORT:-7882}
+          use_external_ip: ${LIVEKIT_USE_EXTERNAL_IP:-true}
+          node_ip: "${LIVEKIT_NODE_IP:-}"
+          advertise_internal_ip: true
+    ports:
+      # Signalling, behind the reverse proxy that terminates TLS.
+      - "127.0.0.1:${LIVEKIT_PORT:-7880}:7880"
+      # Audio goes straight to the browser, so both are open to the internet.
+      # LiveKit tells browsers the number it listens on: the two sides must match.
+      - "${LIVEKIT_TCP_PORT:-7881}:${LIVEKIT_TCP_PORT:-7881}"
+      - "${LIVEKIT_UDP_PORT:-7882}:${LIVEKIT_UDP_PORT:-7882}/udp"
+
 volumes:
   postgres-data:
   inngest-data:
   app-storage:
+  voice-data:
