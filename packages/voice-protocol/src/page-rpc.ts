@@ -160,8 +160,8 @@ export const PAGE_RPC = {
     result: z.object({ description: z.string(), truncated: z.boolean() }),
   },
   /**
-   * Tries changes on the assistant's copy and opens Spotlight, so the User sees
-   * them there. Their own page is never touched. All of `edits` or none of
+   * Tries changes on the assistant's copy, where the User sees them in the
+   * Spectator view. Their own page is never touched. All of `edits` or none of
    * them. Answers every change now on show, and refs for what was added.
    */
   tryChanges: {
@@ -202,6 +202,8 @@ export const PAGE_RPC = {
       element: ElementSummarySchema.nullable(),
       hasScreenshot: z.boolean(),
       changes: SuggestedChangesSchema,
+      /** Whether the User has the Spectator view open, and so sees `changes`. */
+      isSpectating: z.boolean(),
     }),
   },
   saveComment: {

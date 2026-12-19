@@ -16,7 +16,12 @@ const livekit = vi.hoisted(() => ({
   deleteRoom: vi.fn(),
 }));
 const voiceDb = vi.hoisted(() => ({
-  voiceConversation: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+  voiceConversation: {
+    findFirst: vi.fn(),
+    findMany: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+  },
   voiceSettings: { findUnique: vi.fn() },
   voiceUsage: { count: vi.fn() },
 }));
@@ -31,7 +36,8 @@ vi.mock("@/server/livekit/livekit-clients", () => ({
   createLivekitDispatchClient: () => livekit,
 }));
 
-const { POST } = await import("./route");
+const { GET: LIST, POST } = await import("./route");
+const { GET: READ } = await import("./[id]/route");
 const { POST: END } = await import("./[id]/end/route");
 const { GET: CONFIG } = await import("../config/route");
 
@@ -57,6 +63,11 @@ const end = (init: Init = {}) =>
     }),
     { params: Promise.resolve({ id: "conversation_1" }) },
   );
+const list = (init: Init = {}) => LIST(widgetRequest(`${BASE}/sessions`, init));
+const read = (init: Init = {}) =>
+  READ(widgetRequest(`${BASE}/sessions/conversation_1`, init), {
+    params: Promise.resolve({ id: "conversation_1" }),
+  });
 const config = (init: Init = {}) =>
   CONFIG(widgetRequest(`${BASE}/config`, init));
 
@@ -70,6 +81,7 @@ beforeEach(() => {
     projectRow({ widgetConfig: { enabled: true, voiceEnabled: true } }),
   );
   voiceDb.voiceConversation.findFirst.mockResolvedValue(null);
+  voiceDb.voiceConversation.findMany.mockResolvedValue([]);
   voiceDb.voiceConversation.create.mockResolvedValue({ id: "conversation_1" });
   voiceDb.voiceSettings.findUnique.mockResolvedValue(null);
   voiceDb.voiceUsage.count.mockResolvedValue(0);
@@ -83,7 +95,9 @@ afterEach(() => {
 
 describe.each([
   ["GET config", config],
+  ["GET sessions", list],
   ["POST sessions", start],
+  ["GET sessions/[id]", read],
   ["POST sessions/[id]/end", end],
 ])("the gates of %s", (_, call) => {
   it("refuses an unknown Project", async () => {
@@ -126,7 +140,6 @@ describe("POST sessions", () => {
     expect(response.status).toBe(201);
     expect(await response.json()).toMatchObject({
       conversationId: "conversation_1",
-      isNew: true,
       serverUrl: "ws://livekit:7880",
     });
     expect(voiceDb.voiceConversation.create).toHaveBeenCalledWith(
@@ -169,12 +182,71 @@ describe("POST sessions", () => {
   });
 
   it("answers 503 without details when LiveKit is down", async () => {
-    voiceDb.voiceConversation.findFirst.mockRejectedValue(
+    voiceDb.voiceConversation.create.mockRejectedValue(
       new Error("connect ECONNREFUSED 10.0.0.4"),
     );
     const response = await start();
     expect(response.status).toBe(503);
     expect(await response.text()).not.toContain("ECONNREFUSED");
+  });
+});
+
+describe("GET sessions", () => {
+  it("lists the Reviewer's own, named by their first words", async () => {
+    voiceDb.voiceConversation.findMany.mockResolvedValue([
+      {
+        id: "conversation_1",
+        lastActivityAt: new Date("2026-03-03T10:00:00.000Z"),
+        messages: [{ text: "Make the button green" }],
+      },
+    ]);
+    expect(await (await list()).json()).toEqual({
+      conversations: [
+        {
+          id: "conversation_1",
+          title: "Make the button green",
+          lastActivityAt: "2026-03-03T10:00:00.000Z",
+        },
+      ],
+    });
+    expect(voiceDb.voiceConversation.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          projectId: PROJECT_ID,
+          reviewerId: REVIEWER_ID,
+        }),
+      }),
+    );
+  });
+});
+
+describe("GET sessions/[id]", () => {
+  it("reads it back from the oldest words on", async () => {
+    const at = new Date("2026-03-03T10:00:00.000Z");
+    voiceDb.voiceConversation.findFirst.mockResolvedValue({
+      messages: [
+        { id: "m2", role: "assistant", text: "Sure.", at },
+        { id: "m1", role: "user", text: "Make it green", at },
+      ],
+    });
+    const { messages } = await (await read()).json();
+    expect(messages).toEqual([
+      { id: "m1", role: "user", text: "Make it green", at: at.toISOString() },
+      { id: "m2", role: "assistant", text: "Sure.", at: at.toISOString() },
+    ]);
+  });
+
+  it("answers 404 to another Reviewer's conversation", async () => {
+    expect((await read()).status).toBe(404);
+    expect(voiceDb.voiceConversation.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: "conversation_1",
+          projectId: PROJECT_ID,
+          reviewerId: REVIEWER_ID,
+        },
+      }),
+    );
   });
 });
 

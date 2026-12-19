@@ -10,9 +10,6 @@ export const MAX_RPC_PAYLOAD_BYTES = 14 * 1024;
 /** How long the agent waits for a User who reloads or changes page. */
 export const USER_ABSENCE_TIMEOUT_MS = 90_000;
 
-/** A conversation idle for longer than this is not picked up again. */
-export const CONVERSATION_RESUME_WINDOW_MS = 12 * 60 * 60 * 1000;
-
 /** Topics LiveKit Agents uses for typed messages and live transcripts. */
 export const CHAT_TOPIC = "lk.chat";
 export const TRANSCRIPTION_TOPIC = "lk.transcription";

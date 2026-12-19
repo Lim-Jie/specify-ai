@@ -3,11 +3,7 @@ import {
   createLivekitRoomClient,
 } from "@/server/livekit/livekit-clients";
 import type { LivekitConfig } from "@/server/livekit/livekit-config";
-import {
-  AGENT_NAME,
-  roomNameFor,
-  userIdentityFor,
-} from "@workspace/voice-protocol";
+import { AGENT_NAME, roomNameFor } from "@workspace/voice-protocol";
 import {
   isAgentOnItsWay,
   isAgentParticipant,
@@ -18,7 +14,7 @@ type GetVoiceRoomInput = {
   livekit: LivekitConfig;
 };
 
-/** Who is in the LiveKit room of a conversation, or null when it is closed. */
+/** Whether the agent is in the LiveKit room of a conversation, or null when that is closed. */
 export async function getVoiceRoom({
   conversationId,
   livekit,
@@ -33,9 +29,6 @@ export async function getVoiceRoom({
   ]);
 
   return {
-    hasUser: participants.some(
-      ({ identity }) => identity === userIdentityFor(conversationId),
-    ),
     hasAgent:
       participants.some(isAgentParticipant) ||
       dispatches.some(

@@ -1,13 +1,11 @@
-import { isAllowedOrigin } from "@/app/_domains/project/_helpers/is-allowed-origin";
-import { findProjectByPublicId } from "@/app/_domains/project/_services/find-project-by-public-id";
-import { findReviewerByToken } from "@/app/_domains/project/_services/find-reviewer-by-token";
 import { NotFoundError } from "@/server/errors/domain-errors";
-import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
 import { StartSessionSchema } from "@workspace/voice-protocol";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { listPastConversations } from "../_services/list-past-conversations";
 import { openVoiceSession } from "../_services/open-voice-session";
+import { getVoiceCaller } from "../_services/get-voice-caller";
 
 const REFUSAL_STATUS = {
   VOICE_DISABLED: 403,
@@ -16,35 +14,34 @@ const REFUSAL_STATUS = {
   SUBSCRIPTION_LIMIT_REACHED: 429,
 };
 
+// GET /api/v1/voice/sessions: the conversations the Reviewer can go on with
+export async function GET(req: NextRequest) {
+  const { caller, refusal } = await getVoiceCaller(req.headers, "read");
+  if (refusal) {
+    return NextResponse.json(
+      { error: refusal.error },
+      { status: refusal.status },
+    );
+  }
+
+  return NextResponse.json(
+    await listPastConversations({
+      projectId: caller.project.id,
+      reviewerId: caller.reviewer.id,
+    }),
+  );
+}
+
 // POST /api/v1/voice/sessions: open or continue a conversation
 export async function POST(req: NextRequest) {
-  const project = await findProjectByPublicId(req.headers.get("x-api-key"));
-  if (!project) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (!isAllowedOrigin(req.headers, project.domain)) {
-    return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
-  }
-
-  const reviewer = await findReviewerByToken(
-    req.headers.get("x-reviewer-token"),
-    project.id,
-  );
-  if (!reviewer) {
+  const { caller, refusal } = await getVoiceCaller(req.headers, "voice");
+  if (refusal) {
     return NextResponse.json(
-      { error: "Invalid reviewer token" },
-      { status: 403 },
+      { error: refusal.error },
+      { status: refusal.status },
     );
   }
-
-  const { allowed } = await checkRateLimit(project.id, "voice");
-  if (!allowed) {
-    return NextResponse.json(
-      { error: "Rate limit exceeded. Try again later." },
-      { status: 429 },
-    );
-  }
+  const { project, reviewer } = caller;
 
   const parsed = StartSessionSchema.safeParse(
     await req.json().catch(() => null),
@@ -57,21 +54,20 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { session, refusal } = await openVoiceSession({
+    const opened = await openVoiceSession({
       projectId: project.id,
       widgetConfig: project.widgetConfig,
       reviewerId: reviewer.id,
       reviewerName: reviewer.name,
       conversationId: parsed.data.conversationId,
-      fresh: parsed.data.fresh,
       pageUrl: parsed.data.pageUrl,
     });
-    if (refusal) {
-      return NextResponse.json(refusal, {
-        status: REFUSAL_STATUS[refusal.code],
+    if (opened.refusal) {
+      return NextResponse.json(opened.refusal, {
+        status: REFUSAL_STATUS[opened.refusal.code],
       });
     }
-    return NextResponse.json(session, { status: 201 });
+    return NextResponse.json(opened.session, { status: 201 });
   } catch (error) {
     if (error instanceof NotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });

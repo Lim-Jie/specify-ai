@@ -6,11 +6,7 @@ import {
   type LivekitConfig,
 } from "@/server/livekit/livekit-config";
 import { prisma } from "@workspace/db";
-import {
-  CONVERSATION_RESUME_WINDOW_MS,
-  type StartedSession,
-  type StartSession,
-} from "@workspace/voice-protocol";
+import type { StartedSession, StartSession } from "@workspace/voice-protocol";
 import { getVoiceRoom } from "./get-voice-room";
 import { requestVoiceAgent } from "./request-voice-agent";
 import { signVoiceAccessToken } from "./sign-voice-access-token";
@@ -51,7 +47,6 @@ export async function openVoiceSession(
     reviewerId,
     reviewerName,
     conversationId,
-    fresh,
     pageUrl,
   }: OpenVoiceSessionInput,
   db: typeof prisma = prisma,
@@ -86,21 +81,16 @@ export async function openVoiceSession(
   }
 
   const scope = { projectId, reviewerId };
-  const continued = await continueConversation(
-    { ...scope, conversationId, fresh, livekit },
-    db,
-  );
-  const { id } =
-    continued ??
-    (await db.voiceConversation.create({
-      data: { ...scope, startPageUrl: pageUrl },
-      select: { id: true },
-    }));
+  const { id } = conversationId
+    ? await continueConversation({ ...scope, conversationId, livekit }, db)
+    : await db.voiceConversation.create({
+        data: { ...scope, startPageUrl: pageUrl },
+        select: { id: true },
+      });
 
   return {
     session: {
       conversationId: id,
-      isNew: continued === null,
       serverUrl: livekit.publicUrl,
       token: await signVoiceAccessToken({
         conversationId: id,
@@ -115,45 +105,22 @@ export async function openVoiceSession(
 type ContinueConversationInput = {
   projectId: string;
   reviewerId: string;
-  conversationId?: string;
-  fresh?: boolean;
+  conversationId: string;
   livekit: LivekitConfig;
 };
 
-/** The conversation to go on with, its agent called back, or null for a new one. */
+/** The Reviewer's own conversation, with its agent called back. */
 async function continueConversation(
-  {
-    projectId,
-    reviewerId,
-    conversationId,
-    fresh,
-    livekit,
-  }: ContinueConversationInput,
+  { projectId, reviewerId, conversationId, livekit }: ContinueConversationInput,
   db: typeof prisma,
 ) {
-  if (!conversationId && fresh) return null;
-
   const conversation = await db.voiceConversation.findFirst({
-    where: {
-      projectId,
-      reviewerId,
-      ...(conversationId
-        ? { id: conversationId }
-        : {
-            lastActivityAt: {
-              gte: new Date(Date.now() - CONVERSATION_RESUME_WINDOW_MS),
-            },
-          }),
-    },
-    orderBy: { lastActivityAt: "desc" },
+    where: { id: conversationId, projectId, reviewerId },
     select: { id: true },
   });
-  if (!conversation) {
-    if (conversationId) throw new NotFoundError("Conversation not found.");
-    return null;
-  }
+  if (!conversation) throw new NotFoundError("Conversation not found.");
 
-  const joined = await db.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     // One request at a time per conversation: two page loads at once would
     // both find the agent missing, and each would call one.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${conversation.id}))`;
@@ -161,16 +128,10 @@ async function continueConversation(
       conversationId: conversation.id,
       livekit,
     });
-    // Several people can hold one Reviewer link. Joining under the same
-    // identity would throw out whoever is talking, so a newcomer gets their
-    // own room.
-    if (!conversationId && room?.hasUser) return false;
     if (room && !room.hasAgent) {
       await requestVoiceAgent({ conversationId: conversation.id, livekit });
     }
-    return true;
   }, LOCK_OPTIONS);
-  if (!joined) return null;
 
   await db.voiceConversation.update({
     where: { id: conversation.id },

@@ -1,7 +1,6 @@
 import { NotFoundError } from "@/server/errors/domain-errors";
 import {
   AGENT_NAME,
-  CONVERSATION_RESUME_WINDOW_MS,
   roomNameFor,
   userIdentityFor,
 } from "@workspace/voice-protocol";
@@ -129,12 +128,11 @@ describe("openVoiceSession refusals", () => {
 });
 
 describe("openVoiceSession conversations", () => {
-  it("starts one when the Reviewer has none, with a key to its room only", async () => {
+  it("starts one, with a key to its room only", async () => {
     const { session } = await openVoiceSession(input, db);
 
     expect(session).toMatchObject({
       conversationId: "conversation_new",
-      isNew: true,
       serverUrl: "wss://voice.example.com",
     });
     const claims = await new TokenVerifier(
@@ -158,32 +156,11 @@ describe("openVoiceSession conversations", () => {
     ]);
   });
 
-  it("looks for the Reviewer's own latest one inside the window", async () => {
+  it("starts a new one whatever came before", async () => {
     findFirst.mockResolvedValue({ id: "conversation_1" });
     const { session } = await openVoiceSession(input, db);
-
-    expect(session).toMatchObject({
-      conversationId: "conversation_1",
-      isNew: false,
-    });
-    expect(findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          projectId: "project_1",
-          reviewerId: "reviewer_1",
-          lastActivityAt: {
-            gte: new Date(NOW.getTime() - CONVERSATION_RESUME_WINDOW_MS),
-          },
-        },
-        orderBy: { lastActivityAt: "desc" },
-      }),
-    );
-  });
-
-  it("starts a new one when asked to, whatever came before", async () => {
-    findFirst.mockResolvedValue({ id: "conversation_1" });
-    const { session } = await openVoiceSession({ ...input, fresh: true }, db);
     expect(session?.conversationId).toBe("conversation_new");
+    expect(findFirst).not.toHaveBeenCalled();
   });
 
   it("resumes a named one at any age, and only the Reviewer's own", async () => {
@@ -255,14 +232,5 @@ describe("openVoiceSession agents", () => {
     await resume();
 
     expect(livekit.createDispatch).not.toHaveBeenCalled();
-  });
-
-  it("gives a second person on the same link a conversation of their own", async () => {
-    openRoom(USER, AGENT);
-    const { session } = await openVoiceSession(input, db);
-    expect(session).toMatchObject({
-      conversationId: "conversation_new",
-      isNew: true,
-    });
   });
 });

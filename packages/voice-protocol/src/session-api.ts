@@ -16,25 +16,48 @@ export type VoiceConfig = z.infer<typeof VoiceConfigSchema>;
 
 /** POST /api/v1/voice/sessions */
 export const StartSessionSchema = z.object({
-  /** Rejoins this conversation, after a page load for instance. */
+  /** Goes on with this conversation. Without it, a new one starts. */
   conversationId: z.uuid().optional(),
-  /** Starts a new conversation even when a recent one could continue. */
-  fresh: z.boolean().optional(),
   pageUrl: z.url(),
 });
 export type StartSession = z.infer<typeof StartSessionSchema>;
 
 export const StartedSessionSchema = z.object({
   conversationId: z.string(),
-  /** False when a recent conversation is picked up where it stopped. */
-  isNew: z.boolean(),
   /** The LiveKit address the browser connects to. */
   serverUrl: z.string(),
   token: z.string(),
 });
 export type StartedSession = z.infer<typeof StartedSessionSchema>;
 
-/** Body of a refusal on either route. */
+/** GET /api/v1/voice/sessions: what the Reviewer can go on with, latest first. */
+export const PastConversationsSchema = z.object({
+  conversations: z.array(
+    z.object({
+      id: z.string(),
+      /** The first thing the Reviewer said in it. */
+      title: z.string(),
+      lastActivityAt: z.iso.datetime(),
+    }),
+  ),
+});
+export type PastConversations = z.infer<typeof PastConversationsSchema>;
+export type PastConversation = PastConversations["conversations"][number];
+
+/** GET /api/v1/voice/sessions/[id]: what was said in it, oldest first. */
+export const PastMessagesSchema = z.object({
+  messages: z.array(
+    z.object({
+      id: z.string(),
+      role: z.enum(["user", "assistant"]),
+      text: z.string(),
+      at: z.iso.datetime(),
+    }),
+  ),
+});
+export type PastMessages = z.infer<typeof PastMessagesSchema>;
+
+/** Body of a refusal when a conversation is opened. */
 export const SessionRefusalSchema = z.object({
   error: z.string(),
   code: z
