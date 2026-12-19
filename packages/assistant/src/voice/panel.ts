@@ -13,7 +13,7 @@ type PanelActions = {
   onCollapse: () => void;
   onInterrupt: () => void;
   onMute: () => void;
-  onSpotlight: () => void;
+  onSpectate: () => void;
   onLog: () => void;
   onEnd: () => void;
 };
@@ -69,12 +69,12 @@ export function createPanel(actions: PanelActions) {
   const notices = new Map<NoticeKey, Notice>();
 
   const mute = createIconButton("microphone", "Mute", actions.onMute);
-  const spotlight = createIconButton(
-    "spotlight",
-    "Spotlight: show what the assistant sees",
-    actions.onSpotlight,
+  const spectate = createIconButton(
+    "spectate",
+    "Spectate: watch the assistant's view",
+    actions.onSpectate,
   );
-  spotlight.setAttribute("aria-pressed", "false");
+  spectate.setAttribute("aria-pressed", "false");
   const log = createIconButton("log", "Show the conversation", actions.onLog);
 
   const crew = createCrew();
@@ -89,7 +89,7 @@ export function createPanel(actions: PanelActions) {
     createElement("div", { className: "status" }, [state, noticeLine]),
     createElement("footer", { className: "controls" }, [
       mute,
-      spotlight,
+      spectate,
       createIconButton("hangUp", "End", actions.onEnd, "danger"),
     ]),
   ]);
@@ -169,13 +169,13 @@ export function createPanel(actions: PanelActions) {
       mute.classList.toggle("danger", next !== "on");
       showState();
     },
-    setSpotlight(shown: boolean) {
-      spotlight.setAttribute("aria-pressed", String(shown));
-      element.dataset.spotlight = String(shown);
+    setSpectating(spectating: boolean) {
+      spectate.setAttribute("aria-pressed", String(spectating));
+      element.toggleAttribute("data-spectating", spectating);
     },
     /** False where the site cannot be shown twice. */
-    setSpotlightOffered(offered: boolean) {
-      spotlight.hidden = !offered;
+    setSpectatingOffered(offered: boolean) {
+      spectate.hidden = !offered;
     },
     setNotice(key: NoticeKey, notice: Notice | null) {
       if (notice) notices.set(key, notice);

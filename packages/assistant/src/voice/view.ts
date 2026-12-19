@@ -3,8 +3,9 @@ import type { ViewMode } from "@workspace/voice-protocol";
 
 import { withoutToken } from "../page-url.js";
 import { createElement, createIconButton } from "../dom.js";
-import { PANEL_COLUMN } from "../layout.js";
+import { SPECTATOR_BAR } from "../layout.js";
 import type { ElementRefs } from "./element-refs.js";
+import { createLeaveGesture } from "./leave-gesture.js";
 import { PageError } from "./rpc-reply.js";
 import { pointOn } from "./target-cursor.js";
 import type { Point } from "./target-cursor.js";
@@ -19,9 +20,6 @@ const CURSOR_GLIDE_MS = 500;
 /** Long enough to see what it took hold of. */
 const CURSOR_HOLD_MS = 1500;
 
-const BAR_HEIGHT = 34;
-const STACKED_BELOW = 760;
-
 export type PageInfo = { url: string; title: string };
 
 export type View = {
@@ -33,16 +31,15 @@ export type View = {
   readonly info: PageInfo;
   /** Opens an address, through `link` when the site routes in the browser. */
   open: (url: URL, timeoutMs: number, link?: Element) => Promise<PageInfo>;
-  /** Holds marks drawn over the page, in its own coordinates times `scale`. */
+  /** Holds marks drawn over the page, in its own coordinates. */
   layer: HTMLElement;
-  readonly scale: number;
-  readonly isSpotlight: boolean;
-  setSpotlight: (shown: boolean) => void;
+  /** Whether the User sees this copy, over the whole window. */
+  readonly isSpectating: boolean;
+  setSpectating: (spectating: boolean) => void;
   /** Where the assistant's cursor is, and the element it has just gone to. */
   readonly cursor: { at: Point; on: Element | null };
   /** Sends the assistant's cursor there, and waits for it when it is seen. */
   pointAt: (element: Element) => Promise<void>;
-  layout: () => void;
   destroy: () => void;
 };
 
@@ -50,10 +47,11 @@ type ViewInput = {
   container: ShadowRoot;
   url: string;
   refs: ElementRefs;
-  onSpotlightClose: () => void;
   onPage: (url: string) => void;
-  /** The top of the panel, which a small screen keeps under the view. */
-  panelTop: () => number;
+  /** The User wants their own page back. */
+  onLeave: () => void;
+  /** True while something over the view takes the keys. */
+  isCovered: () => boolean;
 };
 
 function wait(ms: number) {
@@ -132,16 +130,16 @@ function createFrame(url: string) {
 
 /**
  * The assistant's own copy of the site: a frame of the same origin, laid out at
- * the size of the User's window but unseen. Spotlight shows the same frame
- * smaller; it is never moved in the document, which would reload it.
+ * the size of the User's window but unseen. The Spectator view shows the same
+ * frame over the page; it is never moved in the document, which would reload it.
  */
 export function createView({
   container,
   url,
   refs,
-  onSpotlightClose,
   onPage,
-  panelTop,
+  onLeave,
+  isCovered,
 }: ViewInput): View {
   const frame = createFrame(withoutToken(url));
   const layer = createElement("div", { className: "view-layer" });
@@ -151,32 +149,35 @@ export function createView({
   ]);
   const path = createElement("span", { className: "view-path" });
   const bar = createElement("div", { className: "view-bar" }, [
-    createElement("span", {
-      className: "view-title",
-      text: "Assistant's view",
-    }),
+    createElement("span", { className: "view-title", text: "Spectating" }),
     path,
-    createIconButton("close", "Close the assistant's view", () => {
-      setSpotlight(false);
-      onSpotlightClose();
+    createElement("span", {
+      className: "view-hint",
+      text: "Scroll or click to go back",
     }),
+    createIconButton("close", "Stop spectating", onLeave),
   ]);
   const root = createElement(
     "div",
     {
       className: "view",
-      attributes: { role: "region", "aria-label": "Assistant's view" },
+      attributes: { role: "region", "aria-label": "Spectator view" },
     },
     [bar, stage],
   );
 
   let mode: ViewMode = "own_view";
-  let isSpotlight = false;
-  let scale = 1;
+  let isSpectating = false;
   let loads = 0;
   let known: Document | null = null;
   let cursorAt = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
   let pointed: { element: Element; until: number } | null = null;
+  const gesture = createLeaveGesture({
+    surface: stage,
+    isControl: (target) => target.closest(".colour-box") !== null,
+    isCovered,
+    onLeave,
+  });
   frame.addEventListener("load", () => {
     loads += 1;
     notice();
@@ -255,7 +256,7 @@ export function createView({
       return;
     }
     mode = "shared_page";
-    setSpotlight(false);
+    setSpectating(false);
     root.remove();
   }
 
@@ -297,41 +298,28 @@ export function createView({
     );
   }
 
+  /** At the size of the User's window, whatever is seen of it. */
   function layout() {
-    const { innerWidth: width, innerHeight: height } = window;
-    Object.assign(frame.style, { width: `${width}px`, height: `${height}px` });
-    scale = 1;
-    if (isSpotlight) {
-      const stacked = width < STACKED_BELOW;
-      const widest = stacked
-        ? width - 24
-        : Math.min(760, width * 0.5, width - PANEL_COLUMN);
-      const tallest = stacked
-        ? Math.max(180, panelTop() - BAR_HEIGHT - 24)
-        : height * 0.65;
-      scale = Math.min(widest / width, tallest / height);
-    }
-    frame.style.transform = `scale(${scale})`;
-    Object.assign(stage.style, {
-      width: `${Math.round(width * scale)}px`,
-      height: `${Math.round(height * scale)}px`,
-    });
-    // The bar is never wider than the page under it.
-    root.style.width = isSpotlight ? `${Math.round(width * scale) + 2}px` : "";
-    // For the popup, which stays off it.
+    const { innerWidth, innerHeight } = window;
+    const size = { width: `${innerWidth}px`, height: `${innerHeight}px` };
+    Object.assign(frame.style, size);
+    Object.assign(stage.style, size);
+  }
+
+  function setSpectating(spectating: boolean) {
+    isSpectating = spectating && mode === "own_view";
+    root.toggleAttribute("data-spectating", isSpectating);
+    // For the popup, which stays off the bar.
     (container.host as HTMLElement).style.setProperty(
-      "--view-height",
-      isSpotlight ? `${Math.round(height * scale) + BAR_HEIGHT + 2}px` : "0px",
+      "--bar",
+      isSpectating ? `${SPECTATOR_BAR}px` : "0px",
     );
+    if (isSpectating) gesture.start();
+    else gesture.stop();
   }
 
-  function setSpotlight(shown: boolean) {
-    isSpotlight = shown && mode === "own_view";
-    root.dataset.spotlight = String(isSpotlight);
-    layout();
-  }
-
-  setSpotlight(false);
+  layout();
+  setSpectating(false);
   // First, so the panel and the popup stand over it.
   container.prepend(root);
   window.addEventListener("resize", layout);
@@ -349,13 +337,10 @@ export function createView({
     },
     open,
     layer,
-    get scale() {
-      return scale;
+    get isSpectating() {
+      return isSpectating;
     },
-    get isSpotlight() {
-      return isSpotlight;
-    },
-    setSpotlight,
+    setSpectating,
     get cursor() {
       const isHeld = pointed !== null && performance.now() < pointed.until;
       return { at: cursorAt, on: isHeld ? (pointed?.element ?? null) : null };
@@ -367,13 +352,13 @@ export function createView({
         Math.min(Math.max(value, 8), limit - 24);
       cursorAt = {
         x: inside(x, window.innerWidth),
-        y: inside(y, window.innerHeight),
+        y: inside(y, window.innerHeight - SPECTATOR_BAR),
       };
       pointed = { element, until: performance.now() + CURSOR_HOLD_MS };
-      if (isSpotlight) await wait(CURSOR_GLIDE_MS);
+      if (isSpectating) await wait(CURSOR_GLIDE_MS);
     },
-    layout,
     destroy() {
+      gesture.stop();
       window.removeEventListener("resize", layout);
       root.remove();
     },

@@ -7,10 +7,17 @@ export type Settings = {
   pins: boolean;
   /** Whether all around a selection goes dark and blurred. */
   focus: boolean;
+  /** Whether the Spectator view opens by itself on a live edit. */
+  spectate: boolean;
 };
 
 const STORAGE_KEY = "specify_settings";
-const DEFAULTS: Settings = { theme: "light", pins: true, focus: true };
+const DEFAULTS: Settings = {
+  theme: "light",
+  pins: true,
+  focus: true,
+  spectate: true,
+};
 
 function read(): Settings {
   let stored: unknown;
@@ -19,13 +26,14 @@ function read(): Settings {
   } catch {
     // Storage can be blocked by the browser, or hold anything
   }
-  const { theme, pins, focus } = (stored ?? {}) as Partial<
+  const { theme, pins, focus, spectate } = (stored ?? {}) as Partial<
     Record<keyof Settings, unknown>
   >;
   return {
     theme: theme === "dark" ? "dark" : DEFAULTS.theme,
     pins: pins !== false,
     focus: focus !== false,
+    spectate: spectate !== false,
   };
 }
 

@@ -30,7 +30,7 @@ const BASE_CSS = `
     --line: #e4e4e7;
     --line-strong: #a1a1aa;
     --fill: #f4f4f5;
-    --confirm: #15803d;
+    --live: #15803d;
     --danger: #b91c1c;
     --shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
     --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -46,7 +46,6 @@ const BASE_CSS = `
     --line: #333338;
     --line-strong: #71717a;
     --fill: #27272a;
-    --confirm: #4ade80;
     --danger: #f87171;
     --shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
     color-scheme: dark;

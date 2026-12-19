@@ -1,7 +1,6 @@
-import { resolveElement } from "@fasterfixes/core";
-
-import { isSamePage } from "../page-url.js";
-import { generateSelectors } from "./selectors.js";
+import { SPECTATOR_BAR } from "../layout.js";
+import { findInUserPage, spotOf } from "./page-spot.js";
+import type { PageSpot } from "./page-spot.js";
 import { createTargetCursor, pointOn } from "./target-cursor.js";
 import type { View } from "./view.js";
 
@@ -10,8 +9,8 @@ export type Highlight = {
   show: (element: Element, label: string) => void;
   /** Points at it in the assistant's view alone, for what the User's page lacks. */
   showInView: (element: Element, label: string) => void;
-  /** The held element on the User's screen, null when it is not there. */
-  userBox: () => DOMRect | null;
+  /** The held element as the User sees it now, null when they do not. */
+  seenBox: () => DOMRect | null;
   clear: () => void;
   destroy: () => void;
 };
@@ -20,24 +19,15 @@ type Target = {
   element: Element;
   label: string;
   /** Where to find it in the User's page. */
-  match: {
-    url: string;
-    selectors: ReturnType<typeof generateSelectors>;
-  } | null;
+  spot: PageSpot | null;
 };
 
 /** Without a scroll, key or press for this long, the User is only looking. */
 const IDLE_AFTER_MS = 3000;
 
-function boxOf(element: Element | null, scale: number) {
+function boxOf(element: Element | null) {
   const box = element?.isConnected ? element.getBoundingClientRect() : null;
-  if (!box || box.width === 0 || box.height === 0) return null;
-  return {
-    left: box.left * scale,
-    top: box.top * scale,
-    width: box.width * scale,
-    height: box.height * scale,
-  };
+  return box && box.width > 0 && box.height > 0 ? box : null;
 }
 
 function isOnScreen(element: Element) {
@@ -68,11 +58,10 @@ export function createHighlight(container: ShadowRoot, view: View): Highlight {
   }
 
   /** The same element in the User's page, null when they are elsewhere. */
-  function matchInUserPage({ element, match }: Target) {
+  function matchInUserPage({ element, spot }: Target) {
     matchedAt = window.location.href;
     if (view.mode === "shared_page") return element;
-    if (!match || !isSamePage(match.url, matchedAt)) return null;
-    return resolveElement(match.selectors.best, match.selectors.strategies);
+    return spot && findInUserPage(spot);
   }
 
   function draw(now: number) {
@@ -82,7 +71,7 @@ export function createHighlight(container: ShadowRoot, view: View): Highlight {
       userElement = matchInUserPage(target);
     }
     const label = target?.label ?? "";
-    const userBox = boxOf(userElement, 1);
+    const userBox = boxOf(userElement);
     userCursor.draw(
       {
         at: userBox && pointOn(userBox),
@@ -94,19 +83,18 @@ export function createHighlight(container: ShadowRoot, view: View): Highlight {
       },
       now,
     );
-    if (!view.isSpotlight) return;
-    const { scale, cursor } = view;
+    if (!view.isSpectating) return;
+    const { cursor } = view;
     const subject = target?.element ?? cursor.on;
-    const box = boxOf(subject, 1);
-    const at = box ? pointOn(box) : cursor.at;
+    const box = boxOf(subject);
     ownCursor.draw(
       {
-        at: { x: at.x * scale, y: at.y * scale },
-        box: boxOf(subject, scale),
+        at: box ? pointOn(box) : cursor.at,
+        box,
         subject,
         label,
-        width: window.innerWidth * scale,
-        height: window.innerHeight * scale,
+        width: window.innerWidth,
+        height: window.innerHeight - SPECTATOR_BAR,
       },
       now,
     );
@@ -124,10 +112,7 @@ export function createHighlight(container: ShadowRoot, view: View): Highlight {
       target = {
         element,
         label,
-        match: {
-          url: view.info.url,
-          selectors: generateSelectors(element),
-        },
+        spot: spotOf(element, view.info.url),
       };
       userElement = matchInUserPage(target);
       const isIdle = Date.now() - lastActivity > IDLE_AFTER_MS;
@@ -137,11 +122,15 @@ export function createHighlight(container: ShadowRoot, view: View): Highlight {
     },
     showInView(element, label) {
       clear();
-      target = { element, label, match: null };
+      target = { element, label, spot: null };
     },
-    userBox() {
-      if (!userElement?.isConnected || !isOnScreen(userElement)) return null;
-      return userElement.getBoundingClientRect();
+    seenBox() {
+      if (view.isSpectating) {
+        const box = boxOf(target?.element ?? null);
+        const top = (box?.top ?? 0) + SPECTATOR_BAR;
+        return box && new DOMRect(box.left, top, box.width, box.height);
+      }
+      return userElement && isOnScreen(userElement) ? boxOf(userElement) : null;
     },
     clear,
     destroy() {

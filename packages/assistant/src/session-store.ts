@@ -19,7 +19,6 @@ export type StoredSession = {
   conversationId: string;
   open: boolean;
   muted: boolean;
-  spotlight: boolean;
   /** The page the assistant was on, null before its view has loaded. */
   aiUrl: string | null;
   lines: TranscriptLine[];

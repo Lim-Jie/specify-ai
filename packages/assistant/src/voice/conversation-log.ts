@@ -1,11 +1,8 @@
 import type { WidgetPosition } from "@fasterfixes/core";
+import type { PastConversation } from "@workspace/voice-protocol";
 
-import {
-  createButton,
-  createElement,
-  createIconButton,
-  setIcon,
-} from "../dom.js";
+import { createElement, createIconButton, setIcon } from "../dom.js";
+import { createConversationPicker } from "./conversation-picker.js";
 import type { Message } from "./transcript.js";
 
 /** Matches the closing animation in the stylesheet. */
@@ -15,6 +12,9 @@ type LogActions = {
   onSend: (text: string) => void;
   onRestart: () => void;
   onClose: () => void;
+  listPast: () => Promise<PastConversation[]>;
+  /** Rejects when the conversation cannot be opened. */
+  onContinue: (conversation: PastConversation) => Promise<void>;
 };
 
 const timeFormat = new Intl.DateTimeFormat(undefined, {
@@ -29,6 +29,10 @@ export function createConversationLog(
   actions: LogActions,
 ) {
   const speakers = { user: userName || "You", assistant: "Assistant" };
+  const picker = createConversationPicker({
+    list: actions.listPast,
+    onPick: actions.onContinue,
+  });
   const empty = createElement("p", {
     className: "log-empty",
     text: "Nothing has been said yet.",
@@ -55,7 +59,7 @@ export function createConversationLog(
     },
   });
   const send = createElement("button", {
-    className: "icon-button",
+    className: "icon-button primary",
     attributes: { type: "submit" },
   });
   setIcon(send, "send", "Send");
@@ -80,18 +84,17 @@ export function createConversationLog(
     },
     [
       createElement("header", { className: "log-head" }, [
-        createElement("h2", { text: "Conversation" }),
+        picker.toggle,
+        createIconButton("restart", "New conversation", () => {
+          picker.close();
+          actions.onRestart();
+        }),
         createIconButton("close", "Close the conversation", actions.onClose),
       ]),
+      picker.panel,
       empty,
       entries,
-      createElement("footer", { className: "log-foot" }, [
-        form,
-        createButton(
-          { className: "text-button", text: "New conversation" },
-          actions.onRestart,
-        ),
-      ]),
+      createElement("footer", { className: "log-foot" }, [form]),
     ],
   );
   const backdrop = createElement("div", { className: "log-backdrop" });
@@ -112,33 +115,29 @@ export function createConversationLog(
 
   function createEntry({ role, at }: Message) {
     const words = createElement("p");
-    const time =
-      at === undefined
-        ? null
-        : createElement("time", {
-            text: timeFormat.format(at),
-            attributes: { datetime: new Date(at).toISOString() },
-          });
     const entry = createElement("li", { className: `entry ${role}` }, [
+      // Which side it is on says who is speaking, to those who see it.
       role === "note"
         ? null
-        : createElement("div", { className: "entry-head" }, [
-            createElement("strong", { text: speakers[role] }),
-            time,
-          ]),
+        : createElement("span", {
+            className: "unseen",
+            text: `${speakers[role]}: `,
+          }),
       words,
     ]);
+    if (at !== undefined) entry.title = timeFormat.format(at);
     return { entry, words };
   }
 
   // Wherever the focus is, and before the site's own shortcuts.
   function closeOnEscape(event: KeyboardEvent) {
     if (event.key !== "Escape") return;
-    event.stopPropagation();
+    event.stopImmediatePropagation();
     actions.onClose();
   }
 
   let open = false;
+  let hasUserSpoken = false;
   let closing: ReturnType<typeof setTimeout> | undefined;
   render([]);
 
@@ -162,6 +161,11 @@ export function createConversationLog(
     }
     empty.hidden = messages.length > 0;
     entries.hidden = messages.length === 0;
+    const first = messages.find(({ role }) => role === "user");
+    picker.setTitle(first?.text ?? null);
+    // It made room for the earlier ones only until this one began.
+    if (first && !hasUserSpoken) picker.close();
+    hasUserSpoken = first !== undefined;
     followNewest();
   }
 
@@ -182,6 +186,7 @@ export function createConversationLog(
       }
       if (!open) {
         window.removeEventListener("keydown", closeOnEscape, true);
+        picker.close();
         closing = setTimeout(() => {
           element.hidden = backdrop.hidden = true;
         }, CLOSING_MS);
@@ -190,6 +195,7 @@ export function createConversationLog(
       window.addEventListener("keydown", closeOnEscape, true);
       isPinned = true;
       followNewest();
+      if (!hasUserSpoken) void picker.open({ quietly: true });
       // On a touch screen this would open the keyboard over the words.
       if (window.matchMedia("(pointer: fine)").matches) input.focus();
       else element.querySelector("button")?.focus();

@@ -9,8 +9,9 @@ const PAST_BUTTON = EDGE + MENU_BUTTON + MENU_GAP;
 export const PANEL_WIDTH = 360;
 /** The box on the side of the panel that says who is at work. */
 export const CREW_WIDTH = 57;
-/** What the panel takes of the window's width, with the room around it. */
-export const PANEL_COLUMN = EDGE + PANEL_WIDTH + CREW_WIDTH + 42;
+/** The line over the Spectator view that says what it is. */
+export const SPECTATOR_BAR = 36;
+export const SPECTATE_HEIGHT = 40;
 
 type Placement = {
   panel: string;
@@ -18,23 +19,25 @@ type Placement = {
   crew: string;
   /** Further out still, what that box says about one of them. */
   crewRole: string;
-  /** Beside the panel, on the edge away from the Spotlight. */
+  /** Beside the panel, at the far end of the window's side. */
   popup: string;
-  /** The same on the other edge, over the room the Spotlight would take. */
+  /** The same at the near end. */
   popupFlipped: string;
-  view: string;
+  /** Beside the main button, where nothing of the panel is. */
+  spectate: string;
 };
 
 /** The CSS declarations that place each part for one Widget position. */
 export function placeParts(position: WidgetPosition): Placement {
   const side = position.includes("right") ? "right" : "left";
-  const otherSide = side === "right" ? "left" : "right";
-  const viewEdge = position.includes("top") ? "top" : "bottom";
-  const view = `${otherSide}: ${EDGE}px; ${viewEdge}: ${EDGE}px;`;
-  const popupEdge = viewEdge === "top" ? "bottom" : "top";
-  const popupFlipped = `${popupEdge}: auto; ${viewEdge}: ${EDGE}px;`;
+  const nearEdge = position.includes("top") ? "top" : "bottom";
+  const farEdge = nearEdge === "top" ? "bottom" : "top";
+  // The top of the window moves down while the Spectator view has its bar there.
+  const at = (edge: "top" | "bottom") =>
+    `${edge}: ${edge === "top" ? `calc(${EDGE}px + var(--bar, 0px))` : `${EDGE}px`};`;
+  const popupFlipped = `${farEdge}: auto; ${at(nearEdge)}`;
   const popupAt = (panelSide: number) =>
-    `${side}: ${panelSide + PANEL_WIDTH + CREW_WIDTH + GAP * 2}px; ${popupEdge}: ${EDGE}px;`;
+    `${side}: ${panelSide + PANEL_WIDTH + CREW_WIDTH + GAP * 2}px; ${at(farEdge)}`;
   // The panel's own line is between the two.
   const crew = `${side}: calc(100% + 1px); border-${side}: 0;`;
   const crewRole = `${side}: calc(100% + ${GAP}px);`;
@@ -45,7 +48,7 @@ export function placeParts(position: WidgetPosition): Placement {
       crewRole,
       popup: popupAt(PAST_BUTTON),
       popupFlipped,
-      view,
+      spectate: `${side}: ${EDGE}px; top: calc(50% + ${MENU_BUTTON / 2 + GAP}px);`,
     };
   }
   const edge = position.startsWith("top") ? "top" : "bottom";
@@ -55,6 +58,6 @@ export function placeParts(position: WidgetPosition): Placement {
     crewRole,
     popup: popupAt(EDGE),
     popupFlipped,
-    view,
+    spectate: `${side}: ${EDGE + MENU_BUTTON + GAP}px; ${edge}: ${EDGE + (MENU_BUTTON - SPECTATE_HEIGHT) / 2}px;`,
   };
 }

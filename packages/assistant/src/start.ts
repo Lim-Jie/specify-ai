@@ -8,11 +8,13 @@ import type { WidgetPosition } from "@fasterfixes/core";
 import type { CreateWidgetOptions } from "@fasterfixes/widget/internal";
 
 import { isAiView } from "./ai-view.js";
+import { endConversation } from "./end-conversation.js";
 import { mountHost } from "./host.js";
 import { createMenu } from "./menu.js";
 import type { Launcher, Menu } from "./menu.js";
 import type { Specify, SpecifyOptions } from "./options.js";
-import { readSession } from "./session-store.js";
+import { takeRefresh } from "./page-refresh.js";
+import { clearSession, readSession } from "./session-store.js";
 import { createSettingsStore } from "./settings-store.js";
 import type { SettingsStore } from "./settings-store.js";
 
@@ -27,6 +29,8 @@ export type VoiceInput = {
   reviewerName: string;
   /** Whether pictures go dark and blurred around what they are about. */
   isPictureFocused: () => boolean;
+  /** Whether a live edit opens the Spectator view by itself. */
+  isAutoSpectating: () => boolean;
   /** The conversation ended: the next press starts another one. */
   onEnd: () => void;
 };
@@ -138,6 +142,7 @@ function startAssistant({
           reviewerToken,
           reviewerName,
           isPictureFocused: () => settings.current.focus,
+          isAutoSpectating: () => settings.current.spectate,
           onEnd() {
             voice = null;
           },
@@ -151,8 +156,20 @@ function startAssistant({
       }
     }
 
+    /** Goes on after a page load, unless that was a refresh. */
     function resume() {
-      if (readSession(options.projectId)) void openVoice();
+      const isRefresh = takeRefresh();
+      const session = readSession(options.projectId);
+      if (!session) return;
+      if (!isRefresh) {
+        void openVoice();
+        return;
+      }
+      clearSession();
+      void endConversation(
+        { ...options, reviewerToken },
+        session.conversationId,
+      );
     }
     resume();
 

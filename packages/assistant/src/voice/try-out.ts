@@ -11,6 +11,8 @@ import { describeSubject } from "./feedback.js";
 import type { CommentSubject } from "./feedback.js";
 import type { Highlight } from "./highlight.js";
 import { inspectElement } from "./inspect.js";
+import { spotOf } from "./page-spot.js";
+import type { PageSpot } from "./page-spot.js";
 import { placeBeside } from "./place-beside.js";
 import { PageError } from "./rpc-reply.js";
 import { createSuggestions } from "./suggestion.js";
@@ -24,7 +26,8 @@ type TryOutInput = {
   highlight: Highlight;
   drafts: ReturnType<typeof createDrafts<CommentSubject>>;
   isPictureFocused: () => boolean;
-  openSpotlight: () => void;
+  /** Something was tried, taken back or cleared. */
+  onChange: () => void;
   /** The User took back by hand all that the open draft was about. */
   onWithdrawn: (draftId: string) => void;
 };
@@ -40,8 +43,9 @@ function subjectOf({ element, kind }: Tried) {
 }
 
 /**
- * Changes tried on the assistant's copy of the page: seen in Spotlight, put
- * right by hand or by voice, and sent along with a comment as before and after.
+ * Changes tried on the assistant's copy of the page: seen in the Spectator
+ * view, put right by hand or by voice, and sent along with a comment as before
+ * and after.
  */
 export function createTryOut({
   container,
@@ -50,7 +54,7 @@ export function createTryOut({
   highlight,
   drafts,
   isPictureFocused,
-  openSpotlight,
+  onChange,
   onWithdrawn,
 }: TryOutInput) {
   const trials = createTrials();
@@ -61,6 +65,8 @@ export function createTryOut({
   });
   let pickTimer: ReturnType<typeof setTimeout> | undefined;
   let frame = 0;
+  let isOnShow = false;
+  let spot: PageSpot | null = null;
 
   const box = createColourBox({
     onPick(element, property, value) {
@@ -94,16 +100,10 @@ export function createTryOut({
       showBox(null);
       return;
     }
-    if (view.isSpotlight) {
-      const { scale, layer } = view;
-      const { left, top, width, height } = subject.getBoundingClientRect();
+    if (view.isSpectating) {
+      const { layer } = view;
       const place = placeBeside(
-        {
-          left: left * scale,
-          top: top * scale,
-          width: width * scale,
-          height: height * scale,
-        },
+        subject.getBoundingClientRect(),
         {
           width: box.element.offsetWidth,
           height: box.element.offsetHeight,
@@ -184,20 +184,38 @@ export function createTryOut({
     showBox(isStillThere ? box.subject : next);
     if (!box.subject) highlight.clear();
     revise();
+    showSpot();
     return briefChanges(trials.list(view.page));
+  }
+
+  /** What a comment is about when nobody names an element. */
+  const firstChanged = () =>
+    onLiveSite(trials.elements(view.page)[0]?.element ?? null);
+
+  function showSpot() {
+    isOnShow = trials.elements(view.page).length > 0;
+    const element = firstChanged();
+    spot = element && trials.onOriginal(() => spotOf(element, view.info.url));
+    onChange();
   }
 
   return {
     describe,
     hasChanges: () => trials.elements(view.page).length > 0,
+    /** Whether the User would see something new, kept for when no page is in. */
+    get isOnShow() {
+      return isOnShow;
+    },
+    /** Where in the User's own page the live edit would be, if it has that. */
+    get spot() {
+      return spot;
+    },
     /** What is on show, in short. */
     changes() {
       settle();
       return briefChanges(trials.list(view.page));
     },
-    /** What a comment is about when nobody names an element. */
-    firstChanged: () =>
-      onLiveSite(trials.elements(view.page)[0]?.element ?? null),
+    firstChanged,
     onLiveSite,
     inspect(element: Element) {
       requireCopy();
@@ -205,11 +223,10 @@ export function createTryOut({
       void suggestions.prepare(view.page);
       return inspectElement(element, refs);
     },
-    /** Takes the picture of the page as it is, and opens the view on it. */
+    /** Takes the picture of the page as it is. */
     async prepare() {
       requireCopy();
       await suggestions.prepare(view.page);
-      openSpotlight();
     },
     try(edits: readonly TrialEdit[], find: (ref: string) => Element) {
       settle();
@@ -222,6 +239,7 @@ export function createTryOut({
       if (shown) highlight.showInView(shown, labelOf(shown));
       showBox(first?.kind === "hide" ? null : shown);
       revise();
+      showSpot();
       return {
         subject: first?.element ?? null,
         changes: briefChanges(trials.list(view.page)),
@@ -242,6 +260,9 @@ export function createTryOut({
       trials.undo("all");
       suggestions.forget();
       showBox(null);
+      isOnShow = false;
+      spot = null;
+      onChange();
     },
     destroy() {
       clearTimeout(pickTimer);

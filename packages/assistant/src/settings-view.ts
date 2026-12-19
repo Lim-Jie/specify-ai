@@ -48,7 +48,7 @@ export function createSettingsView({
     themes.map(({ button }) => button),
   );
 
-  function createSwitch(key: "pins" | "focus") {
+  function createSwitch(key: "pins" | "focus" | "spectate") {
     return createButton(
       { className: "switch", attributes: { role: "switch" } },
       () => settings.set({ [key]: !settings.current[key] }),
@@ -56,6 +56,7 @@ export function createSettingsView({
   }
   const pins = createSwitch("pins");
   const focus = createSwitch("focus");
+  const spectate = createSwitch("spectate");
   const back = createButton(
     { className: "back", attributes: { "aria-label": "Back" } },
     onBack,
@@ -71,6 +72,11 @@ export function createSettingsView({
     createRow("Show comment pins", "", pins),
     createRow("Blur around a selection", "On the page and in pictures.", focus),
     createRow(
+      "Spectate automatically",
+      "Full screen, when you ask for a live edit.",
+      spectate,
+    ),
+    createRow(
       "Hide this tool",
       "Until the page reloads.",
       createButton({ className: "plain", text: "Hide" }, onHide),
@@ -83,6 +89,7 @@ export function createSettingsView({
     }
     pins.setAttribute("aria-checked", String(current.pins));
     focus.setAttribute("aria-checked", String(current.focus));
+    spectate.setAttribute("aria-checked", String(current.spectate));
   }
   settings.follow(show);
 

@@ -200,6 +200,7 @@ export function createPageHandlers({
         element: subject.element,
         hasScreenshot: ready !== null,
         changes: briefChanges(subject.suggestion?.changes ?? []),
+        isSpectating: view.isSpectating,
       };
     },
 

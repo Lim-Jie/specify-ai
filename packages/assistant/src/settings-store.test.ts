@@ -5,11 +5,12 @@ import { createSettingsStore } from "./settings-store.js";
 beforeEach(() => window.localStorage.clear());
 
 describe("createSettingsStore", () => {
-  it("starts light, with the pins and the focus on", () => {
+  it("starts light, with everything else on", () => {
     expect(createSettingsStore().current).toEqual({
       theme: "light",
       pins: true,
       focus: true,
+      spectate: true,
     });
   });
 
@@ -19,6 +20,7 @@ describe("createSettingsStore", () => {
       theme: "dark",
       pins: false,
       focus: true,
+      spectate: true,
     });
   });
 
@@ -30,6 +32,7 @@ describe("createSettingsStore", () => {
         theme: "light",
         pins: true,
         focus: true,
+        spectate: true,
       });
     },
   );

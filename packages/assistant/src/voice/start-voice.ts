@@ -1,5 +1,6 @@
 import { DEFAULT_LABELS, FEEDBACK_ADDED_EVENT } from "@fasterfixes/core";
 import { createPictureViewer } from "@fasterfixes/widget/internal";
+import type { PastConversation } from "@workspace/voice-protocol";
 
 import { withoutToken } from "../page-url.js";
 import { clearSession, readSession, writeSession } from "../session-store.js";
@@ -33,6 +34,7 @@ import { voiceCss } from "./styles.js";
 import { toMessages } from "./transcript.js";
 import { createTryOut } from "./try-out.js";
 import type { TryOut } from "./try-out.js";
+import { createSpectateButton } from "./spectate-button.js";
 import { createView } from "./view.js";
 import type { View } from "./view.js";
 
@@ -79,6 +81,7 @@ export function startVoice({
   reviewerToken,
   reviewerName,
   isPictureFocused,
+  isAutoSpectating,
   onEnd,
 }: VoiceInput): Voice {
   if (!styled.has(shadow)) {
@@ -95,7 +98,6 @@ export function startVoice({
     conversationId: "",
     open: true,
     muted: false,
-    spotlight: false,
     aiUrl: null,
     lines: [],
   };
@@ -105,6 +107,8 @@ export function startVoice({
   let microphone: MicrophoneState | null = null;
   let roomState: VoiceState = "connecting";
   let isDeveloperBusy = false;
+  let isSpectating = false;
+  let isEditing = false;
   let reconnects = 0;
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   let steadyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -134,16 +138,15 @@ export function startVoice({
     onCollapse: () => setOpen(false),
     onInterrupt: () => room?.interrupt(),
     onMute: toggleMute,
-    onSpotlight: () => setSpotlight(!session.spotlight),
+    onSpectate: () => setSpectating(!isSpectating),
     onLog: () => log.setOpen(true),
     onEnd: () => void end(),
   });
   const log = createConversationLog(position, reviewerName, {
     onClose: closeLog,
-    onRestart() {
-      closeLog();
-      void restart();
-    },
+    onRestart: () => void restart(),
+    listPast: () => api.listPast(),
+    onContinue: goOnWith,
     onSend(text) {
       addLine({ id: `typed-${Date.now()}`, role: "user", text });
       if (room) {
@@ -156,9 +159,6 @@ export function startVoice({
   });
   // One face, in the panel or on the button.
   const orb = createOrb({ palette: ORB_PALETTES.blue });
-  // On a small screen Spotlight takes the room the panel leaves.
-  const panelSize = new ResizeObserver(() => stage?.view.layout());
-  panelSize.observe(panel.element);
 
   const sendComment = createCommentSender({
     projectId,
@@ -183,6 +183,10 @@ export function startVoice({
     onEnlarge: (pictures, index) => viewer.open(pictures, index),
   });
   const viewer = createPictureViewer(document, DEFAULT_LABELS);
+  const spectateButton = createSpectateButton({
+    covers: [panel.element, popup.element],
+    onPress: () => setSpectating(true),
+  });
 
   function addLine(line: TranscriptLine) {
     const now = Date.now();
@@ -207,11 +211,7 @@ export function startVoice({
   }
 
   function showDraft(draft: Draft<CommentSubject>) {
-    // Spotlight takes the other edge.
-    popup.render(
-      draft,
-      session.spotlight ? null : (stage?.highlight.userBox() ?? null),
-    );
+    popup.render(draft, seenSubject());
     if (draft.status === "saved" || draft.status === "discarded") {
       stage?.highlight.clear();
       stage?.tryOut.clear();
@@ -233,13 +233,40 @@ export function startVoice({
     save();
   }
 
-  function setSpotlight(shown: boolean) {
-    session.spotlight = shown;
-    // The panel gives up room first, which the view then measures.
-    panel.setSpotlight(shown);
-    stage?.view.setSpotlight(shown);
-    if (shown) popup.keepOff(null);
-    save();
+  /** What the talk is about, where the User sees it right now. */
+  function seenSubject() {
+    return stage?.highlight.seenBox() ?? spectateButton.subjectBox();
+  }
+
+  function setSpectating(spectating: boolean) {
+    stage?.view.setSpectating(spectating);
+    isSpectating = stage?.view.isSpectating ?? false;
+    panel.setSpectating(isSpectating);
+    // It would lie over what there is to see.
+    if (isSpectating) log.setOpen(false);
+    showEditing();
+    popup.keepOff(seenSubject());
+  }
+
+  /** Offers the way back to a live edit, and leaves the view after the last. */
+  function showEditing() {
+    const wasEditing = isEditing;
+    isEditing =
+      stage?.view.mode === "own_view" &&
+      (isDeveloperBusy || stage.tryOut.isOnShow);
+    if (isEditing && !isSpectating) {
+      spectateButton.show(stage?.tryOut.spot ?? null);
+    } else {
+      spectateButton.hide();
+    }
+    if (wasEditing && !isEditing && isSpectating) setSpectating(false);
+  }
+
+  function setDeveloperBusy(busy: boolean) {
+    if (busy === isDeveloperBusy) return;
+    isDeveloperBusy = busy;
+    if (busy && isAutoSpectating()) setSpectating(true);
+    else showEditing();
   }
 
   function toggleMute() {
@@ -319,15 +346,12 @@ export function startVoice({
       container: shadow,
       url: session.aiUrl ?? startAddress(withoutToken(window.location.href)),
       refs,
-      onSpotlightClose: () => setSpotlight(false),
       onPage(url) {
         session.aiUrl = url;
         save();
       },
-      panelTop: () =>
-        session.open
-          ? panel.element.getBoundingClientRect().top
-          : window.innerHeight - 88,
+      onLeave: () => setSpectating(false),
+      isCovered: () => log.isOpen || viewer.isOpen,
     });
     const highlight = createHighlight(shadow, view);
     const tryOut = createTryOut({
@@ -337,16 +361,15 @@ export function startVoice({
       highlight,
       drafts,
       isPictureFocused,
-      openSpotlight: () => session.spotlight || setSpotlight(true),
+      onChange: showEditing,
       onWithdrawn: (draftId) =>
         room?.tellDecision({ draftId, decision: "discarded" }),
     });
     stage = { view, highlight, tryOut };
-    if (session.spotlight) setSpotlight(true);
     void view.ready.then(() => {
       if (destroyed || view.mode === "own_view") return;
-      setSpotlight(false);
-      panel.setSpotlightOffered(false);
+      setSpectating(false);
+      panel.setSpectatingOffered(false);
       panel.setNotice("view", {
         text: "This site cannot be opened twice, so the assistant works on this page.",
       });
@@ -355,12 +378,15 @@ export function startVoice({
   }
 
   function closeStage() {
+    setSpectating(false);
     stage?.tryOut.destroy();
     stage?.highlight.destroy();
     stage?.view.destroy();
     stage = null;
+    isDeveloperBusy = false;
+    showEditing();
     session.aiUrl = null;
-    panel.setSpotlightOffered(true);
+    panel.setSpectatingOffered(true);
     panel.setNotice("view", null);
   }
 
@@ -398,13 +424,13 @@ export function startVoice({
 
   function dropRoom() {
     isOffline = true;
-    isDeveloperBusy = false;
+    setDeveloperBusy(false);
     room = null;
     listenTo("user", null);
     listenTo("assistant", null);
   }
 
-  async function connect({ fresh = false } = {}) {
+  async function connect() {
     attempt += 1;
     const mine = attempt;
     const isOver = () => destroyed || mine !== attempt;
@@ -420,13 +446,9 @@ export function startVoice({
         ...(session.conversationId && {
           conversationId: session.conversationId,
         }),
-        ...(fresh && { fresh }),
       });
       if (isOver()) return;
-      if (session.conversationId !== started.conversationId) {
-        session.conversationId = started.conversationId;
-        if (!started.isNew) addNote("Continuing your last conversation.");
-      }
+      session.conversationId = started.conversationId;
       save();
 
       const { view, highlight, tryOut } = openStage();
@@ -445,10 +467,7 @@ export function startVoice({
           }),
         ),
         onState: (state) => !isOver() && showState(state),
-        onDeveloper(busy) {
-          if (isOver()) return;
-          isDeveloperBusy = busy;
-        },
+        onDeveloper: (busy) => !isOver() && setDeveloperBusy(busy),
         onLine: (line) => !isOver() && addLine(line),
         onMicrophone: (state) => !isOver() && showMicrophone(state),
         onTrack: (role, track) => listenTo(role, isOver() ? null : track),
@@ -531,7 +550,22 @@ export function startVoice({
     leaveConversation();
     log.render([]);
     panel.setCaption(null);
-    await connect({ fresh: true });
+    await connect();
+  }
+
+  /** Picks up an earlier conversation, with all that was said in it. */
+  async function goOnWith({ id }: PastConversation) {
+    const messages = await api.readPast(id);
+    if (destroyed) return;
+    leaveConversation();
+    session.conversationId = id;
+    session.lines = messages.map(({ at, ...message }) => {
+      const time = Date.parse(at);
+      return { ...message, at: time, until: time };
+    });
+    addNote("You continued this conversation.");
+    panel.setCaption(null);
+    void connect();
   }
 
   function unmount() {
@@ -541,12 +575,12 @@ export function startVoice({
     clearTimeout(steadyTimer);
     orb.destroy();
     listening.abort();
-    panelSize.disconnect();
     levels.close();
     popup.hide();
     popup.element.remove();
     viewer.close();
     viewer.element.remove();
+    spectateButton.destroy();
     panel.destroy();
     log.destroy();
     launcher.setLive(false);
@@ -562,6 +596,7 @@ export function startVoice({
 
   // The question about a change stays in reach over the log.
   shadow.append(
+    spectateButton.element,
     panel.element,
     log.backdrop,
     log.element,

@@ -106,7 +106,7 @@ export function createChangePopup({
           error.hidden = false;
         });
       },
-      "confirm",
+      "primary",
     );
     const discard = createIconButton("close", "Discard", () => onDiscard(id));
 

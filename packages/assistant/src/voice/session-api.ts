@@ -1,8 +1,13 @@
 import {
+  PastConversationsSchema,
+  PastMessagesSchema,
   SessionRefusalSchema,
   StartedSessionSchema,
 } from "@workspace/voice-protocol";
 import type { StartSession } from "@workspace/voice-protocol";
+
+import { endConversation } from "../end-conversation.js";
+import type { Caller } from "../end-conversation.js";
 
 /** Says in one line why a conversation cannot start. */
 export class SessionRefused extends Error {
@@ -26,24 +31,32 @@ const REFUSALS = {
 
 const FAILED = "The assistant could not start.";
 
-type ApiInput = {
-  apiOrigin: string;
-  projectId: string;
-  reviewerToken: string;
-};
-
-export function createSessionApi({
-  apiOrigin,
-  projectId,
-  reviewerToken,
-}: ApiInput) {
+export function createSessionApi(caller: Caller) {
+  const { apiOrigin, projectId, reviewerToken } = caller;
   const url = `${apiOrigin}/api/v1/voice/sessions`;
   const headers = {
     "X-API-Key": projectId,
     "X-Reviewer-Token": reviewerToken,
   };
 
+  async function read(address: string): Promise<unknown> {
+    const response = await fetch(address, { headers });
+    if (!response.ok) throw new Error(`Answered ${response.status}.`);
+    return response.json();
+  }
+
   return {
+    /** The conversations the Reviewer can go on with, the latest first. */
+    async listPast() {
+      return PastConversationsSchema.parse(await read(url)).conversations;
+    },
+
+    /** What was said in one of them. */
+    async readPast(conversationId: string) {
+      const past = await read(`${url}/${conversationId}`);
+      return PastMessagesSchema.parse(past).messages;
+    },
+
     async start(input: StartSession) {
       const response = await fetch(url, {
         method: "POST",
@@ -69,14 +82,6 @@ export function createSessionApi({
       );
     },
 
-    /** Best effort: the agent ends the conversation too when it can. */
-    async end(conversationId: string) {
-      await fetch(`${url}/${conversationId}/end`, {
-        method: "POST",
-        headers,
-        // The User often leaves the page right after.
-        keepalive: true,
-      }).catch(() => null);
-    },
+    end: (conversationId: string) => endConversation(caller, conversationId),
   };
 }

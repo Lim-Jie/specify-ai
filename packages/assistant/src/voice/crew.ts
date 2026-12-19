@@ -9,7 +9,7 @@ const MEMBERS = {
   },
   developer: {
     name: "Developer",
-    role: "Tries design changes in the assistant's view.",
+    role: "Makes live edits, seen in the Spectator view.",
     palette: ORB_PALETTES.orange,
   },
 } as const;
