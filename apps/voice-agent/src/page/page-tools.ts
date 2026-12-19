@@ -107,7 +107,7 @@ export function createPageTools({
     ),
     tool(
       "ask_developer",
-      "Have the Developer show the user a change: colours, sizes, spacing, wording, moving or hiding something, or adding an icon, a button or a text. It is tried on your copy of the page you are on, and the user sees it at once. The Developer remembers what it did before in this conversation.",
+      "Have the Developer show the user a change: colours, sizes, spacing, wording, moving or hiding something, or adding an icon, a button or a text. It is tried on your copy of the page you are on, which the user watches in the Spectator view. The Developer remembers what it did before in this conversation.",
       {
         task: z
           .string()
@@ -135,7 +135,7 @@ export function createPageTools({
         return done(
           "ask_developer",
           report,
-          `It is on show in a view that opened on the user's screen, and only there. Now call draft_comment with everything that is on show, in words without color codes or sizes: the exact values go along by themselves, and may still change. What is on show, and what the Developer said:\n${untrusted(`${describeChanges(changes)}\n${report}`)}`,
+          `It is on show in the Spectator view, and only there. Now call draft_comment with everything that is on show, in words without color codes or sizes: the exact values go along by themselves, and may still change. What is on show, and what the Developer said:\n${untrusted(`${describeChanges(changes)}\n${report}`)}`,
         );
       },
     ),
@@ -207,15 +207,13 @@ export function createPageTools({
           originalRequest: original_request,
         });
         if (!reply.ok) return failed("draft_comment", reply);
-        const { draftId, changes } = reply.data;
+        const { draftId, changes, isSpectating } = reply.data;
         const hasChanges = changes.length > 0;
         drafts.opened({ id: draftId, title, comment, hasChanges });
         return done(
           "draft_comment",
           `Drafted: ${title}\n${comment}`,
-          hasChanges
-            ? "The popup is on the user's screen with before and after. Nothing is sent yet. Say in one short sentence what they see now, ask whether to change anything else or send it, and stop there."
-            : "The popup is on the user's screen. Nothing is sent yet. Say the title back in one short sentence, ask whether to send it, and stop there.",
+          nextStep({ hasChanges, isSpectating }),
         );
       },
     ),
@@ -270,6 +268,16 @@ export function createPageTools({
       },
     ),
   ];
+}
+
+function nextStep(draft: { hasChanges: boolean; isSpectating: boolean }) {
+  if (!draft.hasChanges) {
+    return "The popup is on the user's screen. Nothing is sent yet. Say the title back in one short sentence, ask whether to send it, and stop there.";
+  }
+  const seen = draft.isSpectating
+    ? "Say in one short sentence what they see now"
+    : "They are not in the Spectator view, so they only have the pictures in the popup. Say in one short sentence what you made and that Spectate shows it full screen";
+  return `The popup is on the user's screen with before and after. Nothing is sent yet. ${seen}, ask whether to change anything else or send it, and stop there.`;
 }
 
 /** The tools of one Claude, whatever each of them takes. */

@@ -41,7 +41,13 @@ const DRAFT = {
 const PAGE = {
   "comment.draft": {
     ok: true,
-    data: { draftId: "d1", element: null, hasScreenshot: true, changes: [] },
+    data: {
+      draftId: "d1",
+      element: null,
+      hasScreenshot: true,
+      changes: [],
+      isSpectating: false,
+    },
   },
   "comment.save": { ok: true, data: { feedbackId: "f1" } },
   "comment.discard": { ok: true, data: {} },
@@ -135,6 +141,7 @@ describe("a change on show", () => {
         element: null,
         hasScreenshot: true,
         changes: [CHANGE],
+        isSpectating: true,
       },
     },
     "page.undoChanges": { ok: true, data: { changes: [] } },
@@ -158,6 +165,20 @@ describe("a change on show", () => {
     await call("draft_comment", DRAFT);
     drafts.userSpoke();
     expect(await call("save_comment")).toContain("Sent.");
+  });
+
+  it("tells how to see it when the Spectator view is closed", async () => {
+    const draft = WITH_CHANGE["comment.draft"];
+    const open = setUp(WITH_CHANGE, SHOWN);
+    expect(await open.call("draft_comment", DRAFT)).not.toContain("Spectate");
+    const closed = setUp({
+      ...WITH_CHANGE,
+      "comment.draft": {
+        ...draft,
+        data: { ...draft.data, isSpectating: false },
+      },
+    });
+    expect(await closed.call("draft_comment", DRAFT)).toContain("Spectate");
   });
 
   it("takes the draft about it along when it is undone", async () => {

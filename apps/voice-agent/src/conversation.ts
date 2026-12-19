@@ -121,6 +121,7 @@ class Conversation {
   #recentComments: ConversationBootstrap["recentComments"];
   #userUrl: string | undefined;
   readonly #greeted = Promise.withResolvers<undefined>();
+  #hasHeard = false;
   #over = false;
   /** Closed by LiveKit, or by the agent's own `#closeRoom`. */
   #isRoomClosed = false;
@@ -265,11 +266,14 @@ class Conversation {
     });
     this.#tellRecogniserWhatIsSaid();
     if (!(await this.#presence.waitForUser(USER_ABSENCE_TIMEOUT_MS))) return;
-    this.#session.say(
-      this.#allowance.allowed
-        ? greeting(bootstrap)
-        : limitReached(this.#allowance),
-    );
+    // Someone who began at once would take a greeting for not being heard.
+    if (!this.#hasHeard) {
+      this.#session.say(
+        this.#allowance.allowed
+          ? greeting(bootstrap)
+          : limitReached(this.#allowance),
+      );
+    }
     this.#greeted.resolve(undefined);
     // After the greeting, so that nothing holds that up.
     if (this.#allowance.allowed) this.#developer.warmUp();
@@ -412,6 +416,7 @@ class Conversation {
       if (newState === "speaking") speakingSince ??= Date.now();
     });
     this.#session.on(Events.UserInputTranscribed, (heard) => {
+      this.#hasHeard ||= heard.transcript.trim() !== "";
       this.#wholeTurns.heard(heard);
       const waitedMs = speakingSince === null ? 0 : Date.now() - speakingSince;
       speakingSince = null;
