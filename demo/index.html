@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Client loop demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--desk:#e6e6e6;--sink:#2b2724;--smute:#7a726b;--sline:#e7e2db;--sbg:#faf8f5;--photo:#efe9e1;--clay:#a4593d;--agent:#16a34a;--user:#2563eb}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--desk);margin:0;font:14px/1.5 Inter,system-ui,sans-serif;color:#1a1a1a;overflow-x:clip}
+.band{padding:clamp(16px,3vw,40px) max(4vw,16px)}
+.win{max-width:1180px;margin:0 auto;border-radius:10px;overflow:hidden;background:#fff;border:1px solid #c4c4c4;position:relative;cursor:pointer}
+.chrome{background:#e9e9e9;border-bottom:1px solid #d0d0d0}
+.tabs{display:flex;align-items:flex-end;gap:6px;padding:9px 12px 0}
+.lights{display:flex;gap:8px;padding:0 10px 9px 2px}
+.lights i{width:12px;height:12px;border-radius:50%;border:.5px solid rgba(0,0,0,.18)}
+.lights i:nth-child(1){background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.tab{display:flex;align-items:center;gap:8px;font-size:12px;padding:7px 14px;border-radius:8px 8px 0 0;color:#5a5a5a;white-space:nowrap;overflow:hidden;max-width:240px}
+.tab.on{background:#f7f7f7;color:#1a1a1a}
+.fav{width:14px;height:14px;border-radius:3px;flex:none;display:grid;place-items:center;color:#fff;font:600 9px Inter}
+.addr{display:flex;align-items:center;gap:10px;background:#f7f7f7;padding:7px 12px}
+.nav{display:flex;gap:12px;color:#9a9a9a;font-size:15px}
+.omni{flex:1;display:flex;align-items:center;gap:7px;background:#ececec;border-radius:8px;padding:5px 12px;font-size:13px;color:#5a5a5a;white-space:nowrap;overflow:hidden}
+.omni b{font-weight:400;color:#1a1a1a}
+.view{position:relative;height:660px;overflow:hidden}
+.app{position:absolute;inset:0;display:flex}
+.store{flex:1;background:var(--sbg);color:var(--sink);font-family:Jost,system-ui,sans-serif;position:relative;overflow:hidden}
+.ann{background:#1f1d1b;color:#f2efe9;text-align:center;font-size:12px;letter-spacing:.04em;padding:8px 16px}
+.hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:20px clamp(16px,3.5vw,44px);border-bottom:1px solid var(--sline)}
+.links{display:flex;gap:26px;font-size:14px}
+.logo{font-weight:500;font-size:22px;letter-spacing:.42em;padding-left:.42em}
+.icons{display:flex;gap:18px;justify-content:flex-end;align-items:center}
+.icons .bag{position:relative}
+.icons .bag em{position:absolute;right:-7px;bottom:-5px;width:16px;height:16px;border-radius:50%;background:var(--sink);color:#fff;font:500 10px/16px Jost;text-align:center;font-style:normal}
+.pg{padding:30px clamp(16px,3.5vw,44px);display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(20px,3vw,44px)}
+.ttl{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px}
+.ttl h1{font-weight:300;font-size:34px;margin:0;letter-spacing:-.01em}
+.ttl a{font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 120px 90px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--smute);padding-bottom:10px;border-bottom:1px solid var(--sline)}
+.cols span:last-child{text-align:right}
+.it{display:grid;grid-template-columns:minmax(0,1fr) 120px 90px;align-items:center;padding:16px 0;border-bottom:1px solid var(--sline);transition:background .5s,box-shadow .5s}
+.it.hl{background:#fbf1e3;box-shadow:-10px 0 0 #fbf1e3,10px 0 0 #fbf1e3}
+.pr{display:flex;gap:16px;align-items:center}
+.ph{width:80px;height:80px;flex:none;background:var(--photo)}
+.ph svg{width:100%;height:100%;display:block}
+.pr b{font-weight:400;font-size:15px;display:block}.pr small{display:block;color:var(--smute);font-size:13px}
+.note{display:block;font-size:12.5px;color:var(--clay);margin-top:3px;transition:color .4s}
+.note.ok{color:#3f7a4a}
+.qty{display:inline-flex;align-items:center;border:1px solid #cfc8bf;height:40px;font-size:14px}
+.qty span{width:30px;text-align:center;color:var(--smute)}.qty b{font-weight:400;width:44px;text-align:center}
+.tot{text-align:right;font-size:15px;white-space:nowrap}
+.sum{align-self:start;padding-top:52px}
+.sum h4{font-weight:400;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--smute);margin:0 0 10px}
+.new{font:500 10px Inter;letter-spacing:0;text-transform:none;color:#fff;background:var(--sink);padding:1px 5px;margin-left:6px;vertical-align:1px}
+.dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:24px}
+.dates span{border:1px solid #cfc8bf;padding:8px 4px;text-align:center;font-size:13px;line-height:1.25;transition:all .4s}
+.dates span small{display:block;color:var(--smute);font-size:11px}
+.dates span.pick{border-color:var(--sink);box-shadow:inset 0 0 0 1px var(--sink)}
+.sub{display:flex;justify-content:space-between;font-size:18px;margin-bottom:4px}
+.tax{font-size:13px;color:var(--smute);margin-bottom:16px}
+.cta{width:100%;height:50px;border:0;background:var(--btn,#1f1d1b);color:#fff;font:400 15px Jost;letter-spacing:.06em;transition:background 1.2s}
+.cta.sel{outline:2px solid var(--user);outline-offset:3px}
+.pay{display:flex;gap:6px;justify-content:center;margin-top:12px}
+.pay i{width:34px;height:22px;border:1px solid var(--sline);background:#fff;font:600 8px/20px Inter;text-align:center;font-style:normal;color:#666}
+.cursor{position:absolute;left:60%;top:86%;width:20px;height:20px;transition:left 1.2s cubic-bezier(.4,.1,.2,1),top 1.2s cubic-bezier(.4,.1,.2,1);pointer-events:none;z-index:5}
+.cursor .tg{position:absolute;left:17px;top:16px;font:600 10px Inter;background:var(--agent);color:#fff;padding:2px 6px;border-radius:3px;white-space:nowrap}
+.cursor.me .tg{background:var(--user)}
+.toast{position:absolute;left:50%;top:52px;transform:translate(-50%,-110px);z-index:7;background:#1f1d1b;color:#fff;font:13px Inter;padding:9px 14px;border-radius:6px;transition:transform .5s cubic-bezier(.2,.8,.2,1);white-space:nowrap}
+.toast.in{transform:translate(-50%,0)}
+.asst{width:0;flex:none;background:#fff;border-left:1px solid #e3e3e3;overflow:hidden;transition:width .6s cubic-bezier(.2,.8,.2,1);position:relative;z-index:8}
+.asst.open{width:310px}
+.ain{width:310px;height:100%;display:flex;flex-direction:column}
+.ahd{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid #ededed}
+.ahd b{font-weight:600;font-size:14px;flex:1;white-space:nowrap}
+.ahd small{font-size:12px;color:#777}
+.live{width:6px;height:6px;border-radius:50%;background:var(--agent)}
+.tg2{font:600 10px Inter;color:#9a5b00;background:#fff3dc;padding:2px 6px;border-radius:3px;opacity:0;transition:opacity .3s}
+.tg2.on{opacity:1}
+.ib{width:28px;height:28px;border:1px solid #e3e3e3;border-radius:6px;background:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.wv{display:flex;align-items:center;justify-content:center;gap:3px;height:56px;padding:0 16px;border-bottom:1px solid #ededed}
+.wv i{width:2px;border-radius:2px;background:#d4d4d4;height:3px;flex:none}
+.who{font-size:12px;color:#777;text-align:center;padding:8px 0 0;height:26px}
+.hist{flex:1;overflow:hidden;padding:4px 16px 12px;display:flex;flex-direction:column;justify-content:flex-end;gap:12px}
+.day{font-size:11px;color:#999;text-align:center;padding:4px 0}
+.past{font-size:12.5px;color:#666;border:1px solid #ededed;border-radius:6px;padding:8px 10px;display:flex;justify-content:space-between;gap:8px}
+.past span:last-child{color:#999;white-space:nowrap}
+.msg{font-size:13.5px;line-height:1.45;animation:fade .5s both}
+.msg s{display:block;text-decoration:none;font-size:11px;font-weight:600;margin-bottom:2px}
+.msg.ai s{color:var(--agent)}.msg.me s{color:var(--user)}
+.aft{display:flex;gap:8px;padding:12px 16px;border-top:1px solid #ededed}
+.aft span{font-size:12px;border:1px solid #e3e3e3;border-radius:6px;padding:6px 10px;color:#444}
+.aft .end{margin-left:auto;background:#d92d20;border-color:#d92d20;color:#fff;font-weight:500}
+.pill{position:absolute;right:16px;bottom:16px;z-index:9;background:#fff;border:1px solid #dcdcdc;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;width:min(320px,calc(100% - 32px));box-shadow:0 4px 14px rgba(0,0,0,.08);transition:opacity .4s,transform .4s}
+.pill.hide{opacity:0;transform:translateY(12px);pointer-events:none}
+.pill .wv{border:0;padding:0;height:26px;gap:2px;width:84px;flex:none}
+.pill p{flex:1;margin:0;font-size:12.5px;line-height:1.35;color:#333;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.dash{position:absolute;inset:0;z-index:10;background:#fff;display:grid;grid-template-columns:170px minmax(0,1fr);opacity:0;pointer-events:none;transition:opacity .7s;font-size:12px}
+.dash.show{opacity:1}
+.sb{border-right:1px solid #e5e5e5;padding:14px 8px;color:#444;display:flex;flex-direction:column;gap:1px}
+.sb .g{font-size:11px;color:#888;padding:12px 8px 3px}
+.sb a{display:flex;justify-content:space-between;padding:5px 8px;border-radius:3px}
+.sb a.on{background:#f1f1f1;color:#1a1a1a;font-weight:500}
+.sb a em{font-style:normal;font-size:11px;background:#e9e9e9;padding:0 5px}
+.sb .me{margin-top:auto;padding:8px;border-top:1px solid #e5e5e5}.sb .me small{display:block;color:#888}
+.main{padding:16px 22px;overflow:hidden}
+.mt{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.mt h2{font-size:17px;font-weight:600;margin:0}
+.btnp{background:#264d96;color:#fff;font-weight:500;padding:5px 11px}
+.search{border:1px solid #d9d9d9;padding:6px 10px;display:flex;align-items:center;gap:8px;color:#999;margin-bottom:12px}
+.search span{flex:1}.search b{font-weight:400;color:#1a1a1a;border:1px solid #d9d9d9;padding:1px 7px}
+.sub2{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+.sub2 small{display:block;color:#666;font-size:11px}.sub2 strong{font-size:15px;font-weight:600}
+.acts{display:flex;gap:6px}.acts span{border:1px solid #d9d9d9;padding:5px 10px;transition:all .4s}
+.acts span.sent{background:#e3f1e6;border-color:#e3f1e6;color:#1f6b35}
+.tbl{border:1px solid #e0e0e0;overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{background:#f7f7f7;color:#666;font-weight:500;text-align:left;padding:7px 10px;white-space:nowrap;border-bottom:1px solid #e0e0e0}
+td{padding:7px 10px;border-bottom:1px solid #eee;white-space:nowrap}
+td.w{white-space:normal}
+tr:last-child td{border-bottom:0}
+.cb{width:12px;height:12px;border:1px solid #c4c4c4;display:inline-block;vertical-align:-1px}
+td u{text-underline-offset:2px}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;background:#f0f0f0;color:#444}
+.tag.g{background:#e3f1e6;color:#1f6b35}.tag.b{background:#e8effa;color:#264d96}
+tbody tr{transition:opacity .5s,background .8s}
+tbody tr.wait{opacity:0}
+tbody tr.fresh{background:#fffbea}
+.pag{display:flex;justify-content:space-between;color:#555;margin-top:10px}
+.prog{position:absolute;left:0;bottom:0;height:2px;background:#1a1a1a;z-index:11;width:0}
+.play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;background:#1a1a1a;color:#fff;font:500 14px Inter;padding:12px 20px;border-radius:8px;transition:opacity .3s}
+.play.hide{opacity:0;pointer-events:none}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+@media(max-width:860px){.links{display:none}.pg{grid-template-columns:minmax(0,1fr)}.sum{padding-top:0}.it:nth-child(4){display:none}.cols,.it{grid-template-columns:minmax(0,1fr) 110px 76px}.tab:not(.on){display:none}.dash{grid-template-columns:minmax(0,1fr)}.sb{display:none}.hs{display:none}.asst{position:absolute;right:0;top:0;bottom:0}.asst.open{width:min(310px,88%)}}
+@media(max-width:520px){.ph{width:56px;height:56px}.pr b{font-size:13px}.qty b{width:34px}.cols,.it{grid-template-columns:minmax(0,1fr) 96px 0}.tot,.cols span:last-child{display:none}.logo{font-size:17px}}
+</style>
+</head>
+<body>
+<audio id="voice" src="voice.mp3" preload="auto" loop></audio>
+<div class="band">
+<div class="win" id="win" aria-label="Demo of a voice project assistant reviewing a staging cart page, then a requirements dashboard. Click to play or pause.">
+  <div class="chrome">
+    <div class="tabs"><div class="lights"><i></i><i></i><i></i></div>
+      <div class="tab on" id="tab1"><span class="fav" style="background:#1f1d1b">T</span>Your cart – Tanah Ceramics</div>
+      <div class="tab" id="tab2"><span class="fav" style="background:#264d96">R</span>Requirements – Tanah</div>
+    </div>
+    <div class="addr"><div class="nav">‹ › ↻</div>
+      <div class="omni"><svg width="10" height="12" viewBox="0 0 11 13"><rect x="1" y="5.5" width="9" height="7" rx="1.5" fill="#777"/><path d="M3 5.5V4a2.5 2.5 0 015 0v1.5" stroke="#777" stroke-width="1.4" fill="none"/></svg><span id="url"></span></div>
+    </div>
+  </div>
+  <div class="view">
+    <svg width="0" height="0" style="position:absolute"><defs>
+      <symbol id="mug" viewBox="0 0 100 100"><ellipse cx="50" cy="80" rx="26" ry="4" fill="#e2d9cd"/><path d="M66 42h6a9 9 0 010 18h-6" fill="none" stroke="#ddd5ca" stroke-width="5"/><rect x="30" y="34" width="38" height="46" rx="5" fill="#ece6dd"/><rect x="30" y="34" width="12" height="46" rx="5" fill="#f6f2ec"/><ellipse cx="49" cy="35" rx="19" ry="3.5" fill="#d6cdc1"/><g fill="#a89c8c"><circle cx="45" cy="50" r=".9"/><circle cx="58" cy="44" r=".7"/><circle cx="53" cy="63" r=".9"/><circle cx="62" cy="70" r=".7"/><circle cx="40" cy="68" r=".7"/><circle cx="60" cy="56" r=".8"/></g></symbol>
+      <symbol id="vase" viewBox="0 0 100 100"><ellipse cx="50" cy="84" rx="20" ry="3.5" fill="#e2d9cd"/><path d="M44 20h12v8c0 6 14 12 14 30s-8 26-20 26-20-8-20-26 14-24 14-30z" fill="#b8694c"/><path d="M44 20h5v8c0 6-12 12-12 30s4 24 10 26c-10-1-17-9-17-26s14-24 14-30z" fill="#c97c5f"/><ellipse cx="50" cy="20" rx="6" ry="1.6" fill="#8f4c35"/></symbol>
+      <symbol id="bowl" viewBox="0 0 100 100"><ellipse cx="50" cy="74" rx="30" ry="4" fill="#e2d9cd"/><path d="M18 46h64c0 16-14 28-32 28S18 62 18 46z" fill="#6f8796"/><path d="M18 46h20c0 14 6 24 12 28-18 0-32-12-32-28z" fill="#7f97a6"/><ellipse cx="50" cy="46" rx="32" ry="6" fill="#56707f"/><ellipse cx="50" cy="46" rx="28" ry="4.4" fill="#e8e1d6"/></symbol>
+    </defs></svg>
+    <div class="app">
+      <div class="store" id="store">
+        <div class="ann">Free delivery in the Klang Valley on orders over RM 250</div>
+        <div class="hd"><div class="links"><span>Shop</span><span>Collections</span><span>Wholesale</span><span>Journal</span></div><div class="logo">TANAH</div>
+          <div class="icons"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2b2724" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2b2724" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span class="bag"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2b2724" stroke-width="1.5"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg><em>3</em></span></div></div>
+        <div class="pg">
+          <div>
+            <div class="ttl"><h1>Your cart</h1><a>Continue shopping</a></div>
+            <div class="cols"><span>Product</span><span>Quantity</span><span>Total</span></div>
+            <div class="it" id="bulk"><div class="pr"><div class="ph"><svg><use href="#mug"/></svg></div><div><b>Sora mug</b><small>Speckled white · 350 ml</small><span class="note" id="note">Only 150 in stock</span></div></div><div><span class="qty"><span>−</span><b id="q">200</b><span>+</span></span></div><div class="tot" id="lt">RM 9,600.00</div></div>
+            <div class="it"><div class="pr"><div class="ph"><svg><use href="#vase"/></svg></div><div><b>Bunga bud vase</b><small>Terracotta · Medium</small></div></div><div><span class="qty"><span>−</span><b>2</b><span>+</span></span></div><div class="tot">RM 156.00</div></div>
+            <div class="it"><div class="pr"><div class="ph"><svg><use href="#bowl"/></svg></div><div><b>Laut serving bowl</b><small>Ocean glaze · 24 cm</small></div></div><div><span class="qty"><span>−</span><b>1</b><span>+</span></span></div><div class="tot">RM 120.00</div></div>
+          </div>
+          <div class="sum">
+            <h4>Delivery date<span class="new">New</span></h4>
+            <div class="dates" id="dates"><span>Mon<small>14 Dec</small></span><span>Wed<small>16 Dec</small></span><span>Fri<small>18 Dec</small></span></div>
+            <div class="sub"><span>Subtotal</span><span id="st">RM 9,876.00</span></div>
+            <div class="tax">Taxes and delivery calculated at checkout</div>
+            <button class="cta" id="cta" tabindex="-1">Check out</button>
+            <div class="pay"><i>VISA</i><i>MC</i><i>FPX</i><i>GPay</i></div>
+          </div>
+        </div>
+        <div class="cursor" id="cursor"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 2l16 9-7 2-3 7z" fill="#fff" stroke="#1a1a1a" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="tg" id="ctag">Assistant</span></div>
+        <div class="toast" id="toast">Saved to this preview</div>
+      </div>
+      <aside class="asst" id="asst">
+        <div class="ain">
+          <div class="ahd"><span class="live"></span><b>Project assistant</b><span class="tg2" id="intr">Interrupted</span><small id="tm">00:00</small><button class="ib" id="col" aria-label="Collapse assistant"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#444" stroke-width="1.5"><path d="M4 2l4 4-4 4"/></svg></button></div>
+          <div class="wv" id="wv1"></div>
+          <div class="who" id="who">Connecting…</div>
+          <div class="hist" id="hist">
+            <div class="day">Tue, 8 Dec</div>
+            <div class="past"><span>Session 2 · reviewed product pages</span><span>6 decisions</span></div>
+            <div class="day">Today</div>
+          </div>
+          <div class="aft"><span>Mute</span><span>Pause</span><span class="end">End call</span></div>
+        </div>
+      </aside>
+      <div class="pill" id="pill"><div class="wv" id="wv2"></div><p id="pcap">Connecting…</p><button class="ib" id="exp" aria-label="Expand assistant"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#444" stroke-width="1.5"><path d="M8 2L4 6l4 4"/></svg></button></div>
+    </div>
+    <div class="dash" id="dash">
+      <div class="sb">
+        <a>Home</a>
+        <div class="g">Project</div>
+        <a>Sessions</a>
+        <a class="on">Requirements <em>14</em></a>
+        <a>Design changes</a>
+        <a>Open questions</a>
+        <div class="g">Team</div>
+        <a>Developers</a>
+        <a>Clients</a>
+        <a>Settings</a>
+        <div class="me">Aina Rahman<small>Owner</small></div>
+      </div>
+      <div class="main">
+        <div class="mt"><h2>Requirements</h2><span class="btnp">New requirement</span></div>
+        <div class="search"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Search</span><b class="hs">Columns ⌄</b><b>Filters ⌄</b></div>
+        <div class="sub2"><div><small>Collected from</small><strong>All sessions</strong></div><div class="acts"><span id="send">Send to developer</span><span class="hs">Export CSV</span></div></div>
+        <div class="tbl"><table>
+          <thead><tr><th><span class="cb"></span></th><th>ID</th><th>Requirement</th><th class="hs">Type</th><th class="hs">Session</th><th class="hs">Raised by</th><th>Status</th></tr></thead>
+          <tbody id="rows">
+            <tr class="nw"><td><span class="cb"></span></td><td><u>R-0014</u></td><td class="w">Cap each product at available stock per order</td><td class="hs"><span class="tag b">Business rule</span></td><td class="hs">Today</td><td class="hs">Aina</td><td><span class="tag g">Confirmed</span></td></tr>
+            <tr class="nw"><td><span class="cb"></span></td><td><u>R-0013</u></td><td class="w">Checkout button in clay brand colour</td><td class="hs"><span class="tag b">Design change</span></td><td class="hs">Today</td><td class="hs">Aina</td><td><span class="tag g">Confirmed</span></td></tr>
+            <tr class="nw"><td><span class="cb"></span></td><td><u>R-0012</u></td><td class="w">Customers pick a delivery date in the cart</td><td class="hs"><span class="tag b">Flow</span></td><td class="hs">Today</td><td class="hs">Aina</td><td><span class="tag g">Approved</span></td></tr>
+            <tr><td><span class="cb"></span></td><td><u>R-0011</u></td><td class="w">Wholesale price applies from 50 units</td><td class="hs"><span class="tag b">Business rule</span></td><td class="hs">8 Dec</td><td class="hs">Aina</td><td><span class="tag g">Approved</span></td></tr>
+            <tr><td><span class="cb"></span></td><td><u>R-0010</u></td><td class="w">Show glaze variation note on every product</td><td class="hs"><span class="tag b">Content</span></td><td class="hs">8 Dec</td><td class="hs">Aina</td><td><span class="tag g">Approved</span></td></tr>
+            <tr><td><span class="cb"></span></td><td><u>R-0009</u></td><td class="w">Product photos zoom on hover</td><td class="hs"><span class="tag b">Design change</span></td><td class="hs">8 Dec</td><td class="hs">Farid</td><td><span class="tag g">Approved</span></td></tr>
+            <tr><td><span class="cb"></span></td><td><u>R-0008</u></td><td class="w">Can customers return a single piece from a set?</td><td class="hs"><span class="tag">Open question</span></td><td class="hs">8 Dec</td><td class="hs">Assistant</td><td><span class="tag">Waiting on client</span></td></tr>
+            <tr><td><span class="cb"></span></td><td><u>R-0007</u></td><td class="w">Gift wrapping option at RM 8</td><td class="hs"><span class="tag b">Business rule</span></td><td class="hs">2 Dec</td><td class="hs">Aina</td><td><span class="tag g">Approved</span></td></tr>
+            <tr><td><span class="cb"></span></td><td><u>R-0006</u></td><td class="w">FPX and card payments at launch</td><td class="hs"><span class="tag b">Payments</span></td><td class="hs">2 Dec</td><td class="hs">Aina</td><td><span class="tag g">Approved</span></td></tr>
+          </tbody>
+        </table></div>
+        <div class="pag"><span>‹ › &nbsp; 1 &nbsp; 2</span><span>1–9 of 14 · Per page: 9</span></div>
+      </div>
+    </div>
+    <div class="play" id="play">▶ Play with sound</div>
+    <div class="prog" id="prog"></div>
+  </div>
+</div>
+</div>
+
+<script>
+// The audio track (voice.mp3, 46 s) is the clock: every event fires at a time in ms on that track.
+const $=id=>document.getElementById(id),voice=$("voice");
+const store=$("store"),cur=$("cursor"),hist=$("hist"),asst=$("asst"),pill=$("pill"),nw=[...document.querySelectorAll("#rows tr.nw")];
+const mk=(el,n)=>{el.innerHTML="<i></i>".repeat(n);return[...el.children]};
+const bars=[mk($("wv1"),40),mk($("wv2"),20)];
+let spk=null,end=0,amp=0,prev=0;
+// say(who, text, ms the line stops being spoken)
+const say=(who,txt,till)=>{spk=who;end=till;$("who").textContent=who==="ai"?"Assistant speaking":"Aina speaking";$("pcap").textContent=txt;const d=document.createElement("div");d.className="msg "+who;const s=document.createElement("s");s.textContent=who==="ai"?"Assistant":"Aina";d.append(s,txt);hist.appendChild(d);while(hist.children.length>8)hist.children[3].remove()};
+const quiet=t=>{spk=null;$("who").textContent=t;$("pcap").textContent=t};
+const open=o=>{asst.classList.toggle("open",o);pill.classList.toggle("hide",o)};
+const move=(sel,dx=.5,dy=.5)=>{const e=store.querySelector(sel),a=store.getBoundingClientRect(),b=e.getBoundingClientRect();cur.style.left=(b.left-a.left+b.width*dx)+"px";cur.style.top=(b.top-a.top+b.height*dy)+"px"};
+const as=w=>{cur.classList.toggle("me",w==="me");$("ctag").textContent=w==="me"?"Aina":"Assistant"};
+const tab=n=>{$("tab1").classList.toggle("on",n===1);$("tab2").classList.toggle("on",n===2);$("url").innerHTML=n===1?"staging.tanahceramics.my/<b>cart</b>":"app.projectdesk.co/tanah/<b>requirements</b>"};
+function reset(){[...hist.querySelectorAll(".msg")].forEach(m=>m.remove());quiet("Connecting…");open(false);store.style.removeProperty("--btn");$("cta").classList.remove("sel");$("intr").classList.remove("on");$("toast").classList.remove("in");$("bulk").classList.remove("hl");$("note").className="note";$("note").textContent="Only 150 in stock";$("q").textContent="200";$("lt").textContent="RM 9,600.00";$("st").textContent="RM 9,876.00";document.querySelectorAll("#dates span").forEach(s=>s.classList.remove("pick"));as("ai");cur.style.left="60%";cur.style.top="86%";$("dash").classList.remove("show");tab(1);nw.forEach(r=>{r.classList.add("wait");r.classList.remove("fresh")});$("send").className="";$("send").textContent="Send to developer"}
+const ev=[
+[1400,()=>say("ai","Hi Aina, welcome back. Customers can now choose a delivery date. Shall I show you?",6900)],
+[7600,()=>say("me","Sure, go ahead.",9000)],
+[9600,()=>{quiet("Opening your cart page");open(true)}],
+[11000,()=>{say("ai","It sits here in the cart, before checkout.",13700);move("#dates span:nth-child(2)")}],
+[12800,()=>document.querySelector("#dates span:nth-child(2)").classList.add("pick")],
+[14800,()=>{move("#bulk",.62,.5);$("bulk").classList.add("hl");say("ai","A café wants 200 mugs, but you have 150. Cap the order, or take it and restock?",22000)}],
+[22700,()=>say("me","Cap it at 150.",24600)],
+[25000,()=>{$("q").textContent="150";$("lt").textContent="RM 7,200.00";$("st").textContent="RM 7,476.00";const n=$("note");n.className="note ok";n.textContent="Limited to stock on hand";$("bulk").classList.remove("hl")}],
+[26400,()=>{as("me");move("#cta",.5,.5);say("me","Wait, can the checkout button be our clay colour?",29600);$("intr").classList.add("on")}],
+[27700,()=>$("cta").classList.add("sel")],
+[30200,()=>{store.style.setProperty("--btn","#a4593d");say("ai","Like this?",31050)}],
+[32000,()=>{say("me","Yes, perfect.",33600);$("toast").classList.add("in");$("cta").classList.remove("sel");$("intr").classList.remove("on")}],
+[34200,()=>{as("ai");$("toast").classList.remove("in");say("ai","Thanks Aina. I'll send today's changes to your team.",37200)}],
+[38000,()=>quiet("Call ended")],
+[39000,()=>{tab(2);$("dash").classList.add("show")}],
+...nw.slice().reverse().map((r,i)=>[39600+i*450,()=>{r.classList.remove("wait");r.classList.add("fresh")}]),
+[42400,()=>{$("send").className="sent";$("send").textContent="Sent to developer ✓"}]
+];
+function frame(now){
+  const t=voice.currentTime*1000;
+  if(t<prev){reset();prev=0}                       // the track looped
+  ev.forEach(([at,f])=>{if(at>prev&&at<=t)f()});prev=t;
+  if(spk&&t>=end){spk=null;$("who").textContent=""}  // line finished: drop the "speaking" label
+  const on=spk&&!voice.paused;
+  amp+=((on?1:0)-amp)*.1;
+  const col=!on?"#d4d4d4":spk==="me"?"#2563eb":"#16a34a";
+  bars.forEach(set=>{const n=set.length;set.forEach((b,i)=>{const env=Math.sin(Math.PI*i/(n-1)),w=.5+.5*Math.sin(now*.006+i*.55)*Math.sin(now*.0023+i*.31);b.style.height=(3+amp*env*w*(set===bars[0]?34:18))+"px";b.style.background=col})});
+  const s=Math.floor(t/1000*7);$("tm").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+  $("prog").style.width=(t/(voice.duration||46)/10)+"%";
+  requestAnimationFrame(frame);
+}
+$("win").onclick=()=>voice.paused?voice.play():voice.pause();
+voice.onplay=voice.onpause=()=>$("play").classList.toggle("hide",!voice.paused);
+$("col").onclick=e=>{e.stopPropagation();open(false)};
+$("exp").onclick=e=>{e.stopPropagation();open(true)};
+reset();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
