@@ -194,6 +194,8 @@ export const PAGE_RPC = {
       requestType: RequestTypeSchema,
       /** What the User said, in their own words. */
       originalRequest: z.string().max(4000),
+      /** How it is now, where `comment` says how it should be. */
+      currentState: z.string().trim().max(1000).optional(),
     }),
     result: z.object({
       draftId: z.string(),

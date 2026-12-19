@@ -123,7 +123,7 @@ export class FakePage {
       case PAGE_RPC.draftComment.method:
         this.#draft = {
           id: `draft-${++this.#drafts}`,
-          comment: `${params.title as string}\n${params.comment as string}`,
+          comment: `${params.title as string}\n${params.comment as string}\nNow: ${String(params.currentState)}`,
         };
         return ok({
           draftId: this.#draft.id,

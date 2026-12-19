@@ -172,8 +172,15 @@ export function createPageTools({
           "A short name for the change, at most 8 words, such as 'Replace the menu links with an icon'.",
         ),
         comment: PAGE_RPC.draftComment.params.shape.comment.describe(
-          "The details, clear enough for a developer to act on. Shown under the title, so don't repeat it.",
+          "How it should be, clear enough for a developer to act on. Shown under the title, so don't repeat it.",
         ),
+        // Optional on the page for an older agent, required of this one.
+        current_state: PAGE_RPC.draftComment.params.shape.currentState
+          .unwrap()
+          .min(1)
+          .describe(
+            "How it is now, in one short sentence of plain fact, such as 'The menu shows three text links.' Only what you saw on the page or in its outline. If it isn't on the site yet, say what is there in its place, or that there is nothing. With changes on show, say how it was before them.",
+          ),
         request_type: RequestTypeSchema,
         original_request:
           PAGE_RPC.draftComment.params.shape.originalRequest.describe(
@@ -183,11 +190,19 @@ export function createPageTools({
           "The element it is about. Leave out only for the whole page.",
         ),
       },
-      async ({ title, comment, request_type, original_request, ref }) => {
+      async ({
+        title,
+        comment,
+        current_state,
+        request_type,
+        original_request,
+        ref,
+      }) => {
         const reply = await page.request(PAGE_RPC.draftComment, {
           ...(ref !== undefined && { ref }),
           title,
           comment,
+          currentState: current_state,
           requestType: request_type,
           originalRequest: original_request,
         });

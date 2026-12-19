@@ -33,6 +33,7 @@ function setUp(
 const DRAFT = {
   title: "Replace the menu links with an icon",
   comment: "Replace the text links with an icon.",
+  current_state: "The menu shows three text links.",
   request_type: "frontend",
   original_request: "use an icon",
   ref: "e3",
@@ -56,6 +57,7 @@ describe("sending a comment", () => {
       {
         title: DRAFT.title,
         comment: DRAFT.comment,
+        currentState: "The menu shows three text links.",
         requestType: "frontend",
         originalRequest: "use an icon",
         ref: "e3",
