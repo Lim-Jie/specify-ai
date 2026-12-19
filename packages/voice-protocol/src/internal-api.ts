@@ -1,0 +1,112 @@
+import { z } from "zod";
+
+import { RequestTypeSchema } from "./request-type.js";
+
+/**
+ * Voice agent to web app, under `/api/internal/voice`, authenticated by
+ * `Authorization: Bearer ${VOICE_SERVICE_SECRET}`. Never reachable with a
+ * Reviewer token, and it sets no CORS header.
+ */
+
+export const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"] as const;
+export const EffortSchema = z.enum(EFFORT_LEVELS);
+export type Effort = z.infer<typeof EffortSchema>;
+
+export const DEFAULT_MODEL = "claude-opus-5-5";
+export const DEFAULT_EFFORT: Effort = "low";
+
+/** GET /conversations/[id] */
+export const ConversationBootstrapSchema = z.object({
+  id: z.string(),
+  project: z.object({ id: z.string(), name: z.string(), domain: z.string() }),
+  reviewerName: z.string(),
+  /** The Claude session to resume, null for a first connection. */
+  claudeSessionId: z.string().nullable(),
+  model: z.string(),
+  effort: EffortSchema,
+  /**
+   * The subscription token shared by every Project. Null when none is stored:
+   * the agent falls back to its own environment, then to the local login.
+   */
+  claudeToken: z.string().nullable(),
+  /** Whether another turn may run, today's cap and the plan's limit included. */
+  allowance: z.object({ allowed: z.boolean(), reason: z.string().nullable() }),
+  recentComments: z.array(
+    z.object({
+      comment: z.string(),
+      pageUrl: z.string().nullable(),
+      status: z.string(),
+      requestType: RequestTypeSchema.nullable(),
+    }),
+  ),
+});
+export type ConversationBootstrap = z.infer<typeof ConversationBootstrapSchema>;
+
+/** PATCH /conversations/[id] answers 204. */
+export const UpdateConversationSchema = z.object({
+  claudeSessionId: z.string().optional(),
+  ended: z.object({ reason: z.string() }).optional(),
+});
+export type UpdateConversation = z.infer<typeof UpdateConversationSchema>;
+
+export const MESSAGE_ROLES = ["user", "assistant", "tool"] as const;
+
+/** POST /conversations/[id]/messages answers 204. */
+export const LogMessagesSchema = z.object({
+  messages: z
+    .array(
+      z.object({
+        /** Made by the agent, so a retried request stores nothing twice. */
+        id: z.uuid(),
+        role: z.enum(MESSAGE_ROLES),
+        /** What was said, or one line saying what the tool did. */
+        text: z.string(),
+        toolName: z.string().optional(),
+        pageUrl: z.string().optional(),
+        /** True when the User spoke over the assistant before it finished. */
+        interrupted: z.boolean().optional(),
+        at: z.iso.datetime(),
+      }),
+    )
+    .min(1)
+    .max(50),
+});
+export type LogMessages = z.infer<typeof LogMessagesSchema>;
+
+/** One window of the subscription's own limit, as Claude reports it. */
+export const PlanWindowSchema = z.object({
+  /** `five_hour`, `seven_day`, or a name added later. */
+  name: z.string(),
+  /** 0 to 1. */
+  utilization: z.number(),
+  resetsAt: z.iso.datetime().nullable(),
+});
+
+/** POST /conversations/[id]/usage, once per turn. */
+export const RecordUsageSchema = z.object({
+  /** Made by the agent, so a retried request counts nothing twice. */
+  id: z.uuid(),
+  model: z.string(),
+  effort: EffortSchema,
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  cacheReadTokens: z.number().int().nonnegative(),
+  cacheCreationTokens: z.number().int().nonnegative(),
+  /** What the turn would cost on an API key. Not money spent. */
+  apiEquivalentUsd: z.number().nonnegative(),
+  firstTextMs: z.number().int().nonnegative().nullable(),
+  durationMs: z.number().int().nonnegative(),
+  plan: z
+    .object({
+      status: z.enum(["allowed", "allowed_warning", "rejected"]),
+      windows: z.array(PlanWindowSchema),
+    })
+    .optional(),
+});
+export type RecordUsage = z.infer<typeof RecordUsageSchema>;
+
+/** Its answer: whether the next turn may run. */
+export const RecordedUsageSchema = z.object({
+  allowance: z.object({ allowed: z.boolean(), reason: z.string().nullable() }),
+});
+export type RecordedUsage = z.infer<typeof RecordedUsageSchema>;
