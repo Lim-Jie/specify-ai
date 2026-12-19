@@ -1,0 +1,153 @@
+import { MAX_RPC_PAYLOAD_BYTES } from "@workspace/voice-protocol";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createElementRefs } from "./element-refs.js";
+import { readOutline } from "./outline.js";
+import type { OutlineOptions } from "./outline.js";
+import { byteLength, encodeReply } from "./rpc-reply.js";
+import { pick, showPage } from "./test-page.js";
+
+function read(html: string, options?: OutlineOptions) {
+  showPage(html);
+  return readOutline(document, createElementRefs(), options);
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("readOutline", () => {
+  it("names landmarks, headings, links, buttons, fields, images and texts", () => {
+    const { outline, truncated } = read(`
+      <header><nav aria-label="Main"><a href="/about">About</a></nav></header>
+      <main>
+        <h1>Everyday ceramics</h1>
+        <p>Thrown by <em>hand</em>.</p>
+        <img src="/mug.jpg" alt="Sora mug">
+        <label for="email">Email address</label><input id="email" type="email">
+        <button>Join</button>
+      </main>`);
+    for (const line of [
+      'nav "Main"',
+      'link "About"',
+      "to /about",
+      'heading 1 "Everyday ceramics"',
+      'text "Thrown by hand."',
+      'image "Sora mug"',
+      'input "Email address"',
+      'button "Join"',
+    ]) {
+      expect(outline).toContain(line);
+    }
+    expect(truncated).toBe(false);
+  });
+
+  it("gives an element the same ref on every read", () => {
+    showPage("<a href='/a'>One</a><a href='/b'>Two</a>");
+    const refs = createElementRefs();
+    const first = readOutline(document, refs).outline;
+    expect(readOutline(document, refs).outline).toBe(first);
+    const ref = /"Two" \[(e\d+)\]/.exec(first)?.[1] ?? "";
+    expect(refs.resolve(ref)).toBe(pick("a[href='/b']"));
+  });
+
+  it("leaves out hidden elements and our own interface", () => {
+    const { outline } = read(`
+      <p>Seen</p><p style="display:none">Hidden words</p>
+      <div data-ff-widget><button>Start feedback</button></div>
+      <script>secretScript()</script>`);
+    expect(outline).toContain("Seen");
+    expect(outline).not.toMatch(/Hidden words|Start feedback|secretScript/);
+  });
+
+  it("keeps only what matches a query, with what it sits in", () => {
+    const { outline } = read(
+      `<nav aria-label="Main"><a href="/a">About</a><a href="/s">Shop</a></nav>`,
+      { query: "about" },
+    );
+    expect(outline).toContain('link "About"');
+    expect(outline).toContain('nav "Main"');
+    expect(outline).not.toContain("Shop");
+  });
+
+  it("says so when a query finds nothing", () => {
+    const { outline } = read("<p>Text</p>", { query: "zebra" });
+    expect(outline).toContain('Nothing on this page matches "zebra"');
+  });
+});
+
+describe("what stays private", () => {
+  const SECRETS =
+    /Siti|private@|hunter2|4111|typed note|rich secret|blocked words|masked alt|siti-nurhaliza|Private choice/;
+  const PAGE = `
+    <section id="all">
+      <p data-ff-mask>Account of Siti</p>
+      <a data-ff-mask href="/users/siti-nurhaliza">Siti</a>
+      <div data-ff-mask><img alt="masked alt" src="/siti.jpg"></div>
+      <button>Open <span data-ff-mask>Siti</span></button>
+      <div data-ff-block><p>blocked words</p></div>
+      <label>Email <input type="email" value="private@person.com"></label>
+      <input type="password" name="pw" value="hunter2">
+      <input name="card" autocomplete="cc-number" value="4111111111111111">
+      <textarea name="note">typed note</textarea>
+      <select data-ff-mask name="choice"><option>Private choice</option></select>
+      <div contenteditable="true">rich secret</div>
+      <div contenteditable="plaintext-only">rich secret</div>
+    </section>`;
+
+  it("never shows in the outline", () => {
+    const { outline } = read(PAGE);
+    expect(outline).toContain("[masked]");
+    expect(outline).toContain('input "pw"');
+    expect(outline).not.toMatch(SECRETS);
+  });
+
+  it("tells the choices of a field, never the one made", () => {
+    const { outline } = read(`
+      <select name="size"><option>Small</option><option selected>Large</option></select>`);
+    expect(outline).toMatch(/options: Small, Large$/);
+  });
+
+  it("never shows when reading inside one element, or searching for it", () => {
+    showPage(PAGE);
+    const refs = createElementRefs();
+    for (const within of document.querySelectorAll("#all, #all *")) {
+      expect(readOutline(document, refs, { within }).outline).not.toMatch(
+        SECRETS,
+      );
+    }
+    const { outline } = readOutline(document, refs, { query: "hunter2" });
+    expect(outline).toContain("Nothing on this page matches");
+  });
+});
+
+describe("the size of a read", () => {
+  const entry = (index: number) => `
+    <section><h2>陶器の話 ${index} "quoted" \\ back</h2>
+    <p>${"ろくろと釉薬と窯の話。".repeat(30)}</p><a href="/e/${index}">読む ${index}</a></section>`;
+  const longPage = (count: number) =>
+    Array.from({ length: count }, (_, index) => entry(index)).join("");
+
+  // Long pages take jsdom seconds while the other workspaces test beside it.
+  it(
+    "fits a reply whatever the length of the page",
+    { timeout: 30_000 },
+    () => {
+      for (const count of [5, 40, 120, 400]) {
+        const data = {
+          url: `http://localhost/${"a".repeat(200)}`,
+          title: "陶".repeat(100),
+          ...read(longPage(count)),
+        };
+        const reply = encodeReply({ ok: true, data });
+        expect(byteLength(reply)).toBeLessThan(MAX_RPC_PAYLOAD_BYTES);
+        expect(JSON.parse(reply)).toMatchObject({ ok: true });
+      }
+    },
+  );
+
+  it("says what it left out", () => {
+    const { outline, truncated } = read(longPage(400));
+    expect(truncated).toBe(true);
+    expect(outline).toMatch(/\d+ more elements are not shown/);
+    expect(outline).toContain("Not shown: ");
+  });
+});

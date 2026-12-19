@@ -1,0 +1,319 @@
+import {
+  AGENT_RPC,
+  AGENT_STATE_ATTRIBUTE,
+  CHAT_TOPIC,
+  DEVELOPER_BUSY_ATTRIBUTE,
+  TRANSCRIPTION_TOPIC,
+} from "@workspace/voice-protocol";
+import {
+  DisconnectReason,
+  Room,
+  RoomEvent,
+  setLogLevel,
+  Track,
+  TrackEvent,
+} from "livekit-client";
+import type {
+  LocalTrackPublication,
+  Participant,
+  RemoteParticipant,
+  RemoteTrack,
+  TextStreamReader,
+} from "livekit-client";
+
+import type { TranscriptLine } from "../session-store.js";
+import type { createPageRpc } from "./page-rpc.js";
+
+export type VoiceState =
+  | "connecting"
+  | "listening"
+  | "thinking"
+  | "speaking"
+  | "reconnecting"
+  | "offline";
+
+export type MicrophoneState = "on" | "muted" | "refused";
+
+export type CloseReason = "lost" | "replaced" | "ended";
+
+type RoomInput = {
+  serverUrl: string;
+  token: string;
+  container: ShadowRoot;
+  calls: ReturnType<typeof createPageRpc>;
+  onState: (state: VoiceState) => void;
+  /** Whether the Developer is at work for the assistant. */
+  onDeveloper: (busy: boolean) => void;
+  /** Comes again with the same id while the words are being said. */
+  onLine: (line: TranscriptLine) => void;
+  onMicrophone: (state: MicrophoneState) => void;
+  onAudioBlocked: (blocked: boolean) => void;
+  onTrack: (role: "user" | "assistant", track: MediaStreamTrack | null) => void;
+  /** The assistant did not come, or came and left. */
+  onAbsence: (absent: boolean) => void;
+  onClose: (reason: CloseReason) => void;
+  /** Typed messages that wait for an assistant to listen. */
+  outbox: string[];
+};
+
+export type VoiceRoom = {
+  setMuted: (muted: boolean) => Promise<void>;
+  /** Goes to the outbox when the assistant has not joined yet. */
+  sendText: (text: string) => void;
+  startAudio: () => Promise<void>;
+  interrupt: () => void;
+  tellDecision: (decision: {
+    draftId: string;
+    decision: "saved" | "discarded";
+    feedbackId?: string;
+  }) => void;
+  /** Leaves; with `end`, tells the assistant to leave too. */
+  leave: (options?: { end: boolean }) => Promise<void>;
+};
+
+const AGENT_JOIN_TIMEOUT_MS = 25_000;
+const END_CALL_TIMEOUT_MS = 8000;
+
+const STATES: Partial<Record<string, VoiceState>> = {
+  idle: "listening",
+  listening: "listening",
+  thinking: "thinking",
+  speaking: "speaking",
+};
+
+/** Joins the conversation's LiveKit room. Rejects when it cannot. */
+export async function joinRoom({
+  serverUrl,
+  token,
+  container,
+  calls,
+  onState,
+  onDeveloper,
+  onLine,
+  onMicrophone,
+  onAudioBlocked,
+  onTrack,
+  onAbsence,
+  onClose,
+  outbox,
+}: RoomInput): Promise<VoiceRoom> {
+  // It reports each ordinary hang-up as errors, which the site's own error
+  // tools would pick up. The failures that matter are warned of here.
+  setLogLevel("silent");
+  const room = new Room({
+    // Muted, the browser lets go of the microphone, not only of its sound.
+    publishDefaults: { stopMicTrackOnMute: true },
+  });
+  let leaving = false;
+  let publishing: Promise<void> | null = null;
+  let reconnecting = false;
+  const settled = new Set<string>();
+  let absenceTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const findAgent = () =>
+    [...room.remoteParticipants.values()].find((one) => one.isAgent);
+
+  function waitForAgent() {
+    clearTimeout(absenceTimer);
+    absenceTimer = setTimeout(() => onAbsence(true), AGENT_JOIN_TIMEOUT_MS);
+  }
+
+  function send(text: string) {
+    void room.localParticipant
+      .sendText(text, { topic: CHAT_TOPIC })
+      .catch((error: unknown) => {
+        console.warn("[specify] the message was not sent:", error);
+      });
+  }
+
+  function refreshState() {
+    const attributes = findAgent()?.attributes ?? {};
+    onDeveloper(attributes[DEVELOPER_BUSY_ATTRIBUTE] === "true");
+    if (reconnecting) {
+      onState("reconnecting");
+      return;
+    }
+    const state = STATES[attributes[AGENT_STATE_ATTRIBUTE] ?? ""];
+    onState(state ?? "connecting");
+    if (!state) return;
+    clearTimeout(absenceTimer);
+    onAbsence(false);
+    // Only now is its handler for typed messages in place.
+    outbox.splice(0).forEach(send);
+  }
+
+  async function readTranscript(
+    reader: TextStreamReader,
+    { identity }: { identity: string },
+  ) {
+    const role =
+      identity === room.localParticipant.identity ? "user" : "assistant";
+    const { attributes } = reader.info;
+    const id = attributes?.["lk.segment_id"] ?? reader.info.id;
+    const live =
+      role === "user" && attributes?.["lk.transcription_final"] === "false";
+    let text = "";
+    // The User's words come whole again at each update, the assistant's word
+    // by word in one stream; both read as "the text of this stream so far".
+    for await (const chunk of reader) {
+      text += chunk;
+      // A late update must not undo the final words.
+      if (live && settled.has(id)) return;
+      if (!live) settled.add(id);
+      onLine({ id, role, text: text.trim(), live });
+    }
+  }
+
+  function playTrack(track: RemoteTrack) {
+    if (track.kind !== Track.Kind.Audio) return;
+    container.appendChild(track.attach());
+    onTrack("assistant", track.mediaStreamTrack);
+  }
+
+  /**
+   * `setMicrophoneEnabled` announces the track before the browser is asked, and
+   * a refusal then leaves an uncaught error on the site's page.
+   */
+  async function publishMicrophone() {
+    const [track] = await room.localParticipant.createTracks({ audio: true });
+    if (!track) return;
+    try {
+      if (leaving) throw new Error("The conversation was left meanwhile.");
+      await room.localParticipant.publishTrack(track);
+    } catch (error) {
+      track.stop();
+      throw error;
+    }
+  }
+
+  function reportLocalTrack(publication: LocalTrackPublication) {
+    if (publication.source !== Track.Source.Microphone) return;
+    const report = () =>
+      onTrack("user", publication.track?.mediaStreamTrack ?? null);
+    // Another microphone was plugged in or chosen.
+    publication.track?.on(TrackEvent.Restarted, report);
+    report();
+  }
+
+  async function callAgent(method: string, params: object) {
+    const agent = findAgent();
+    if (!agent) return;
+    await room.localParticipant
+      .performRpc({
+        destinationIdentity: agent.identity,
+        method,
+        payload: JSON.stringify(params),
+      })
+      .catch((error: unknown) => {
+        // Ending closes the room, often before the answer is back.
+        if (leaving) return;
+        console.warn(`[specify] ${method} was not answered:`, error);
+      });
+  }
+
+  function toCloseReason(reason?: DisconnectReason): CloseReason {
+    if (reason === DisconnectReason.DUPLICATE_IDENTITY) return "replaced";
+    return reason === DisconnectReason.ROOM_DELETED ? "ended" : "lost";
+  }
+
+  room
+    .on(RoomEvent.TrackSubscribed, playTrack)
+    .on(RoomEvent.TrackUnsubscribed, (track) => {
+      track.detach().forEach((element) => element.remove());
+      if (track.kind === Track.Kind.Audio) onTrack("assistant", null);
+    })
+    .on(RoomEvent.LocalTrackPublished, reportLocalTrack)
+    .on(
+      RoomEvent.ParticipantAttributesChanged,
+      (_changed, one: Participant) => {
+        if (one.isAgent) refreshState();
+      },
+    )
+    .on(RoomEvent.ParticipantConnected, refreshState)
+    .on(RoomEvent.ParticipantDisconnected, (one: RemoteParticipant) => {
+      if (!one.isAgent || leaving) return;
+      refreshState();
+      onAbsence(true);
+    })
+    .on(RoomEvent.AudioPlaybackStatusChanged, () =>
+      onAudioBlocked(!room.canPlaybackAudio),
+    )
+    .on(RoomEvent.Reconnecting, () => {
+      reconnecting = true;
+      refreshState();
+    })
+    .on(RoomEvent.Reconnected, () => {
+      reconnecting = false;
+      refreshState();
+    })
+    .on(RoomEvent.Disconnected, (reason) => {
+      clearTimeout(absenceTimer);
+      if (!leaving) onClose(toCloseReason(reason));
+    });
+
+  room.registerTextStreamHandler(TRANSCRIPTION_TOPIC, (reader, sender) => {
+    readTranscript(reader, sender).catch(() => {
+      // Cut off when the sender leaves mid-sentence; what came is shown
+    });
+  });
+  for (const { method, answer } of calls) {
+    room.registerRpcMethod(method, answer);
+  }
+
+  onState("connecting");
+  await room.connect(serverUrl, token);
+  waitForAgent();
+  refreshState();
+
+  return {
+    async setMuted(muted) {
+      const hasTrack = room.localParticipant.getTrackPublication(
+        Track.Source.Microphone,
+      );
+      // Muted from the start: the browser is not asked until it is needed.
+      if (muted && !hasTrack) {
+        onMicrophone("muted");
+        return;
+      }
+      try {
+        if (hasTrack) {
+          await room.localParticipant.setMicrophoneEnabled(!muted);
+        } else {
+          // Pressed twice while the browser asks, it is still one microphone.
+          publishing ??= publishMicrophone().finally(() => {
+            publishing = null;
+          });
+          await publishing;
+        }
+        onMicrophone(muted ? "muted" : "on");
+      } catch (error) {
+        console.warn("[specify] the microphone is not available:", error);
+        onMicrophone("refused");
+      }
+    },
+    sendText(text) {
+      const isListening =
+        STATES[findAgent()?.attributes[AGENT_STATE_ATTRIBUTE] ?? ""];
+      if (isListening) send(text);
+      else outbox.push(text);
+    },
+    async startAudio() {
+      await room.startAudio().catch(() => undefined);
+      onAudioBlocked(!room.canPlaybackAudio);
+    },
+    interrupt: () => void callAgent(AGENT_RPC.interrupt.method, {}),
+    tellDecision: (decision) =>
+      void callAgent(AGENT_RPC.draftDecision.method, decision),
+    async leave({ end } = { end: false }) {
+      leaving = true;
+      clearTimeout(absenceTimer);
+      if (end) {
+        await Promise.race([
+          callAgent(AGENT_RPC.end.method, {}),
+          new Promise((resolve) => setTimeout(resolve, END_CALL_TIMEOUT_MS)),
+        ]);
+      }
+      await room.disconnect();
+    },
+  };
+}

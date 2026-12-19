@@ -1,0 +1,59 @@
+{
+  "name": "@specify/assistant",
+  "version": "0.0.0",
+  "description": "One import for a staging site: the Faster Fixes comment widget and the voice assistant.",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "sideEffects": [
+    "./dist/*.iife.js"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@fasterfixes/core": "workspace:*",
+    "@fasterfixes/widget": "workspace:*",
+    "@workspace/voice-protocol": "workspace:*",
+    "livekit-client": "^2.26.3",
+    "modern-screenshot": "^4.6.8"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@workspace/eslint-config": "workspace:*",
+    "@workspace/typescript-config": "workspace:*",
+    "eslint": "^9.39.1",
+    "jsdom": "^27.0.0",
+    "react": "19.3.0",
+    "tsdown": "^0.21.4",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.0",
+    "vitest": "^5.0.1"
+  }
+}

@@ -1,0 +1,73 @@
+// What survives a full page load, so the conversation goes on by itself.
+
+const STORAGE_KEY = "specify_assistant";
+const MAX_KEPT_LINES = 300;
+
+export type TranscriptLine = {
+  id: string;
+  role: "user" | "assistant" | "note";
+  text: string;
+  /** Still being said: the words may change. */
+  live?: boolean;
+  /** When its first and its latest words came, in epoch milliseconds. */
+  at?: number;
+  until?: number;
+};
+
+export type StoredSession = {
+  projectId: string;
+  conversationId: string;
+  open: boolean;
+  muted: boolean;
+  spotlight: boolean;
+  /** The page the assistant was on, null before its view has loaded. */
+  aiUrl: string | null;
+  lines: TranscriptLine[];
+};
+
+function isStoredSession(value: unknown): value is StoredSession {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "conversationId" in value &&
+    typeof value.conversationId === "string" &&
+    "lines" in value &&
+    Array.isArray(value.lines)
+  );
+}
+
+export function readSession(projectId: string): StoredSession | null {
+  try {
+    const value: unknown = JSON.parse(
+      window.sessionStorage.getItem(STORAGE_KEY) ?? "null",
+    );
+    return isStoredSession(value) && value.projectId === projectId
+      ? value
+      : null;
+  } catch {
+    // Storage can be blocked by the browser
+    return null;
+  }
+}
+
+export function writeSession(session: StoredSession) {
+  try {
+    window.sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        ...session,
+        lines: session.lines.slice(-MAX_KEPT_LINES),
+      }),
+    );
+  } catch {
+    // The conversation works without it, until the next page load
+  }
+}
+
+export function clearSession() {
+  try {
+    window.sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Nothing was stored either
+  }
+}
