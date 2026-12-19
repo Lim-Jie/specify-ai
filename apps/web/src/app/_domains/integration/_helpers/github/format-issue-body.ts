@@ -1,4 +1,5 @@
 import {
+  collapseWhitespace,
   describeSelectionArea,
   fitTimeline,
   type FeedbackTitleSource,
@@ -85,6 +86,8 @@ export type FeedbackForIssue = {
   id: string;
   // The written note, empty when there is none.
   comment: string;
+  // Optional: set on a comment the voice assistant wrote.
+  currentState?: string | null;
   pageUrl: string | null;
   selector: string | null;
   clickX: number | null;
@@ -157,6 +160,12 @@ export function formatIssueBodyContent(
   const lines: string[] = hasNote(feedback.comment)
     ? [quoteComment(feedback.comment), ""]
     : [];
+
+  if (feedback.currentState) {
+    lines.push(
+      `**How it is now:** ${collapseWhitespace(feedback.currentState)}`,
+    );
+  }
 
   // Page URL
   if (feedback.pageUrl) {

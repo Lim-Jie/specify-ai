@@ -822,6 +822,41 @@ describe("POST /api/v1/agent/feedbacks", () => {
   });
 });
 
+describe("what the voice assistant wrote on /api/v1/agent/feedbacks", () => {
+  it("returns how it is now", async () => {
+    agentApiPrisma.feedback.findMany.mockResolvedValue([
+      { ...feedbackRow, currentState: "The menu shows three text links." },
+    ]);
+
+    const response = await GET(agentRequest(LIST_URL));
+
+    expect(await response.json()).toMatchObject({
+      feedbacks: [{ currentState: "The menu shows three text links." }],
+    });
+  });
+
+  it("stores how it is now on an import", async () => {
+    const [feedback] = validCreateBody.feedbacks;
+    const body = {
+      ...validCreateBody,
+      feedbacks: [{ ...feedback, currentState: "The page has no search." }],
+    };
+
+    const response = await POST(
+      agentRequest(CREATE_URL, { method: "POST", body }),
+    );
+
+    expect(response.status).toBe(201);
+    expect(agentApiPrisma.feedback.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          currentState: "The page has no search.",
+        }),
+      }),
+    );
+  });
+});
+
 describe("the request type on /api/v1/agent/feedbacks", () => {
   it("filters by it and returns it", async () => {
     agentApiPrisma.feedback.findMany.mockResolvedValue([

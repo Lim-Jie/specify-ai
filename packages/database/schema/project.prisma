@@ -106,6 +106,10 @@ model Feedback {
   voiceConversation   VoiceConversation? @relation(fields: [voiceConversationId], references: [id], onDelete: SetNull)
   originalRequest     String?
 
+  // How it is now, in one sentence, where `comment` says how it should be.
+  // Written by the voice assistant; null on a typed comment.
+  currentState String?
+
   clickX   Float?
   clickY   Float?
   selector String?

@@ -28,6 +28,7 @@ export async function getTrelloCardDescription(
   return formatTrelloCardDescription({
     id: feedback.id,
     comment: feedback.comment,
+    currentState: feedback.currentState,
     pageUrl: feedback.pageUrl,
     selector: feedback.selector,
     clickX: feedback.clickX,

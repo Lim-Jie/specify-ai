@@ -43,6 +43,7 @@ const FeedbackItemSchema = z.object({
   status: FeedbackStatusEnum.optional(),
   requestType: RequestTypeEnum.optional(),
   originalRequest: z.string().max(4000).optional(),
+  currentState: z.string().trim().max(1000).optional(),
   selector: z.string().optional(),
   clickX: z.number().optional(),
   clickY: z.number().optional(),

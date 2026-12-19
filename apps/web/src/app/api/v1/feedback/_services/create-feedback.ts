@@ -1,3 +1,4 @@
+import { readSuggestedChanges } from "@/app/_domains/feedback";
 import { inngest } from "@/server/inngest";
 import { buildEvent, feedbackCreatedEvent } from "@/server/inngest/events";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
@@ -66,11 +67,14 @@ export async function createFeedback({
         : undefined,
       requestType: data.requestType,
       originalRequest: data.originalRequest,
+      // Left unset (stored as null) when it is blank.
+      currentState: data.currentState?.length ? data.currentState : undefined,
       voiceConversationId: voiceConversation?.id,
     },
     include: {
       reviewer: { select: { id: true, name: true } },
       screenshot: { select: { key: true, provider: true, bucket: true } },
+      screenshotAfter: { select: { key: true, provider: true, bucket: true } },
     },
   });
 
@@ -85,9 +89,13 @@ export async function createFeedback({
     )
     .catch(() => {});
 
-  const screenshotUrl = feedback.screenshot
-    ? await getSignedAssetUrl(feedback.screenshot)
-    : null;
+  const suggestedChanges = readSuggestedChanges(feedback.suggestedChanges);
+  const [screenshotUrl, screenshotAfterUrl] = await Promise.all([
+    feedback.screenshot ? getSignedAssetUrl(feedback.screenshot) : null,
+    feedback.screenshotAfter
+      ? getSignedAssetUrl(feedback.screenshotAfter)
+      : null,
+  ]);
 
   return {
     id: feedback.id,
@@ -98,6 +106,9 @@ export async function createFeedback({
     clickY: feedback.clickY,
     selector: feedback.selector,
     screenshotUrl,
+    currentState: feedback.currentState,
+    suggestedChanges: suggestedChanges.length > 0 ? suggestedChanges : null,
+    screenshotAfterUrl,
     metadata: feedback.metadata,
     reviewer: feedback.reviewer,
     createdAt: feedback.createdAt,

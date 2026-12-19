@@ -120,6 +120,17 @@ export function FeedbackDetailPanel({
               />
             </div>
 
+            {feedback.currentState && (
+              <div className="flex flex-col gap-1.5">
+                <h4 className="text-xs font-medium text-muted-foreground uppercase">
+                  How it is now
+                </h4>
+                <p className="text-sm whitespace-pre-wrap">
+                  {feedback.currentState}
+                </p>
+              </div>
+            )}
+
             {feedback.originalRequest && (
               <div className="flex flex-col gap-1.5">
                 <h4 className="text-xs font-medium text-muted-foreground uppercase">
@@ -145,8 +156,11 @@ export function FeedbackDetailPanel({
                   key={feedback.id}
                   src={feedback.screenshotUrl}
                   overlay={overlay}
-                  // The voice assistant already drew its highlight on the image.
-                  isOverlayShownAtFirst={feedback.voiceConversationId === null}
+                  // These pictures mark the element themselves.
+                  isOverlayShownAtFirst={
+                    feedback.voiceConversationId === null &&
+                    feedback.metadata?.screenshotFocused !== true
+                  }
                   badge={
                     feedback.videoId !== null && feedback.startMs !== null ? (
                       <span className="absolute top-2 left-2 rounded border bg-background/90 px-1.5 py-0.5 font-mono text-xs text-foreground tabular-nums">

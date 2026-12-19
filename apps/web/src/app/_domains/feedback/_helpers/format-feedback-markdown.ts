@@ -53,8 +53,9 @@ export type FeedbackForMarkdown = {
   status: string;
   comment: string;
   requestType?: string | null;
-  // Set on a comment the voice assistant wrote.
+  // Both set on a comment the voice assistant wrote.
   originalRequest?: string | null;
+  currentState?: string | null;
   // Names a narrated Recording whose note is empty.
   recordingDurationMs?: number | null;
   pageUrl: string | null;
@@ -413,6 +414,11 @@ function renderFeedbackMarkdown(
   lines.push("## What's wrong");
   lines.push("");
   lines.push(...(whatsWrongLines ?? [quote(getFeedbackTitle(f))]));
+
+  if (f.currentState) {
+    lines.push("", "**How it is now:**", "");
+    lines.push(quote(f.currentState));
+  }
 
   if (f.originalRequest) {
     lines.push("", "**In the reviewer's own words:**", "");

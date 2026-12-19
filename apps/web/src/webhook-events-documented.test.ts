@@ -194,6 +194,7 @@ const pageFeedback = {
   customMetadata: { userId: "user_42" },
   requestType: null,
   originalRequest: null,
+  currentState: null,
   reviewer: { name: "Sarah" },
   createdAt: new Date("2026-11-04T09:12:33.000Z"),
   // An automatic Recording, as on the documented page Feedback.
@@ -227,6 +228,7 @@ const videoFeedback = {
   customMetadata: null,
   requestType: null,
   originalRequest: null,
+  currentState: null,
   recordingId: null,
   recordingDurationMs: null,
   recordingFormatVersion: null,

@@ -55,6 +55,7 @@ GET /feedbacks?project=proj_xxx
       "comment": "The spacing between these buttons is too large",
       "requestType": null,
       "originalRequest": null,
+      "currentState": null,
       "videoId": null,
       "pageUrl": "https://myapp.com/settings",
       "selection": null,
@@ -105,7 +106,7 @@ GET /feedbacks?project=proj_xxx
 
 `customMetadata` holds the key/value pairs your site attached with the widget's `customMetadata` option, or `null` when it attached none.
 
-`requestType` is `frontend`, `backend` or `both`, or `null` when nobody classified the Feedback. `originalRequest` is what the Reviewer said to the voice assistant, in their own words, or `null` on a typed Feedback.
+`requestType` is `frontend`, `backend` or `both`, or `null` when nobody classified the Feedback. `originalRequest` is what the Reviewer said to the voice assistant, in their own words, and `currentState` how the assistant found it on the page, where `comment` says how it should be. Both are `null` on a typed Feedback.
 
 `screenshotUrl` is a signed URL that expires one hour after the response. Request the listing again to get a fresh one. It is `null` when the Feedback has no Screenshot, for example because the site [turned it off](/docs/widget/recording#turning-off-the-screenshot).
 
@@ -261,6 +262,7 @@ When the listing is filtered by `video`, the response starts with a `video` bloc
       "comment": "The logo jumps when the menu opens",
       "requestType": null,
       "originalRequest": null,
+      "currentState": null,
       "videoId": "d4f0a2c1-7e3b-4b7a-9a1e-2c5f8e9d1b23",
       "pageUrl": null,
       "selection": {
@@ -293,6 +295,7 @@ When the listing is filtered by `video`, the response starts with a `video` bloc
       "comment": "Transition is too slow across this whole section",
       "requestType": null,
       "originalRequest": null,
+      "currentState": null,
       "videoId": "d4f0a2c1-7e3b-4b7a-9a1e-2c5f8e9d1b23",
       "pageUrl": null,
       "selection": {
@@ -411,6 +414,7 @@ The item has the same keys as in [List feedbacks](#list-feedbacks), and its `rec
   "comment": "The save button does nothing",
   "requestType": null,
   "originalRequest": null,
+  "currentState": null,
   "videoId": null,
   "pageUrl": "https://myapp.com/settings",
   "selection": null,
@@ -730,6 +734,7 @@ Each item:
 | `status`          | `string` | No       | `new` (default), `in_progress`, `resolved`, or `closed`                          |
 | `requestType`     | `string` | No       | `frontend`, `backend` or `both`                                                  |
 | `originalRequest` | `string` | No       | The reviewer's own words, when the comment was rewritten. Up to 4,000 characters |
+| `currentState`    | `string` | No       | How it is now, where `comment` says how it should be. Up to 1,000 characters     |
 | `selector`        | `string` | No       | CSS selector of the targeted element                                             |
 | `clickX`          | `number` | No       | Click X coordinate, in pixels                                                    |
 | `clickY`          | `number` | No       | Click Y coordinate, in pixels                                                    |

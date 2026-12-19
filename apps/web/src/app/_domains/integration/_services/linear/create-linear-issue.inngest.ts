@@ -114,6 +114,7 @@ export const createLinearIssue = inngest.createFunction(
     const description = formatIssueBody({
       id: feedback.id,
       comment: feedback.comment,
+      currentState: feedback.currentState,
       pageUrl: feedback.pageUrl,
       selector: feedback.selector,
       clickX: feedback.clickX,

@@ -32,6 +32,10 @@ export function formatCreatedFeedback<Row extends CreatedFeedbackRow>(
     clickY: feedback.clickY,
     selector: feedback.selector,
     screenshotUrl: null,
+    // Only the voice assistant sets these three.
+    currentState: null,
+    suggestedChanges: null,
+    screenshotAfterUrl: null,
     metadata: feedback.metadata,
     reviewer: feedback.reviewer,
     createdAt: feedback.createdAt,

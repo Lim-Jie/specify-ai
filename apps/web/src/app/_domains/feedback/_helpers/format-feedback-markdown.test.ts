@@ -1092,15 +1092,16 @@ describe("formatFeedbackListAsMarkdown", () => {
 });
 
 describe("formatFeedbackAsMarkdown on a classified Feedback", () => {
-  it("gives the request type and the Reviewer's own words", () => {
+  it("gives the request type, how it is now and the Reviewer's own words", () => {
     const markdown = formatFeedbackAsMarkdown({
       ...feedback,
       requestType: "both",
       originalRequest: "I click save\nand nothing",
+      currentState: "The page stays as it is after a click on Save.",
     });
     expect(markdown).toContain("**Request type:** Frontend and backend\n");
     expect(markdown).toContain(
-      "**In the reviewer's own words:**\n\n> I click save\n> and nothing\n",
+      "**How it is now:**\n\n> The page stays as it is after a click on Save.\n\n**In the reviewer's own words:**\n\n> I click save\n> and nothing\n",
     );
   });
 
@@ -1110,6 +1111,7 @@ describe("formatFeedbackAsMarkdown on a classified Feedback", () => {
         ...feedback,
         requestType: null,
         originalRequest: null,
+        currentState: null,
       }),
     ).toBe(formatFeedbackAsMarkdown(feedback));
   });

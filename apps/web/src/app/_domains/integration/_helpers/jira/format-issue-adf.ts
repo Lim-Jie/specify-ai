@@ -74,6 +74,8 @@ export type AdfDocument = {
 export type FeedbackForJiraIssue = {
   // The written note, empty when there is none.
   comment: string;
+  // Optional: set on a comment the voice assistant wrote.
+  currentState?: string | null;
   pageUrl: string | null;
   selector: string | null;
   clickX: number | null;
@@ -148,6 +150,15 @@ export function formatIssueAdf(feedback: FeedbackForJiraIssue): AdfDocument {
   const content: AdfNode[] = hasNote(feedback.comment)
     ? [quoteComment(feedback.comment)]
     : [];
+
+  if (feedback.currentState) {
+    content.push(
+      paragraph([
+        text("How it is now: ", [{ type: "strong" }]),
+        text(collapseWhitespace(feedback.currentState)),
+      ]),
+    );
+  }
 
   if (feedback.pageUrl) {
     const displayUrl = feedback.pageUrl.replace(/^https?:\/\//, "");

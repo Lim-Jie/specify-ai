@@ -104,6 +104,36 @@ describe("formatIssueAdf", () => {
     expect(doc.content[0]?.type).toBe("blockquote");
   });
 
+  it("says how it is now on one line, between the note and the page", () => {
+    const today = formatIssueAdf(feedback);
+    const [note, ...rest] = today.content;
+
+    expect(
+      formatIssueAdf({
+        ...feedback,
+        currentState: "The save button is grey.\nA click shows nothing.",
+      }).content,
+    ).toEqual([
+      note,
+      {
+        type: "paragraph",
+        content: [
+          {
+            type: "text",
+            text: "How it is now: ",
+            marks: [{ type: "strong" }],
+          },
+          {
+            type: "text",
+            text: "The save button is grey. A click shows nothing.",
+          },
+        ],
+      },
+      ...rest,
+    ]);
+    expect(formatIssueAdf({ ...feedback, currentState: null })).toEqual(today);
+  });
+
   it("renders a Custom metadata expand after Environment with one bullet per pair, in declared order", () => {
     const doc = formatIssueAdf({
       ...feedback,

@@ -66,6 +66,8 @@ export const CreateFeedbackSchema = z.object({
   // Set by the voice assistant on the comments it writes.
   requestType: RequestTypeEnum.optional(),
   originalRequest: z.string().max(4000).optional(),
+  // How it is now, where `comment` says how it should be.
+  currentState: z.string().trim().max(1000).optional(),
   // What the Reviewer liked when the assistant tried it on a copy of the page.
   suggestedChanges: SuggestedChangesSchema.optional(),
   // Kept only when the conversation is this Reviewer's own.

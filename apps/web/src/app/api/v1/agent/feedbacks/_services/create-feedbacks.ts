@@ -93,6 +93,7 @@ export async function createFeedbacks(
           status: f.status ?? "new",
           requestType: f.requestType,
           originalRequest: f.originalRequest,
+          currentState: f.currentState?.length ? f.currentState : undefined,
           selector: f.selector,
           clickX: f.clickX,
           clickY: f.clickY,

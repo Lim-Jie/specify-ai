@@ -26,6 +26,12 @@ export const FeedbackItemSchema = z.object({
     .max(4000)
     .optional()
     .describe("The reviewer's own words, when the comment was rewritten"),
+  currentState: z
+    .string()
+    .trim()
+    .max(1000)
+    .optional()
+    .describe("How it is now, when the comment says how it should be"),
   selector: z
     .string()
     .optional()

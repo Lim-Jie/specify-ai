@@ -58,6 +58,7 @@ Content-Type: multipart/form-data
 | `customMetadata`      | `object` | No       | Key/value pairs declared by your site. Never returned to Reviewers. See [Custom metadata](#custom-metadata)          |
 | `requestType`         | `string` | No       | `frontend`, `backend` or `both`                                                                                      |
 | `originalRequest`     | `string` | No       | The Reviewer's own words, when the voice assistant rewrote them. Up to 4,000 characters                              |
+| `currentState`        | `string` | No       | How it is now, where `comment` says how it should be. Up to 1,000 characters                                         |
 | `suggestedChanges`    | `array`  | No       | Up to 40 changes the Reviewer liked when the voice assistant tried them. See [Suggested changes](#suggested-changes) |
 | `voiceConversationId` | `string` | No       | The voice conversation the comment came from. Ignored when it is not this Reviewer's own                             |
 
@@ -102,6 +103,9 @@ The server normalises the object on ingest and never rejects a Feedback because 
   "clickX": 450,
   "clickY": 320,
   "screenshotUrl": "https://...",
+  "currentState": null,
+  "suggestedChanges": null,
+  "screenshotAfterUrl": null,
   "metadata": {},
   "reviewer": { "id": "uuid", "name": "Sarah" },
   "createdAt": "2025-01-15T10:30:00Z"
@@ -117,6 +121,8 @@ GET /feedback
 ```
 
 Returns all feedback for the project. Optionally filter by page URL.
+
+`currentState`, `suggestedChanges` and `screenshotAfterUrl` are set on feedback the voice assistant wrote, and `null` on any other. `screenshotAfterUrl` is a signed URL, like `screenshotUrl`.
 
 ### Query parameters
 
@@ -138,6 +144,9 @@ Returns all feedback for the project. Optionally filter by page URL.
       "clickX": 450,
       "clickY": 320,
       "screenshotUrl": "https://...",
+      "currentState": null,
+      "suggestedChanges": null,
+      "screenshotAfterUrl": null,
       "metadata": {},
       "reviewer": { "id": "uuid", "name": "Sarah" },
       "createdAt": "2025-01-15T10:30:00Z"

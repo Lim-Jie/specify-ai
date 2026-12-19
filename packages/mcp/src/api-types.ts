@@ -66,6 +66,11 @@ export type FeedbackJson = {
    * a typed Feedback; absent on an older server.
    */
   originalRequest?: string | null;
+  /**
+   * How it is now, where `comment` says how it should be. Null on a typed
+   * Feedback; absent on an older server.
+   */
+  currentState?: string | null;
   /** Null on a page Feedback. */
   videoId: string | null;
   /** Null on a video Feedback. */
@@ -217,6 +222,7 @@ export type CreateFeedbackInput = {
   status?: FeedbackStatus;
   requestType?: RequestType;
   originalRequest?: string;
+  currentState?: string;
   selector?: string;
   clickX?: number;
   clickY?: number;

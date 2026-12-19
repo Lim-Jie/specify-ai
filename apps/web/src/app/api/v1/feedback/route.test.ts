@@ -84,6 +84,9 @@ const createdFeedbackRow = {
   metadata: null,
   reviewer: { id: REVIEWER_ID, name: REVIEWER_NAME },
   screenshot: null,
+  currentState: null,
+  suggestedChanges: null,
+  screenshotAfter: null,
   createdAt: CREATED_AT,
 };
 
@@ -317,6 +320,9 @@ describe("POST /api/v1/feedback", () => {
       clickY: 34,
       selector: "#submit",
       screenshotUrl: null,
+      currentState: null,
+      suggestedChanges: null,
+      screenshotAfterUrl: null,
       metadata: null,
       reviewer: { id: REVIEWER_ID, name: REVIEWER_NAME },
       createdAt: CREATED_AT.toISOString(),
@@ -874,6 +880,9 @@ describe("GET /api/v1/feedback", () => {
           clickY: 34,
           selector: "#submit",
           screenshotUrl: SIGNED_ASSET_URL,
+          currentState: null,
+          suggestedChanges: null,
+          screenshotAfterUrl: null,
           metadata: null,
           reviewer: { id: REVIEWER_ID, name: REVIEWER_NAME },
           createdAt: CREATED_AT.toISOString(),
@@ -885,6 +894,48 @@ describe("GET /api/v1/feedback", () => {
       key: "shot.png",
       provider: "r2",
       bucket: STORAGE_BUCKET,
+    });
+  });
+
+  it("gives how it is now, the suggested changes and the page with them", async () => {
+    const suggestedChanges = [
+      {
+        kind: "text",
+        selector: "#submit",
+        label: 'button "Submit"',
+        property: null,
+        before: "Submit",
+        after: "Send",
+      },
+    ];
+    const screenshotAfter = {
+      key: "after.png",
+      provider: "r2",
+      bucket: STORAGE_BUCKET,
+    };
+    widgetApiPrisma.feedback.findMany.mockResolvedValue([
+      {
+        ...listedFeedbackRow,
+        currentState: "The button says Submit.",
+        suggestedChanges,
+        screenshotAfter,
+      },
+    ]);
+    getSignedAssetUrlDouble.mockImplementation(
+      async ({ key }: { key: string }) => `${SIGNED_ASSET_URL}/${key}`,
+    );
+
+    const response = await GET(widgetRequest(ROUTE_URL));
+
+    await expect(response.json()).resolves.toMatchObject({
+      feedback: [
+        {
+          screenshotUrl: `${SIGNED_ASSET_URL}/shot.png`,
+          currentState: "The button says Submit.",
+          suggestedChanges,
+          screenshotAfterUrl: `${SIGNED_ASSET_URL}/after.png`,
+        },
+      ],
     });
   });
 
@@ -969,12 +1020,13 @@ describe("POST /api/v1/feedback from the voice assistant", () => {
     ...validFeedbackPayload,
     requestType: "both",
     originalRequest: "it does nothing when I click",
+    currentState: "The button shows no message when it is pressed.",
     voiceConversationId: "conversation_1",
   };
   const submit = (data: unknown) =>
     POST(submitRequest(feedbackFormData({ data })));
 
-  it("stores the request type, the spoken words and the conversation", async () => {
+  it("stores the request type, the spoken words, how it is now and the conversation", async () => {
     widgetApiPrisma.voiceConversation.findFirst.mockResolvedValue({
       id: "conversation_1",
     });
@@ -994,6 +1046,7 @@ describe("POST /api/v1/feedback from the voice assistant", () => {
         data: expect.objectContaining({
           requestType: "both",
           originalRequest: "it does nothing when I click",
+          currentState: "The button shows no message when it is pressed.",
           voiceConversationId: "conversation_1",
         }),
       }),
@@ -1007,6 +1060,56 @@ describe("POST /api/v1/feedback from the voice assistant", () => {
         data: expect.objectContaining({ voiceConversationId: undefined }),
       }),
     );
+  });
+
+  it("answers with how it is now, the suggested changes and the page with them", async () => {
+    const suggestedChanges = [
+      {
+        kind: "hide",
+        selector: "#submit",
+        label: 'button "Submit"',
+        property: null,
+        before: "shown",
+        after: "hidden",
+      },
+    ];
+    widgetApiPrisma.feedback.create.mockResolvedValue({
+      ...createdFeedbackRow,
+      currentState: voicePayload.currentState,
+      suggestedChanges,
+      screenshotAfter: {
+        key: "after.png",
+        provider: "r2",
+        bucket: STORAGE_BUCKET,
+      },
+    });
+
+    const response = await submit({ ...voicePayload, suggestedChanges });
+
+    await expect(response.json()).resolves.toMatchObject({
+      currentState: voicePayload.currentState,
+      suggestedChanges,
+      screenshotUrl: null,
+      screenshotAfterUrl: SIGNED_ASSET_URL,
+    });
+  });
+
+  it.each([
+    ["surrounding space", "  Three links.  ", "Three links."],
+    ["nothing but space", "   ", undefined],
+  ])("trims how it is now with %s", async (_, currentState, stored) => {
+    expect((await submit({ ...voicePayload, currentState })).status).toBe(201);
+    expect(widgetApiPrisma.feedback.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ currentState: stored }),
+      }),
+    );
+  });
+
+  it("refuses more than 1,000 characters on how it is now", async () => {
+    const currentState = "x".repeat(1001);
+    expect((await submit({ ...voicePayload, currentState })).status).toBe(422);
+    expect(widgetApiPrisma.feedback.create).not.toHaveBeenCalled();
   });
 
   it("refuses an unknown request type", async () => {

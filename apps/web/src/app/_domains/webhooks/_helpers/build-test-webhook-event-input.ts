@@ -84,6 +84,8 @@ export function buildTestWebhookEventInput({
     customMetadata: { userId: "user_sample", release: "1.4.0", beta: true },
     requestType: "frontend",
     originalRequest: "The subscribe button is dead, I click it and nothing.",
+    currentState:
+      "The Subscribe button is grey and nothing happens on a click.",
     suggestedChanges: [
       {
         kind: "style",

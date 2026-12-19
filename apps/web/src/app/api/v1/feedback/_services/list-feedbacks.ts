@@ -1,3 +1,4 @@
+import { readSuggestedChanges } from "@/app/_domains/feedback";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
 import { prisma } from "@workspace/db";
 import { formatNarratedRecording } from "../_helpers/format-narrated-recording";
@@ -9,8 +10,8 @@ type ListFeedbacksInput = {
 };
 
 /**
- * The Feedback a Reviewer sees in the widget, newest first, each with a signed
- * screenshot URL. The caller has already resolved the Project, matched the
+ * The Feedback a Reviewer sees in the widget, newest first, each with its signed
+ * screenshot URLs. The caller has already resolved the Project, matched the
  * origin and checked the Reviewer token, so this read applies no access rule of
  * its own.
  */
@@ -30,26 +31,35 @@ export async function listFeedbacks({
     include: {
       reviewer: { select: { id: true, name: true } },
       screenshot: { select: { key: true, provider: true, bucket: true } },
+      screenshotAfter: { select: { key: true, provider: true, bucket: true } },
     },
   });
 
   return Promise.all(
-    feedbackList.map(async (f) => ({
-      id: f.id,
-      status: f.status,
-      comment: f.comment,
-      pageUrl: f.pageUrl,
-      clickX: f.clickX,
-      clickY: f.clickY,
-      selector: f.selector,
-      screenshotUrl: f.screenshot
-        ? await getSignedAssetUrl(f.screenshot)
-        : null,
-      metadata: f.metadata,
-      reviewer: f.reviewer,
-      createdAt: f.createdAt,
-      narratedRecording: formatNarratedRecording(f),
-    })),
+    feedbackList.map(async (f) => {
+      const suggestedChanges = readSuggestedChanges(f.suggestedChanges);
+      const [screenshotUrl, screenshotAfterUrl] = await Promise.all([
+        f.screenshot ? getSignedAssetUrl(f.screenshot) : null,
+        f.screenshotAfter ? getSignedAssetUrl(f.screenshotAfter) : null,
+      ]);
+      return {
+        id: f.id,
+        status: f.status,
+        comment: f.comment,
+        pageUrl: f.pageUrl,
+        clickX: f.clickX,
+        clickY: f.clickY,
+        selector: f.selector,
+        screenshotUrl,
+        currentState: f.currentState,
+        suggestedChanges: suggestedChanges.length > 0 ? suggestedChanges : null,
+        screenshotAfterUrl,
+        metadata: f.metadata,
+        reviewer: f.reviewer,
+        createdAt: f.createdAt,
+        narratedRecording: formatNarratedRecording(f),
+      };
+    }),
   );
 }
 

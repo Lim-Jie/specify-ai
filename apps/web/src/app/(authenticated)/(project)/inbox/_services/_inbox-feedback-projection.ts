@@ -107,7 +107,8 @@ export async function toInboxFeedbackItem(f: InboxFeedbackRow) {
     status: f.status,
     ...readInboxFeedbackTitle(f),
     requestType: readRequestType(f.requestType),
-    // Both null on a Feedback the Reviewer typed.
+    // All three null on a Feedback the Reviewer typed.
+    currentState: f.currentState,
     originalRequest: f.originalRequest,
     voiceConversationId: f.voiceConversationId,
     pageUrl: f.pageUrl,

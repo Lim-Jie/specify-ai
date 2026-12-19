@@ -96,6 +96,7 @@ export const createJiraIssue = inngest.createFunction(
 
     const description = formatIssueAdf({
       comment: feedback.comment,
+      currentState: feedback.currentState,
       pageUrl: feedback.pageUrl,
       selector: feedback.selector,
       clickX: feedback.clickX,

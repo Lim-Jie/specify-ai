@@ -68,6 +68,7 @@ A Reviewer clicked an element and wrote a note. The Feedback has an automatic [R
       "comment": "The Subscribe button does nothing when clicked.",
       "requestType": null,
       "originalRequest": null,
+      "currentState": null,
       "videoId": null,
       "pageUrl": "https://acme.com/pricing",
       "selection": null,
@@ -164,6 +165,7 @@ A Reviewer marked a point on a Video frame. There is no page context and no Reco
       "comment": "The logo jumps when the menu opens",
       "requestType": null,
       "originalRequest": null,
+      "currentState": null,
       "videoId": "d4f0a2c1-7e3b-4b7a-9a1e-2c5f8e9d1b23",
       "pageUrl": null,
       "selection": {
@@ -227,6 +229,7 @@ A REST API caller resolved a [narrated Recording](/docs/widget/narrated-recordin
       "comment": "",
       "requestType": null,
       "originalRequest": null,
+      "currentState": null,
       "videoId": null,
       "pageUrl": "https://acme.com/checkout",
       "selection": null,
@@ -294,6 +297,7 @@ A REST API caller resolved a [narrated Recording](/docs/widget/narrated-recordin
 | `comment`                             | `string`         | The Reviewer's note. An empty string when there is none                                                                              |
 | `requestType`                         | `string \| null` | `frontend`, `backend` or `both`, `null` when nobody classified the Feedback                                                          |
 | `originalRequest`                     | `string \| null` | What the Reviewer said to the voice assistant, in their own words. `null` on a typed Feedback                                        |
+| `currentState`                        | `string \| null` | How it is now, in a sentence, when the voice assistant wrote the comment. `null` on a typed Feedback                                 |
 | `videoId`                             | `string \| null` | The Video ID, `null` on a page                                                                                                       |
 | `pageUrl`                             | `string \| null` | The page URL, `null` on a Video                                                                                                      |
 | `selection`                           | `object \| null` | On a Video, the marked time and position. See [Video feedback](/docs/api-reference/rest-api#video-feedback)                          |

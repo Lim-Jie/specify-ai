@@ -54,6 +54,20 @@ describe("formatTrelloCardDescription", () => {
     );
   });
 
+  it("says how it is now on one line, between the note and the page", () => {
+    const description = formatTrelloCardDescription({
+      ...feedback,
+      currentState: "The save button is grey.\nA click shows nothing.",
+    });
+
+    expect(description).toContain(
+      "> The save button does nothing\n\n**How it is now:** The save button is grey. A click shows nothing.\n**Page:**",
+    );
+    expect(formatTrelloCardDescription(feedback)).not.toContain(
+      "How it is now",
+    );
+  });
+
   it("describes an area Selection with an Area and an Inside line, with no click point", () => {
     const description = formatTrelloCardDescription({
       ...feedback,

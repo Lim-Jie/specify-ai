@@ -123,6 +123,23 @@ describe("formatIssueBody", () => {
     ).toBe(true);
   });
 
+  it("says how it is now on one line, between the note and the page", () => {
+    expect(
+      formatIssueBody({
+        ...feedback,
+        currentState: "The save button is grey.\nA click shows nothing.",
+      }),
+    ).toBe(
+      todaysOutput.replace(
+        "**Page:**",
+        "**How it is now:** The save button is grey. A click shows nothing.\n**Page:**",
+      ),
+    );
+    expect(formatIssueBody({ ...feedback, currentState: null })).toBe(
+      todaysOutput,
+    );
+  });
+
   it("renders a collapsible Custom metadata block after Environment, in declared order", () => {
     const body = formatIssueBody({
       ...feedback,

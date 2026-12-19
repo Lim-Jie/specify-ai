@@ -250,6 +250,7 @@ Each feedback item:
 | `status`          | string | No       | `new` (default), `in_progress`, `resolved`, or `closed`.                 |
 | `requestType`     | string | No       | `frontend`, `backend` or `both`.                                         |
 | `originalRequest` | string | No       | The reviewer's own words, when the comment was rewritten.                |
+| `currentState`    | string | No       | How it is now, where `comment` says how it should be.                    |
 | `selector`        | string | No       | CSS selector of the targeted element.                                    |
 | `clickX`          | number | No       | Click X coordinate (px).                                                 |
 | `clickY`          | number | No       | Click Y coordinate (px).                                                 |

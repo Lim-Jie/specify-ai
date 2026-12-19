@@ -29,7 +29,10 @@ export {
 export { fitTimeline, isShortTimelineEntry } from "./_helpers/cut-timeline";
 export { toAgentFeedbackListItem } from "./_helpers/agent-feedback-serializer";
 export { readAgentTranscript } from "./_helpers/read-agent-transcript";
-export { formatConsoleRepeat } from "./_helpers/format-diagnostic-entry";
+export {
+  collapseWhitespace,
+  formatConsoleRepeat,
+} from "./_helpers/format-diagnostic-entry";
 export {
   formatTimelineLines,
   formatTimelineNotes,

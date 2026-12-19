@@ -34,6 +34,7 @@ type FeedbackRow = {
   customMetadata: unknown;
   requestType?: string | null;
   originalRequest?: string | null;
+  currentState?: string | null;
   suggestedChanges?: unknown;
   reviewer: { name: string };
   createdAt: Date;
@@ -65,6 +66,8 @@ export function toAgentFeedbackItem(
     requestType: f.requestType,
     // What the Reviewer said to the voice assistant, in their own words.
     originalRequest: f.originalRequest,
+    // How it is now, where `comment` says how it should be.
+    currentState: f.currentState,
     videoId: f.videoId,
     pageUrl: f.pageUrl,
     selection: readFeedbackSelection(f),

@@ -81,6 +81,7 @@ const sampleFeedbackJson = {
   customMetadata: { userId: "user_sample", release: "1.4.0", beta: true },
   requestType: "frontend",
   originalRequest: "The subscribe button is dead, I click it and nothing.",
+  currentState: "The Subscribe button is grey and nothing happens on a click.",
   reviewerName: "Sample Reviewer",
   createdAt: "2026-03-04T05:06:07.000Z",
   recording: null,
