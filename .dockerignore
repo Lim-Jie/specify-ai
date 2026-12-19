@@ -14,9 +14,12 @@ packages/database/generated
 storage
 apps/web/storage
 
-# Secrets stay out of the build context. Only templates are kept.
+apps/voice-agent/.data
+
+# Secrets stay out of the build context. The templates too: no build reads them,
+# and a key pasted into one by mistake would end up in the image.
+.specify-demo.json
 **/.env*
-!**/.env*.example
 **/*.pem
 
 .git
@@ -28,8 +31,10 @@ apps/web/storage
 .sandcastle
 .vscode
 _internal
+demo
 docs
+specs
 **/.DS_Store
-Dockerfile
+**/Dockerfile
 .dockerignore
-docker-compose.yml
+docker-compose*.yml

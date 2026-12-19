@@ -1,9 +1,9 @@
 name: CI
 
+# Runs on pull requests and by hand only: this private fork pays for its minutes.
 on:
   pull_request:
-  push:
-    branches: [main, dev]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

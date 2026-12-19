@@ -34,9 +34,11 @@
 
 ## Agent skills
 
+`docs/`, `specs/` and `CONTEXT.md` are gitignored and exist only on the owner's machine. Never commit them.
+
 ### Issue tracker
 
-Issues live in GitHub Issues at `manucoffin/faster-fixes`. See `docs/agents/issue-tracker.md`.
+Plans and tickets live in `specs/`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

@@ -4,3 +4,5 @@ packages/database/generated
 examples/svelte/.svelte-kit
 # Agent skills, many installed from third-party sources and kept as published.
 .agents/skills
+# The owner's original mock-up, kept exactly as it was drawn.
+demo

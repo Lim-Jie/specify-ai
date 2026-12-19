@@ -18,6 +18,9 @@ node_modules
 .env.test.local
 .env.production.local
 
+# Logins written by `pnpm --filter web seed:demo`
+/.specify-demo.json
+
 # Testing
 coverage
 test-results/
@@ -64,3 +67,8 @@ _internal/
 # Skill eval workspaces
 packages/skills/*-workspace/
 .claude/worktrees/
+
+# Documentation is kept on the owner's machine only
+/docs/
+/specs/
+/CONTEXT.md

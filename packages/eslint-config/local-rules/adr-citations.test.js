@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -8,6 +8,8 @@ import { servicesNoBareErrorRule } from "./services-no-bare-error.js";
 
 const localRulesDir = dirname(fileURLToPath(import.meta.url));
 const adrDir = join(localRulesDir, "..", "..", "..", "docs", "adr");
+// The ADR files stay out of Git, so a fresh clone has nothing to compare with.
+const itWithAdrs = it.skipIf(!existsSync(adrDir));
 
 const ADR_CITATION_RE = /ADR-(\d{4})/g;
 
@@ -122,7 +124,7 @@ function ruleSourceFiles() {
   return sourceFiles().filter((name) => !NON_RULE_MODULES.includes(name));
 }
 
-function committedAdrs() {
+function filedAdrs() {
   return new Map(
     readdirSync(adrDir)
       .map((name) => /^(\d{4})-(.+)\.md$/.exec(name))
@@ -167,13 +169,13 @@ describe("ADR citations in the local rules", () => {
   });
 
   // The always-on decision belongs to the config, not to a rule, so the test
-  // holds it from both sides: the ADR is committed under the slug reserved for
-  // it, and no rule claims it.
-  it("leaves ADR-0015 to the config rather than to a rule", () => {
-    expect(committedAdrs().get(CONFIG_ONLY_ADR)).toBe(
-      RESERVED[CONFIG_ONLY_ADR],
-    );
+  // holds it from both sides: the ADR is filed under the slug reserved for it,
+  // and no rule claims it.
+  itWithAdrs("files ADR-0015 under the slug reserved for it", () => {
+    expect(filedAdrs().get(CONFIG_ONLY_ADR)).toBe(RESERVED[CONFIG_ONLY_ADR]);
+  });
 
+  it("leaves ADR-0015 to the config rather than to a rule", () => {
     const claiming = Object.entries(EXPECTED_CITATIONS)
       .filter(([, numbers]) => numbers.includes(CONFIG_ONLY_ADR))
       .map(([name]) => name);
@@ -181,29 +183,29 @@ describe("ADR citations in the local rules", () => {
     expect(claiming).toEqual([]);
   });
 
-  it("points every cited number at a committed or reserved ADR of this repo", () => {
-    const committed = committedAdrs();
+  itWithAdrs("points every cited number at a filed or reserved ADR", () => {
+    const filed = filedAdrs();
 
     const cited = new Set(
       Object.values(EXPECTED_CITATIONS).flatMap((numbers) => numbers),
     );
 
     for (const number of cited) {
-      const slug = committed.get(number);
+      const slug = filed.get(number);
       if (slug === undefined) {
         expect(
           RESERVED,
-          `ADR-${number} is neither committed nor reserved`,
+          `ADR-${number} is neither filed nor reserved`,
         ).toHaveProperty(number);
         continue;
       }
-      // A reserved number that has since been committed must hold the ADR it
+      // A reserved number that has since been filed must hold the ADR it
       // was reserved for, not an unrelated one that took the slot first.
       if (number in RESERVED) {
         expect(slug, `ADR-${number}`).toContain(RESERVED[number]);
       }
     }
 
-    expect(committed.get("0010")).toBe("app-folder-architecture");
+    expect(filed.get("0010")).toBe("app-folder-architecture");
   });
 });

@@ -33,7 +33,7 @@ The [self-hosting guide](https://faster-fixes.com/docs/self-hosting) describes t
 ## Making changes
 
 - Branch from `dev` and open your pull request against `dev`.
-- Follow the conventions of the surrounding code. Project conventions live in [`.claude/skills/coding-standards/`](.claude/skills/coding-standards/), and domain terms are defined in [`CONTEXT.md`](CONTEXT.md).
+- Follow the conventions of the surrounding code. Project conventions live in [`.claude/skills/coding-standards/`](.claude/skills/coding-standards/).
 - Add or update tests for the behavior you change.
 - If you add an environment variable, document it in `apps/web/.env.example`.
 - If you change a published `@fasterfixes/*` package, add a changeset with `pnpm changeset`.
