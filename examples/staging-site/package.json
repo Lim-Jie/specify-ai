@@ -1,0 +1,25 @@
+{
+  "name": "@workspace/example-staging-site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --turbopack --port 3101",
+    "build": "next build",
+    "start": "next start --port 3101",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@specify/assistant": "workspace:*",
+    "next": "16.5.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.25",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@workspace/typescript-config": "workspace:*",
+    "typescript": "^5.9.3"
+  }
+}

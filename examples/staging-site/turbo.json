@@ -1,0 +1,16 @@
+{
+  "$schema": "https://turborepo.dev/schema.v2.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "env": ["NEXT_PUBLIC_SPECIFY_PROJECT_ID", "NEXT_PUBLIC_SPECIFY_ORIGIN"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": [".next/**", "!.next/cache/**"]
+    },
+    "dev": {
+      // The site resolves `@specify/assistant` from its build output.
+      "dependsOn": ["^build"],
+      "env": ["NEXT_PUBLIC_SPECIFY_PROJECT_ID", "NEXT_PUBLIC_SPECIFY_ORIGIN"]
+    }
+  }
+}
