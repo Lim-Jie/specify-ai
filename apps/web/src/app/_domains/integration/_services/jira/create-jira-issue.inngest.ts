@@ -88,6 +88,9 @@ export const createJiraIssue = inngest.createFunction(
     if (feedback.screenshot) {
       screenshotUrl = await getSignedAssetUrl(feedback.screenshot, 3600);
     }
+    const screenshotAfterUrl = feedback.screenshotAfter
+      ? await getSignedAssetUrl(feedback.screenshotAfter, 3600)
+      : null;
 
     const recording = await refreshIssueRecording(feedback);
 
@@ -103,6 +106,8 @@ export const createJiraIssue = inngest.createFunction(
       viewportWidth: feedback.viewportWidth,
       viewportHeight: feedback.viewportHeight,
       screenshotUrl,
+      screenshotAfterUrl,
+      suggestedChanges: feedback.suggestedChanges,
       reviewerName: feedback.reviewer.name,
       metadata: feedback.metadata as Record<string, unknown> | null,
       diagnosticTrail: feedback.diagnosticTrail as DiagnosticTrail | null,
@@ -189,6 +194,7 @@ function readFeedback(feedbackId: string) {
       reviewer: { select: { name: true } },
       video: { select: { title: true } },
       screenshot: { select: { key: true, bucket: true } },
+      screenshotAfter: { select: { key: true, bucket: true } },
       recording: { select: { key: true } },
       jiraIssueLink: { select: { id: true } },
       // The title reads the stored first sentence, never the sentences.

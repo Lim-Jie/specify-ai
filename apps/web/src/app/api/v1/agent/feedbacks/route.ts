@@ -39,6 +39,7 @@ export async function GET(req: NextRequest) {
 
   const parsed = ListFeedbacksQuerySchema.safeParse({
     status: searchParams.get("status") ?? undefined,
+    request_type: searchParams.get("request_type") ?? undefined,
     page_url: searchParams.get("page_url") ?? undefined,
     video: searchParams.get("video") ?? undefined,
     project: searchParams.get("project") ?? undefined,
@@ -49,13 +50,21 @@ export async function GET(req: NextRequest) {
     return agentError("Validation failed", "VALIDATION_ERROR", 422);
   }
 
-  const { status, page_url, video: videoId, project, format } = parsed.data;
+  const {
+    status,
+    request_type,
+    page_url,
+    video: videoId,
+    project,
+    format,
+  } = parsed.data;
 
   try {
     const { projectId, video, items } = await listFeedbacks({
       project,
       organizationProjects: agentToken.organization.projects,
       status,
+      requestType: request_type,
       pageUrl: page_url,
       videoId,
     });

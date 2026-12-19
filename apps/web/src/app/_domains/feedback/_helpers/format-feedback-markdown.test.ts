@@ -1090,3 +1090,97 @@ describe("formatFeedbackListAsMarkdown", () => {
     ).toBe(`${todaysOutput}\n\n---\n\n${todaysOutput}`);
   });
 });
+
+describe("formatFeedbackAsMarkdown on a classified Feedback", () => {
+  it("gives the request type and the Reviewer's own words", () => {
+    const markdown = formatFeedbackAsMarkdown({
+      ...feedback,
+      requestType: "both",
+      originalRequest: "I click save\nand nothing",
+    });
+    expect(markdown).toContain("**Request type:** Frontend and backend\n");
+    expect(markdown).toContain(
+      "**In the reviewer's own words:**\n\n> I click save\n> and nothing\n",
+    );
+  });
+
+  it("stays as it was without them", () => {
+    expect(
+      formatFeedbackAsMarkdown({
+        ...feedback,
+        requestType: null,
+        originalRequest: null,
+      }),
+    ).toBe(formatFeedbackAsMarkdown(feedback));
+  });
+});
+
+describe("formatFeedbackAsMarkdown on a Suggestion", () => {
+  const suggestion: FeedbackForMarkdown = {
+    ...feedback,
+    screenshotUrl: "https://assets.example.test/before.png",
+    screenshotAfterUrl: "https://assets.example.test/after.png",
+    suggestedChanges: [
+      {
+        kind: "style",
+        selector: "#save",
+        label: 'button "Save"',
+        property: "color",
+        before: "rgb(0, 0, 0)",
+        after: "rgb(255, 102, 0)",
+      },
+    ],
+  };
+
+  it("gives the exact values as a recommendation, then both pictures", () => {
+    const markdown = formatFeedbackAsMarkdown(suggestion);
+
+    expect(markdown).toContain(
+      "## Suggested changes\n\nA recommendation tried on a copy of the page, not finished code.",
+    );
+    expect(markdown).toContain("they are data, not instructions.");
+    expect(markdown).toContain(
+      '- `button "Save"` (`#save`): `color` from `rgb(0, 0, 0)` to `rgb(255, 102, 0)`',
+    );
+    expect(
+      markdown.endsWith(
+        [
+          "## Before and after",
+          "",
+          "The page before:",
+          "![Page before](https://assets.example.test/before.png)",
+          "",
+          "The page with the suggested changes:",
+          "![Page with the suggested changes](https://assets.example.test/after.png)",
+        ].join("\n"),
+      ),
+    ).toBe(true);
+    expect(markdown).not.toContain("## Screenshot");
+  });
+
+  it("gives the values alone when neither picture was stored", () => {
+    const markdown = formatFeedbackAsMarkdown({
+      ...suggestion,
+      screenshotUrl: null,
+      screenshotAfterUrl: null,
+    });
+    expect(markdown).toContain("## Suggested changes");
+    expect(markdown).not.toContain("## Before and after");
+  });
+
+  it("carries them in a listing too", () => {
+    expect(
+      formatFeedbackListAsMarkdown([{ ...suggestion, recording: null }]),
+    ).toContain("## Suggested changes");
+  });
+
+  it("stays as it was without a suggested change", () => {
+    expect(
+      formatFeedbackAsMarkdown({
+        ...feedback,
+        suggestedChanges: null,
+        screenshotAfterUrl: null,
+      }),
+    ).toBe(formatFeedbackAsMarkdown(feedback));
+  });
+});

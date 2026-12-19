@@ -96,18 +96,21 @@ export async function publishWebhookEvent(
     .map((endpoint) => endpoint.id);
   if (endpointIds.length === 0) return [];
 
-  const screenshotUrl = feedback.screenshot
-    ? await signScreenshotUrl(
-        feedback.screenshot,
-        WEBHOOK_SCREENSHOT_URL_LIFE_SECONDS,
-      )
-    : null;
+  const sign = (screenshot: { key: string } | null) =>
+    screenshot
+      ? signScreenshotUrl(screenshot, WEBHOOK_SCREENSHOT_URL_LIFE_SECONDS)
+      : null;
+  const [screenshotUrl, screenshotAfterUrl] = await Promise.all([
+    sign(feedback.screenshot),
+    sign(feedback.screenshotAfter),
+  ]);
   const publicId = generateId();
   const payload = reduceWebhookEventPayload(
     buildWebhookEventPayload({
       feedback,
       event: { ...event, id: publicId, occurredAt },
       screenshotUrl,
+      screenshotAfterUrl,
       baseUrl,
     }),
   );

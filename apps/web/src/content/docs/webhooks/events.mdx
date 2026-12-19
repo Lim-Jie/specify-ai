@@ -66,6 +66,8 @@ A Reviewer clicked an element and wrote a note. The Feedback has an automatic [R
       "id": "0b6c1f52-3d8e-4a9b-8c7d-1e2f3a4b5c6d",
       "status": "new",
       "comment": "The Subscribe button does nothing when clicked.",
+      "requestType": null,
+      "originalRequest": null,
       "videoId": null,
       "pageUrl": "https://acme.com/pricing",
       "selection": null,
@@ -78,6 +80,8 @@ A Reviewer clicked an element and wrote a note. The Feedback has an automatic [R
       "browserVersion": "142",
       "os": "macOS",
       "screenshotUrl": "https://…/shot.png?X-Amz-Expires=604800&…",
+      "screenshotAfterUrl": null,
+      "suggestedChanges": null,
       "metadata": {
         "elementDescription": "button \"Subscribe\"",
         "selection": {
@@ -158,6 +162,8 @@ A Reviewer marked a point on a Video frame. There is no page context and no Reco
       "id": "7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0d",
       "status": "new",
       "comment": "The logo jumps when the menu opens",
+      "requestType": null,
+      "originalRequest": null,
       "videoId": "d4f0a2c1-7e3b-4b7a-9a1e-2c5f8e9d1b23",
       "pageUrl": null,
       "selection": {
@@ -178,6 +184,8 @@ A Reviewer marked a point on a Video frame. There is no page context and no Reco
       "browserVersion": "142",
       "os": "macOS",
       "screenshotUrl": "https://…/frame.jpg?X-Amz-Expires=604800&…",
+      "screenshotAfterUrl": null,
+      "suggestedChanges": null,
       "metadata": null,
       "diagnosticTrail": null,
       "customMetadata": null,
@@ -217,6 +225,8 @@ A REST API caller resolved a [narrated Recording](/docs/widget/narrated-recordin
       "id": "5c1e9a7b-2f4d-4c8e-9b3a-6d7e8f9a0b1c",
       "status": "resolved",
       "comment": "",
+      "requestType": null,
+      "originalRequest": null,
       "videoId": null,
       "pageUrl": "https://acme.com/checkout",
       "selection": null,
@@ -229,6 +239,8 @@ A REST API caller resolved a [narrated Recording](/docs/widget/narrated-recordin
       "browserVersion": "18.1",
       "os": "macOS",
       "screenshotUrl": null,
+      "screenshotAfterUrl": null,
+      "suggestedChanges": null,
       "metadata": {},
       "diagnosticTrail": null,
       "customMetadata": {
@@ -275,37 +287,60 @@ A REST API caller resolved a [narrated Recording](/docs/widget/narrated-recordin
 
 `data.feedback` has the keys of a Feedback in a [REST API listing](/docs/api-reference/rest-api#list-feedbacks), plus `video`, `url` and the whole transcript.
 
-| Field                                 | Type             | Description                                                                                                                   |
-| ------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `id`                                  | `string`         | The Feedback ID the REST API takes                                                                                            |
-| `status`                              | `string`         | `new`, `in_progress`, `resolved` or `closed`. The dashboard shows `closed` as **Archived**                                    |
-| `comment`                             | `string`         | The Reviewer's note. An empty string when there is none                                                                       |
-| `videoId`                             | `string \| null` | The Video ID, `null` on a page                                                                                                |
-| `pageUrl`                             | `string \| null` | The page URL, `null` on a Video                                                                                               |
-| `selection`                           | `object \| null` | On a Video, the marked time and position. See [Video feedback](/docs/api-reference/rest-api#video-feedback)                   |
-| `selector`                            | `string \| null` | CSS selector of the element, or of the container of an area                                                                   |
-| `clickX`, `clickY`                    | `number \| null` | Click point inside the element, in CSS pixels                                                                                 |
-| `viewportWidth`, `viewportHeight`     | `number \| null` | Reviewer's viewport, in CSS pixels                                                                                            |
-| `browserName`, `browserVersion`, `os` | `string \| null` | Reviewer's browser and operating system                                                                                       |
-| `screenshotUrl`                       | `string \| null` | Signed URL of the Screenshot or Video frame. Valid 7 days from the event, never signed again: download it when you receive it |
-| `metadata`                            | `object \| null` | Page and Selection context from the Widget. See [Page Selection](/docs/api-reference/rest-api#page-selection)                 |
-| `diagnosticTrail`                     | `object \| null` | Console messages and network requests. `null` for a narrated Recording                                                        |
-| `customMetadata`                      | `object \| null` | Pairs set with the Widget's [`customMetadata`](/docs/widget/custom-metadata) option                                           |
-| `reviewerName`                        | `string`         | The Reviewer's name                                                                                                           |
-| `createdAt`                           | `string`         | When the Feedback was submitted, as an ISO 8601 date                                                                          |
-| `recording`                           | `object \| null` | Recording summary, `null` when there is none                                                                                  |
-| `recording.durationMs`                | `number`         | Duration in milliseconds                                                                                                      |
-| `recording.stepCount`                 | `number \| null` | Number of steps, `null` until the Feedback has been read in full                                                              |
-| `recording.form`                      | `string`         | `automatic` or `narrated`                                                                                                     |
-| `recording.firstSentence`             | `string \| null` | First sentence of a narrated Recording, once its transcript is `ready`                                                        |
-| `recording.transcript`                | `object \| null` | Transcript of a narrated Recording. `null` for an automatic one, or on a self-hosted instance that does not transcribe        |
-| `recording.transcript.state`          | `string`         | `pending`, `ready`, `empty` or `unavailable`                                                                                  |
-| `recording.transcript.language`       | `string \| null` | Detected language                                                                                                             |
-| `recording.transcript.sentences`      | `array`          | `{ text, startedAt, endedAt }`, times in epoch milliseconds. Empty unless `ready`                                             |
-| `video`                               | `object \| null` | `{ id, title }` of the Video, `null` on a page                                                                                |
-| `url`                                 | `string`         | The Feedback in the Faster Fixes dashboard                                                                                    |
+| Field                                 | Type             | Description                                                                                                                          |
+| ------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                                  | `string`         | The Feedback ID the REST API takes                                                                                                   |
+| `status`                              | `string`         | `new`, `in_progress`, `resolved` or `closed`. The dashboard shows `closed` as **Archived**                                           |
+| `comment`                             | `string`         | The Reviewer's note. An empty string when there is none                                                                              |
+| `requestType`                         | `string \| null` | `frontend`, `backend` or `both`, `null` when nobody classified the Feedback                                                          |
+| `originalRequest`                     | `string \| null` | What the Reviewer said to the voice assistant, in their own words. `null` on a typed Feedback                                        |
+| `videoId`                             | `string \| null` | The Video ID, `null` on a page                                                                                                       |
+| `pageUrl`                             | `string \| null` | The page URL, `null` on a Video                                                                                                      |
+| `selection`                           | `object \| null` | On a Video, the marked time and position. See [Video feedback](/docs/api-reference/rest-api#video-feedback)                          |
+| `selector`                            | `string \| null` | CSS selector of the element, or of the container of an area                                                                          |
+| `clickX`, `clickY`                    | `number \| null` | Click point inside the element, in CSS pixels                                                                                        |
+| `viewportWidth`, `viewportHeight`     | `number \| null` | Reviewer's viewport, in CSS pixels                                                                                                   |
+| `browserName`, `browserVersion`, `os` | `string \| null` | Reviewer's browser and operating system                                                                                              |
+| `screenshotUrl`                       | `string \| null` | Signed URL of the Screenshot or Video frame. Valid 7 days from the event, never signed again: download it when you receive it        |
+| `screenshotAfterUrl`                  | `string \| null` | Signed URL of the page with the [suggested changes](#suggested-changes), valid as long. `screenshotUrl` is then the page before them |
+| `suggestedChanges`                    | `array \| null`  | What the Reviewer liked when it was tried on a copy of the page. See [Suggested changes](#suggested-changes)                         |
+| `metadata`                            | `object \| null` | Page and Selection context from the Widget. See [Page Selection](/docs/api-reference/rest-api#page-selection)                        |
+| `diagnosticTrail`                     | `object \| null` | Console messages and network requests. `null` for a narrated Recording                                                               |
+| `customMetadata`                      | `object \| null` | Pairs set with the Widget's [`customMetadata`](/docs/widget/custom-metadata) option                                                  |
+| `reviewerName`                        | `string`         | The Reviewer's name                                                                                                                  |
+| `createdAt`                           | `string`         | When the Feedback was submitted, as an ISO 8601 date                                                                                 |
+| `recording`                           | `object \| null` | Recording summary, `null` when there is none                                                                                         |
+| `recording.durationMs`                | `number`         | Duration in milliseconds                                                                                                             |
+| `recording.stepCount`                 | `number \| null` | Number of steps, `null` until the Feedback has been read in full                                                                     |
+| `recording.form`                      | `string`         | `automatic` or `narrated`                                                                                                            |
+| `recording.firstSentence`             | `string \| null` | First sentence of a narrated Recording, once its transcript is `ready`                                                               |
+| `recording.transcript`                | `object \| null` | Transcript of a narrated Recording. `null` for an automatic one, or on a self-hosted instance that does not transcribe               |
+| `recording.transcript.state`          | `string`         | `pending`, `ready`, `empty` or `unavailable`                                                                                         |
+| `recording.transcript.language`       | `string \| null` | Detected language                                                                                                                    |
+| `recording.transcript.sentences`      | `array`          | `{ text, startedAt, endedAt }`, times in epoch milliseconds. Empty unless `ready`                                                    |
+| `video`                               | `object \| null` | `{ id, title }` of the Video, `null` on a page                                                                                       |
+| `url`                                 | `string`         | The Feedback in the Faster Fixes dashboard                                                                                           |
 
 `metadata`, `diagnosticTrail` and `customMetadata` are free-form: their keys vary from one Feedback to the next.
+
+### Suggested changes
+
+When the voice assistant tries a design on its own copy of the page and the Reviewer likes it, `suggestedChanges` lists the exact values, up to 40 changes. It is a recommendation to the people who build the site, not finished code: nothing on the live page changed.
+
+```json
+[
+  {
+    "kind": "style",
+    "selector": "#pricing > .plan-pro > button",
+    "label": "button \"Subscribe\"",
+    "property": "background-color",
+    "before": "rgb(229, 231, 235)",
+    "after": "rgb(37, 99, 235)"
+  }
+]
+```
+
+See [Suggested changes](/docs/api-reference/rest-api#suggested-changes) in the REST API for each field.
 
 ### `actor`
 
@@ -321,7 +356,7 @@ If your receiver sets Statuses through the REST API, ignore events where `actor`
 
 ## Size limit
 
-A Webhook event weighs at most 1 MiB. Above that, whole fields of `data.feedback` are removed in this order until it fits: `diagnosticTrail`, `metadata`, `recording.transcript.sentences`, then everything but `id`, `status` and `url`. Each removal is named in `omitted`, the last one as `feedback`. Read the missing fields with [Get a feedback](/docs/api-reference/rest-api#get-a-feedback).
+A Webhook event weighs at most 1 MiB. Above that, whole fields of `data.feedback` are removed in this order until it fits: `diagnosticTrail`, `metadata`, `recording.transcript.sentences`, `suggestedChanges`, then everything but `id`, `status` and `url`. Each removal is named in `omitted`, the last one as `feedback`. Read the missing fields with [Get a feedback](/docs/api-reference/rest-api#get-a-feedback).
 
 ```json
 {

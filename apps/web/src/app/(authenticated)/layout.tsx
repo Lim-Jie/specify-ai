@@ -17,6 +17,7 @@ import { Breadcrumbs } from "../_components/dashboard/breadcrumbs.client";
 import { ThemeToggle } from "../_components/theme-toggle.client";
 import { FeedbackButton } from "./_features/feedback/feedback-button.client";
 import { HeaderProjectSwitcher } from "./_features/header/header-project-switcher.client";
+import { ProjectLiveUpdates } from "./_features/live-updates/project-live-updates.client";
 import { AuthenticatedSidebar } from "./_features/sidebar/authenticated-sidebar.server";
 
 export const metadata: Metadata = {
@@ -42,6 +43,7 @@ export default async function AuthenticatedLayout({ children }: LayoutParams) {
   return (
     <SidebarProvider>
       <ActiveProjectProvider>
+        <ProjectLiveUpdates />
         <BreadcrumbProvider>
           <AuthenticatedSidebar />
 

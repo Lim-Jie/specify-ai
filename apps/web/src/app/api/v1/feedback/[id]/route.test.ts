@@ -413,6 +413,21 @@ describe("DELETE /api/v1/feedback/:id", () => {
     expect(deleteAssetDouble).toHaveBeenCalledWith("recording_1");
   });
 
+  it("frees both pictures of a Suggestion", async () => {
+    widgetApiPrisma.feedback.delete.mockResolvedValue(
+      feedbackRow({
+        screenshotId: "before_1",
+        screenshotAfterId: "after_1",
+        audioSegments: [],
+      }),
+    );
+
+    const response = await DELETE(deleteRequest(), routeParams);
+
+    expect(response.status).toBe(204);
+    expect(deleteAssetDouble.mock.calls).toEqual([["before_1"], ["after_1"]]);
+  });
+
   it("frees the events and every audio segment of a narrated Recording", async () => {
     widgetApiPrisma.feedback.delete.mockResolvedValue(
       feedbackRow({

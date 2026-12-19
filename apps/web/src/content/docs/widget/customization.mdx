@@ -106,7 +106,10 @@ window.FasterFixes.init({
 | `startFeedback`       | `"Start feedback"`                                                                | Accessible name of the floating button                                                                                  |
 | `exitFeedbackMode`    | `"Exit feedback mode"`                                                            | Accessible name of the exit control                                                                                     |
 | `showFeedbackList`    | `"Show feedback list"`                                                            | Accessible name of the list control, list closed                                                                        |
-| `hideFeedbackList`    | `"Hide feedback list"`                                                            | Accessible name of the list control, list open                                                                          |
+| `hideFeedbackList`    | `"Hide feedback list"`                                                            | Accessible name of the close button of the list                                                                         |
+| `previousPage`        | `"Previous"`                                                                      | Button to the newer page of the list                                                                                    |
+| `nextPage`            | `"Next"`                                                                          | Button to the older page of the list                                                                                    |
+| `listRange`           | `` (from, to, total) => `${from} to ${to} of ${total}` ``                         | Position in a list longer than one page. A function that receives the first and last position shown and the total.      |
 | `showMarkers`         | `"Show markers"`                                                                  | Accessible name of the pins control, pins hidden                                                                        |
 | `hideMarkers`         | `"Hide markers"`                                                                  | Accessible name of the pins control, pins shown                                                                         |
 | `brandingLink`        | `"Powered by FasterFixes"`                                                        | Branding link, when the Project shows branding                                                                          |
@@ -189,21 +192,21 @@ The widget renders in a Shadow DOM, so your site's styles do not apply to it. Se
 
 ```css
 [data-ff-widget] {
-  --ff-background: #ffffff;
-  --ff-foreground: #18181b;
+  --ff-background: #1c1c1c;
+  --ff-foreground: #e4e4e7;
   --ff-radius: 4px;
   --ff-font-family: "Inter", sans-serif;
 }
 ```
 
-| Property           | Default                                                             | Description                                                         |
-| ------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `--ff-accent`      | The `color` option, `#02527E` when unset                            | Floating button, primary buttons, element highlight and focus rings |
-| `--ff-background`  | `#1c1c1c`                                                           | Popover and list background                                         |
-| `--ff-foreground`  | `#e4e4e7`                                                           | Text color                                                          |
-| `--ff-radius`      | `8px`                                                               | Corner radius of popovers and lists                                 |
-| `--ff-font-family` | `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` | Font of every widget element                                        |
-| `--ff-z-index`     | `2147483647`                                                        | Stacking level of the widget                                        |
+| Property           | Default                                                             | Description                                            |
+| ------------------ | ------------------------------------------------------------------- | ------------------------------------------------------ |
+| `--ff-accent`      | The `color` option, `#02527E` when unset                            | Floating button, primary buttons and element highlight |
+| `--ff-background`  | `#ffffff`                                                           | Popover and list background                            |
+| `--ff-foreground`  | `#18181b`                                                           | Text color                                             |
+| `--ff-radius`      | `0px`                                                               | Corner radius of popovers and lists                    |
+| `--ff-font-family` | `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` | Font of every widget element                           |
+| `--ff-z-index`     | `2147483647`                                                        | Stacking level of the widget                           |
 
 Prefer the `color` option over `--ff-accent`.
 

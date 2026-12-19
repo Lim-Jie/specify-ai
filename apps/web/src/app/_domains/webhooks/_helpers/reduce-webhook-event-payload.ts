@@ -49,6 +49,13 @@ const STAGES: Stage[] = [
       };
     },
   },
+  {
+    omitted: "suggestedChanges",
+    remove: (feedback) =>
+      feedback.suggestedChanges === null
+        ? null
+        : { ...feedback, suggestedChanges: null },
+  },
 ];
 
 function measureBytes(payload: ReducedWebhookEventPayload) {

@@ -53,6 +53,7 @@ type Sizes = {
   diagnosticTrail?: string | null;
   metadata?: string | null;
   sentence?: string | null;
+  suggestedChanges?: unknown;
 };
 
 /** A payload whose fields hold texts of the given sizes. */
@@ -61,11 +62,13 @@ function payloadWith({
   diagnosticTrail = "trail",
   metadata = "widget",
   sentence = "The menu flickers.",
+  suggestedChanges = null,
 }: Sizes) {
   const payload = buildWebhookEventPayload({
     feedback: {
       ...narratedFeedback,
       comment,
+      suggestedChanges,
       transcript: {
         ...narratedFeedback.transcript,
         sentences:
@@ -80,6 +83,7 @@ function payloadWith({
       occurredAt: new Date("2026-03-04T05:06:07.000Z"),
     },
     screenshotUrl: null,
+    screenshotAfterUrl: null,
     baseUrl: "https://app.example.com",
   });
   // A narrated Recording's trail is `null` in the listing shape; set one here
@@ -157,6 +161,30 @@ describe("reduceWebhookEventPayload", () => {
         transcript: { state: "ready", language: "en", sentences: [] },
       },
     });
+  });
+
+  it("removes the suggested changes once nothing else is left to remove", () => {
+    const change = {
+      kind: "text",
+      selector: "h1",
+      label: "heading",
+      property: null,
+      before: "x".repeat(4_000),
+      after: "x".repeat(4_000),
+    };
+    const reduced = reduceWebhookEventPayload(
+      payloadWith({
+        comment: "x".repeat(CEILING - 100_000),
+        suggestedChanges: Array.from({ length: 40 }, () => change),
+      }),
+    );
+    expect(reduced.omitted).toStrictEqual([
+      "diagnosticTrail",
+      "metadata",
+      "recording.transcript.sentences",
+      "suggestedChanges",
+    ]);
+    expect(reduced.data.feedback).toMatchObject({ suggestedChanges: null });
   });
 
   it("reduces the Feedback to its id, Status and URL last, naming only `feedback`", () => {

@@ -1,3 +1,7 @@
+import {
+  RequestTypeEnum,
+  SuggestedChangesSchema,
+} from "@/app/_domains/feedback";
 import { z } from "zod";
 
 const ConsoleEntrySchema = z.object({
@@ -59,6 +63,13 @@ export const CreateFeedbackSchema = z.object({
   customMetadata: z.record(z.string(), z.unknown()).optional(),
   // The Widget's word that a Recording upload follows; never stored.
   recordingFollows: z.boolean().optional(),
+  // Set by the voice assistant on the comments it writes.
+  requestType: RequestTypeEnum.optional(),
+  originalRequest: z.string().max(4000).optional(),
+  // What the Reviewer liked when the assistant tried it on a copy of the page.
+  suggestedChanges: SuggestedChangesSchema.optional(),
+  // Kept only when the conversation is this Reviewer's own.
+  voiceConversationId: z.string().optional(),
 });
 
 export type CreateFeedbackInput = z.infer<typeof CreateFeedbackSchema>;

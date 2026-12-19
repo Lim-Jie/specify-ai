@@ -20,6 +20,7 @@ const deleteSnapshots = vi.fn<
 type FakeFeedback = {
   status: string;
   screenshotId: string | null;
+  screenshotAfterId: string | null;
   recordingId: string | null;
   audioSegments: Array<{ assetId: string }>;
   joinedAudioId: string | null;
@@ -48,6 +49,7 @@ function fakeDb(
 const archived: FakeFeedback = {
   status: "closed",
   screenshotId: null,
+  screenshotAfterId: null,
   recordingId: null,
   audioSegments: [],
   joinedAudioId: null,
@@ -131,6 +133,20 @@ describe("deleteFeedback", () => {
 
     expect(deleteAsset).toHaveBeenCalledWith("asset_1");
     expect(deleteAsset).toHaveBeenCalledWith("recording_1");
+  });
+
+  it("frees both pictures of a Suggestion", async () => {
+    const db = fakeDb(
+      { ...archived, screenshotId: "before_1", screenshotAfterId: "after_1" },
+      { id: "member_1" },
+    );
+
+    await deleteFeedback(input, db, deleteSnapshots);
+
+    expect(vi.mocked(deleteAsset).mock.calls).toEqual([
+      ["before_1"],
+      ["after_1"],
+    ]);
   });
 
   it("frees the events and every audio segment of a narrated Recording", async () => {

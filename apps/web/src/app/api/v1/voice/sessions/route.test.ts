@@ -1,0 +1,199 @@
+import { roomNameFor } from "@workspace/voice-protocol";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  blockRateLimit,
+  PROJECT_ID,
+  projectRow,
+  resetWidgetApiDoubles,
+  REVIEWER_ID,
+  REVIEWER_NAME,
+  widgetApiPrisma,
+  widgetRequest,
+} from "../../feedback/_helpers/widget-api-test-doubles";
+
+const livekit = vi.hoisted(() => ({
+  listRooms: vi.fn(),
+  deleteRoom: vi.fn(),
+}));
+const voiceDb = vi.hoisted(() => ({
+  voiceConversation: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+  voiceSettings: { findUnique: vi.fn() },
+  voiceUsage: { count: vi.fn() },
+}));
+
+vi.mock("@workspace/db", async () => {
+  const { widgetApiPrisma } =
+    await import("../../feedback/_helpers/widget-api-test-doubles");
+  return { prisma: { ...widgetApiPrisma, ...voiceDb } };
+});
+vi.mock("@/server/livekit/livekit-clients", () => ({
+  createLivekitRoomClient: () => livekit,
+  createLivekitDispatchClient: () => livekit,
+}));
+
+const { POST } = await import("./route");
+const { POST: END } = await import("./[id]/end/route");
+const { GET: CONFIG } = await import("../config/route");
+
+const BASE = "https://app.test/api/v1/voice";
+type Init = Parameters<typeof widgetRequest>[1];
+
+const start = (
+  init: Init = {},
+  body: unknown = { pageUrl: "https://a.test" },
+) =>
+  POST(
+    widgetRequest(`${BASE}/sessions`, {
+      method: "POST",
+      body: JSON.stringify(body),
+      ...init,
+    }),
+  );
+const end = (init: Init = {}) =>
+  END(
+    widgetRequest(`${BASE}/sessions/conversation_1/end`, {
+      method: "POST",
+      ...init,
+    }),
+    { params: Promise.resolve({ id: "conversation_1" }) },
+  );
+const config = (init: Init = {}) =>
+  CONFIG(widgetRequest(`${BASE}/config`, init));
+
+beforeEach(() => {
+  resetWidgetApiDoubles();
+  vi.stubEnv("LIVEKIT_URL", "ws://livekit:7880");
+  vi.stubEnv("LIVEKIT_API_KEY", "key");
+  vi.stubEnv("LIVEKIT_API_SECRET", "a-secret-of-at-least-32-characters");
+  vi.stubEnv("VOICE_SERVICE_SECRET", "service-secret");
+  widgetApiPrisma.project.findFirst.mockResolvedValue(
+    projectRow({ widgetConfig: { enabled: true, voiceEnabled: true } }),
+  );
+  voiceDb.voiceConversation.findFirst.mockResolvedValue(null);
+  voiceDb.voiceConversation.create.mockResolvedValue({ id: "conversation_1" });
+  voiceDb.voiceSettings.findUnique.mockResolvedValue(null);
+  voiceDb.voiceUsage.count.mockResolvedValue(0);
+  livekit.deleteRoom.mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe.each([
+  ["GET config", config],
+  ["POST sessions", start],
+  ["POST sessions/[id]/end", end],
+])("the gates of %s", (_, call) => {
+  it("refuses an unknown Project", async () => {
+    widgetApiPrisma.project.findFirst.mockResolvedValue(null);
+    expect((await call()).status).toBe(401);
+  });
+
+  it("refuses another site's origin", async () => {
+    expect((await call({ origin: "https://evil.test" })).status).toBe(403);
+  });
+
+  it("refuses an unknown Reviewer token", async () => {
+    widgetApiPrisma.reviewer.findFirst.mockResolvedValue(null);
+    expect((await call()).status).toBe(403);
+  });
+
+  it("refuses past the rate limit", async () => {
+    blockRateLimit();
+    expect((await call()).status).toBe(429);
+  });
+});
+
+describe("GET config", () => {
+  it("offers the assistant, with the Reviewer's name", async () => {
+    expect(await (await config()).json()).toEqual({
+      enabled: true,
+      reviewerName: REVIEWER_NAME,
+    });
+  });
+
+  it("offers nothing on an instance without a voice server", async () => {
+    vi.stubEnv("LIVEKIT_URL", "");
+    expect(await (await config()).json()).toMatchObject({ enabled: false });
+  });
+});
+
+describe("POST sessions", () => {
+  it("answers 201 with the session", async () => {
+    const response = await start();
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      conversationId: "conversation_1",
+      isNew: true,
+      serverUrl: "ws://livekit:7880",
+    });
+    expect(voiceDb.voiceConversation.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          projectId: PROJECT_ID,
+          reviewerId: REVIEWER_ID,
+          startPageUrl: "https://a.test",
+        },
+      }),
+    );
+  });
+
+  it.each([{}, { pageUrl: 3 }, null])("answers 422 to %j", async (body) => {
+    expect((await start({}, body)).status).toBe(422);
+  });
+
+  it("answers 404 to a conversation that is not the Reviewer's", async () => {
+    const response = await start(
+      {},
+      { pageUrl: "https://a.test", conversationId: crypto.randomUUID() },
+    );
+    expect(response.status).toBe(404);
+  });
+
+  it("names the refusal", async () => {
+    vi.stubEnv("VOICE_SERVICE_SECRET", "");
+    const notConfigured = await start();
+    expect(notConfigured.status).toBe(503);
+    expect(await notConfigured.json()).toMatchObject({
+      code: "VOICE_NOT_CONFIGURED",
+    });
+
+    widgetApiPrisma.project.findFirst.mockResolvedValue(
+      projectRow({ widgetConfig: { enabled: true, voiceEnabled: false } }),
+    );
+    const disabled = await start();
+    expect(disabled.status).toBe(403);
+    expect(await disabled.json()).toMatchObject({ code: "VOICE_DISABLED" });
+  });
+
+  it("answers 503 without details when LiveKit is down", async () => {
+    voiceDb.voiceConversation.findFirst.mockRejectedValue(
+      new Error("connect ECONNREFUSED 10.0.0.4"),
+    );
+    const response = await start();
+    expect(response.status).toBe(503);
+    expect(await response.text()).not.toContain("ECONNREFUSED");
+  });
+});
+
+describe("POST sessions/[id]/end", () => {
+  it("ends the conversation and closes its room", async () => {
+    voiceDb.voiceConversation.findFirst.mockResolvedValue({ status: "active" });
+    expect((await end()).status).toBe(204);
+    expect(voiceDb.voiceConversation.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ endedReason: "user" }),
+      }),
+    );
+    expect(livekit.deleteRoom).toHaveBeenCalledWith(
+      roomNameFor("conversation_1"),
+    );
+  });
+
+  it("answers 404 to another Reviewer's conversation, and closes nothing", async () => {
+    expect((await end()).status).toBe(404);
+    expect(livekit.deleteRoom).not.toHaveBeenCalled();
+  });
+});

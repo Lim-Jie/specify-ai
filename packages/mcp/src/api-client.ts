@@ -48,6 +48,9 @@ export class FasterFixesClient {
     const searchParams = new URLSearchParams();
     searchParams.set("project", this.projectId);
     if (params?.status) searchParams.set("status", params.status);
+    if (params?.request_type) {
+      searchParams.set("request_type", params.request_type);
+    }
     if (params?.page_url) searchParams.set("page_url", params.page_url);
     if (params?.video) searchParams.set("video", params.video);
     if (params?.format) searchParams.set("format", params.format);

@@ -10,6 +10,8 @@ type CreateFeedbackServiceInput = {
   reviewerId: string;
   /** Set only when the widget sent a screenshot and its upload succeeded. */
   screenshotId?: string;
+  /** The page with the suggested changes, under the same condition. */
+  screenshotAfterId?: string;
   data: CreateFeedbackInput;
 };
 
@@ -23,11 +25,19 @@ export async function createFeedback({
   projectId,
   reviewerId,
   screenshotId,
+  screenshotAfterId,
   data,
 }: CreateFeedbackServiceInput) {
   const customMetadata = data.customMetadata
     ? normalizeCustomMetadata(data.customMetadata).customMetadata
     : {};
+
+  const voiceConversation = data.voiceConversationId
+    ? await prisma.voiceConversation.findFirst({
+        where: { id: data.voiceConversationId, projectId, reviewerId },
+        select: { id: true },
+      })
+    : null;
 
   const feedback = await prisma.feedback.create({
     data: {
@@ -49,6 +59,14 @@ export async function createFeedback({
       customMetadata:
         Object.keys(customMetadata).length > 0 ? customMetadata : undefined,
       screenshotId,
+      screenshotAfterId,
+      // Left unset (stored as null) when the list is empty.
+      suggestedChanges: data.suggestedChanges?.length
+        ? data.suggestedChanges
+        : undefined,
+      requestType: data.requestType,
+      originalRequest: data.originalRequest,
+      voiceConversationId: voiceConversation?.id,
     },
     include: {
       reviewer: { select: { id: true, name: true } },

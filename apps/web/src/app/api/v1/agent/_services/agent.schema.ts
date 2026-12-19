@@ -1,8 +1,9 @@
-import { FeedbackStatusEnum } from "@/app/_domains/feedback";
+import { FeedbackStatusEnum, RequestTypeEnum } from "@/app/_domains/feedback";
 import { z } from "zod";
 
 export const ListFeedbacksQuerySchema = z.object({
   status: FeedbackStatusEnum.optional(),
+  request_type: RequestTypeEnum.optional(),
   page_url: z.url().optional(),
   video: z.uuid().optional(),
   project: z.string().min(1),
@@ -40,6 +41,8 @@ const FeedbackItemSchema = z.object({
   comment: z.string().trim().min(1),
   pageUrl: z.url(),
   status: FeedbackStatusEnum.optional(),
+  requestType: RequestTypeEnum.optional(),
+  originalRequest: z.string().max(4000).optional(),
   selector: z.string().optional(),
   clickX: z.number().optional(),
   clickY: z.number().optional(),

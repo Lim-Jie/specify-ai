@@ -5,14 +5,17 @@ import {
   formatCustomMetadataLines,
   formatDiagnosticTrailLines,
   formatNarratedRecordingDuration,
+  formatSuggestedChangeLines,
   formatTimelineLines,
   formatTimelineNotes,
   getFeedbackTitle,
   isShortTimelineEntry,
   mergeDiagnosticTrail,
   readPageSelection,
+  readSuggestedChanges,
   type RecordingTimeline,
   type RecordingTimelineEntry,
+  SUGGESTION_NOTICE,
   type TimelineClock,
   type TimelineLeftOut,
 } from "@/app/_domains/feedback";
@@ -26,6 +29,12 @@ import type { CustomMetadata, DiagnosticTrail } from "@fasterfixes/core";
 // GitHub's limit on an Issue body is 65,536 characters; this leaves room for
 // the rest of the body. Linear's is higher.
 const ISSUE_TIMELINE_MAX_CHARACTERS = 50_000;
+
+// What is left of the room once the Timeline took its share.
+const ISSUE_SUGGESTED_CHANGES_MAX_CHARACTERS = 10_000;
+
+/** Where the changes an Issue has no room for are. */
+export const ISSUE_SUGGESTED_CHANGES_LEFT_OUT = "in Faster Fixes";
 
 const ISSUE_FULL_LOG_SENTENCE = "The full log is in Faster Fixes.";
 
@@ -86,6 +95,9 @@ export type FeedbackForIssue = {
   viewportWidth: number | null;
   viewportHeight: number | null;
   screenshotUrl: string | null;
+  // Optional: set on a Feedback with a Suggestion only.
+  screenshotAfterUrl?: string | null;
+  suggestedChanges?: unknown;
   reviewerName: string;
   metadata: Record<string, unknown> | null;
   diagnosticTrail?: DiagnosticTrail | null;
@@ -161,8 +173,10 @@ export function formatIssueBodyContent(
     lines.push(formatRecordingLine(feedback.recording));
   }
 
-  // Screenshot
-  if (feedback.screenshotUrl) {
+  const suggestionLines = suggestedChangesLines(feedback);
+  if (suggestionLines.length > 0) {
+    lines.push(...suggestionLines);
+  } else if (feedback.screenshotUrl) {
     lines.push("");
     lines.push(`![Screenshot](${feedback.screenshotUrl})`);
   }
@@ -199,6 +213,32 @@ export function formatIssueBodyContent(
   lines.push(...diagnosticsOrTimelineLines(feedback, timelineMaxCharacters));
 
   return lines.join("\n");
+}
+
+// The exact values, then the page before and after, for a Feedback with a
+// Suggestion. Open on the page rather than folded: it is what was asked for.
+function suggestedChangesLines({
+  suggestedChanges,
+  screenshotUrl,
+  screenshotAfterUrl,
+}: FeedbackForIssue): string[] {
+  const changes = readSuggestedChanges(suggestedChanges);
+  if (changes.length === 0) return [];
+  return [
+    "",
+    `**Suggested changes:** ${SUGGESTION_NOTICE}`,
+    "",
+    ...formatSuggestedChangeLines(changes, {
+      maxCharacters: ISSUE_SUGGESTED_CHANGES_MAX_CHARACTERS,
+      leftOut: ISSUE_SUGGESTED_CHANGES_LEFT_OUT,
+    }),
+    ...(screenshotUrl
+      ? ["", "**Before**", "", `![Page before](${screenshotUrl})`]
+      : []),
+    ...(screenshotAfterUrl
+      ? ["", "**After**", "", `![Page after](${screenshotAfterUrl})`]
+      : []),
+  ];
 }
 
 // The Timeline already holds the Diagnostic Trail's entries, on one clock with

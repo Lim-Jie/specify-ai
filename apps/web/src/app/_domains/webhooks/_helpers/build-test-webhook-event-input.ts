@@ -22,8 +22,8 @@ const SAMPLE_PAGE_URL = "https://example.com/pricing";
 
 /**
  * The payload builder's input for a test Webhook event: a fictitious Feedback
- * about a page, with an element Selection, a Diagnostic Trail and Custom
- * metadata, so every key a no-code tool maps carries a value of its real
+ * about a page, with an element Selection, a suggested change, a Diagnostic
+ * Trail and Custom metadata, so every key a no-code tool maps carries a value of its real
  * kind. Fed to the real builder, so a test event cannot drift from the real
  * shape.
  */
@@ -82,6 +82,18 @@ export function buildTestWebhookEventInput({
       ],
     },
     customMetadata: { userId: "user_sample", release: "1.4.0", beta: true },
+    requestType: "frontend",
+    originalRequest: "The subscribe button is dead, I click it and nothing.",
+    suggestedChanges: [
+      {
+        kind: "style",
+        selector: "#pricing > .plan-pro > button",
+        label: 'button "Subscribe"',
+        property: "background-color",
+        before: "rgb(229, 231, 235)",
+        after: "rgb(37, 99, 235)",
+      },
+    ],
     reviewer: { name: "Sample Reviewer" },
     createdAt: now,
     // As on a Feedback with no Recording.
@@ -111,6 +123,7 @@ export function buildTestWebhookEventInput({
         : { id, type, occurredAt: now },
     // No stored object to sign: a static image the instance serves to anyone.
     screenshotUrl: `${baseUrl}/logo.png`,
+    screenshotAfterUrl: `${baseUrl}/logo.png`,
     baseUrl,
   };
 }

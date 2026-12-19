@@ -1,11 +1,11 @@
-import { SITE_META_DESCRIPTION, SITE_NAME } from "@/app/_constants/seo";
+import { APP_DESCRIPTION, APP_NAME } from "@/app/_constants/app";
 import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: SITE_NAME,
-    short_name: SITE_NAME,
-    description: SITE_META_DESCRIPTION,
+    name: APP_NAME,
+    short_name: APP_NAME,
+    description: APP_DESCRIPTION,
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

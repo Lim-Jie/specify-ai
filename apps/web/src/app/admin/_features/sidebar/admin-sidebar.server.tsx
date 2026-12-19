@@ -1,4 +1,5 @@
 import { AppLogo } from "@/app/_components/app-logo";
+import { SourceCredit } from "@/app/_components/source-credit";
 import {
   Sidebar,
   SidebarContent,
@@ -10,7 +11,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@workspace/ui/components/sidebar";
-import { LayoutDashboard, Quote, Users } from "lucide-react";
+import { AudioLines, LayoutDashboard, Quote, Users } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 import { SidebarUserDropdown } from "./sidebar-user-dropdown.client";
@@ -54,12 +55,22 @@ export async function AdminSidebar({
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
+
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Voice assistant">
+                <Link href="/admin/voice">
+                  <AudioLines />
+                  <span>Voice assistant</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
 
       <SidebarFooter>
         <SidebarUserDropdown />
+        <SourceCredit className="px-2 pb-1" />
       </SidebarFooter>
     </Sidebar>
   );

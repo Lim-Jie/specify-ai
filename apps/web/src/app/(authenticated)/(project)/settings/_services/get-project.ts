@@ -35,6 +35,7 @@ export async function getProject(
     widgetConfig: project.widgetConfig
       ? {
           enabled: project.widgetConfig.enabled,
+          voiceEnabled: project.widgetConfig.voiceEnabled,
         }
       : null,
   };

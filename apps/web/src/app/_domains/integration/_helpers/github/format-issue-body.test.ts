@@ -894,3 +894,67 @@ describe("formatIssueBody for an area Selection", () => {
     );
   });
 });
+
+describe("formatIssueBody for a Suggestion", () => {
+  const suggestedChanges = [
+    {
+      kind: "style",
+      selector: "#save",
+      label: 'button "Save"',
+      property: "color",
+      before: "rgb(0, 0, 0)",
+      after: "rgb(255, 102, 0)",
+    },
+  ];
+
+  it("gives the exact values and the page before and after in place of the Screenshot", () => {
+    const body = formatIssueBody({
+      ...feedback,
+      screenshotUrl: "https://assets.example.test/before.png",
+      screenshotAfterUrl: "https://assets.example.test/after.png",
+      suggestedChanges,
+    });
+
+    expect(body).toContain(
+      [
+        "**Element:** `#save`",
+        "",
+        "**Suggested changes:** A recommendation tried on a copy of the page, not finished code.",
+        "",
+        '- `button "Save"` (`#save`): `color` from `rgb(0, 0, 0)` to `rgb(255, 102, 0)`',
+        "",
+        "**Before**",
+        "",
+        "![Page before](https://assets.example.test/before.png)",
+        "",
+        "**After**",
+        "",
+        "![Page after](https://assets.example.test/after.png)",
+        "",
+        "<details>",
+      ].join("\n"),
+    );
+    expect(body).not.toContain("![Screenshot]");
+  });
+
+  it("stays within the room an Issue has, and says where the rest is", () => {
+    const large = { ...suggestedChanges[0], after: "x".repeat(4_000) };
+    const body = formatIssueBody({
+      ...feedback,
+      suggestedChanges: Array.from({ length: 40 }, () => large),
+    });
+
+    expect(body.length).toBeLessThan(15_000);
+    expect(body).toContain("38 more changes are in Faster Fixes.");
+  });
+
+  it("stays as it was without a suggested change", () => {
+    expect(
+      formatIssueBody({
+        ...feedback,
+        suggestedChanges: null,
+        screenshotAfterUrl: null,
+      }),
+    ).toBe(todaysOutput);
+  });
+});

@@ -41,6 +41,17 @@ const sampleFeedbackJson = {
   browserVersion: "131",
   os: "macOS",
   screenshotUrl: "https://app.example.com/logo.png",
+  screenshotAfterUrl: "https://app.example.com/logo.png",
+  suggestedChanges: [
+    {
+      kind: "style",
+      selector: "#pricing > .plan-pro > button",
+      label: 'button "Subscribe"',
+      property: "background-color",
+      before: "rgb(229, 231, 235)",
+      after: "rgb(37, 99, 235)",
+    },
+  ],
   metadata: {
     selection: {
       viewport: { width: 1440, height: 900 },
@@ -68,6 +79,8 @@ const sampleFeedbackJson = {
     ],
   },
   customMetadata: { userId: "user_sample", release: "1.4.0", beta: true },
+  requestType: "frontend",
+  originalRequest: "The subscribe button is dead, I click it and nothing.",
   reviewerName: "Sample Reviewer",
   createdAt: "2026-03-04T05:06:07.000Z",
   recording: null,

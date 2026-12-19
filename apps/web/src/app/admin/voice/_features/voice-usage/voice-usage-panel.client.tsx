@@ -1,0 +1,84 @@
+"use client";
+
+import { useTRPC } from "@/lib/trpc/trpc-client";
+import { getErrorMessage } from "@/utils/error/get-error-message";
+import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Card, CardContent } from "@workspace/ui/components/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@workspace/ui/components/empty";
+import { Skeleton } from "@workspace/ui/components/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
+import { useState } from "react";
+import type { UsagePeriod } from "../../_helpers/usage-periods";
+import { VoiceUsageTable } from "./voice-usage-table.client";
+
+export function VoiceUsagePanel() {
+  const trpc = useTRPC();
+  const [period, setPeriod] = useState<UsagePeriod>("7d");
+  const usageQuery = useQuery({
+    ...trpc.admin.voice.getUsage.queryOptions({ period }),
+    placeholderData: keepPreviousData,
+  });
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-foreground">Usage</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            API price is what the same turns would cost on an API key. It is not
+            money spent. Days are in UTC.
+          </p>
+        </div>
+        <Tabs
+          value={period}
+          onValueChange={(next) => setPeriod(next as UsagePeriod)}
+        >
+          <TabsList>
+            <TabsTrigger value="today">Today</TabsTrigger>
+            <TabsTrigger value="7d">7 days</TabsTrigger>
+            <TabsTrigger value="30d">30 days</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+      <Card>
+        <CardContent>
+          {matchQueryStatus(usageQuery, {
+            Loading: (
+              <div className="flex flex-col gap-3">
+                <Skeleton className="h-8 w-full" />
+                <Skeleton className="h-8 w-full" />
+                <Skeleton className="h-8 w-full" />
+              </div>
+            ),
+            Errored: (error) => (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle>Failed to load usage</EmptyTitle>
+                  <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ),
+            Empty: (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle>No conversations</EmptyTitle>
+                  <EmptyDescription>
+                    Nobody talked to the assistant in this period.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ),
+            dataKey: "projects",
+            Success: ({ data }) => <VoiceUsageTable usage={data} />,
+          })}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

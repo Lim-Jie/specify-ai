@@ -19,6 +19,7 @@ type FakeState = {
   candidates?: Array<{
     id?: string;
     screenshotId: string | null;
+    screenshotAfterId?: string | null;
     recordingId: string | null;
     audioSegments: Array<{ assetId: string }>;
     joinedAudioId?: string | null;
@@ -38,6 +39,7 @@ function fakeDb({
     findMany: vi.fn().mockResolvedValue(
       candidates.map((row, index) => ({
         id: `feedback_${index + 1}`,
+        screenshotAfterId: null,
         joinedAudioId: null,
         ...row,
       })),
@@ -114,6 +116,7 @@ describe("deleteFeedbacks", () => {
       select: {
         id: true,
         screenshotId: true,
+        screenshotAfterId: true,
         recordingId: true,
         audioSegments: { select: { assetId: true } },
         joinedAudioId: true,
@@ -196,25 +199,41 @@ describe("deleteFeedbacks", () => {
           recordingId: "recording_1",
           audioSegments: [],
         },
-        { screenshotId: "asset_2", recordingId: null, audioSegments: [] },
+        {
+          screenshotId: "asset_2",
+          screenshotAfterId: "after_2",
+          recordingId: null,
+          audioSegments: [],
+        },
         { screenshotId: null, recordingId: "recording_2", audioSegments: [] },
       ],
-      orphanedAssets: [{ id: "asset_1" }, { id: "recording_1" }],
+      orphanedAssets: [
+        { id: "asset_1" },
+        { id: "recording_1" },
+        { id: "after_2" },
+      ],
     });
 
     await deleteFeedbacks(input, db, deleteSnapshots);
 
     expect(db.asset.findMany).toHaveBeenCalledWith({
       where: {
-        id: { in: ["asset_1", "recording_1", "asset_2", "recording_2"] },
+        id: {
+          in: ["asset_1", "recording_1", "asset_2", "after_2", "recording_2"],
+        },
         feedbackScreenshots: { none: {} },
+        feedbackScreenshotsAfter: { none: {} },
         feedbackRecordings: { none: {} },
         feedbackAudio: { none: {} },
         feedbackJoinedAudio: { none: {} },
       },
       select: { id: true },
     });
-    expect(deleteAssets).toHaveBeenCalledWith(["asset_1", "recording_1"]);
+    expect(deleteAssets).toHaveBeenCalledWith([
+      "asset_1",
+      "recording_1",
+      "after_2",
+    ]);
   });
 
   it("frees the events and every audio segment of a narrated Recording no feedback references anymore", async () => {
@@ -241,6 +260,7 @@ describe("deleteFeedbacks", () => {
       where: {
         id: { in: ["events_1", "audio_1", "audio_2"] },
         feedbackScreenshots: { none: {} },
+        feedbackScreenshotsAfter: { none: {} },
         feedbackRecordings: { none: {} },
         feedbackAudio: { none: {} },
         feedbackJoinedAudio: { none: {} },
@@ -285,6 +305,7 @@ describe("deleteFeedbacks", () => {
       where: {
         id: { in: ["events_1", "joined_1", "events_2", "audio_1"] },
         feedbackScreenshots: { none: {} },
+        feedbackScreenshotsAfter: { none: {} },
         feedbackRecordings: { none: {} },
         feedbackAudio: { none: {} },
         feedbackJoinedAudio: { none: {} },

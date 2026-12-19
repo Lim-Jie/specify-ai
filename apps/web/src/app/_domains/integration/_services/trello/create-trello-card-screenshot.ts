@@ -5,45 +5,51 @@ import {
 } from "./trello-client";
 import { withTrelloAccessToken } from "./token-access";
 
-type ScreenshotForCover = {
+type ScreenshotForCard = {
   key: string;
   filename: string;
   mimeType: string;
   size: bigint | number;
 };
 
-type CreateTrelloCardCoverInput = {
+type CreateTrelloCardScreenshotInput = {
   organizationId: string;
   cardId: string;
-  screenshot: ScreenshotForCover | null;
+  screenshot: ScreenshotForCard | null;
+  isCover: boolean;
 };
 
-type CreateTrelloCardCoverDeps = {
+type CreateTrelloCardScreenshotDeps = {
   readFile: (key: string) => Promise<Buffer | null>;
   uploadAttachment: (
     organizationId: string,
     cardId: string,
-    file: { file: Buffer; name: string; mimeType: string },
+    file: { file: Buffer; name: string; mimeType: string; setCover: boolean },
   ) => Promise<unknown>;
 };
 
-const defaultDeps: CreateTrelloCardCoverDeps = {
+const defaultDeps: CreateTrelloCardScreenshotDeps = {
   readFile: (key) => getStorageObject({ key }),
   uploadAttachment: (organizationId, cardId, file) =>
     withTrelloAccessToken(organizationId, (token) =>
-      createCardAttachment(token, cardId, { ...file, setCover: true }),
+      createCardAttachment(token, cardId, file),
     ),
 };
 
 /**
- * Attaches the Feedback's Screenshot to its card as a file set as cover, so
- * it outlives any signed URL. Never throws: a card without its cover still
+ * Attaches a Screenshot of the Feedback to its card as a file, so it outlives
+ * any signed URL. Never throws: a card without its picture still
  * links to the Feedback in the dashboard, so a failed upload must not fail
  * or retry the card.
  */
-export async function createTrelloCardCover(
-  { organizationId, cardId, screenshot }: CreateTrelloCardCoverInput,
-  deps: CreateTrelloCardCoverDeps = defaultDeps,
+export async function createTrelloCardScreenshot(
+  {
+    organizationId,
+    cardId,
+    screenshot,
+    isCover,
+  }: CreateTrelloCardScreenshotInput,
+  deps: CreateTrelloCardScreenshotDeps = defaultDeps,
 ) {
   if (!screenshot) return { attached: false, reason: "no_screenshot" } as const;
   if (Number(screenshot.size) > TRELLO_ATTACHMENT_MAX_BYTES) {
@@ -60,6 +66,7 @@ export async function createTrelloCardCover(
       file,
       name: screenshot.filename,
       mimeType: screenshot.mimeType,
+      setCover: isCover,
     });
     return { attached: true } as const;
   } catch {
@@ -67,6 +74,6 @@ export async function createTrelloCardCover(
   }
 }
 
-export type CreateTrelloCardCoverOutput = Awaited<
-  ReturnType<typeof createTrelloCardCover>
+export type CreateTrelloCardScreenshotOutput = Awaited<
+  ReturnType<typeof createTrelloCardScreenshot>
 >;

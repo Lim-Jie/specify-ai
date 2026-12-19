@@ -37,6 +37,7 @@ export async function getTrelloCardDescription(
     os: feedback.os,
     viewportWidth: feedback.viewportWidth,
     viewportHeight: feedback.viewportHeight,
+    suggestedChanges: feedback.suggestedChanges,
     reviewerName: feedback.reviewer.name,
     metadata: feedback.metadata as Record<string, unknown> | null,
     diagnosticTrail: feedback.diagnosticTrail as DiagnosticTrail | null,

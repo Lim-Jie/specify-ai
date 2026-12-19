@@ -7,6 +7,7 @@ import { AlertTriangleIcon } from "lucide-react";
 import { ApiKeyMigrationNotice } from "./api-key-migration-notice.client";
 import { DeleteProjectButton } from "./delete/delete-project-button.client";
 import { GitHubSection } from "./github/github-section.client";
+import { InstallSection } from "./install/install-section.client";
 import { JiraSection } from "./jira/jira-section.client";
 import { LinearSection } from "./linear/linear-section.client";
 import { SlackSection } from "./slack/slack-section.client";
@@ -27,6 +28,15 @@ export function ProjectSettingsTab({ projectId }: ProjectSettingsTabProps) {
         cardClassName="lg:max-w-lg"
       >
         <UpdateProjectForm projectId={projectId} />
+      </DashboardSection>
+
+      <DashboardSection
+        title="Install"
+        description="One import adds the comment widget and the voice assistant to the site."
+        cardTitle="Install snippet"
+        cardClassName="lg:max-w-lg"
+      >
+        <InstallSection projectId={projectId} />
       </DashboardSection>
 
       <DashboardSection

@@ -3,11 +3,14 @@ import type { WebhookEventType } from "../_types/webhook-event-type";
 
 /**
  * A Feedback as publication reads it: what the payload builder takes, plus the
- * Screenshot to sign, `null` when it has none.
+ * Screenshots to sign, `null` when it has none.
  */
 export type PublishableFeedback = Parameters<
   typeof buildWebhookEventPayload
->[0]["feedback"] & { screenshot: { key: string } | null };
+>[0]["feedback"] & {
+  screenshot: { key: string } | null;
+  screenshotAfter: { key: string } | null;
+};
 
 /** What matching needs of a Webhook endpoint. Never its health fields. */
 export type PublishableWebhookEndpoint = {

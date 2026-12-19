@@ -38,6 +38,7 @@ export async function deleteProject(
       projectId,
       OR: [
         { screenshotId: { not: null } },
+        { screenshotAfterId: { not: null } },
         { recordingId: { not: null } },
         { audioSegments: { some: {} } },
         { joinedAudioId: { not: null } },
@@ -45,6 +46,7 @@ export async function deleteProject(
     },
     select: {
       screenshotId: true,
+      screenshotAfterId: true,
       recordingId: true,
       audioSegments: { select: { assetId: true } },
       joinedAudioId: true,
@@ -63,8 +65,15 @@ export async function deleteProject(
   await deleteAssets(
     [
       ...feedbackAssets.flatMap(
-        ({ screenshotId, recordingId, audioSegments, joinedAudioId }) => [
+        ({
           screenshotId,
+          screenshotAfterId,
+          recordingId,
+          audioSegments,
+          joinedAudioId,
+        }) => [
+          screenshotId,
+          screenshotAfterId,
           recordingId,
           ...audioSegments.map((segment) => segment.assetId),
           joinedAudioId,

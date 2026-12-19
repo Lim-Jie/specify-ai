@@ -1,5 +1,6 @@
 import { GitHubStarsButton } from "../_features/github-stars/github-stars-button.client";
 import { SITE_META_DESCRIPTION } from "@/app/_constants/seo";
+import { isCloud } from "@/utils/environment/env";
 import { ManageConsentButton } from "./manage-consent-button.client";
 import { AnimatedText } from "@workspace/ui/components/animated-text";
 import type { Route } from "next";
@@ -118,11 +119,13 @@ export function Footer() {
             <FooterColumn title="Product" links={productLinks} />
             <FooterColumn title="Integrations" links={integrationLinks} />
             <FooterColumn title="Legal" links={legalLinks}>
-              <li>
-                <ManageConsentButton className="h-fit px-0 py-0 font-normal text-muted-foreground transition-colors hover:text-foreground hover:no-underline dark:hover:text-primary-foreground">
-                  <AnimatedText>Privacy preferences</AnimatedText>
-                </ManageConsentButton>
-              </li>
+              {isCloud() && (
+                <li>
+                  <ManageConsentButton className="h-fit px-0 py-0 font-normal text-muted-foreground transition-colors hover:text-foreground hover:no-underline dark:hover:text-primary-foreground">
+                    <AnimatedText>Privacy preferences</AnimatedText>
+                  </ManageConsentButton>
+                </li>
+              )}
             </FooterColumn>
             <FooterColumn
               title="Compare"

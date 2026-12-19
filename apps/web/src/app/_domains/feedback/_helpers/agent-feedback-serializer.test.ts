@@ -110,12 +110,45 @@ describe("toAgentFeedbackItem", () => {
       browserVersion: "120",
       os: "macOS",
       screenshotUrl: SCREENSHOT_URL,
+      screenshotAfterUrl: null,
+      suggestedChanges: null,
       metadata: { source: "bugherd" },
       diagnosticTrail: null,
       customMetadata: { userId: "user_42", beta: true },
       reviewerName: "Dana",
       createdAt: new Date("2026-01-02T03:04:05.000Z"),
     });
+  });
+
+  it("returns the suggested changes with the page after them", () => {
+    const suggestedChanges = [
+      {
+        kind: "style",
+        selector: "#submit",
+        label: 'button "Submit"',
+        property: "color",
+        before: "rgb(0, 0, 0)",
+        after: "rgb(255, 102, 0)",
+      },
+    ];
+    const item = toAgentFeedbackItem(
+      { ...pageRow, suggestedChanges },
+      SCREENSHOT_URL,
+      "https://assets.example.test/after",
+    );
+    expect(item).toMatchObject({
+      screenshotUrl: SCREENSHOT_URL,
+      screenshotAfterUrl: "https://assets.example.test/after",
+      suggestedChanges,
+    });
+  });
+
+  it("answers no suggested change for a stored value it cannot read", () => {
+    const item = toAgentFeedbackItem(
+      { ...pageRow, suggestedChanges: [{ kind: "script" }] },
+      null,
+    );
+    expect(item.suggestedChanges).toBeNull();
   });
 
   it("passes the geometry of an area Selection through unchanged", () => {

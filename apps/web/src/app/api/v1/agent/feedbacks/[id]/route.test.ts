@@ -137,6 +137,8 @@ describe("GET /api/v1/agent/feedbacks/[id]", () => {
       browserVersion: "142",
       os: "macOS",
       screenshotUrl: SIGNED_ASSET_URL,
+      screenshotAfterUrl: null,
+      suggestedChanges: null,
       metadata: { elementDescription: 'button "Save"' },
       diagnosticTrail: feedbackRow.diagnosticTrail,
       customMetadata: null,

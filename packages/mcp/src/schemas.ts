@@ -7,6 +7,8 @@ export const FeedbackStatusEnum = z.enum([
   "closed",
 ]);
 
+export const RequestTypeEnum = z.enum(["frontend", "backend", "both"]);
+
 export const FeedbackItemSchema = z.object({
   comment: z.string().min(1).describe("The feedback comment / bug description"),
   pageUrl: z
@@ -16,6 +18,14 @@ export const FeedbackItemSchema = z.object({
   status: FeedbackStatusEnum.optional().describe(
     "Initial status. Defaults to 'new'",
   ),
+  requestType: RequestTypeEnum.optional().describe(
+    "Which side of the product the feedback concerns",
+  ),
+  originalRequest: z
+    .string()
+    .max(4000)
+    .optional()
+    .describe("The reviewer's own words, when the comment was rewritten"),
   selector: z
     .string()
     .optional()

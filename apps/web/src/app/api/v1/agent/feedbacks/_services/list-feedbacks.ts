@@ -1,6 +1,7 @@
 import {
   FEEDBACK_TITLE_TRANSCRIPT_SELECT,
   type FeedbackStatus,
+  type RequestType,
   toAgentFeedbackListItem,
 } from "@/app/_domains/feedback";
 import { toAgentVideoBlock } from "@/app/_domains/feedback/_helpers/agent-feedback-serializer";
@@ -15,6 +16,7 @@ type ListFeedbacksInput = {
   /** The projects the Agent token's Organization owns: the read's whole scope. */
   organizationProjects: Array<{ id: string; publicId: string }>;
   status?: FeedbackStatus;
+  requestType?: RequestType;
   pageUrl?: string;
   /** A Video of the resolved Project; the boundary keeps it exclusive with `pageUrl`. */
   videoId?: string;
@@ -25,6 +27,7 @@ export async function listFeedbacks(
     project,
     organizationProjects,
     status,
+    requestType,
     pageUrl,
     videoId,
   }: ListFeedbacksInput,
@@ -59,6 +62,7 @@ export async function listFeedbacks(
     where: {
       projectId,
       ...(status ? { status } : {}),
+      ...(requestType ? { requestType } : {}),
       ...(pageUrl ? { pageUrl } : {}),
       ...(videoId ? { videoId } : {}),
     },
@@ -67,6 +71,7 @@ export async function listFeedbacks(
       reviewer: { select: { name: true } },
       video: { select: { title: true } },
       screenshot: { select: { key: true, provider: true, bucket: true } },
+      screenshotAfter: { select: { key: true, provider: true, bucket: true } },
       transcript: { select: FEEDBACK_TITLE_TRANSCRIPT_SELECT },
     },
   });
@@ -76,6 +81,7 @@ export async function listFeedbacks(
       const item = toAgentFeedbackListItem(
         f,
         f.screenshot ? await getSignedAssetUrl(f.screenshot) : null,
+        f.screenshotAfter ? await getSignedAssetUrl(f.screenshotAfter) : null,
       );
       return {
         ...item,

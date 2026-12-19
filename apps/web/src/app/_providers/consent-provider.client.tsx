@@ -5,6 +5,7 @@ import {
   ConsentManagerProvider,
   CookieBanner,
 } from "@c15t/nextjs";
+import { isCloud } from "@/utils/environment/env";
 import { ClientSideOptionsProvider } from "@c15t/nextjs/client";
 import type { ReactNode } from "react";
 
@@ -13,6 +14,9 @@ type ConsentProviderProps = {
 };
 
 export function ConsentProvider({ children }: ConsentProviderProps) {
+  // A self-hosted instance loads no analytics, so there is nothing to consent to.
+  if (!isCloud()) return children;
+
   return (
     <ConsentManagerProvider
       options={{

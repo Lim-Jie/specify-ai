@@ -19,7 +19,8 @@ const CLOUD_ONLY_ROUTES = [
 function needsCors(pathname: string): boolean {
   return (
     pathname.startsWith("/api/v1/widget/") ||
-    pathname.startsWith("/api/v1/feedback")
+    pathname.startsWith("/api/v1/feedback") ||
+    pathname.startsWith("/api/v1/voice/")
   );
 }
 
@@ -68,6 +69,7 @@ export const config = {
     // Widget-facing API routes (CORS)
     "/api/v1/widget/:path*",
     "/api/v1/feedback/:path*",
+    "/api/v1/voice/:path*",
     // Non-static routes (cloud/self-hosted proxy)
     "/((?!api|_next/static|_next/image|favicon\\.ico|sitemap\\.xml|robots\\.txt).*)",
   ],

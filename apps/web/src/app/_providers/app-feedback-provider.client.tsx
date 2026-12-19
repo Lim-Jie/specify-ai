@@ -19,9 +19,13 @@ function readCustomMetadata() {
 }
 
 export function AppFeedbackProvider({ children }: AppFeedbackProviderProps) {
+  const projectId = process.env.NEXT_PUBLIC_FF_API_KEY;
+  // The widget logs an error on every page when it has no Project.
+  if (!projectId) return children;
+
   return (
     <FeedbackProvider
-      projectId={process.env.NEXT_PUBLIC_FF_API_KEY ?? ""}
+      projectId={projectId}
       apiOrigin={process.env.NEXT_PUBLIC_FF_API_ORIGIN}
       position="bottom-right"
       captureDiagnostics={true}

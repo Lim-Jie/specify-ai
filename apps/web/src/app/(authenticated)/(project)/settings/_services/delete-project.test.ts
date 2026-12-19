@@ -16,6 +16,7 @@ const deleteSnapshots = vi.fn<NonNullable<Parameters<typeof deleteProject>[2]>>(
 type VideoAssets = { fileAssetId: string | null; posterAssetId: string | null };
 type FeedbackAssets = {
   screenshotId: string | null;
+  screenshotAfterId?: string | null;
   recordingId: string | null;
   audioSegments: Array<{ assetId: string }>;
   joinedAudioId?: string | null;
@@ -45,11 +46,13 @@ function fakeDb({
     ),
     member: { findFirst: vi.fn().mockResolvedValue(membership) },
     feedback: {
-      findMany: vi
-        .fn()
-        .mockResolvedValue(
-          screenshots.map((row) => ({ joinedAudioId: null, ...row })),
-        ),
+      findMany: vi.fn().mockResolvedValue(
+        screenshots.map((row) => ({
+          screenshotAfterId: null,
+          joinedAudioId: null,
+          ...row,
+        })),
+      ),
     },
     video: { findMany: vi.fn().mockResolvedValue(videos) },
   } as unknown as FakeDb;
@@ -114,6 +117,23 @@ describe("deleteProject", () => {
     expect(deleteAssets).toHaveBeenCalledWith(["asset_1", "asset_2"]);
   });
 
+  it("frees both pictures of a Suggestion", async () => {
+    const db = fakeDb({
+      screenshots: [
+        {
+          screenshotId: "before_1",
+          screenshotAfterId: "after_1",
+          recordingId: null,
+          audioSegments: [],
+        },
+      ],
+    });
+
+    await deleteProject(input, db, deleteSnapshots);
+
+    expect(deleteAssets).toHaveBeenCalledWith(["before_1", "after_1"]);
+  });
+
   it("frees the file and Poster of every Video with the screenshots in one call", async () => {
     const db = fakeDb({
       screenshots: [
@@ -160,6 +180,7 @@ describe("deleteProject", () => {
         projectId: "project_1",
         OR: [
           { screenshotId: { not: null } },
+          { screenshotAfterId: { not: null } },
           { recordingId: { not: null } },
           { audioSegments: { some: {} } },
           { joinedAudioId: { not: null } },
@@ -167,6 +188,7 @@ describe("deleteProject", () => {
       },
       select: {
         screenshotId: true,
+        screenshotAfterId: true,
         recordingId: true,
         audioSegments: { select: { assetId: true } },
         joinedAudioId: true,

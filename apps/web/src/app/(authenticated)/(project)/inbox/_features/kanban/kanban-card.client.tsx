@@ -1,6 +1,8 @@
 "use client";
 
 import { VideoSourceLine } from "@/app/_domains/video/_components/video-source-line";
+import { RequestTypeChip } from "@/app/_domains/feedback/_components/request-type-chip";
+import { SuggestedChip } from "@/app/_domains/feedback/_components/suggested-chip";
 import { useSortable } from "@dnd-kit/sortable";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { cn } from "@workspace/ui/lib/utils";
@@ -11,6 +13,7 @@ import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components
 import { FeedbackTitleText } from "../../_components/feedback-title-text";
 import { NarratedRecordingChip } from "../../_components/narrated-recording-chip";
 import { AssigneeAvatar, TrackerChips, WaitingChip } from "./kanban-card-parts";
+import { KanbanCardSuggestion } from "./kanban-card-suggestion";
 
 type FeedbackItem = ListFeedbackOutput[number];
 
@@ -68,6 +71,12 @@ function KanbanCardView({
     feedback.recording?.form === "narrated"
       ? feedback.recording.durationMs
       : null;
+  const hasChips =
+    isWaiting ||
+    hasTracker ||
+    narratedDurationMs !== null ||
+    feedback.requestType !== null ||
+    feedback.suggestedChanges !== null;
 
   return (
     <div
@@ -106,6 +115,7 @@ function KanbanCardView({
       <div className="min-w-0 flex-1">
         <FeedbackTitleText
           className="line-clamp-3 text-sm leading-snug"
+          descriptionClassName="mt-1 line-clamp-2 text-xs text-muted-foreground"
           text={feedback.comment}
           source={feedback.titleSource}
         />
@@ -125,8 +135,19 @@ function KanbanCardView({
           )
         )}
 
-        {(isWaiting || hasTracker || narratedDurationMs !== null) && (
+        {feedback.suggestedChanges && (
+          <KanbanCardSuggestion
+            beforeUrl={feedback.screenshotUrl}
+            afterUrl={feedback.screenshotAfterUrl}
+          />
+        )}
+
+        {hasChips && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {feedback.suggestedChanges && <SuggestedChip />}
+            {feedback.requestType && (
+              <RequestTypeChip requestType={feedback.requestType} />
+            )}
             {narratedDurationMs !== null && (
               <NarratedRecordingChip durationMs={narratedDurationMs} />
             )}

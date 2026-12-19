@@ -43,6 +43,7 @@ export async function deleteFeedback(
 
   const assetIds = [
     feedback.screenshotId,
+    feedback.screenshotAfterId,
     feedback.recordingId,
     ...feedback.audioSegments.map((segment) => segment.assetId),
     feedback.joinedAudioId,

@@ -44,8 +44,7 @@ export function WebhookEndpointDisabledEmail({
               ) : null}
 
               <Text className="mt-[16px] mb-[24px] text-[16px] leading-[24px] text-foreground">
-                Faster Fixes disabled this endpoint after 5 days of failed
-                attempts.
+                This endpoint was disabled after 5 days of failed attempts.
               </Text>
 
               <Text className="mt-0 mb-[32px] text-[16px] leading-[24px] text-foreground">

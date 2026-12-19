@@ -4,6 +4,8 @@ import crypto from "crypto";
 
 type CreateFeedbackScreenshotInput = {
   projectId: string;
+  /** The stored file's name, without its extension. */
+  name?: "screenshot" | "screenshot-after";
   /** The image type the client sent, already checked against the allowed set. */
   contentType: string;
   /** The image bytes, as `Buffer.from` hands them over: a `BodyInit` the S3 client accepts. */
@@ -18,6 +20,7 @@ type CreateFeedbackScreenshotInput = {
  */
 export async function createFeedbackScreenshot({
   projectId,
+  name = "screenshot",
   contentType,
   body,
 }: CreateFeedbackScreenshotInput) {
@@ -32,7 +35,7 @@ export async function createFeedbackScreenshot({
 
   const asset = await createAsset({
     key,
-    filename: `screenshot.${ext}`,
+    filename: `${name}.${ext}`,
     mimeType: contentType,
     size: BigInt(body.length),
   });

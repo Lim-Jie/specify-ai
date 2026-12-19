@@ -5,6 +5,24 @@ export {
 } from "./_helpers/feedback-status";
 export type { FeedbackStatus } from "./_types/feedback-status";
 export {
+  readRequestType,
+  REQUEST_TYPE_LABELS,
+  type RequestType,
+  RequestTypeEnum,
+} from "./_helpers/request-type";
+export {
+  getSuggestedChangeName,
+  readSuggestedChanges,
+  type SuggestedChange,
+  SuggestedChangesSchema,
+} from "./_helpers/suggested-changes";
+export {
+  fitSuggestedChanges,
+  formatSuggestedChangeLines,
+  formatSuggestedChangesLeftOut,
+  SUGGESTION_NOTICE,
+} from "./_helpers/format-suggested-changes";
+export {
   formatCustomMetadataLines,
   formatDiagnosticTrailLines,
 } from "./_helpers/format-feedback-markdown";

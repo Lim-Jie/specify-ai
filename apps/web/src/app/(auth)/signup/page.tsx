@@ -1,3 +1,5 @@
+import { SourceCredit } from "@/app/_components/source-credit";
+import { APP_NAME } from "@/app/_constants/app";
 import { auth } from "@/server/auth";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -23,7 +25,9 @@ export default async function SignupPage() {
       <div className="w-full max-w-sm">
         <div className="space-y-6">
           <div className="space-y-2 text-center">
-            <h1 className="text-2xl font-bold">Create your account</h1>
+            <h1 className="text-2xl font-bold">
+              Create your {APP_NAME} account
+            </h1>
           </div>
 
           <SignupForm />
@@ -39,6 +43,8 @@ export default async function SignupPage() {
               Sign in
             </Link>
           </div>
+
+          <SourceCredit className="text-center" />
         </div>
       </div>
     </div>

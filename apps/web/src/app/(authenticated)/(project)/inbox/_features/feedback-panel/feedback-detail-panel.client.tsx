@@ -28,6 +28,7 @@ import { RecordingRow } from "./recording-row.client";
 import { RecordingTranscript } from "./recording-transcript.client";
 import { ScreenshotDialog } from "./screenshot-dialog.client";
 import { SelectionFrameOverlay } from "./selection-frame-overlay";
+import { SuggestionSection } from "./suggestion-section.client";
 
 type FeedbackItem = ListFeedbackOutput[number];
 
@@ -110,30 +111,56 @@ export function FeedbackDetailPanel({
 
         <div className="grid min-h-full md:grid-cols-[1fr_15rem]">
           <div className="flex min-w-0 flex-col gap-5 p-5 pr-12 md:pr-5">
-            <FeedbackTitleText
-              className="text-lg leading-snug font-semibold whitespace-pre-wrap"
-              text={feedback.comment}
-              source={feedback.titleSource}
-            />
-
-            {feedback.screenshotUrl ? (
-              <ScreenshotDialog
-                src={feedback.screenshotUrl}
-                overlay={overlay}
-                badge={
-                  feedback.videoId !== null && feedback.startMs !== null ? (
-                    <span className="absolute top-2 left-2 rounded border bg-background/90 px-1.5 py-0.5 font-mono text-xs text-foreground tabular-nums">
-                      {formatFeedbackTime(feedback.startMs, feedback.endMs)}
-                    </span>
-                  ) : undefined
-                }
+            <div className="flex flex-col gap-2">
+              <FeedbackTitleText
+                className="text-lg leading-snug font-semibold whitespace-pre-wrap"
+                descriptionClassName="text-sm whitespace-pre-wrap"
+                text={feedback.comment}
+                source={feedback.titleSource}
               />
-            ) : (
-              <div className="flex items-center justify-center gap-2 rounded-md border border-dashed py-6 text-xs text-muted-foreground">
-                <ImageOff className="size-4 opacity-50" />
-                No screenshot captured
+            </div>
+
+            {feedback.originalRequest && (
+              <div className="flex flex-col gap-1.5">
+                <h4 className="text-xs font-medium text-muted-foreground uppercase">
+                  In their own words
+                </h4>
+                <blockquote className="border-l-2 pl-3 text-sm whitespace-pre-wrap text-muted-foreground">
+                  {feedback.originalRequest}
+                </blockquote>
               </div>
             )}
+
+            {feedback.suggestedChanges && (
+              <SuggestionSection
+                key={feedback.id}
+                changes={feedback.suggestedChanges}
+                beforeUrl={feedback.screenshotUrl}
+                afterUrl={feedback.screenshotAfterUrl}
+              />
+            )}
+            {!feedback.suggestedChanges &&
+              (feedback.screenshotUrl ? (
+                <ScreenshotDialog
+                  key={feedback.id}
+                  src={feedback.screenshotUrl}
+                  overlay={overlay}
+                  // The voice assistant already drew its highlight on the image.
+                  isOverlayShownAtFirst={feedback.voiceConversationId === null}
+                  badge={
+                    feedback.videoId !== null && feedback.startMs !== null ? (
+                      <span className="absolute top-2 left-2 rounded border bg-background/90 px-1.5 py-0.5 font-mono text-xs text-foreground tabular-nums">
+                        {formatFeedbackTime(feedback.startMs, feedback.endMs)}
+                      </span>
+                    ) : undefined
+                  }
+                />
+              ) : (
+                <div className="flex items-center justify-center gap-2 rounded-md border border-dashed py-6 text-xs text-muted-foreground">
+                  <ImageOff className="size-4 opacity-50" />
+                  No screenshot captured
+                </div>
+              ))}
 
             {feedback.recording && (
               <>

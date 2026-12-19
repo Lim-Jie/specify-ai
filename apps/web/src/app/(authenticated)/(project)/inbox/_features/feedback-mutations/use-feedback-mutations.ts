@@ -1,5 +1,6 @@
 import type { ListFeedbackOutput } from "@/app/(authenticated)/(project)/inbox/_services/list-feedback";
 import { planRankPlacement } from "@/app/(authenticated)/(project)/inbox/_helpers/feedback-rank-placement";
+import type { RequestType } from "@/app/_domains/feedback";
 import { useActiveProject } from "@/app/_domains/project/active-project/active-project-provider.client";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -144,6 +145,19 @@ export function useFeedbackMutations() {
     }),
   );
 
+  const updateRequestType = useMutation(
+    trpc.authenticated.projects.feedback.updateRequestType.mutationOptions({
+      onSuccess: () =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: feedbackQueryKey }),
+          queryClient.invalidateQueries({ queryKey: videoQueryKey }),
+        ]),
+      onError: () => {
+        toast.error("Failed to update request type.");
+      },
+    }),
+  );
+
   return {
     updateStatus: (feedbackId: string, status: string) =>
       updateStatus.mutate({
@@ -171,5 +185,7 @@ export function useFeedbackMutations() {
       }),
     updateAssignee: (feedbackId: string, assigneeId: string | null) =>
       updateAssignee.mutate({ feedbackId, assigneeId }),
+    updateRequestType: (feedbackId: string, requestType: RequestType | null) =>
+      updateRequestType.mutate({ feedbackId, requestType }),
   };
 }

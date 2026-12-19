@@ -1,7 +1,6 @@
-import { APP_URL } from "@/app/_constants/app";
+import { APP_DESCRIPTION, APP_NAME, APP_URL } from "@/app/_constants/app";
 import {
   OG_IMAGE_SIZE,
-  SITE_META_DESCRIPTION,
   SITE_NAME,
   SITE_OG_LOCALE,
   SITE_TAGLINE,
@@ -39,23 +38,25 @@ const defaultOgImage = {
   alt: `${SITE_NAME}: ${SITE_TAGLINE}`,
   type: "image/png",
 };
+// The card shows the marketing site, which only the cloud instance has.
+const images = isCloud() ? [defaultOgImage] : [];
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   title: {
-    default: SITE_NAME,
-    template: `%s - ${SITE_NAME}`,
+    default: APP_NAME,
+    template: `%s - ${APP_NAME}`,
   },
-  description: SITE_META_DESCRIPTION,
+  description: APP_DESCRIPTION,
   openGraph: {
     type: "website",
-    siteName: SITE_NAME,
+    siteName: APP_NAME,
     locale: SITE_OG_LOCALE,
-    images: [defaultOgImage],
+    images,
   },
   twitter: {
     card: "summary_large_image",
-    images: [defaultOgImage],
+    images,
   },
   robots: {
     index: true,
@@ -96,7 +97,7 @@ export default function RootLayout({
               </NuqsAdapter>
             </TRPCProvider>
 
-            <GoogleAnalytics />
+            {isCloud() && <GoogleAnalytics />}
           </ConsentProvider>
         </ThemeProvider>
 

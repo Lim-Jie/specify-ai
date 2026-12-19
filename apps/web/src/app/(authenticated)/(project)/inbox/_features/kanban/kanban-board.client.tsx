@@ -24,6 +24,10 @@ import {
   type BoardSource,
   matchesBoardSource,
 } from "../../_helpers/board-source";
+import {
+  type BoardRequestType,
+  matchesBoardRequestType,
+} from "../../_helpers/board-request-type";
 import { BulkActionToolbar } from "../actions-toolbar/bulk-action-toolbar.client";
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
 import { readDropStatus } from "../../_helpers/board-drop-target";
@@ -37,6 +41,7 @@ type FeedbackItem = ListFeedbackOutput[number];
 type KanbanBoardProps = {
   feedback: FeedbackItem[];
   source: BoardSource;
+  requestType: BoardRequestType | null;
   sort: BoardSort;
   onSelectFeedback: (id: string) => void;
 };
@@ -69,6 +74,7 @@ function resolveDropIndex(
 export function KanbanBoard({
   feedback,
   source,
+  requestType,
   sort,
   onSelectFeedback,
 }: KanbanBoardProps) {
@@ -93,9 +99,12 @@ export function KanbanBoard({
   const filtered = React.useMemo(
     () =>
       feedback.filter(
-        (f) => f.status !== "closed" && matchesBoardSource(f, source),
+        (f) =>
+          f.status !== "closed" &&
+          matchesBoardSource(f, source) &&
+          matchesBoardRequestType(f, requestType),
       ),
-    [feedback, source],
+    [feedback, source, requestType],
   );
 
   const grouped = React.useMemo(() => {
@@ -136,7 +145,7 @@ export function KanbanBoard({
     }
     if (over.id === feedbackId) return;
 
-    // Under the source filter these are the visible cards, so the card lands
+    // Under a filter these are the visible cards, so the card lands
     // between its visible neighbours.
     const columnIds = (grouped[newStatus] ?? []).map((f) => f.id);
     const overIndex = columnIds.indexOf(over.id as string);

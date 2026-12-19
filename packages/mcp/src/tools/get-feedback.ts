@@ -15,7 +15,7 @@ export function registerGetFeedback(
     {
       title: "Get Feedback",
       description:
-        'Get one feedback item in full, as markdown, with its screenshot as an image. When the feedback has a recording, a Timeline section lists what the reviewer did before submitting (clicks, typing, navigations, scrolling), merged in time order with the console logs and network requests, and ends with the selected element. A narrated recording, where the reviewer spoke while browsing, comes with the transcript of what they said: each sentence sits in the Timeline at its instant, and the whole text is under "What\'s wrong" after the note. When the transcript is still pending, the document says so: call get_feedback again a minute later to read it. Works for page and video feedback alike. Use the feedback ID from list_feedbacks.',
+        'Get one feedback item in full, as markdown, with its screenshot as an image. When the feedback has a recording, a Timeline section lists what the reviewer did before submitting (clicks, typing, navigations, scrolling), merged in time order with the console logs and network requests, and ends with the selected element. A narrated recording, where the reviewer spoke while browsing, comes with the transcript of what they said: each sentence sits in the Timeline at its instant, and the whole text is under "What\'s wrong" after the note. When the transcript is still pending, the document says so: call get_feedback again a minute later to read it. When the feedback carries suggested changes, a Suggested changes section lists the exact values the reviewer liked when they were tried on a copy of the page, and the page comes back as two images, before and after: they are a recommendation to build in the source, not finished code. Works for page and video feedback alike. Use the feedback ID from list_feedbacks.',
       inputSchema: {
         feedback_id: z.string().uuid().describe("The feedback item ID"),
       },
@@ -25,15 +25,29 @@ export function registerGetFeedback(
       try {
         // Markdown first: it fills the steps cache, so the JSON request is cheap.
         const markdown = await client.getFeedbackMarkdown(feedback_id);
-        const { screenshotUrl } = await client.getFeedback(feedback_id);
-        const screenshot = screenshotUrl
-          ? await downloadScreenshot(screenshotUrl)
-          : null;
+        const { screenshotUrl, screenshotAfterUrl } =
+          await client.getFeedback(feedback_id);
+        const [screenshot, screenshotAfter] = await Promise.all([
+          screenshotUrl ? downloadScreenshot(screenshotUrl) : null,
+          screenshotAfterUrl ? downloadScreenshot(screenshotAfterUrl) : null,
+        ]);
 
-        const text = { type: "text" as const, text: markdown };
-        if (!screenshot) return { content: [text] };
         return {
-          content: [text, { type: "image" as const, ...screenshot }],
+          content: [
+            textBlock(markdown),
+            // Named only when there are two, and each on its own: either one
+            // may be missing.
+            ...(screenshot && screenshotAfterUrl
+              ? [textBlock("The page before the suggested changes:")]
+              : []),
+            ...(screenshot ? [{ type: "image" as const, ...screenshot }] : []),
+            ...(screenshotAfter
+              ? [
+                  textBlock("The page with the suggested changes:"),
+                  { type: "image" as const, ...screenshotAfter },
+                ]
+              : []),
+          ],
         };
       } catch (err) {
         const message = err instanceof Error ? err.message : "Unknown error";
@@ -44,6 +58,10 @@ export function registerGetFeedback(
       }
     },
   );
+}
+
+function textBlock(text: string) {
+  return { type: "text" as const, text };
 }
 
 /** Null on any failure: the markdown still holds the Screenshot's link. */

@@ -2,10 +2,15 @@ import { findSignInOrganization } from "@/app/_domains/organization/_services/fi
 import { getUniqueOrganizationSlug } from "@/app/_domains/organization/_services/get-unique-organization-slug";
 import { prisma } from "@workspace/db";
 import type { BetterAuthOptions } from "better-auth";
+import { isFirstAccount } from "./is-first-account";
 
 export const databaseHooks: NonNullable<BetterAuthOptions["databaseHooks"]> = {
   user: {
     create: {
+      before: async (user) => {
+        if (!(await isFirstAccount())) return;
+        return { data: { ...user, role: "admin" } };
+      },
       after: async (user) => {
         // Create marketing preferences record
         await prisma.marketingPreferences.create({

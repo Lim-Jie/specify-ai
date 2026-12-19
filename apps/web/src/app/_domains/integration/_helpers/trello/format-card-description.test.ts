@@ -409,3 +409,42 @@ describe("formatTrelloCardDescription with a narrated Recording", () => {
     );
   });
 });
+
+describe("formatTrelloCardDescription for a Suggestion", () => {
+  const change = {
+    kind: "style",
+    selector: "#save",
+    label: 'button "Save"',
+    property: "color",
+    before: "rgb(0, 0, 0)",
+    after: "rgb(255, 102, 0)",
+  };
+
+  it("lists the exact values and embeds no picture link", () => {
+    const description = formatTrelloCardDescription({
+      ...feedback,
+      suggestedChanges: [change],
+    });
+
+    expect(description).toContain(
+      '- `button "Save"` (`#save`): `color` from `rgb(0, 0, 0)` to `rgb(255, 102, 0)`',
+    );
+    expect(description).not.toContain("![");
+  });
+
+  it("fits Trello's limit with the largest Suggestion", () => {
+    const description = formatTrelloCardDescription({
+      ...feedback,
+      suggestedChanges: Array.from({ length: 40 }, () => ({
+        ...change,
+        after: "x".repeat(4_000),
+      })),
+    });
+
+    expect(description.length).toBeLessThanOrEqual(
+      TRELLO_DESCRIPTION_MAX_CHARACTERS,
+    );
+    expect(description).toContain("more changes are in Faster Fixes.");
+    expect(description).toContain(`[View in dashboard](${dashboardUrl})`);
+  });
+});

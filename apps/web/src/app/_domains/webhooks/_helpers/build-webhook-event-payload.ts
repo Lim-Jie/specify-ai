@@ -46,6 +46,8 @@ type BuildWebhookEventPayloadInput = {
   event: WebhookEventFacts;
   /** Already signed, or `null` with no Screenshot. */
   screenshotUrl: string | null;
+  /** Already signed, or `null` without a Suggestion's second picture. */
+  screenshotAfterUrl: string | null;
   /** The instance URL the dashboard link is built on. */
   baseUrl: string;
 };
@@ -60,9 +62,14 @@ export function buildWebhookEventPayload({
   feedback,
   event,
   screenshotUrl,
+  screenshotAfterUrl,
   baseUrl,
 }: BuildWebhookEventPayloadInput) {
-  const item = toAgentFeedbackListItem(feedback, screenshotUrl);
+  const item = toAgentFeedbackListItem(
+    feedback,
+    screenshotUrl,
+    screenshotAfterUrl,
+  );
   const recording = item.recording && {
     ...item.recording,
     // The whole transcript leaves in a Webhook event (ADR-0028 as amended).

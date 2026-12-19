@@ -90,6 +90,7 @@ export const widgetApiPrisma = {
     update: vi.fn(),
     delete: vi.fn(),
   },
+  voiceConversation: { findFirst: vi.fn() },
   narratedRecordingUsage: { count: vi.fn(), create: vi.fn() },
   webhookEvent: { updateMany: vi.fn() },
   webhookDelivery: { updateMany: vi.fn() },
@@ -117,6 +118,7 @@ export function resetWidgetApiDoubles() {
   widgetApiPrisma.feedback.count.mockResolvedValue(0);
   widgetApiPrisma.feedback.findFirst.mockResolvedValue(feedbackRow());
   widgetApiPrisma.feedback.findMany.mockResolvedValue([]);
+  widgetApiPrisma.voiceConversation.findFirst.mockResolvedValue(null);
   widgetApiPrisma.narratedRecordingUsage.count.mockResolvedValue(0);
   widgetApiPrisma.narratedRecordingUsage.create.mockResolvedValue({});
   // The batch form: every operation has already been issued, so the
@@ -201,6 +203,8 @@ type FeedbackFormInit = {
   /** Passed through untouched, so a test can send invalid JSON. */
   rawData?: string;
   screenshot?: File;
+  /** The page with the suggested changes. */
+  screenshotAfter?: File;
   /** A non-file value under the `screenshot` field. */
   rawScreenshot?: string;
 };
@@ -218,6 +222,7 @@ export function feedbackFormData(init: FeedbackFormInit = {}) {
     data = validFeedbackPayload,
     rawData,
     screenshot,
+    screenshotAfter,
     rawScreenshot,
   } = init;
   const formData = new FormData();
@@ -229,6 +234,7 @@ export function feedbackFormData(init: FeedbackFormInit = {}) {
   }
 
   if (screenshot) formData.set("screenshot", screenshot);
+  if (screenshotAfter) formData.set("screenshotAfter", screenshotAfter);
   if (rawScreenshot !== undefined) formData.set("screenshot", rawScreenshot);
 
   return formData;

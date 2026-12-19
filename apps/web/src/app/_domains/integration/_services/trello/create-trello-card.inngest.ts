@@ -9,7 +9,7 @@ import {
   isTrelloCardMirroring,
   leavesTrelloCardInPlace,
 } from "../../_helpers/trello/status-mapping";
-import { createTrelloCardCover } from "./create-trello-card-cover";
+import { createTrelloCardScreenshot } from "./create-trello-card-screenshot";
 import {
   getTrelloCardDescription,
   trelloCardFeedbackInclude,
@@ -30,7 +30,7 @@ export const createTrelloCard = inngest.createFunction(
     retries: 3,
     concurrency: { key: "event.data.feedbackId", limit: 1 },
     // Trello allows 100 requests per 10 seconds per token. A card costs a
-    // few calls (the link health check, creation, then its Screenshot), so
+    // few calls (the link health check, creation, then its Screenshots), so
     // 20 cards leave headroom for the Status sync and the pickers on the
     // same token.
     throttle: { key: "event.data.installationId", limit: 20, period: "10s" },
@@ -68,8 +68,8 @@ export const createTrelloCard = inngest.createFunction(
     const organizationId = link.trelloInstallation.organizationId;
 
     // A step, so a retry after a failed write below reuses the card instead
-    // of creating a second one. The cover upload shares it because it never
-    // throws, and a second step would replay the idempotency check above
+    // of creating a second one. The picture uploads share it because they never
+    // throw, and a second step would replay the idempotency check above
     // once the Issue link exists.
     const { card, cover } = await step.run("create-card", async () => {
       const card = await withTrelloAccessToken(organizationId, (token) =>
@@ -85,10 +85,17 @@ export const createTrelloCard = inngest.createFunction(
         }),
       ).catch(rethrowDomainErrorsAsNonRetriable);
 
-      const cover = await createTrelloCardCover({
+      const cover = await createTrelloCardScreenshot({
         organizationId,
         cardId: card.id,
         screenshot: feedback.screenshot,
+        isCover: true,
+      });
+      await createTrelloCardScreenshot({
+        organizationId,
+        cardId: card.id,
+        screenshot: feedback.screenshotAfter,
+        isCover: false,
       });
 
       return { card, cover };
@@ -138,6 +145,9 @@ function readFeedback(feedbackId: string) {
       },
       ...trelloCardFeedbackInclude,
       screenshot: {
+        select: { key: true, filename: true, mimeType: true, size: true },
+      },
+      screenshotAfter: {
         select: { key: true, filename: true, mimeType: true, size: true },
       },
       trelloIssueLink: { select: { id: true } },

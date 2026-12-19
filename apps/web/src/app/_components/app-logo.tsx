@@ -1,37 +1,20 @@
+import { APP_NAME } from "@/app/_constants/app";
 import { isCloud } from "@/utils/environment/env";
 import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 
-const EXTERNAL_SITE_URL = "https://faster-fixes.com";
+const LOGO_CLASS_NAME =
+  "dark:hover:text-primary-foreground hover:text-foreground font-medium transition-colors";
 
 type Props = Omit<ComponentProps<typeof Link>, "href"> & {
   className?: string;
-  iconClassName?: string;
 };
 
 export function AppLogo({ className, ...props }: Props) {
-  const sharedClassName = cn(
-    "dark:hover:text-primary-foreground hover:text-foreground font-medium transition-colors",
-    className,
-  );
-
-  if (!isCloud()) {
-    return (
-      <a
-        href={EXTERNAL_SITE_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={sharedClassName}
-      >
-        /fasterfixes
-      </a>
-    );
-  }
-
   return (
-    <Link href="/" className={sharedClassName} {...props}>
-      /fasterfixes
+    <Link href="/" className={cn(LOGO_CLASS_NAME, className)} {...props}>
+      {isCloud() ? "/fasterfixes" : APP_NAME}
     </Link>
   );
 }
@@ -41,27 +24,9 @@ type AppLogoMarkProps = Omit<ComponentProps<typeof Link>, "href"> & {
 };
 
 export function AppLogoMark({ className, ...props }: AppLogoMarkProps) {
-  const sharedClassName = cn(
-    "dark:hover:text-primary-foreground hover:text-foreground font-medium transition-colors",
-    className,
-  );
-
-  if (!isCloud()) {
-    return (
-      <a
-        href={EXTERNAL_SITE_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={sharedClassName}
-      >
-        /ff
-      </a>
-    );
-  }
-
   return (
-    <Link href="/" className={sharedClassName} {...props}>
-      /ff
+    <Link href="/" className={cn(LOGO_CLASS_NAME, className)} {...props}>
+      {isCloud() ? "/ff" : APP_NAME}
     </Link>
   );
 }

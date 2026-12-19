@@ -91,6 +91,8 @@ export async function createFeedbacks(
           comment: f.comment,
           pageUrl: f.pageUrl,
           status: f.status ?? "new",
+          requestType: f.requestType,
+          originalRequest: f.originalRequest,
           selector: f.selector,
           clickX: f.clickX,
           clickY: f.clickY,

@@ -15,6 +15,7 @@ export function prismaWebhookEventStore(
           project: { select: { id: true, name: true, organizationId: true } },
           video: { select: { id: true, title: true } },
           screenshot: { select: { key: true } },
+          screenshotAfter: { select: { key: true } },
           transcript: {
             select: {
               state: true,

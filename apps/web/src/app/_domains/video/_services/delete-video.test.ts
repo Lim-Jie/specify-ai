@@ -16,7 +16,11 @@ type VideoRow = {
   project: { organizationId: string };
 };
 
-type FeedbackRow = { videoId: string; screenshotId: string | null };
+type FeedbackRow = {
+  videoId: string;
+  screenshotId: string | null;
+  screenshotAfterId: string | null;
+};
 
 // Applies the delete in memory, cascading to the Video's Feedback like the
 // database does, so a case asserts the rows it ends up holding.
@@ -53,7 +57,9 @@ function fakeDb({
       findMany: vi.fn(({ where }: { where: { videoId: string } }) =>
         Promise.resolve(
           state.feedbacks.filter(
-            (f) => f.videoId === where.videoId && f.screenshotId !== null,
+            (f) =>
+              f.videoId === where.videoId &&
+              (f.screenshotId !== null || f.screenshotAfterId !== null),
           ),
         ),
       ),
@@ -64,6 +70,14 @@ function fakeDb({
 
 const input = { videoId: "video_1", userId: "user_1" };
 
+function feedbackRow(
+  videoId: string,
+  screenshotId: string | null,
+  screenshotAfterId: string | null = null,
+): FeedbackRow {
+  return { videoId, screenshotId, screenshotAfterId };
+}
+
 describe("deleteVideo", () => {
   beforeEach(() => {
     deleteAssets.mockReset();
@@ -72,24 +86,23 @@ describe("deleteVideo", () => {
   it("frees the file, the Poster and every Feedback screenshot in one call", async () => {
     const { db, state } = fakeDb({
       feedbacks: [
-        { videoId: "video_1", screenshotId: "asset_shot_1" },
-        { videoId: "video_1", screenshotId: null },
-        { videoId: "video_1", screenshotId: "asset_shot_2" },
-        { videoId: "video_2", screenshotId: "asset_other" },
+        feedbackRow("video_1", "asset_shot_1"),
+        feedbackRow("video_1", null),
+        feedbackRow("video_1", "asset_shot_2", "asset_after_2"),
+        feedbackRow("video_2", "asset_other"),
       ],
     });
 
     await expect(deleteVideo(input, db)).resolves.toEqual({ id: "video_1" });
     expect(state.videos).toEqual([]);
-    expect(state.feedbacks).toEqual([
-      { videoId: "video_2", screenshotId: "asset_other" },
-    ]);
+    expect(state.feedbacks).toEqual([feedbackRow("video_2", "asset_other")]);
     expect(deleteAssets).toHaveBeenCalledTimes(1);
     expect(deleteAssets).toHaveBeenCalledWith([
       "asset_file",
       "asset_poster",
       "asset_shot_1",
       "asset_shot_2",
+      "asset_after_2",
     ]);
   });
 

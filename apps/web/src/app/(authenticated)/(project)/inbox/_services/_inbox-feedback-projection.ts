@@ -1,4 +1,8 @@
-import { readFeedbackTitle } from "@/app/_domains/feedback";
+import {
+  readFeedbackTitle,
+  readRequestType,
+  readSuggestedChanges,
+} from "@/app/_domains/feedback";
 import { summarizeFeedbackRecording } from "@/app/_domains/feedback/_helpers/read-cached-recording-steps";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
 import type { CustomMetadata } from "@fasterfixes/core";
@@ -19,6 +23,7 @@ export const inboxFeedbackInclude = {
   screenshot: {
     select: { id: true, key: true, provider: true, bucket: true },
   },
+  screenshotAfter: { select: { key: true } },
   issueLink: {
     select: {
       issueNumber: true,
@@ -94,12 +99,17 @@ export function readInboxFeedbackTitle(f: {
 }
 
 export async function toInboxFeedbackItem(f: InboxFeedbackRow) {
+  const suggestedChanges = readSuggestedChanges(f.suggestedChanges);
   return {
     id: f.id,
     createdAt: f.createdAt,
     updatedAt: f.updatedAt,
     status: f.status,
     ...readInboxFeedbackTitle(f),
+    requestType: readRequestType(f.requestType),
+    // Both null on a Feedback the Reviewer typed.
+    originalRequest: f.originalRequest,
+    voiceConversationId: f.voiceConversationId,
     pageUrl: f.pageUrl,
     // Null on a page Feedback (ADR-0020).
     videoId: f.videoId,
@@ -127,6 +137,11 @@ export async function toInboxFeedbackItem(f: InboxFeedbackRow) {
         }
       : null,
     screenshotUrl: f.screenshot ? await getSignedAssetUrl(f.screenshot) : null,
+    // The page with the suggested changes; `screenshotUrl` is the one before.
+    screenshotAfterUrl: f.screenshotAfter
+      ? await getSignedAssetUrl(f.screenshotAfter)
+      : null,
+    suggestedChanges: suggestedChanges.length > 0 ? suggestedChanges : null,
     metadata: f.metadata as Record<string, unknown> | null,
     customMetadata: f.customMetadata as CustomMetadata | null,
     ...summarizeInboxRecording(f),

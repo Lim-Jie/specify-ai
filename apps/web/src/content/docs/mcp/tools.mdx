@@ -16,12 +16,13 @@ Lists feedback items for your project with optional filtering.
 
 ### Parameters
 
-| Parameter  | Type            | Required | Description                                                                 |
-| ---------- | --------------- | -------- | --------------------------------------------------------------------------- |
-| `status`   | `string`        | No       | Filter by status: `new`, `in_progress`, `resolved`, or `closed`             |
-| `page_url` | `string`        | No       | Filter by page URL where feedback was submitted                             |
-| `video_id` | `string` (UUID) | No       | Filter by a Video ID from `list_videos`. Cannot be combined with `page_url` |
-| `format`   | `string`        | No       | Output format: `markdown` (default) or `json`                               |
+| Parameter      | Type            | Required | Description                                                                 |
+| -------------- | --------------- | -------- | --------------------------------------------------------------------------- |
+| `status`       | `string`        | No       | Filter by status: `new`, `in_progress`, `resolved`, or `closed`             |
+| `request_type` | `string`        | No       | Filter by request type: `frontend`, `backend` or `both`                     |
+| `page_url`     | `string`        | No       | Filter by page URL where feedback was submitted                             |
+| `video_id`     | `string` (UUID) | No       | Filter by a Video ID from `list_videos`. Cannot be combined with `page_url` |
+| `format`       | `string`        | No       | Output format: `markdown` (default) or `json`                               |
 
 ### Example usage (in an AI agent)
 
@@ -30,10 +31,12 @@ Lists feedback items for your project with optional filtering.
 The agent calls `list_feedbacks` with `status: "new"` and receives structured feedback including:
 
 - Feedback comment and page URL
+- Request type (frontend, backend or both) when it was classified, and the reviewer's own words when they left it by voice
 - DOM selector and click coordinates, or for an area Selection, the area and the container it sits inside
 - React component tree and source file (on React sites)
 - Browser info and viewport size
 - Screenshot URL
+- Suggested changes, when the Reviewer liked a design the voice assistant tried on its copy of the page: the exact values, and the links of the page before and after them
 - Console logs and network requests captured before submission
 - Custom metadata: the key/value pairs your site attached with the widget's `customMetadata` option, such as a user ID or release version
 - A Recording line when the Feedback has a [Recording](/docs/widget/recording)
@@ -68,6 +71,7 @@ Gets one Feedback in full, page or Video alike. Use an ID from `list_feedbacks`.
 
 - The markdown of the Feedback, with the same sections as in `list_feedbacks`.
 - The Screenshot as an image, so a multimodal agent sees it without fetching a link. When the image cannot be downloaded or is larger than 3 MB, only the markdown is returned, and it still holds the Screenshot's link. When the Feedback has no Screenshot, for example because the site [turned it off](/docs/widget/recording#turning-off-the-screenshot), only the markdown is returned.
+- For a Feedback with [suggested changes](/docs/api-reference/rest-api#suggested-changes), a **Suggested changes** section with the exact values, and two images: the page before and after them. They are a recommendation for the agent to build in the source, not finished code.
 
 When the Feedback has a Recording, a **Timeline** section takes the place of **Diagnostics**. It lists what the Reviewer did before submitting (page loads, clicks, typing, selections, navigations, scrolling, resizing), merged in time order with the console logs and network requests, each with its time before the Selection. It ends with the selected element:
 
@@ -151,21 +155,23 @@ The batch is created entirely or not at all. Imported feedback creates no Issue 
 
 Each item:
 
-| Field            | Type     | Required | Description                                                 |
-| ---------------- | -------- | -------- | ----------------------------------------------------------- |
-| `comment`        | `string` | Yes      | The feedback text                                           |
-| `pageUrl`        | `string` | Yes      | The page URL where the feedback was left                    |
-| `status`         | `string` | No       | `new` (default), `in_progress`, `resolved`, or `closed`     |
-| `selector`       | `string` | No       | CSS selector of the targeted element                        |
-| `clickX`         | `number` | No       | Click X coordinate, in pixels                               |
-| `clickY`         | `number` | No       | Click Y coordinate, in pixels                               |
-| `browserName`    | `string` | No       | Browser name                                                |
-| `browserVersion` | `string` | No       | Browser version                                             |
-| `os`             | `string` | No       | Operating system                                            |
-| `viewportWidth`  | `number` | No       | Viewport width, in pixels                                   |
-| `viewportHeight` | `number` | No       | Viewport height, in pixels                                  |
-| `createdAt`      | `string` | No       | ISO 8601 timestamp, to keep the original date               |
-| `metadata`       | `object` | No       | Key/value pairs, for example `{ "originalId": "bh-12345" }` |
+| Field             | Type     | Required | Description                                                                      |
+| ----------------- | -------- | -------- | -------------------------------------------------------------------------------- |
+| `comment`         | `string` | Yes      | The feedback text                                                                |
+| `pageUrl`         | `string` | Yes      | The page URL where the feedback was left                                         |
+| `status`          | `string` | No       | `new` (default), `in_progress`, `resolved`, or `closed`                          |
+| `requestType`     | `string` | No       | `frontend`, `backend` or `both`                                                  |
+| `originalRequest` | `string` | No       | The reviewer's own words, when the comment was rewritten. Up to 4,000 characters |
+| `selector`        | `string` | No       | CSS selector of the targeted element                                             |
+| `clickX`          | `number` | No       | Click X coordinate, in pixels                                                    |
+| `clickY`          | `number` | No       | Click Y coordinate, in pixels                                                    |
+| `browserName`     | `string` | No       | Browser name                                                                     |
+| `browserVersion`  | `string` | No       | Browser version                                                                  |
+| `os`              | `string` | No       | Operating system                                                                 |
+| `viewportWidth`   | `number` | No       | Viewport width, in pixels                                                        |
+| `viewportHeight`  | `number` | No       | Viewport height, in pixels                                                       |
+| `createdAt`       | `string` | No       | ISO 8601 timestamp, to keep the original date                                    |
+| `metadata`        | `object` | No       | Key/value pairs, for example `{ "originalId": "bh-12345" }`                      |
 
 ### Example usage (in an AI agent)
 

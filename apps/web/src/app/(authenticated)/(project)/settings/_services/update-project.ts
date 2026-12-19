@@ -8,6 +8,7 @@ export async function updateProject(
     name,
     domain,
     widgetEnabled,
+    voiceEnabled,
     userId,
   }: UpdateProjectInput & { userId: string },
   db: typeof prisma = prisma,
@@ -40,6 +41,7 @@ export async function updateProject(
       widgetConfig: {
         update: {
           enabled: widgetEnabled,
+          voiceEnabled,
         },
       },
     },

@@ -1,10 +1,13 @@
 import type { FeedbackTitleOrigin } from "@/app/_domains/feedback";
+import { splitComment } from "@fasterfixes/core";
 import { cn } from "@workspace/ui/lib/utils";
 
 type FeedbackTitleTextProps = {
   text: string;
   source: FeedbackTitleOrigin;
   className?: string;
+  /** Sets the rest of a note apart from its title. Without it they run on. */
+  descriptionClassName?: string;
 };
 
 /**
@@ -15,7 +18,17 @@ export function FeedbackTitleText({
   text,
   source,
   className,
+  descriptionClassName,
 }: FeedbackTitleTextProps) {
+  if (source === "note" && descriptionClassName !== undefined) {
+    const { title, description } = splitComment(text);
+    return (
+      <>
+        <p className={className}>{title}</p>
+        {description && <p className={descriptionClassName}>{description}</p>}
+      </>
+    );
+  }
   return (
     <p className={cn(className, source === "label" && "text-muted-foreground")}>
       {source === "firstSentence" ? `“${text}”` : text}

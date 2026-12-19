@@ -30,6 +30,7 @@ export async function getFeedback(
       reviewer: { select: { name: true } },
       video: { select: { title: true } },
       screenshot: { select: { key: true, provider: true, bucket: true } },
+      screenshotAfter: { select: { key: true, provider: true, bucket: true } },
       recording: { select: { key: true } },
       transcript: { select: { state: true, language: true, sentences: true } },
     },
@@ -41,14 +42,17 @@ export async function getFeedback(
   }
 
   const instanceTranscribes = isTranscriptionEnabled();
-  const [screenshotUrl, recording] = await Promise.all([
+  const [screenshotUrl, screenshotAfterUrl, recording] = await Promise.all([
     feedback.screenshot ? getSignedAssetUrl(feedback.screenshot) : null,
+    feedback.screenshotAfter
+      ? getSignedAssetUrl(feedback.screenshotAfter)
+      : null,
     refreshFeedbackRecording(feedback, db, instanceTranscribes),
   ]);
 
   return {
     item: {
-      ...toAgentFeedbackItem(feedback, screenshotUrl),
+      ...toAgentFeedbackItem(feedback, screenshotUrl, screenshotAfterUrl),
       recording,
     },
     // Not part of the JSON item: the Markdown rendering names the Video.

@@ -116,4 +116,25 @@ describe("list_feedbacks", () => {
       { type: "text", text: "Error: Insufficient scope" },
     ]);
   });
+
+  it("filters by request type", async () => {
+    const fetchMock = vi.fn(
+      fetchStub({
+        [LIST_PATH]: () =>
+          new Response(MARKDOWN, {
+            headers: { "Content-Type": "text/markdown; charset=utf-8" },
+          }),
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = await connectTools(registerListFeedbacks);
+
+    await client.callTool({
+      name: "list_feedbacks",
+      arguments: { request_type: "backend" },
+    });
+
+    const url = new URL(fetchMock.mock.calls[0]?.[0] as string);
+    expect(url.searchParams.get("request_type")).toBe("backend");
+  });
 });

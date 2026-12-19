@@ -115,6 +115,7 @@ export function feedbackRow(overrides: Row = {}): Row {
     frameHeight: null,
     screenshotId: null,
     screenshot: null,
+    screenshotAfterId: null,
     reviewer: { id: REVIEWER_ID, name: REVIEWER_NAME },
     ...overrides,
   };

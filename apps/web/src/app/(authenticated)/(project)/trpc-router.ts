@@ -87,6 +87,8 @@ import { updateProjectGitHubLink } from "./settings/_services/update-project-git
 import { UpdateProjectGitHubLinkSchema } from "./settings/_services/update-project-github-link.schema";
 import { updateProjectSlackLink } from "./settings/_services/update-project-slack-link";
 import { UpdateProjectSlackLinkSchema } from "./settings/_services/update-project-slack-link.schema";
+import { getProjectActivity } from "./_services/get-project-activity";
+import { GetProjectActivitySchema } from "./_services/get-project-activity.schema";
 import { listProjects } from "./_services/list-projects";
 import { ListProjectsSchema } from "./_services/list-projects.schema";
 import { countNewFeedback } from "./inbox/_services/count-new-feedback";
@@ -127,10 +129,16 @@ import { restoreFeedbacks } from "./inbox/_services/restore-feedbacks";
 import { RestoreFeedbacksSchema } from "./inbox/_services/restore-feedbacks.schema";
 import { updateFeedbackAssignee } from "./inbox/_services/update-feedback-assignee";
 import { UpdateFeedbackAssigneeSchema } from "./inbox/_services/update-feedback-assignee.schema";
+import { updateFeedbackRequestType } from "./inbox/_services/update-feedback-request-type";
+import { UpdateFeedbackRequestTypeSchema } from "./inbox/_services/update-feedback-request-type.schema";
 import { updateFeedbackStatus } from "./inbox/_services/update-feedback-status";
 import { UpdateFeedbackStatusSchema } from "./inbox/_services/update-feedback-status.schema";
 import { updateFeedbacksStatus } from "./inbox/_services/update-feedbacks-status";
 import { UpdateFeedbacksStatusSchema } from "./inbox/_services/update-feedbacks-status.schema";
+import { getVoiceConversation } from "./conversations/[conversationId]/_services/get-voice-conversation";
+import { GetVoiceConversationSchema } from "./conversations/[conversationId]/_services/get-voice-conversation.schema";
+import { listVoiceConversations } from "./conversations/_services/list-voice-conversations";
+import { ListVoiceConversationsSchema } from "./conversations/_services/list-voice-conversations.schema";
 import { getVideo } from "./videos/[videoId]/_services/get-video";
 import { GetVideoSchema } from "./videos/[videoId]/_services/get-video.schema";
 import { getVideoFeedbackExport } from "./videos/[videoId]/_services/get-video-feedback-export";
@@ -144,6 +152,14 @@ import { ListVideosSchema } from "./videos/_services/list-videos.schema";
 // the Feedback and its Project), so all of them live in their service;
 // `protectedProcedure` answers identity alone.
 export const projectsRouter = router({
+  getActivity: protectedProcedure
+    .input(GetProjectActivitySchema)
+    .query(({ input, ctx }) =>
+      getProjectActivity({
+        projectId: input.projectId,
+        userId: ctx.session.user.id,
+      }),
+    ),
   list: protectedProcedure.input(ListProjectsSchema).query(({ input, ctx }) =>
     listProjects({
       organizationId: input.organizationId,
@@ -164,6 +180,7 @@ export const projectsRouter = router({
         name: input.name,
         domain: input.domain,
         widgetEnabled: input.widgetEnabled,
+        voiceEnabled: input.voiceEnabled,
         userId: ctx.session.user.id,
       }),
     ),
@@ -305,6 +322,25 @@ export const projectsRouter = router({
         }),
       ),
   }),
+  conversation: router({
+    list: protectedProcedure
+      .input(ListVoiceConversationsSchema)
+      .query(({ input, ctx }) =>
+        listVoiceConversations({
+          projectId: input.projectId,
+          limit: input.limit,
+          userId: ctx.session.user.id,
+        }),
+      ),
+    get: protectedProcedure
+      .input(GetVoiceConversationSchema)
+      .query(({ input, ctx }) =>
+        getVoiceConversation({
+          conversationId: input.conversationId,
+          userId: ctx.session.user.id,
+        }),
+      ),
+  }),
   feedback: router({
     list: protectedProcedure.input(ListFeedbackSchema).query(({ input, ctx }) =>
       listFeedback({
@@ -390,6 +426,15 @@ export const projectsRouter = router({
         updateFeedbackAssignee({
           feedbackId: input.feedbackId,
           assigneeId: input.assigneeId,
+          userId: ctx.session.user.id,
+        }),
+      ),
+    updateRequestType: protectedProcedure
+      .input(UpdateFeedbackRequestTypeSchema)
+      .mutation(({ input, ctx }) =>
+        updateFeedbackRequestType({
+          feedbackId: input.feedbackId,
+          requestType: input.requestType,
           userId: ctx.session.user.id,
         }),
       ),

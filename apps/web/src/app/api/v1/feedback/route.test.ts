@@ -644,6 +644,150 @@ describe("POST /api/v1/feedback", () => {
     );
   });
 
+  describe("with suggested changes", () => {
+    const suggestedChanges = [
+      {
+        kind: "style",
+        selector: "#submit",
+        label: 'button "Submit"',
+        property: "color",
+        before: "rgb(0, 0, 0)",
+        after: "rgb(255, 102, 0)",
+      },
+    ];
+    const data = { ...validFeedbackPayload, suggestedChanges };
+
+    function storedData() {
+      return (
+        widgetApiPrisma.feedback.create.mock.calls[0]?.[0] as {
+          data: Record<string, unknown>;
+        }
+      ).data;
+    }
+
+    it("stores them with the page before and after", async () => {
+      createAssetDouble.mockImplementation(
+        async ({ filename }: { filename: string }) => ({
+          id: `asset:${filename}`,
+        }),
+      );
+
+      const response = await POST(
+        submitRequest(
+          feedbackFormData({
+            data,
+            screenshot: screenshotFile(),
+            screenshotAfter: screenshotFile("image/webp"),
+          }),
+        ),
+      );
+
+      expect(response.status).toBe(201);
+      expect(storedData()).toMatchObject({
+        suggestedChanges,
+        screenshotId: "asset:screenshot.png",
+        screenshotAfterId: "asset:screenshot-after.webp",
+      });
+    });
+
+    it("stores them without a second picture", async () => {
+      const response = await POST(submitRequest(feedbackFormData({ data })));
+
+      expect(response.status).toBe(201);
+      expect(storedData()).toMatchObject({ suggestedChanges });
+      expect(storedData().screenshotAfterId).toBeUndefined();
+    });
+
+    it.each([
+      [
+        "a type the server does not store",
+        () => screenshotFile("image/gif"),
+        400,
+        "Invalid screenshot type. Allowed: PNG, JPEG, WebP",
+      ],
+      [
+        "a file over 5MB",
+        () => screenshotFile("image/png", 5 * 1024 * 1024 + 1),
+        413,
+        "Screenshot exceeds 5MB limit",
+      ],
+    ])(
+      "refuses a second picture that is %s, and stores neither",
+      async (_, file, status, error) => {
+        const response = await POST(
+          submitRequest(
+            feedbackFormData({
+              data,
+              screenshot: screenshotFile(),
+              screenshotAfter: file(),
+            }),
+          ),
+        );
+
+        expect(response.status).toBe(status);
+        await expect(response.json()).resolves.toEqual({ error });
+        expect(putObjectDouble).not.toHaveBeenCalled();
+        expect(widgetApiPrisma.feedback.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it("keeps the first picture when the second cannot be stored", async () => {
+      createAssetDouble.mockImplementation(
+        async ({ filename }: { filename: string }) => {
+          if (filename.startsWith("screenshot-after")) {
+            throw new Error("storage is down");
+          }
+          return { id: SCREENSHOT_ASSET_ID };
+        },
+      );
+
+      const response = await POST(
+        submitRequest(
+          feedbackFormData({
+            data,
+            screenshot: screenshotFile(),
+            screenshotAfter: screenshotFile(),
+          }),
+        ),
+      );
+
+      expect(response.status).toBe(201);
+      expect(storedData().screenshotId).toBe(SCREENSHOT_ASSET_ID);
+      expect(storedData().screenshotAfterId).toBeUndefined();
+    });
+
+    it("ignores a second picture that comes with no change", async () => {
+      const response = await POST(
+        submitRequest(
+          feedbackFormData({
+            data: { ...validFeedbackPayload, suggestedChanges: [] },
+            screenshotAfter: screenshotFile(),
+          }),
+        ),
+      );
+
+      expect(response.status).toBe(201);
+      expect(putObjectDouble).not.toHaveBeenCalled();
+      expect(storedData().suggestedChanges).toBeUndefined();
+    });
+
+    it.each([
+      ["of an unknown kind", [{ ...suggestedChanges[0], kind: "script" }]],
+      ["past 40", Array.from({ length: 41 }, () => suggestedChanges[0])],
+    ])("refuses changes %s", async (_, refused) => {
+      const response = await POST(
+        submitRequest(
+          feedbackFormData({
+            data: { ...validFeedbackPayload, suggestedChanges: refused },
+          }),
+        ),
+      );
+
+      expect(response.status).toBe(422);
+      expect(widgetApiPrisma.feedback.create).not.toHaveBeenCalled();
+    });
+  });
+
   it("accepts a localhost origin so the widget can be tested before deploy", async () => {
     const response = await POST(
       submitRequest(feedbackFormData(), { origin: "http://localhost:3000" }),
@@ -817,5 +961,56 @@ describe("GET /api/v1/feedback", () => {
         },
       }),
     );
+  });
+});
+
+describe("POST /api/v1/feedback from the voice assistant", () => {
+  const voicePayload = {
+    ...validFeedbackPayload,
+    requestType: "both",
+    originalRequest: "it does nothing when I click",
+    voiceConversationId: "conversation_1",
+  };
+  const submit = (data: unknown) =>
+    POST(submitRequest(feedbackFormData({ data })));
+
+  it("stores the request type, the spoken words and the conversation", async () => {
+    widgetApiPrisma.voiceConversation.findFirst.mockResolvedValue({
+      id: "conversation_1",
+    });
+
+    expect((await submit(voicePayload)).status).toBe(201);
+    expect(widgetApiPrisma.voiceConversation.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: "conversation_1",
+          projectId: PROJECT_ID,
+          reviewerId: REVIEWER_ID,
+        },
+      }),
+    );
+    expect(widgetApiPrisma.feedback.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          requestType: "both",
+          originalRequest: "it does nothing when I click",
+          voiceConversationId: "conversation_1",
+        }),
+      }),
+    );
+  });
+
+  it("drops a conversation that is not this Reviewer's, and keeps the comment", async () => {
+    expect((await submit(voicePayload)).status).toBe(201);
+    expect(widgetApiPrisma.feedback.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ voiceConversationId: undefined }),
+      }),
+    );
+  });
+
+  it("refuses an unknown request type", async () => {
+    const response = await submit({ ...voicePayload, requestType: "design" });
+    expect(response.status).toBe(422);
   });
 });

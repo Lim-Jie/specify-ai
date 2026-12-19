@@ -43,6 +43,9 @@ const pageFeedback = {
   metadata: { source: "widget" },
   diagnosticTrail: { console: [], network: [] },
   customMetadata: { userId: "user_42" },
+  requestType: null,
+  originalRequest: null,
+  suggestedChanges: null,
   reviewer: { name: "Dana" },
   createdAt: new Date("2026-01-02T03:04:05.000Z"),
   ...noRecording,
@@ -135,9 +138,13 @@ const pageFeedbackJson = {
   browserVersion: "120",
   os: "macOS",
   screenshotUrl: SCREENSHOT_URL,
+  screenshotAfterUrl: null,
+  suggestedChanges: null,
   metadata: { source: "widget" },
   diagnosticTrail: { console: [], network: [] },
   customMetadata: { userId: "user_42" },
+  requestType: null,
+  originalRequest: null,
   reviewerName: "Dana",
   createdAt: "2026-01-02T03:04:05.000Z",
   recording: null,
@@ -149,6 +156,7 @@ function build(
   feedback: Parameters<typeof buildWebhookEventPayload>[0]["feedback"],
   event: Parameters<typeof buildWebhookEventPayload>[0]["event"],
   screenshotUrl: string | null = SCREENSHOT_URL,
+  screenshotAfterUrl: string | null = null,
 ) {
   // The body as a receiver reads it: JSON text, parsed.
   return JSON.parse(
@@ -157,6 +165,7 @@ function build(
         feedback,
         event,
         screenshotUrl,
+        screenshotAfterUrl,
         baseUrl: BASE_URL,
       }),
     ),
@@ -173,6 +182,35 @@ describe("buildWebhookEventPayload", () => {
       project: { id: "project_1", name: "Client site" },
       data: { feedback: pageFeedbackJson },
       omitted: [],
+    });
+  });
+
+  it("publishes the suggested changes with both pictures", () => {
+    const suggestedChanges = [
+      {
+        kind: "style",
+        selector: "#submit",
+        label: 'button "Submit"',
+        property: "color",
+        before: "rgb(0, 0, 0)",
+        after: "rgb(255, 102, 0)",
+      },
+    ];
+    expect(
+      build(
+        { ...pageFeedback, suggestedChanges },
+        createdEvent,
+        SCREENSHOT_URL,
+        "https://assets.example.test/after.png",
+      ),
+    ).toMatchObject({
+      data: {
+        feedback: {
+          screenshotUrl: SCREENSHOT_URL,
+          screenshotAfterUrl: "https://assets.example.test/after.png",
+          suggestedChanges,
+        },
+      },
     });
   });
 
@@ -205,9 +243,13 @@ describe("buildWebhookEventPayload", () => {
           browserVersion: null,
           os: null,
           screenshotUrl: null,
+          screenshotAfterUrl: null,
+          suggestedChanges: null,
           metadata: null,
           diagnosticTrail: null,
           customMetadata: null,
+          requestType: null,
+          originalRequest: null,
           reviewerName: "Dana",
           createdAt: "2026-01-02T03:04:05.000Z",
           recording: null,
@@ -268,6 +310,7 @@ describe("buildWebhookEventPayload", () => {
       feedback: pageFeedback,
       event: createdEvent,
       screenshotUrl: null,
+      screenshotAfterUrl: null,
       baseUrl: BASE_URL,
     });
     expect(Object.keys(payload.data)).toEqual(["feedback"]);
@@ -278,12 +321,14 @@ describe("buildWebhookEventPayload", () => {
       feedback: pageFeedback,
       event: statusChangedEvent({ actor: "agent" }),
       screenshotUrl: null,
+      screenshotAfterUrl: null,
       baseUrl: BASE_URL,
     });
     const fromTracker = buildWebhookEventPayload({
       feedback: pageFeedback,
       event: statusChangedEvent({ actor: "tracker" }),
       screenshotUrl: null,
+      screenshotAfterUrl: null,
       baseUrl: BASE_URL,
     });
     expect(fromAgent.data).toMatchObject({ actor: "api" });
@@ -298,12 +343,14 @@ describe("buildWebhookEventPayload", () => {
       feedback: pageFeedback,
       event: statusChangedEvent({ status: "closed", previousStatus: "new" }),
       screenshotUrl: null,
+      screenshotAfterUrl: null,
       baseUrl: BASE_URL,
     });
     const restored = buildWebhookEventPayload({
       feedback: { ...pageFeedback, status: "closed" },
       event: statusChangedEvent({ status: "new", previousStatus: "closed" }),
       screenshotUrl: null,
+      screenshotAfterUrl: null,
       baseUrl: BASE_URL,
     });
     expect(archived.data.feedback.status).toBe("closed");
@@ -318,6 +365,7 @@ describe("buildWebhookEventPayload", () => {
       feedback: { ...pageFeedback, status: "closed" },
       event: statusChangedEvent({ status: "in_progress" }),
       screenshotUrl: null,
+      screenshotAfterUrl: null,
       baseUrl: BASE_URL,
     });
     expect(payload.data.feedback.status).toBe("in_progress");
@@ -336,6 +384,7 @@ describe("buildWebhookEventPayload", () => {
       },
       event: createdEvent,
       screenshotUrl: null,
+      screenshotAfterUrl: null,
       baseUrl: BASE_URL,
     });
     expect(payload.data.feedback.recording).toMatchObject({
@@ -363,6 +412,7 @@ describe("buildWebhookEventPayload", () => {
       feedback: { ...narratedFeedback, recordingForm: "automatic" },
       event: createdEvent,
       screenshotUrl: null,
+      screenshotAfterUrl: null,
       baseUrl: BASE_URL,
     });
     expect(payload.data.feedback.recording?.transcript).toBeNull();

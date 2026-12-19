@@ -33,30 +33,50 @@ Content-Type: multipart/form-data
 
 ### Body (multipart form)
 
-| Field        | Type        | Required | Description                             |
-| ------------ | ----------- | -------- | --------------------------------------- |
-| `data`       | JSON string | Yes      | Feedback data (see below)               |
-| `screenshot` | File        | No       | PNG, JPEG, or WebP screenshot (max 5MB) |
+| Field             | Type        | Required | Description                                                                               |
+| ----------------- | ----------- | -------- | ----------------------------------------------------------------------------------------- |
+| `data`            | JSON string | Yes      | Feedback data (see below)                                                                 |
+| `screenshot`      | File        | No       | PNG, JPEG, or WebP screenshot (max 5MB)                                                   |
+| `screenshotAfter` | File        | No       | The page with the `suggestedChanges` applied, under the same limits. Ignored without them |
 
 ### `data` JSON fields
 
-| Field             | Type     | Required | Description                                                                                                 |
-| ----------------- | -------- | -------- | ----------------------------------------------------------------------------------------------------------- |
-| `comment`         | `string` | Yes      | Feedback comment                                                                                            |
-| `pageUrl`         | `string` | Yes      | Page URL where feedback was left                                                                            |
-| `selector`        | `string` | No       | DOM selector of the annotated element, or of the container of an area                                       |
-| `clickX`          | `number` | No       | Click X coordinate                                                                                          |
-| `clickY`          | `number` | No       | Click Y coordinate                                                                                          |
-| `browserName`     | `string` | No       | Browser name                                                                                                |
-| `browserVersion`  | `string` | No       | Browser version                                                                                             |
-| `os`              | `string` | No       | Operating system                                                                                            |
-| `viewportWidth`   | `number` | No       | Viewport width                                                                                              |
-| `viewportHeight`  | `number` | No       | Viewport height                                                                                             |
-| `metadata`        | `object` | No       | Element context and pin placement, set by the Widget. Returned to every Reviewer of the project             |
-| `diagnosticTrail` | `object` | No       | Captured console logs and network requests: `{ console: [...], network: [...] }`                            |
-| `customMetadata`  | `object` | No       | Key/value pairs declared by your site. Never returned to Reviewers. See [Custom metadata](#custom-metadata) |
+| Field                 | Type     | Required | Description                                                                                                          |
+| --------------------- | -------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
+| `comment`             | `string` | Yes      | Feedback comment                                                                                                     |
+| `pageUrl`             | `string` | Yes      | Page URL where feedback was left                                                                                     |
+| `selector`            | `string` | No       | DOM selector of the annotated element, or of the container of an area                                                |
+| `clickX`              | `number` | No       | Click X coordinate                                                                                                   |
+| `clickY`              | `number` | No       | Click Y coordinate                                                                                                   |
+| `browserName`         | `string` | No       | Browser name                                                                                                         |
+| `browserVersion`      | `string` | No       | Browser version                                                                                                      |
+| `os`                  | `string` | No       | Operating system                                                                                                     |
+| `viewportWidth`       | `number` | No       | Viewport width                                                                                                       |
+| `viewportHeight`      | `number` | No       | Viewport height                                                                                                      |
+| `metadata`            | `object` | No       | Element context and pin placement, set by the Widget. Returned to every Reviewer of the project                      |
+| `diagnosticTrail`     | `object` | No       | Captured console logs and network requests: `{ console: [...], network: [...] }`                                     |
+| `customMetadata`      | `object` | No       | Key/value pairs declared by your site. Never returned to Reviewers. See [Custom metadata](#custom-metadata)          |
+| `requestType`         | `string` | No       | `frontend`, `backend` or `both`                                                                                      |
+| `originalRequest`     | `string` | No       | The Reviewer's own words, when the voice assistant rewrote them. Up to 4,000 characters                              |
+| `suggestedChanges`    | `array`  | No       | Up to 40 changes the Reviewer liked when the voice assistant tried them. See [Suggested changes](#suggested-changes) |
+| `voiceConversationId` | `string` | No       | The voice conversation the comment came from. Ignored when it is not this Reviewer's own                             |
 
 The Widget stores the Selection's geometry under `metadata.selection`, in viewport CSS pixels. A click sends `{ viewport, element, click }` with `clickX` and `clickY`. A drag sends `{ viewport, area }` with no click coordinates, and `selector` names the area's container, the smallest element holding the whole area. See the [REST API](/docs/api-reference/rest-api#page-selection) for both shapes.
+
+### Suggested changes
+
+Each item of `suggestedChanges` has every key below. When the list is set, `screenshot` is the page before the changes and `screenshotAfter` the page with them. Your team reads them in the dashboard, the REST API, Webhook events and mirrored Issues.
+
+| Field      | Type             | Description                                                                 |
+| ---------- | ---------------- | --------------------------------------------------------------------------- |
+| `kind`     | `string`         | `style`, `text`, `move`, `hide` or `add`                                    |
+| `selector` | `string`         | CSS selector of the element. Up to 1,000 characters                         |
+| `label`    | `string`         | The element in words. Up to 200 characters                                  |
+| `property` | `string \| null` | The CSS property of a `style` change, otherwise `null`. Up to 60 characters |
+| `before`   | `string \| null` | The value before, `null` when there was nothing. Up to 4,000 characters     |
+| `after`    | `string`         | The value after, or the HTML of an added element. Up to 4,000 characters    |
+
+A list that does not match returns `422`.
 
 ### Custom metadata
 

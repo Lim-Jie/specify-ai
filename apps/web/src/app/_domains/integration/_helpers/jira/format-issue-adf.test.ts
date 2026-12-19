@@ -1173,3 +1173,107 @@ describe("formatIssueAdf with a narrated Recording", () => {
     expect(json).toContain(" · 1 min 48 s");
   });
 });
+
+describe("formatIssueAdf for a Suggestion", () => {
+  const change = {
+    kind: "style",
+    selector: "#save",
+    label: 'button "Save"',
+    property: "color",
+    before: "rgb(0, 0, 0)",
+    after: "rgb(255, 102, 0)",
+  };
+  const code = (value: string) => ({
+    type: "text",
+    text: value,
+    marks: [{ type: "code" }],
+  });
+
+  it("lists the exact values and links the page before and after", () => {
+    const doc = formatIssueAdf({
+      ...feedback,
+      screenshotUrl: "https://assets.example.test/before.png",
+      screenshotAfterUrl: "https://assets.example.test/after.png",
+      suggestedChanges: [change],
+    });
+
+    expect(doc.content).toContainEqual({
+      type: "bulletList",
+      content: [
+        {
+          type: "listItem",
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                code('button "Save"'),
+                { type: "text", text: " (" },
+                code("#save"),
+                { type: "text", text: "): " },
+                code("color"),
+                { type: "text", text: " from " },
+                code("rgb(0, 0, 0)"),
+                { type: "text", text: " to " },
+                code("rgb(255, 102, 0)"),
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const serialized = JSON.stringify(doc);
+    expect(serialized).toContain("not finished code.");
+    expect(serialized).toContain("https://assets.example.test/before.png");
+    expect(serialized).toContain("https://assets.example.test/after.png");
+    expect(serialized).not.toContain("Screenshot: ");
+  });
+
+  it("gives the HTML of a new element as a code block", () => {
+    const doc = formatIssueAdf({
+      ...feedback,
+      suggestedChanges: [
+        {
+          ...change,
+          kind: "add",
+          property: null,
+          before: null,
+          after: "<a>Help</a>",
+        },
+      ],
+    });
+
+    expect(JSON.stringify(doc)).toContain(
+      JSON.stringify({
+        type: "codeBlock",
+        attrs: { language: "html" },
+        content: [{ type: "text", text: "<a>Help</a>" }],
+      }),
+    );
+  });
+
+  it("stays within Jira's limit and never writes an empty text node", () => {
+    const doc = formatIssueAdf({
+      ...feedback,
+      suggestedChanges: Array.from({ length: 40 }, (_, index) => ({
+        ...change,
+        label: "",
+        after: index === 0 ? "" : '"'.repeat(1_000),
+      })),
+    });
+
+    const serialized = JSON.stringify(doc);
+    expect(serialized.length).toBeLessThan(32_767);
+    expect(serialized).not.toContain('"text":""');
+    expect(serialized).toContain("more changes are in Faster Fixes.");
+  });
+
+  it("stays as it was without a suggested change", () => {
+    expect(
+      formatIssueAdf({
+        ...feedback,
+        suggestedChanges: null,
+        screenshotAfterUrl: null,
+      }),
+    ).toEqual(formatIssueAdf(feedback));
+  });
+});

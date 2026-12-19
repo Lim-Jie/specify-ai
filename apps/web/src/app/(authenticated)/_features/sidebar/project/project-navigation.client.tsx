@@ -12,7 +12,13 @@ import {
   useSidebar,
 } from "@workspace/ui/components/sidebar";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { Settings2, SquareKanban, SquarePlay, Users } from "lucide-react";
+import {
+  MessagesSquare,
+  Settings2,
+  SquareKanban,
+  SquarePlay,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { InboxNewCountBadge } from "./inbox-new-count-badge.client";
@@ -27,6 +33,11 @@ export function ProjectNavigation() {
     { label: "Task board", href: "/inbox" as const, icon: SquareKanban },
     { label: "Reviewers", href: "/reviewers" as const, icon: Users },
     { label: "Videos", href: "/videos" as const, icon: SquarePlay },
+    {
+      label: "Conversations",
+      href: "/conversations" as const,
+      icon: MessagesSquare,
+    },
     { label: "Settings", href: "/settings" as const, icon: Settings2 },
   ];
 

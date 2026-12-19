@@ -15,6 +15,8 @@ const RATE_LIMITS = {
   // Feedback limit is the real ceiling. Sized for a live review session.
   submit: { max: 500, windowMs: 3_600_000 } satisfies RateLimitConfig,
   read: { max: 1000, windowMs: 3_600_000 } satisfies RateLimitConfig,
+  // Opening and ending conversations. A session reopens on every page load.
+  voice: { max: 600, windowMs: 3_600_000 } satisfies RateLimitConfig,
   // Agent ceilings are plan-tiered (see AGENT_API_RATE_LIMITS); the `max` here
   // is only a fallback and is overridden per request via `overrideMax`.
   "agent:read": { max: 1000, windowMs: 3_600_000 } satisfies RateLimitConfig,

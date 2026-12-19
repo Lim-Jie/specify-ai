@@ -2,6 +2,7 @@ import type { CustomMetadata, DiagnosticTrail } from "@fasterfixes/core";
 import { readTitleFirstSentence } from "./get-feedback-title";
 import { summarizeFeedbackRecording } from "./read-cached-recording-steps";
 import { readFeedbackSelection } from "./read-feedback-selection";
+import { readSuggestedChanges } from "./suggested-changes";
 
 /**
  * The JSON shape of a Feedback for an agent: one serializer for the agent API
@@ -31,6 +32,9 @@ type FeedbackRow = {
   metadata: unknown;
   diagnosticTrail: unknown;
   customMetadata: unknown;
+  requestType?: string | null;
+  originalRequest?: string | null;
+  suggestedChanges?: unknown;
   reviewer: { name: string };
   createdAt: Date;
 };
@@ -47,14 +51,20 @@ type VideoRow = {
 export function toAgentFeedbackItem(
   f: FeedbackRow,
   screenshotUrl: string | null,
+  screenshotAfterUrl: string | null = null,
 ) {
   const isVideoFeedback = f.videoId !== null;
+  const suggestedChanges = readSuggestedChanges(f.suggestedChanges);
 
   return {
     id: f.id,
     status: f.status,
     // The note as written: never the fallback label, never a spoken sentence.
     comment: f.comment,
+    // Frontend, backend or both; null when nobody classified the Feedback.
+    requestType: f.requestType,
+    // What the Reviewer said to the voice assistant, in their own words.
+    originalRequest: f.originalRequest,
     videoId: f.videoId,
     pageUrl: f.pageUrl,
     selection: readFeedbackSelection(f),
@@ -67,6 +77,12 @@ export function toAgentFeedbackItem(
     browserVersion: f.browserVersion,
     os: f.os,
     screenshotUrl,
+    // The page with the suggested changes applied; `screenshotUrl` is the page
+    // before them.
+    screenshotAfterUrl,
+    // What the Reviewer liked when the voice assistant tried it: a
+    // recommendation with its exact values. Null when there is none.
+    suggestedChanges: suggestedChanges.length > 0 ? suggestedChanges : null,
     // The Widget's page context has no counterpart on a video Feedback.
     metadata: isVideoFeedback
       ? null
@@ -96,8 +112,9 @@ type FeedbackListRow = FeedbackRow &
 export function toAgentFeedbackListItem(
   f: FeedbackListRow,
   screenshotUrl: string | null,
+  screenshotAfterUrl: string | null = null,
 ) {
-  const item = toAgentFeedbackItem(f, screenshotUrl);
+  const item = toAgentFeedbackItem(f, screenshotUrl, screenshotAfterUrl);
   const narrated = f.recordingForm === "narrated";
   const summary = summarizeFeedbackRecording(f);
   return {

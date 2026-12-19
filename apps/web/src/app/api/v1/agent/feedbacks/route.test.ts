@@ -216,6 +216,8 @@ describe("GET /api/v1/agent/feedbacks", () => {
           browserVersion: "120",
           os: "macOS",
           screenshotUrl: SIGNED_ASSET_URL,
+          screenshotAfterUrl: null,
+          suggestedChanges: null,
           metadata: { source: "bugherd" },
           diagnosticTrail: null,
           customMetadata: { userId: "user_42", beta: true },
@@ -551,6 +553,8 @@ describe("GET /api/v1/agent/feedbacks with the video filter", () => {
           browserVersion: "142",
           os: "macOS",
           screenshotUrl: SIGNED_ASSET_URL,
+          screenshotAfterUrl: null,
+          suggestedChanges: null,
           metadata: null,
           diagnosticTrail: null,
           customMetadata: null,
@@ -815,5 +819,31 @@ describe("POST /api/v1/agent/feedbacks", () => {
     );
 
     expect(inngestSendDouble).not.toHaveBeenCalled();
+  });
+});
+
+describe("the request type on /api/v1/agent/feedbacks", () => {
+  it("filters by it and returns it", async () => {
+    agentApiPrisma.feedback.findMany.mockResolvedValue([
+      { ...feedbackRow, requestType: "backend", originalRequest: "it is slow" },
+    ]);
+
+    const response = await GET(
+      agentRequest(`${LIST_URL}&request_type=backend`),
+    );
+
+    expect(agentApiPrisma.feedback.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { projectId: PROJECT_ID, requestType: "backend" },
+      }),
+    );
+    expect(await response.json()).toMatchObject({
+      feedbacks: [{ requestType: "backend", originalRequest: "it is slow" }],
+    });
+  });
+
+  it("refuses an unknown one", async () => {
+    const response = await GET(agentRequest(`${LIST_URL}&request_type=design`));
+    expect(response.status).toBe(422);
   });
 });

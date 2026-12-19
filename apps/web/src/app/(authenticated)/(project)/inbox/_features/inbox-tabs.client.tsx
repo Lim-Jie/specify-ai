@@ -25,6 +25,7 @@ import {
   BOARD_SORTS,
   DEFAULT_BOARD_SORT,
 } from "../_helpers/board-column-order";
+import { BOARD_REQUEST_TYPES } from "../_helpers/board-request-type";
 import {
   parseBoardSource,
   serializeBoardSource,
@@ -50,6 +51,10 @@ export function InboxTabs() {
   const source = React.useMemo(
     () => parseBoardSource(sourceParam),
     [sourceParam],
+  );
+  const [requestType, setRequestType] = useQueryState(
+    "type",
+    parseAsStringLiteral(BOARD_REQUEST_TYPES),
   );
   const [sort, setSort] = useQueryState(
     "sort",
@@ -107,6 +112,8 @@ export function InboxTabs() {
               onSourceChange={(next) =>
                 void setSourceParam(serializeBoardSource(next))
               }
+              requestType={requestType}
+              onRequestTypeChange={(next) => void setRequestType(next)}
               sort={sort}
               onSortChange={setSort}
             />
@@ -164,6 +171,7 @@ export function InboxTabs() {
               <KanbanBoard
                 feedback={feedback}
                 source={source}
+                requestType={requestType}
                 sort={sort}
                 onSelectFeedback={(id) => setSelectedFeedbackId(id)}
               />

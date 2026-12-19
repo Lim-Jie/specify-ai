@@ -40,12 +40,13 @@ A card contains:
 - Page URL
 - The selected element: its component path, source file, DOM selector and click position, or an [area](#area-feedback) and the element it sits inside
 - Link to play the [Recording](/docs/widget/recording) and its duration, when the feedback has one
+- [Suggested changes](/docs/api-reference/rest-api#suggested-changes) with their exact values, when the feedback has any
 - Browser info, viewport and the reviewer's name
 - Custom metadata, when the widget sends it
 - Console logs and network requests
 - Link to the feedback in the dashboard
 
-The screenshot is attached as the card's cover. When the console logs and network requests exceed Trello's description limit, the description is cut and keeps the dashboard link.
+The screenshot is attached as the card's cover, and the page with the suggested changes as a second file. When the console logs and network requests exceed Trello's description limit, the description is cut and keeps the dashboard link.
 
 An automatic card waits up to 30 seconds for the Recording to upload, a manual card is created at once, and a Recording that arrives later is added to the card. The Recording link requires a Faster Fixes login, and the share link of a Video never appears on a card.
 

@@ -113,6 +113,8 @@ describe("listFeedbacks", () => {
         browserVersion: "120",
         os: "macOS",
         screenshotUrl: SIGNED_ASSET_URL,
+        screenshotAfterUrl: null,
+        suggestedChanges: null,
         metadata: { source: "bugherd" },
         diagnosticTrail: null,
         customMetadata: { userId: "user_42", beta: true },

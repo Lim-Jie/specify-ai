@@ -5,13 +5,12 @@ import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { readScreenshotField } from "./_helpers/read-screenshot-field";
 import { createFeedback } from "./_services/create-feedback";
 import { CreateFeedbackSchema } from "./_services/create-feedback.schema";
 import { createFeedbackScreenshot } from "@/app/_domains/feedback/_services/create-feedback-screenshot";
 import { getFeedbackCapacity } from "@/app/_domains/feedback/_services/get-feedback-capacity";
 import { listFeedbacks } from "./_services/list-feedbacks";
-
-const ALLOWED_SCREENSHOT_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 // POST /api/v1/feedback — submit new feedback (multipart)
 export async function POST(req: NextRequest) {
@@ -89,55 +88,57 @@ export async function POST(req: NextRequest) {
 
   const data = parsed.data;
 
-  // Handle optional screenshot upload
-  let screenshotId: string | undefined;
-  const screenshotField = formData.get("screenshot");
-  if (screenshotField !== null && !(screenshotField instanceof File)) {
-    console.warn(
-      "[feedback] screenshot field is not a File, type:",
-      typeof screenshotField,
-      "| value preview:",
-      String(screenshotField).slice(0, 100),
-    );
-  }
-  if (screenshotField instanceof File) {
-    if (!ALLOWED_SCREENSHOT_TYPES.includes(screenshotField.type)) {
+  // Both pictures are checked before either is stored, so a refused submit
+  // leaves no file behind.
+  const screenshot = await readScreenshotField(formData, "screenshot");
+  // The second one only means something beside the changes it shows.
+  const screenshotAfter = data.suggestedChanges?.length
+    ? await readScreenshotField(formData, "screenshotAfter")
+    : ({ kind: "none" } as const);
+  for (const field of [screenshot, screenshotAfter]) {
+    if (field.kind === "refused") {
       return NextResponse.json(
-        { error: "Invalid screenshot type. Allowed: PNG, JPEG, WebP" },
-        { status: 400 },
+        { error: field.error },
+        { status: field.status },
       );
     }
-
-    // A storage failure is not a reason to lose the Feedback: the submit goes
-    // on without the screenshot, as it always has.
-    try {
-      const buffer = Buffer.from(await screenshotField.arrayBuffer());
-      if (buffer.length > 5 * 1024 * 1024) {
-        console.warn("[feedback] screenshot exceeds 5MB limit:", buffer.length);
-        return NextResponse.json(
-          { error: "Screenshot exceeds 5MB limit" },
-          { status: 413 },
-        );
-      }
-
-      screenshotId = await createFeedbackScreenshot({
-        projectId: project.id,
-        contentType: screenshotField.type,
-        body: buffer,
-      });
-    } catch (err) {
-      console.error("[feedback] screenshot upload failed:", err);
-    }
   }
+
+  const [screenshotId, screenshotAfterId] = await Promise.all([
+    storeScreenshot(project.id, "screenshot", screenshot),
+    storeScreenshot(project.id, "screenshot-after", screenshotAfter),
+  ]);
 
   const feedback = await createFeedback({
     projectId: project.id,
     reviewerId: reviewer.id,
     screenshotId,
+    screenshotAfterId,
     data,
   });
 
   return NextResponse.json(feedback, { status: 201 });
+}
+
+// A storage failure is not a reason to lose the Feedback: the submit goes on
+// without the picture, as it always has.
+async function storeScreenshot(
+  projectId: string,
+  name: "screenshot" | "screenshot-after",
+  field: Awaited<ReturnType<typeof readScreenshotField>>,
+) {
+  if (field.kind !== "file") return undefined;
+  try {
+    return await createFeedbackScreenshot({
+      projectId,
+      name,
+      contentType: field.contentType,
+      body: field.body,
+    });
+  } catch (err) {
+    console.error(`[feedback] ${name} upload failed:`, err);
+    return undefined;
+  }
 }
 
 // GET /api/v1/feedback — fetch feedback for a page

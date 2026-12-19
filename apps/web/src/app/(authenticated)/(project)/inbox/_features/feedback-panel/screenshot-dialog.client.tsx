@@ -12,18 +12,22 @@ import { SelectionFrameSwitch } from "./selection-frame-switch.client";
 
 type ScreenshotDialogProps = {
   src: string;
+  alt?: string;
   /** What the Reviewer marked, drawn over the image; the switch hides it. */
   overlay: ReactNode;
+  isOverlayShownAtFirst?: boolean;
   /** Pinned to a corner of the image whatever the switch says. */
   badge?: ReactNode;
 };
 
 export function ScreenshotDialog({
   src,
+  alt = "Feedback screenshot",
   overlay,
+  isOverlayShownAtFirst = true,
   badge,
 }: ScreenshotDialogProps) {
-  const [isFrameShown, setIsFrameShown] = useState(true);
+  const [isFrameShown, setIsFrameShown] = useState(isOverlayShownAtFirst);
   const hasOverlay = overlay !== null && overlay !== undefined;
   const visibleOverlay = hasOverlay && isFrameShown ? overlay : null;
 
@@ -33,11 +37,7 @@ export function ScreenshotDialog({
         <DialogTrigger asChild>
           <button type="button" className="relative cursor-zoom-in">
             {/* eslint-disable-next-line @next/next/no-img-element -- screenshots come from the deployment's own storage host, which is not in the static remotePatterns allowlist */}
-            <img
-              src={src}
-              alt="Feedback screenshot"
-              className="w-full rounded-md border"
-            />
+            <img src={src} alt={alt} className="w-full rounded-md border" />
             {visibleOverlay}
             {badge}
           </button>
@@ -45,7 +45,7 @@ export function ScreenshotDialog({
         <DialogContent className="flex h-[calc(100vh-2rem)] flex-col gap-0 overflow-auto rounded-none border-none p-0 sm:max-w-[calc(100%-2rem)]">
           <DialogTitle className="sr-only">Screenshot preview</DialogTitle>
           <DialogDescription className="sr-only">
-            Full-size feedback screenshot
+            {alt}, full size
           </DialogDescription>
           {hasOverlay && (
             <SelectionFrameSwitch
@@ -60,7 +60,7 @@ export function ScreenshotDialog({
               {/* eslint-disable-next-line @next/next/no-img-element -- screenshots come from the deployment's own storage host, which is not in the static remotePatterns allowlist */}
               <img
                 src={src}
-                alt="Feedback screenshot"
+                alt={alt}
                 className="block max-h-[calc(100vh-2rem-3rem)] max-w-full object-contain"
               />
               {visibleOverlay}

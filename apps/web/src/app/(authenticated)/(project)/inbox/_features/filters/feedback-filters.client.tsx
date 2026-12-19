@@ -1,5 +1,6 @@
 "use client";
 
+import { REQUEST_TYPE_LABELS, RequestTypeEnum } from "@/app/_domains/feedback";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ import {
 } from "@workspace/ui/components/select";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import * as React from "react";
+import type { BoardRequestType } from "../../_helpers/board-request-type";
 import type { BoardSort } from "../../_helpers/board-column-order";
 import {
   type BoardSource,
@@ -35,6 +37,8 @@ type FeedbackFiltersProps = {
   projectId: string;
   source: BoardSource;
   onSourceChange: (source: BoardSource) => void;
+  requestType: BoardRequestType | null;
+  onRequestTypeChange: (requestType: BoardRequestType | null) => void;
   sort: BoardSort;
   onSortChange: (sort: BoardSort) => void;
 };
@@ -83,6 +87,8 @@ export function FeedbackFilters({
   projectId,
   source,
   onSourceChange,
+  requestType,
+  onRequestTypeChange,
   sort,
   onSortChange,
 }: FeedbackFiltersProps) {
@@ -153,6 +159,29 @@ export function FeedbackFilters({
           );
         },
       })}
+
+      <Select
+        value={requestType ?? "all"}
+        onValueChange={(next: BoardRequestType | "all") =>
+          onRequestTypeChange(next === "all" ? null : next)
+        }
+      >
+        <SelectTrigger
+          className="w-full sm:w-[190px]"
+          aria-label="Filter by request type"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">All request types</SelectItem>
+          {RequestTypeEnum.options.map((option) => (
+            <SelectItem key={option} value={option}>
+              {REQUEST_TYPE_LABELS[option]}
+            </SelectItem>
+          ))}
+          <SelectItem value="unclassified">Not classified</SelectItem>
+        </SelectContent>
+      </Select>
 
       <Select value={sort} onValueChange={onSortChange}>
         <SelectTrigger className="w-full sm:w-[160px]">

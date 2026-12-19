@@ -38,8 +38,14 @@ export async function deleteVideo(
   // The cascades only null each Asset reference, so the ids are collected
   // first and freed once the Video is gone.
   const screenshots = await db.feedback.findMany({
-    where: { videoId, screenshotId: { not: null } },
-    select: { screenshotId: true },
+    where: {
+      videoId,
+      OR: [
+        { screenshotId: { not: null } },
+        { screenshotAfterId: { not: null } },
+      ],
+    },
+    select: { screenshotId: true, screenshotAfterId: true },
   });
 
   await db.video.delete({ where: { id: videoId } });
@@ -48,7 +54,10 @@ export async function deleteVideo(
     [
       video.fileAssetId,
       video.posterAssetId,
-      ...screenshots.map(({ screenshotId }) => screenshotId),
+      ...screenshots.flatMap(({ screenshotId, screenshotAfterId }) => [
+        screenshotId,
+        screenshotAfterId,
+      ]),
     ].filter((id): id is string => id !== null),
   );
 

@@ -312,6 +312,24 @@ describe("DELETE /api/v1/review/:secret/feedbacks/:id", () => {
     ]);
   });
 
+  it("frees a second Screenshot with the first", async () => {
+    reviewApiTables.assets = [
+      { id: SCREENSHOT_ASSET_ID, key: SCREENSHOT_KEY },
+      { id: "asset_after", key: "feedback-screenshots/after.jpg" },
+    ];
+    reviewApiTables.feedbacks = [
+      feedbackRow({
+        screenshotId: SCREENSHOT_ASSET_ID,
+        screenshotAfterId: "asset_after",
+      }),
+    ];
+
+    const response = await deleteFeedback();
+
+    expect(response.status).toBe(204);
+    expect(reviewApiTables.assets).toEqual([]);
+  });
+
   it("leaves the other Feedback of the Reviewer in place", async () => {
     reviewApiTables.feedbacks.push(feedbackRow({ id: "feedback_2" }));
 

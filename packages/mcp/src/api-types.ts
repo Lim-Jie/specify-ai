@@ -1,7 +1,11 @@
 export type FeedbackStatus = "new" | "in_progress" | "resolved" | "closed";
 
+/** Which side of the product a Feedback concerns. */
+export type RequestType = "frontend" | "backend" | "both";
+
 export type ListFeedbacksParams = {
   status?: string;
+  request_type?: RequestType;
   page_url?: string;
   /** A Video id; exclusive with `page_url`. */
   video?: string;
@@ -37,11 +41,31 @@ export type FeedbackSelectionJson = {
   area: { x: number; y: number; width: number; height: number } | null;
 };
 
+/** Something tried on a copy of the page that the Reviewer liked. */
+export type SuggestedChangeJson = {
+  kind: "style" | "text" | "move" | "hide" | "add";
+  selector: string;
+  label: string;
+  /** The CSS property of a `style` change, null for the others. */
+  property: string | null;
+  /** Null for something that was not there. */
+  before: string | null;
+  /** The HTML of the element for an `add`. */
+  after: string;
+};
+
 export type FeedbackJson = {
   id: string;
   status: string;
   /** The note as written; empty when the Reviewer wrote none. */
   comment: string;
+  /** Null when nobody classified the Feedback; absent on an older server. */
+  requestType?: RequestType | null;
+  /**
+   * What the Reviewer said to the voice assistant, in their own words. Null on
+   * a typed Feedback; absent on an older server.
+   */
+  originalRequest?: string | null;
   /** Null on a page Feedback. */
   videoId: string | null;
   /** Null on a video Feedback. */
@@ -57,6 +81,13 @@ export type FeedbackJson = {
   browserVersion: string | null;
   os: string | null;
   screenshotUrl: string | null;
+  /**
+   * The page with the suggested changes, while `screenshotUrl` shows it before
+   * them. Null without a Suggestion; absent on an older server.
+   */
+  screenshotAfterUrl?: string | null;
+  /** Null when there is none; absent on an older server. */
+  suggestedChanges?: SuggestedChangeJson[] | null;
   /** Element context and pin placement, set by the Widget. */
   metadata: Record<string, unknown> | null;
   /** Null in a listing for a narrated Recording: read it with `get_feedback`. */
@@ -184,6 +215,8 @@ export type CreateFeedbackInput = {
   comment: string;
   pageUrl: string;
   status?: FeedbackStatus;
+  requestType?: RequestType;
+  originalRequest?: string;
   selector?: string;
   clickX?: number;
   clickY?: number;

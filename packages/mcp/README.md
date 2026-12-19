@@ -171,14 +171,17 @@ Or set up a scheduled task to fetch and fix feedback automatically.
 
 List feedback items for your project. Returns page URL, CSS selector, click coordinates, component tree, browser info, and screenshot. Feedback left on a video carries a `videoId` and a `selection` instead of the page fields: `startMs`, `endMs` (null for an instant), and a `point` or `area` in normalized 0..1 frame coordinates (both null when the reviewer marked time only).
 
-| Parameter  | Type   | Required | Description                                                                  |
-| ---------- | ------ | -------- | ---------------------------------------------------------------------------- |
-| `status`   | string | No       | Filter: `new`, `in_progress`, `resolved`, `closed`                           |
-| `page_url` | string | No       | Filter by the page where feedback was left                                   |
-| `video_id` | string | No       | Filter by a video id from `list_videos`. Cannot be combined with `page_url`. |
-| `format`   | string | No       | `markdown` (default) or `json`                                               |
+| Parameter      | Type   | Required | Description                                                                  |
+| -------------- | ------ | -------- | ---------------------------------------------------------------------------- |
+| `status`       | string | No       | Filter: `new`, `in_progress`, `resolved`, `closed`                           |
+| `request_type` | string | No       | Filter: `frontend`, `backend`, `both`                                        |
+| `page_url`     | string | No       | Filter by the page where feedback was left                                   |
+| `video_id`     | string | No       | Filter by a video id from `list_videos`. Cannot be combined with `page_url`. |
+| `format`       | string | No       | `markdown` (default) or `json`                                               |
 
 With `video_id` and `format: json`, the response opens with a `video` block (`id`, `title`, `filename`, `durationMs`, `width`, `height`) so normalized coordinates can be converted to pixels. Screenshot URLs expire after one hour.
+
+A feedback item with suggested changes lists their exact values and links the page before and after them. They are what the reviewer liked when it was tried on a copy of the page: a recommendation, not finished code.
 
 A feedback item with a [Recording](https://faster-fixes.com/docs/widget/recording) carries one Recording line with its duration and, once `get_feedback` has read it, its number of steps. The listing never carries the timeline.
 
@@ -191,6 +194,8 @@ Get one feedback item in full: its markdown and its screenshot as an image. When
 | `feedback_id` | string | Yes      | The feedback ID from `list_feedbacks` |
 
 When the screenshot cannot be downloaded or is larger than 3 MB, only the markdown is returned, with the screenshot's link.
+
+An item with suggested changes returns two images, the page before and after them.
 
 ### `list_videos`
 
@@ -238,21 +243,23 @@ Create one or many feedback items. Designed for migrating from BugHerd, Marker.i
 
 Each feedback item:
 
-| Field            | Type   | Required | Description                                                              |
-| ---------------- | ------ | -------- | ------------------------------------------------------------------------ |
-| `comment`        | string | Yes      | Bug description / feedback text.                                         |
-| `pageUrl`        | string | Yes      | Page URL where the feedback was originally left.                         |
-| `status`         | string | No       | `new` (default), `in_progress`, `resolved`, or `closed`.                 |
-| `selector`       | string | No       | CSS selector of the targeted element.                                    |
-| `clickX`         | number | No       | Click X coordinate (px).                                                 |
-| `clickY`         | number | No       | Click Y coordinate (px).                                                 |
-| `browserName`    | string | No       | Browser name from the original report.                                   |
-| `browserVersion` | string | No       | Browser version.                                                         |
-| `os`             | string | No       | Operating system.                                                        |
-| `viewportWidth`  | number | No       | Viewport width (px).                                                     |
-| `viewportHeight` | number | No       | Viewport height (px).                                                    |
-| `createdAt`      | string | No       | ISO 8601 timestamp. Preserves the original report date during migration. |
-| `metadata`       | object | No       | Arbitrary key/value pairs (e.g. `{ "originalId": "bh-12345" }`).         |
+| Field             | Type   | Required | Description                                                              |
+| ----------------- | ------ | -------- | ------------------------------------------------------------------------ |
+| `comment`         | string | Yes      | Bug description / feedback text.                                         |
+| `pageUrl`         | string | Yes      | Page URL where the feedback was originally left.                         |
+| `status`          | string | No       | `new` (default), `in_progress`, `resolved`, or `closed`.                 |
+| `requestType`     | string | No       | `frontend`, `backend` or `both`.                                         |
+| `originalRequest` | string | No       | The reviewer's own words, when the comment was rewritten.                |
+| `selector`        | string | No       | CSS selector of the targeted element.                                    |
+| `clickX`          | number | No       | Click X coordinate (px).                                                 |
+| `clickY`          | number | No       | Click Y coordinate (px).                                                 |
+| `browserName`     | string | No       | Browser name from the original report.                                   |
+| `browserVersion`  | string | No       | Browser version.                                                         |
+| `os`              | string | No       | Operating system.                                                        |
+| `viewportWidth`   | number | No       | Viewport width (px).                                                     |
+| `viewportHeight`  | number | No       | Viewport height (px).                                                    |
+| `createdAt`       | string | No       | ISO 8601 timestamp. Preserves the original report date during migration. |
+| `metadata`        | object | No       | Arbitrary key/value pairs (e.g. `{ "originalId": "bh-12345" }`).         |
 
 ## Environment variables
 

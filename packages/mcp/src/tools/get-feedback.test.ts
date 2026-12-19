@@ -8,17 +8,31 @@ const SCREENSHOT_URL = "https://storage.test/screenshots/one.png";
 const MARKDOWN = `# Feedback\n\n## Timeline\n\n-1.2 s  click button "Save"\n\n![Feedback screenshot](${SCREENSHOT_URL})\n`;
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
 
-function feedbackJson(screenshotUrl: string | null) {
-  return { id: FEEDBACK_ID, screenshotUrl, recording: null };
+const AFTER_URL = "https://storage.test/screenshots/after.png";
+const AFTER_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 4, 5, 6]);
+
+function feedbackJson(
+  screenshotUrl: string | null,
+  screenshotAfterUrl: string | null = null,
+) {
+  return {
+    id: FEEDBACK_ID,
+    screenshotUrl,
+    screenshotAfterUrl,
+    recording: null,
+  };
 }
 
-function apiRoute(screenshotUrl: string | null) {
+function apiRoute(
+  screenshotUrl: string | null,
+  screenshotAfterUrl: string | null = null,
+) {
   return (url: URL) =>
     url.searchParams.get("format") === "markdown"
       ? new Response(MARKDOWN, {
           headers: { "Content-Type": "text/markdown; charset=utf-8" },
         })
-      : Response.json(feedbackJson(screenshotUrl));
+      : Response.json(feedbackJson(screenshotUrl, screenshotAfterUrl));
 }
 
 async function callGetFeedback() {
@@ -56,6 +70,67 @@ describe("get_feedback", () => {
       },
     ]);
     expect(result).not.toHaveProperty("structuredContent");
+  });
+
+  it("returns the page before and after the suggested changes, each named", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        fetchStub({
+          [FEEDBACK_PATH]: apiRoute(SCREENSHOT_URL, AFTER_URL),
+          [SCREENSHOT_URL]: () =>
+            new Response(PNG_BYTES, {
+              headers: { "Content-Type": "image/png" },
+            }),
+          [AFTER_URL]: () =>
+            new Response(AFTER_BYTES, {
+              headers: { "Content-Type": "image/png" },
+            }),
+        }),
+      ),
+    );
+
+    const result = await callGetFeedback();
+
+    expect(result.content).toEqual([
+      { type: "text", text: MARKDOWN },
+      { type: "text", text: "The page before the suggested changes:" },
+      {
+        type: "image",
+        data: Buffer.from(PNG_BYTES).toString("base64"),
+        mimeType: "image/png",
+      },
+      { type: "text", text: "The page with the suggested changes:" },
+      {
+        type: "image",
+        data: Buffer.from(AFTER_BYTES).toString("base64"),
+        mimeType: "image/png",
+      },
+    ]);
+  });
+
+  it("still names the second picture when the first cannot be downloaded", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        fetchStub({
+          [FEEDBACK_PATH]: apiRoute(SCREENSHOT_URL, AFTER_URL),
+          [SCREENSHOT_URL]: () => new Response("Forbidden", { status: 403 }),
+          [AFTER_URL]: () =>
+            new Response(AFTER_BYTES, {
+              headers: { "Content-Type": "image/png" },
+            }),
+        }),
+      ),
+    );
+
+    const result = await callGetFeedback();
+
+    expect(result.content).toEqual([
+      { type: "text", text: MARKDOWN },
+      { type: "text", text: "The page with the suggested changes:" },
+      expect.objectContaining({ type: "image" }),
+    ]);
   });
 
   it("sends the token to the API and not to the Screenshot's host", async () => {

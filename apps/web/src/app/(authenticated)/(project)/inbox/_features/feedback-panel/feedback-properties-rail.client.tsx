@@ -14,6 +14,7 @@ import type { ListFeedbackOutput } from "../../_services/list-feedback";
 import { AssigneeSelect } from "./assignee-select.client";
 import { CopyFeedbackMarkdown } from "./copy-feedback-markdown.client";
 import { CustomMetadataSection } from "./custom-metadata-section.client";
+import { RequestTypeSelect } from "./request-type-select.client";
 import { StatusSelect } from "./status-select.client";
 import { TrackersSection } from "./trackers-section.client";
 import { ViewDiagnosticsDialog } from "./view-diagnostics-dialog.client";
@@ -45,6 +46,13 @@ export function FeedbackPropertiesRail({
     <aside className="flex flex-col gap-5 border-t bg-muted/30 p-5 md:border-t-0 md:border-l md:pt-12">
       <Property label="Status">
         <StatusSelect feedbackId={feedback.id} value={feedback.status} />
+      </Property>
+
+      <Property label="Request type">
+        <RequestTypeSelect
+          feedbackId={feedback.id}
+          value={feedback.requestType}
+        />
       </Property>
 
       <AssigneeSelect
@@ -101,6 +109,14 @@ export function FeedbackPropertiesRail({
 
       <Property label="Reported by">
         <span className="text-sm">{feedback.reviewer.name}</span>
+        {feedback.voiceConversationId && (
+          <Link
+            href={`/conversations/${feedback.voiceConversationId}`}
+            className="text-sm text-primary hover:underline"
+          >
+            View conversation
+          </Link>
+        )}
         <span className="text-xs text-muted-foreground">
           {format(new Date(feedback.createdAt), "MMM d, yyyy")}, updated{" "}
           {formatDistanceToNow(new Date(feedback.updatedAt), {

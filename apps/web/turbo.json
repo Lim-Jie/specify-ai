@@ -93,7 +93,15 @@
         "TRANSCRIPTION_PROVIDER",
         "TRANSCRIPTION_API_KEY",
         "TRANSCRIPTION_BASE_URL",
-        "TRANSCRIPTION_MODEL"
+        "TRANSCRIPTION_MODEL",
+
+        // The voice assistant is not set up while any of the first four is unset.
+        "VOICE_SERVICE_SECRET",
+        "LIVEKIT_URL",
+        "LIVEKIT_API_KEY",
+        "LIVEKIT_API_SECRET",
+        "LIVEKIT_PUBLIC_URL",
+        "VOICE_TOKEN_ENCRYPTION_KEY"
       ]
     }
   }

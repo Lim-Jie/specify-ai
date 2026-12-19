@@ -6,14 +6,20 @@
 import {
   describeSelectionArea,
   type FeedbackTitleSource,
+  fitSuggestedChanges,
   fitTimeline,
   formatConsoleRepeat,
   formatNarratedRecordingDuration,
+  formatSuggestedChangesLeftOut,
   formatTimelineNotes,
   formatTimelineStep,
   formatTimelineTime,
   getFeedbackTitle,
+  getSuggestedChangeName,
   readPageSelection,
+  readSuggestedChanges,
+  type SuggestedChange,
+  SUGGESTION_NOTICE,
   type TimelineClock,
 } from "@/app/_domains/feedback";
 import {
@@ -27,6 +33,7 @@ import {
   type IssueTimeline,
   type IssueTimelineEntry,
   isNarratedFeedback,
+  ISSUE_SUGGESTED_CHANGES_LEFT_OUT,
   issueTimelineLeftOut,
   keptDiagnosticTrail,
   prepareIssueShortDiagnostics,
@@ -37,6 +44,9 @@ import type { CustomMetadata, DiagnosticTrail } from "@fasterfixes/core";
 // Jira's limit on a description, counted here on the serialized document,
 // which is never shorter than the text Jira may count instead.
 const JIRA_DESCRIPTION_MAX_CHARACTERS = 32_767;
+
+// The share of it the suggested changes may take, counted the same way.
+const JIRA_SUGGESTED_CHANGES_MAX_CHARACTERS = 14_000;
 
 type AdfMark =
   | { type: "strong" }
@@ -52,6 +62,7 @@ type AdfNode =
   | { type: "blockquote"; content: AdfNode[] }
   | { type: "bulletList"; content: AdfNode[] }
   | { type: "listItem"; content: AdfNode[] }
+  | { type: "codeBlock"; attrs: { language: string }; content: AdfText[] }
   | { type: "expand"; attrs: { title: string }; content: AdfNode[] };
 
 export type AdfDocument = {
@@ -73,6 +84,9 @@ export type FeedbackForJiraIssue = {
   viewportWidth: number | null;
   viewportHeight: number | null;
   screenshotUrl: string | null;
+  // Optional: set on a Feedback with a Suggestion only.
+  screenshotAfterUrl?: string | null;
+  suggestedChanges?: unknown;
   reviewerName: string;
   metadata: Record<string, unknown> | null;
   diagnosticTrail: DiagnosticTrail | null;
@@ -154,7 +168,10 @@ export function formatIssueAdf(feedback: FeedbackForJiraIssue): AdfDocument {
     content.push(recordingParagraph(feedback.recording));
   }
 
-  if (feedback.screenshotUrl) {
+  const suggestion = suggestedChangesNodes(feedback);
+  if (suggestion.length > 0) {
+    content.push(...suggestion);
+  } else if (feedback.screenshotUrl) {
     content.push(screenshotParagraph(feedback.screenshotUrl));
   }
 
@@ -225,11 +242,91 @@ function quoteComment(comment: string): AdfNode {
 
 // ADF cannot hotlink an external image: `mediaSingle` only references files
 // already uploaded to Jira's media store, so the screenshot ships as a link.
-function screenshotParagraph(screenshotUrl: string): AdfNode {
+function screenshotParagraph(
+  screenshotUrl: string,
+  label = "Screenshot",
+): AdfNode {
   return paragraph([
-    text("Screenshot: ", [{ type: "strong" }]),
+    text(`${label}: `, [{ type: "strong" }]),
     link("view", screenshotUrl),
   ]);
+}
+
+// Same content as the Markdown formatter's block: the exact values, then the
+// page before and after.
+function suggestedChangesNodes({
+  suggestedChanges,
+  screenshotUrl,
+  screenshotAfterUrl,
+}: FeedbackForJiraIssue): AdfNode[] {
+  const changes = readSuggestedChanges(suggestedChanges);
+  if (changes.length === 0) return [];
+
+  const { kept, leftOutCount } = fitSuggestedChanges(
+    changes,
+    JIRA_SUGGESTED_CHANGES_MAX_CHARACTERS,
+    (change) => JSON.stringify(suggestedChangeItem(change)).length,
+  );
+  const note = formatSuggestedChangesLeftOut(
+    leftOutCount,
+    ISSUE_SUGGESTED_CHANGES_LEFT_OUT,
+  );
+  return [
+    paragraph([
+      text("Suggested changes: ", [{ type: "strong" }]),
+      text(SUGGESTION_NOTICE),
+    ]),
+    ...(kept.length > 0
+      ? [
+          {
+            type: "bulletList" as const,
+            content: kept.map(suggestedChangeItem),
+          },
+        ]
+      : []),
+    ...(note ? [paragraph([text(note)])] : []),
+    ...(screenshotUrl ? [screenshotParagraph(screenshotUrl, "Before")] : []),
+    ...(screenshotAfterUrl
+      ? [screenshotParagraph(screenshotAfterUrl, "After")]
+      : []),
+  ];
+}
+
+function suggestedChangeItem(change: SuggestedChange): AdfNode {
+  const target = [
+    codeText(change.label),
+    text(" ("),
+    codeText(change.selector),
+    text("): "),
+  ];
+  if (change.kind === "add") {
+    return {
+      type: "listItem",
+      content: [
+        paragraph([...target, text("new element")]),
+        {
+          type: "codeBlock",
+          attrs: { language: "html" },
+          content: change.after === "" ? [] : [text(change.after)],
+        },
+      ],
+    };
+  }
+  const name = getSuggestedChangeName(change);
+  return bullet([
+    ...target,
+    change.kind === "style" ? codeText(name) : text(name.toLowerCase()),
+    text(" from "),
+    change.before === null ? text("nothing") : codeText(change.before),
+    text(" to "),
+    codeText(change.after),
+  ]);
+}
+
+// Jira rejects a text node with an empty string.
+function codeText(value: string): AdfText {
+  const line = collapseWhitespace(value);
+  return line === "" ? text("(empty)") : text(line, [{ type: "code" }]);
 }
 
 function recordingParagraph({

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createTrelloCardCover } from "./create-trello-card-cover";
+import { createTrelloCardScreenshot } from "./create-trello-card-screenshot";
 import { TRELLO_ATTACHMENT_MAX_BYTES } from "./trello-client";
 import { TrelloRequestError } from "./trello-request-error";
 
@@ -19,7 +19,7 @@ const SCREENSHOT = {
 const FILE = Buffer.from("png-bytes");
 
 function makeDeps(
-  overrides: Partial<Parameters<typeof createTrelloCardCover>[1]> = {},
+  overrides: Partial<Parameters<typeof createTrelloCardScreenshot>[1]> = {},
 ) {
   return {
     readFile: vi.fn(async () => FILE),
@@ -28,15 +28,16 @@ function makeDeps(
   };
 }
 
-describe("createTrelloCardCover", () => {
-  it("uploads the Screenshot to the card", async () => {
+describe("createTrelloCardScreenshot", () => {
+  it("uploads the Screenshot to the card as its cover", async () => {
     const deps = makeDeps();
 
-    const result = await createTrelloCardCover(
+    const result = await createTrelloCardScreenshot(
       {
         organizationId: "organization_1",
         cardId: "card_1",
         screenshot: SCREENSHOT,
+        isCover: true,
       },
       deps,
     );
@@ -49,6 +50,32 @@ describe("createTrelloCardCover", () => {
         file: FILE,
         name: "screenshot.png",
         mimeType: "image/png",
+        setCover: true,
+      },
+    );
+  });
+
+  it("keeps the cover when it uploads a second picture", async () => {
+    const deps = makeDeps();
+
+    await createTrelloCardScreenshot(
+      {
+        organizationId: "organization_1",
+        cardId: "card_1",
+        screenshot: { ...SCREENSHOT, filename: "screenshot-after.png" },
+        isCover: false,
+      },
+      deps,
+    );
+
+    expect(deps.uploadAttachment).toHaveBeenCalledWith(
+      "organization_1",
+      "card_1",
+      {
+        file: FILE,
+        name: "screenshot-after.png",
+        mimeType: "image/png",
+        setCover: false,
       },
     );
   });
@@ -56,8 +83,13 @@ describe("createTrelloCardCover", () => {
   it("does nothing for a Feedback without a Screenshot", async () => {
     const deps = makeDeps();
 
-    const result = await createTrelloCardCover(
-      { organizationId: "organization_1", cardId: "card_1", screenshot: null },
+    const result = await createTrelloCardScreenshot(
+      {
+        organizationId: "organization_1",
+        cardId: "card_1",
+        screenshot: null,
+        isCover: true,
+      },
       deps,
     );
 
@@ -68,11 +100,12 @@ describe("createTrelloCardCover", () => {
   it("skips a Screenshot over Trello's attachment limit", async () => {
     const deps = makeDeps();
 
-    const result = await createTrelloCardCover(
+    const result = await createTrelloCardScreenshot(
       {
         organizationId: "organization_1",
         cardId: "card_1",
         screenshot: { ...SCREENSHOT, size: TRELLO_ATTACHMENT_MAX_BYTES + 1 },
+        isCover: true,
       },
       deps,
     );
@@ -84,11 +117,12 @@ describe("createTrelloCardCover", () => {
   it("skips a Screenshot missing from storage", async () => {
     const deps = makeDeps({ readFile: vi.fn(async () => null) });
 
-    const result = await createTrelloCardCover(
+    const result = await createTrelloCardScreenshot(
       {
         organizationId: "organization_1",
         cardId: "card_1",
         screenshot: SCREENSHOT,
+        isCover: true,
       },
       deps,
     );
@@ -107,11 +141,12 @@ describe("createTrelloCardCover", () => {
       }),
     });
 
-    const result = await createTrelloCardCover(
+    const result = await createTrelloCardScreenshot(
       {
         organizationId: "organization_1",
         cardId: "card_1",
         screenshot: SCREENSHOT,
+        isCover: true,
       },
       deps,
     );

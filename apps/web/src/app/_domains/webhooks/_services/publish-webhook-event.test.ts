@@ -55,6 +55,7 @@ function buildFeedback(
     project: { id: "project_1", name: "Storefront", organizationId: "org_1" },
     video: null,
     screenshot: { key: "screenshots/feedback_1.png" },
+    screenshotAfter: null,
     ...overrides,
   };
 }
@@ -331,6 +332,7 @@ describe("publishWebhookEvent", () => {
           feedback: buildFeedback(),
           event: { ...statusChanged, id: "evt_1" },
           screenshotUrl: SIGNED_URL,
+          screenshotAfterUrl: null,
           baseUrl: BASE_URL,
         }),
       ),
@@ -351,6 +353,24 @@ describe("publishWebhookEvent", () => {
     expect(events[0]?.payload).toMatchObject({
       omitted: ["diagnosticTrail"],
       data: { feedback: { diagnosticTrail: null } },
+    });
+  });
+
+  it("signs the second picture of a Suggestion for the same time", async () => {
+    const { publish, events, signScreenshotUrl } = setup({
+      feedbacks: [
+        buildFeedback({ screenshotAfter: { key: "screenshots/after_1.png" } }),
+      ],
+    });
+
+    await publish(statusChanged);
+
+    expect(signScreenshotUrl).toHaveBeenCalledWith(
+      { key: "screenshots/after_1.png" },
+      WEBHOOK_SCREENSHOT_URL_LIFE_SECONDS,
+    );
+    expect(events[0]?.payload).toMatchObject({
+      data: { feedback: { screenshotAfterUrl: SIGNED_URL } },
     });
   });
 

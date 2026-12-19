@@ -14,9 +14,12 @@ export const TRELLO_DESCRIPTION_MAX_CHARACTERS = 16_384;
 
 const TRUNCATION_NOTE = "_Truncated. The full report is in the dashboard._";
 
-// The Screenshot is attached to the card as a file, so the description never
+// The Screenshots are attached to the card as files, so the description never
 // embeds a signed URL that would expire.
-export type FeedbackForTrelloCard = Omit<FeedbackForIssue, "screenshotUrl">;
+export type FeedbackForTrelloCard = Omit<
+  FeedbackForIssue,
+  "screenshotUrl" | "screenshotAfterUrl"
+>;
 
 // Trello shows a card name on one line.
 export function formatTrelloCardName(feedback: FeedbackTitleSource): string {

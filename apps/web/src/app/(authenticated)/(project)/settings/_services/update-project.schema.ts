@@ -7,6 +7,7 @@ export const UpdateProjectSchema = z.object({
   name: z.string().trim().min(1, "Name is required"),
   domain: DomainSchema,
   widgetEnabled: z.boolean(),
+  voiceEnabled: z.boolean(),
 });
 
 export type UpdateProjectInput = z.infer<typeof UpdateProjectSchema>;

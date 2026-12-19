@@ -112,6 +112,7 @@ function UpdateProjectFields({ projectId, project }: UpdateProjectFieldsProps) {
       name: project.name,
       domain: project.domain,
       widgetEnabled: project.widgetConfig?.enabled ?? true,
+      voiceEnabled: project.widgetConfig?.voiceEnabled ?? false,
     },
   });
 
@@ -196,6 +197,36 @@ function UpdateProjectFields({ projectId, project }: UpdateProjectFieldsProps) {
                   <FormControl>
                     <Switch
                       id="widget-enabled-switch"
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      disabled={updateProject.isPending}
+                    />
+                  </FormControl>
+                </Field>
+              </FieldLabel>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="voiceEnabled"
+          render={({ field }) => (
+            <FormItem>
+              <FieldLabel htmlFor="voice-enabled-switch">
+                <Field orientation="horizontal">
+                  <FieldContent>
+                    <FieldTitle>Voice assistant enabled</FieldTitle>
+                    <FieldDescription>
+                      Let reviewers talk to an assistant that writes their
+                      comments. It needs the widget and your Claude
+                      subscription.
+                    </FieldDescription>
+                  </FieldContent>
+                  <FormControl>
+                    <Switch
+                      id="voice-enabled-switch"
                       checked={field.value}
                       onCheckedChange={field.onChange}
                       disabled={updateProject.isPending}

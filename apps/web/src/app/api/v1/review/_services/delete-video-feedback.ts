@@ -19,13 +19,13 @@ export async function deleteVideoFeedback({
     );
     return tx.feedback.delete({
       where: { id: feedbackId },
-      select: { screenshotId: true },
+      select: { screenshotId: true, screenshotAfterId: true },
     });
   });
 
-  // The relation only nulls the reference, so the Screenshot Asset and its
-  // stored object would outlive the Feedback.
-  if (feedback.screenshotId) {
-    await deleteAsset(feedback.screenshotId);
+  // The relations only null the references, so the Screenshot Assets and their
+  // stored objects would outlive the Feedback.
+  for (const assetId of [feedback.screenshotId, feedback.screenshotAfterId]) {
+    if (assetId) await deleteAsset(assetId);
   }
 }
