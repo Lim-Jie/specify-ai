@@ -4,7 +4,7 @@ Specify lets people review a website by talking to it. A developer adds one impo
 
 Each saved comment has a screenshot with everything but the element blurred and darkened, how it is now and how it should be, the page it is about, and a badge for frontend, backend or both. Comments and conversations land in one dashboard, where developers and coding agents pick them up.
 
-The assistant can also show a change before it is sent: another colour, a moved button, a whole new section. It appears on the assistant's copy of the page only, where the reviewer can adjust it by talking or with a colour picker. The comment then carries a picture of before and after and the exact values, marked as a suggestion.
+The assistant can also show a change before it is sent: another colour, a moved button, a whole new section. It appears on the assistant's copy of the page only. The Spectator view shows that copy full screen, where the reviewer can adjust the change by talking or with a colour picker. The comment then carries a picture of before and after and the exact values, marked as a suggestion.
 
 Specify is a fork of [Faster Fixes](https://github.com/manucoffin/faster-fixes), which provides the dashboard, the click-to-comment widget and the MCP server. The voice assistant is new here.
 
