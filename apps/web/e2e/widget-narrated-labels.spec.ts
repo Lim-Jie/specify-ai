@@ -201,6 +201,8 @@ async function expectNarratedLabelsEverywhere(
   ).toBeVisible();
   await expectNoDefaultLabel(page);
   await page.getByRole("button", { name: LABEL.cancelButton }).click();
+  // The open list covers the toolbar.
+  await page.getByRole("button", { name: LABEL.hideFeedbackList }).click();
   await page.getByRole("button", { name: LABEL.exitFeedbackMode }).click();
 
   // Stopped at the limit, then refused for the Plan.

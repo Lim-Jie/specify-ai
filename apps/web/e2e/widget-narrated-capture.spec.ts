@@ -119,8 +119,15 @@ function keepNarratedUploadRequests(page: Page) {
   }, NARRATED_RECORDING_PATH);
 }
 
-function reportUploadProgress(page: Page, fraction: number) {
-  return page.evaluate((loaded) => {
+async function reportUploadProgress(page: Page, fraction: number) {
+  // The card reads as sending a moment before the request exists.
+  await page.waitForFunction(() => {
+    const { narratedUploads } = window as unknown as {
+      narratedUploads: XMLHttpRequest[];
+    };
+    return narratedUploads.at(-1)?.upload.onprogress;
+  });
+  await page.evaluate((loaded) => {
     const { narratedUploads } = window as unknown as {
       narratedUploads: XMLHttpRequest[];
     };
@@ -588,7 +595,9 @@ for (const embed of EMBEDS) {
       await page.getByRole("button", { name: "Start feedback" }).click();
       await page.getByRole("button", { name: "Show feedback list" }).click();
       await expect(row).toBeVisible();
-      await expect(row).toContainText(new URL(startedOn).pathname);
+      await expect(
+        page.getByRole("listitem").filter({ has: row }),
+      ).toContainText(new URL(startedOn).pathname);
       // No pin and no Selection frame for a Feedback without a Selection.
       await expect(page.locator("[data-ff-pin-id]")).toHaveCount(0);
       await expect(page.locator(".pin-area:visible")).toHaveCount(0);

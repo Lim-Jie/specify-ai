@@ -76,11 +76,19 @@ export class FasterFixesClient implements FeedbackClient {
     data: CreateFeedbackData,
     reviewerToken: string,
     screenshot?: Blob,
+    screenshotAfter?: Blob,
   ): Promise<CreateFeedbackResponse> {
     const formData = new FormData();
     formData.append("data", JSON.stringify(data));
     if (screenshot) {
       formData.append("screenshot", screenshot, "screenshot.png");
+    }
+    if (screenshotAfter) {
+      formData.append(
+        "screenshotAfter",
+        screenshotAfter,
+        "screenshot-after.png",
+      );
     }
 
     return this.request<CreateFeedbackResponse>("/api/v1/feedback", {

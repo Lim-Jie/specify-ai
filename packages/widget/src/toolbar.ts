@@ -23,6 +23,8 @@ export type Toolbar = {
   setListShown: (shown: boolean) => void;
   /** Focuses the button while collapsed, the exit control while expanded. */
   focus: () => void;
+  /** Focuses the list control, after the list it opened has closed. */
+  focusList: () => void;
 };
 
 function tooltipSide(position: WidgetPosition) {
@@ -151,6 +153,7 @@ export function createToolbar(
     focus() {
       (toolbar.dataset.state === "expanded" ? exit.control : trigger).focus();
     },
+    focusList: () => list.control.focus(),
     setPinsShown(shown) {
       markers.setContent(
         shown ? labels.hideMarkers : labels.showMarkers,

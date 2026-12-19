@@ -2,7 +2,7 @@ import { DEFAULT_LABELS } from "@fasterfixes/core";
 import type { FeedbackItem, FeedbackStatus } from "@fasterfixes/core";
 import { describe, expect, it } from "vitest";
 
-import { listedFeedback, pagePath, rowLabel } from "./feedback-list.js";
+import { listedFeedback, pageOf, pagePath, rowLabel } from "./feedback-list.js";
 
 function item(id: string, status: FeedbackStatus) {
   return { id, status } as FeedbackItem;
@@ -25,6 +25,32 @@ describe("listedFeedback", () => {
 
   it("lists every item when resolved ones are shown", () => {
     expect(listedFeedback(items, true)).toEqual(items);
+  });
+});
+
+describe("pageOf", () => {
+  const items = Array.from({ length: 23 }, (_, index) =>
+    item(String(index + 1), "new"),
+  );
+  const read = (count: number, wanted: number) => {
+    const { items: shown, ...rest } = pageOf(items.slice(0, count), wanted);
+    return { ...rest, ids: shown.map(({ id }) => id) };
+  };
+
+  it("shows ten items to a page, and what is left on the last one", () => {
+    expect(read(23, 0)).toMatchObject({ index: 0, from: 0, isLast: false });
+    expect(read(23, 0).ids).toHaveLength(10);
+    expect(read(23, 2)).toEqual({
+      index: 2,
+      from: 20,
+      isLast: true,
+      ids: ["21", "22", "23"],
+    });
+  });
+
+  it("falls back to the last page when items went away", () => {
+    expect(read(20, 2)).toMatchObject({ index: 1, isLast: true });
+    expect(read(0, 3)).toEqual({ index: 0, from: 0, isLast: true, ids: [] });
   });
 });
 

@@ -181,7 +181,7 @@ test.describe("script embed", () => {
     await page.getByRole("button", { name: "Start feedback" }).click();
     await page.getByRole("button", { name: "Afficher la liste" }).click();
 
-    await expect(page.getByRole("region", { name: "Retours" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Retours" })).toBeVisible();
     await expect(page.getByText("Aucun retour")).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Propulsé par FasterFixes" }),
@@ -192,7 +192,7 @@ test.describe("script embed", () => {
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Masquer la liste" }).click();
-    await expect(page.getByRole("region", { name: "Retours" })).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Retours" })).toBeHidden();
   });
 
   test("exposes list parts and keyboard-operable rows", async ({ page }) => {

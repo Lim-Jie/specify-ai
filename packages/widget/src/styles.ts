@@ -6,9 +6,9 @@ import { PIN_DOT_SIZE, PIN_HEIGHT } from "./pin-placement.js";
 // host. Rules in the page's stylesheet win over `:host`, so these are defaults.
 export const THEME_DEFAULTS = {
   "--ff-accent": DEFAULT_WIDGET_COLOR,
-  "--ff-background": "#1c1c1c",
-  "--ff-foreground": "#e4e4e7",
-  "--ff-radius": "8px",
+  "--ff-background": "#ffffff",
+  "--ff-foreground": "#18181b",
+  "--ff-radius": "0px",
   "--ff-font-family":
     '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
   "--ff-z-index": "2147483647",
@@ -25,6 +25,18 @@ export const WIDGET_CSS = `
     all: initial;
     display: contents;
     ${themeDeclarations}
+    /* From the two theme colours, so a dark theme needs nothing more. */
+    --line: color-mix(in srgb, var(--ff-foreground) 12%, var(--ff-background));
+    --line-strong: color-mix(in srgb, var(--ff-foreground) 40%, var(--ff-background));
+    --muted: color-mix(in srgb, var(--ff-foreground) 64%, var(--ff-background));
+    --fill: color-mix(in srgb, var(--ff-foreground) 5%, var(--ff-background));
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  }
+
+  /* No ring on focus: each control changes its border or fill instead. Where
+     the system forces its own colours, the transparent line is drawn. */
+  :focus-visible {
+    outline: 2px solid transparent;
   }
 
   *, *::before, *::after {
@@ -46,19 +58,17 @@ export const WIDGET_CSS = `
     display: flex;
     width: 40px;
     height: 40px;
-    border-radius: 20px;
+    border-radius: var(--ff-radius);
     background-color: var(--ff-accent);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
     animation: ff-button-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     transition:
       height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-      border-radius 0.22s ease,
       transform 0.16s ease;
   }
 
   .toolbar[data-state="expanded"] {
     height: 112px;
-    border-radius: 24px;
   }
 
   .toolbar[data-controls="4"][data-state="expanded"] {
@@ -81,7 +91,7 @@ export const WIDGET_CSS = `
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 50%;
+    border-radius: var(--ff-radius);
     color: #fff;
     cursor: pointer;
     transition:
@@ -96,8 +106,7 @@ export const WIDGET_CSS = `
   }
 
   .button:focus-visible {
-    outline: 2px solid var(--ff-accent);
-    outline-offset: 2px;
+    background-color: rgba(0, 0, 0, 0.25);
   }
 
   .button svg,
@@ -132,7 +141,7 @@ export const WIDGET_CSS = `
     justify-content: center;
     width: 32px;
     height: 32px;
-    border-radius: 50%;
+    border-radius: var(--ff-radius);
     background-color: rgba(255, 255, 255, 0.15);
     color: #fff;
     cursor: pointer;
@@ -148,18 +157,35 @@ export const WIDGET_CSS = `
   }
 
   .control:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 1px;
+    background-color: rgba(0, 0, 0, 0.35);
   }
 
-  .overlay {
+  .overlay, .highlight {
     position: fixed;
     z-index: calc(var(--ff-z-index) - 2);
-    border: 2px solid var(--ff-accent);
-    border-radius: 4px;
-    background-color: color-mix(in srgb, var(--ff-accent) 10%, transparent);
+    background-color: color-mix(in srgb, var(--ff-accent) 8%, transparent);
     pointer-events: none;
-    transition: all 0.1s ease;
+  }
+  /* Four corners, which move over to the next element under the pointer. */
+  .overlay {
+    transition: all 0.18s cubic-bezier(0.2, 1.3, 0.4, 1);
+  }
+  .overlay::before, .highlight::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    --side: linear-gradient(var(--ff-accent) 0 0);
+    background:
+      var(--side) 0 0 / 14px 3px,
+      var(--side) 0 0 / 3px 14px,
+      var(--side) 100% 0 / 14px 3px,
+      var(--side) 100% 0 / 3px 14px,
+      var(--side) 0 100% / 14px 3px,
+      var(--side) 0 100% / 3px 14px,
+      var(--side) 100% 100% / 14px 3px,
+      var(--side) 100% 100% / 3px 14px;
+    background-repeat: no-repeat;
+    filter: drop-shadow(0 0 1px #fff);
   }
 
   /* No transition: the rectangle tracks the pointer while dragging. */
@@ -168,7 +194,7 @@ export const WIDGET_CSS = `
     z-index: calc(var(--ff-z-index) - 2);
     box-sizing: border-box;
     border: 2px solid var(--ff-accent);
-    border-radius: 4px;
+    border-radius: var(--ff-radius);
     background-color: color-mix(in srgb, var(--ff-accent) 10%, transparent);
     pointer-events: none;
   }
@@ -179,20 +205,12 @@ export const WIDGET_CSS = `
     z-index: calc(var(--ff-z-index) - 1);
     max-width: 240px;
     padding: 6px 8px;
-    border-radius: calc(var(--ff-radius) - 2px);
+    border-radius: var(--ff-radius);
     background: var(--ff-background);
     color: var(--ff-foreground);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
     font: 500 12px/1.3 var(--ff-font-family);
-    pointer-events: none;
-  }
-
-  .highlight {
-    position: fixed;
-    z-index: calc(var(--ff-z-index) - 2);
-    border: 2px solid var(--ff-accent);
-    border-radius: 4px;
-    background-color: color-mix(in srgb, var(--ff-accent) 10%, transparent);
     pointer-events: none;
   }
 
@@ -206,7 +224,6 @@ export const WIDGET_CSS = `
     gap: 6px;
     box-sizing: border-box;
     height: ${PIN_HEIGHT}px;
-    border-radius: 999px;
     font-family: var(--ff-font-family);
     font-size: 12px;
     font-weight: 600;
@@ -222,9 +239,8 @@ export const WIDGET_CSS = `
     transform: translate(calc(-100% + ${PIN_DOT_SIZE / 2}px), -50%);
   }
 
-  .pin:focus-visible {
-    outline: 2px solid var(--ff-accent);
-    outline-offset: 2px;
+  .pin:focus-visible .pin-label {
+    border-color: var(--ff-pin-color);
   }
 
   .pin-dot {
@@ -253,9 +269,9 @@ export const WIDGET_CSS = `
     height: ${PIN_HEIGHT}px;
     padding: 0 8px;
     border: 1px solid color-mix(in srgb, var(--ff-pin-color) 60%, transparent);
-    border-radius: 999px;
+    border-radius: var(--ff-radius);
     background-color: var(--ff-background);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--shadow);
     white-space: nowrap;
   }
 
@@ -299,7 +315,8 @@ export const WIDGET_CSS = `
     border-radius: var(--ff-radius);
     background-color: var(--ff-background);
     color: var(--ff-foreground);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
     font: 14px/1.4 var(--ff-font-family);
     pointer-events: auto;
   }
@@ -331,7 +348,7 @@ export const WIDGET_CSS = `
 
   .reviewer {
     overflow: hidden;
-    color: #71717a;
+    color: var(--muted);
     font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -341,18 +358,15 @@ export const WIDGET_CSS = `
     all: initial;
     display: flex;
     padding: 4px;
-    border-radius: calc(var(--ff-radius) - 2px);
-    color: #a1a1aa;
+    border-radius: var(--ff-radius);
+    color: var(--muted);
     cursor: pointer;
   }
 
-  .icon-action:hover {
-    color: var(--ff-foreground);
-  }
-
+  .icon-action:hover,
   .icon-action:focus-visible {
-    outline: 2px solid var(--ff-accent);
-    outline-offset: 2px;
+    background-color: var(--fill);
+    color: var(--ff-foreground);
   }
 
   .comment {
@@ -368,9 +382,9 @@ export const WIDGET_CSS = `
     width: 100%;
     min-height: 80px;
     padding: 8px;
-    border: 1px solid #3f3f46;
-    border-radius: calc(var(--ff-radius) - 2px);
-    background-color: #27272a;
+    border: 1px solid color-mix(in srgb, var(--ff-foreground) 18%, var(--ff-background));
+    border-radius: var(--ff-radius);
+    background-color: var(--ff-background);
     color: var(--ff-foreground);
     font: 14px/1.4 var(--ff-font-family);
     resize: vertical;
@@ -378,16 +392,16 @@ export const WIDGET_CSS = `
   }
 
   .textarea:focus {
-    border-color: var(--ff-accent);
+    border-color: var(--line-strong);
   }
 
   .textarea::placeholder {
-    color: #71717a;
+    color: var(--muted);
   }
 
   .recording-included {
     margin: 8px 0 0;
-    color: #71717a;
+    color: var(--muted);
     font-size: 12px;
   }
 
@@ -405,15 +419,14 @@ export const WIDGET_CSS = `
   .action {
     all: initial;
     padding: 6px 14px;
-    border-radius: calc(var(--ff-radius) - 2px);
+    border-radius: var(--ff-radius);
     font: 500 13px/1.4 var(--ff-font-family);
     cursor: pointer;
     transition: opacity 0.15s ease;
   }
 
   .action:focus-visible {
-    outline: 2px solid var(--ff-accent);
-    outline-offset: 2px;
+    text-decoration: underline;
   }
 
   .action:disabled {
@@ -428,7 +441,7 @@ export const WIDGET_CSS = `
 
   .action-secondary {
     background-color: transparent;
-    color: #a1a1aa;
+    color: var(--muted);
   }
 
   .action-danger {
@@ -453,7 +466,8 @@ export const WIDGET_CSS = `
     border-radius: var(--ff-radius);
     background-color: var(--ff-background);
     color: var(--ff-foreground);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
     font: 14px/1.4 var(--ff-font-family);
     pointer-events: auto;
   }
@@ -467,10 +481,11 @@ export const WIDGET_CSS = `
     min-width: 40px;
     padding: 10px 4px 4px;
     box-sizing: border-box;
-    border-radius: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--ff-radius);
     background-color: var(--ff-background);
     color: var(--ff-foreground);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--shadow);
     font: 500 11px/1 var(--ff-font-family);
     font-variant-numeric: tabular-nums;
   }
@@ -486,10 +501,11 @@ export const WIDGET_CSS = `
   /* Beside the pill in the last seconds, in a warning colour. */
   .pill-time-left {
     padding: 6px 8px;
-    border-radius: calc(var(--ff-radius) - 2px);
+    border-radius: var(--ff-radius);
     background-color: var(--ff-background);
-    color: #fbbf24;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+    color: #b45309;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
     font: 500 12px/1.3 var(--ff-font-family);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -519,8 +535,7 @@ export const WIDGET_CSS = `
 
   .pill-stop:focus-visible,
   .pill-discard:focus-visible {
-    outline: 2px solid var(--ff-accent);
-    outline-offset: 1px;
+    background-color: var(--line);
   }
 
   /* Read by a screen reader, never seen. */
@@ -554,7 +569,7 @@ export const WIDGET_CSS = `
 
   .card-text {
     margin: 0 0 10px;
-    color: #a1a1aa;
+    color: var(--muted);
     font-size: 13px;
   }
 
@@ -571,8 +586,7 @@ export const WIDGET_CSS = `
     height: 4px;
     margin-bottom: 6px;
     overflow: hidden;
-    border-radius: 2px;
-    background-color: #3f3f46;
+    background-color: var(--line);
   }
 
   .card-progress-fill {
@@ -592,138 +606,243 @@ export const WIDGET_CSS = `
     }
   }
 
+  .list-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--ff-z-index);
+    background-color: rgba(0, 0, 0, 0.24);
+    animation: ff-fade-in 0.2s ease-out;
+  }
+
+  .list-backdrop.closing {
+    animation: ff-fade-out 200ms ease-in forwards;
+  }
+
   .list {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: var(--ff-z-index);
     display: flex;
     flex-direction: column;
-    width: 320px;
-    max-height: 320px;
-    overflow: hidden;
-    border-radius: var(--ff-radius);
+    width: min(420px, 100vw);
     background-color: var(--ff-background);
     color: var(--ff-foreground);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-    font: 13px/1.4 var(--ff-font-family);
-    animation: 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    font: 14px/20px var(--ff-font-family);
+    animation: 0.26s cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   .list[data-from="right"] {
-    animation-name: ff-list-slide-left;
+    right: 0;
+    border-left: 1px solid var(--line);
+    animation-name: ff-list-enter-right;
   }
 
   .list[data-from="left"] {
-    animation-name: ff-list-slide-right;
+    left: 0;
+    border-right: 1px solid var(--line);
+    animation-name: ff-list-enter-left;
   }
 
   .list.closing {
-    animation: 150ms ease-in forwards;
+    animation: 200ms ease-in forwards;
   }
 
   .list.closing[data-from="right"] {
-    animation-name: ff-list-exit-left;
+    animation-name: ff-list-exit-right;
   }
 
   .list.closing[data-from="left"] {
-    animation-name: ff-list-exit-right;
+    animation-name: ff-list-exit-left;
   }
 
   .list-header {
     display: flex;
     flex: none;
     align-items: center;
-    justify-content: space-between;
-    padding: 10px 14px;
-    border-bottom: 1px solid #3f3f46;
+    gap: 8px;
+    padding: 12px 12px 12px 20px;
+    border-bottom: 1px solid var(--line);
   }
 
   .list-title {
+    flex: 1;
     font-weight: 600;
   }
 
-  .list-toggle {
+  .list-button {
     all: initial;
-    padding: 2px 8px;
-    border-radius: calc(var(--ff-radius) - 2px);
-    color: inherit;
-    font: 11px/1.4 var(--ff-font-family);
-    text-decoration: underline;
+    box-sizing: border-box;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--ff-radius);
+    color: var(--ff-foreground);
+    font: 500 13px/18px var(--ff-font-family);
     cursor: pointer;
   }
 
-  .list-toggle:focus-visible,
-  .list-footer a:focus-visible {
-    outline: 2px solid var(--ff-accent);
-    outline-offset: 2px;
+  .list-button:hover,
+  .list-button:focus-visible {
+    border-color: var(--line-strong);
+    background-color: var(--fill);
   }
 
-  .list-rows {
+  .list-button:disabled {
+    border-color: var(--line);
+    background-color: transparent;
+    color: var(--line-strong);
+    cursor: default;
+  }
+
+  .timeline {
     flex: 1 1 auto;
     margin: 0;
-    padding: 0;
+    padding: 20px 20px 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     list-style: none;
   }
 
-  .list-item {
-    all: initial;
+  .timeline-entry {
+    position: relative;
+    padding: 0 0 24px 24px;
+  }
+
+  /* The line runs from one dot to the next, and stops at the last. */
+  .timeline-entry::before {
+    content: "";
+    position: absolute;
+    top: 14px;
+    bottom: -5px;
+    left: 4px;
+    width: 1px;
+    background-color: var(--line);
+  }
+
+  .timeline-entry:last-child::before {
+    display: none;
+  }
+
+  .timeline-entry .status-dot {
+    position: absolute;
+    top: 5px;
+    left: 0;
+    width: 9px;
+    height: 9px;
+  }
+
+  .timeline-when {
     display: flex;
-    align-items: center;
     gap: 8px;
-    width: 100%;
-    padding: 10px 14px;
-    border-bottom: 1px solid #3f3f46;
-    box-sizing: border-box;
-    color: var(--ff-foreground);
-    font: 13px/1.4 var(--ff-font-family);
-    cursor: pointer;
-    transition: background-color 0.1s ease;
+    margin-bottom: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 18px;
   }
 
-  .list-item:hover {
-    background-color: rgba(255, 255, 255, 0.05);
+  .timeline-when time {
+    flex: none;
+    font-variant-numeric: tabular-nums;
   }
 
-  .list-item:focus-visible {
-    outline: 2px solid var(--ff-accent);
-    outline-offset: -2px;
-  }
-
-  .list-item-text {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .list-item-comment,
-  .list-item-page {
+  .timeline-page {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .list-item-page {
-    color: #71717a;
-    font-size: 11px;
+  .list-item {
+    all: initial;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: var(--ff-radius);
+    background-color: var(--ff-background);
+    color: var(--ff-foreground);
+    font: 14px/20px var(--ff-font-family);
+    cursor: pointer;
+  }
+
+  .list-item:hover,
+  .list-item:focus-visible {
+    border-color: var(--line-strong);
+  }
+
+  .list-item-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border-bottom: 1px solid var(--line);
+    background-color: var(--fill);
+    object-fit: cover;
+  }
+
+  .list-item-text {
+    display: block;
+    padding: 12px 14px;
+  }
+
+  .list-item-title,
+  .list-item-description {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+  }
+
+  .list-item-title {
+    -webkit-line-clamp: 2;
+    font-weight: 600;
+  }
+
+  .list-item-description {
+    -webkit-line-clamp: 4;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 13px;
   }
 
   .list-empty {
+    flex: 1;
     margin: 0;
-    padding: 20px 14px;
-    color: #71717a;
+    padding: 40px 20px;
+    color: var(--muted);
     text-align: center;
+  }
+
+  .list-pager {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--line);
+  }
+
+  .list-range {
+    flex: 1;
+    color: var(--muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
   }
 
   .list-footer {
     flex: none;
     padding: 6px 14px;
-    border-top: 1px solid #3f3f46;
-    font-size: 10px;
+    border-top: 1px solid var(--line);
+    font-size: 11px;
     text-align: center;
   }
 
   .list-footer a {
-    color: #71717a;
+    color: var(--muted);
     text-decoration: none;
+  }
+
+  .list-footer a:hover,
+  .list-footer a:focus-visible {
+    text-decoration: underline;
   }
 
   .tooltip {
@@ -732,10 +851,11 @@ export const WIDGET_CSS = `
     width: max-content;
     max-width: 180px;
     padding: 6px 8px;
-    border-radius: calc(var(--ff-radius) - 2px);
+    border-radius: var(--ff-radius);
     background: var(--ff-background);
     color: var(--ff-foreground);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
     font: 500 12px/1.2 var(--ff-font-family);
     opacity: 0;
     visibility: hidden;
@@ -771,24 +891,28 @@ export const WIDGET_CSS = `
     to { transform: scale(1); opacity: 1; }
   }
 
-  @keyframes ff-list-slide-left {
-    from { transform: translateX(12px); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
+  @keyframes ff-fade-in {
+    from { opacity: 0; }
   }
 
-  @keyframes ff-list-slide-right {
-    from { transform: translateX(-12px); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
+  @keyframes ff-fade-out {
+    to { opacity: 0; }
   }
 
-  @keyframes ff-list-exit-left {
-    from { transform: translateX(0); opacity: 1; }
-    to { transform: translateX(12px); opacity: 0; }
+  @keyframes ff-list-enter-right {
+    from { transform: translateX(100%); }
+  }
+
+  @keyframes ff-list-enter-left {
+    from { transform: translateX(-100%); }
   }
 
   @keyframes ff-list-exit-right {
-    from { transform: translateX(0); opacity: 1; }
-    to { transform: translateX(-12px); opacity: 0; }
+    to { transform: translateX(100%); }
+  }
+
+  @keyframes ff-list-exit-left {
+    to { transform: translateX(-100%); }
   }
 
   @keyframes ff-popover-fadeout {
@@ -800,7 +924,6 @@ export const WIDGET_CSS = `
     .toolbar,
     .button,
     .controls,
-    .list-item,
     .overlay,
     .pin-excerpt,
     .popover.fading,
@@ -816,7 +939,9 @@ export const WIDGET_CSS = `
 
     /* The list's exit animation is timed, so it is shortened rather than removed. */
     .list,
-    .list.closing {
+    .list.closing,
+    .list-backdrop,
+    .list-backdrop.closing {
       animation-duration: 1ms;
     }
   }

@@ -109,6 +109,24 @@ export type SelectionGeometry =
   | ElementSelectionGeometry
   | AreaSelectionGeometry;
 
+/**
+ * One thing that was tried on a copy of the page and that the Reviewer liked.
+ * A recommendation with its exact values, never an order.
+ */
+export type SuggestedChange = {
+  kind: "style" | "text" | "move" | "hide" | "add";
+  /** A CSS selector of the element on the live page. */
+  selector: string;
+  /** A short human label, such as `link "About"`. */
+  label: string;
+  /** The CSS property of a `style` change, null for the others. */
+  property: string | null;
+  /** Null for something that was not there. */
+  before: string | null;
+  /** The HTML of the element for an `add`. */
+  after: string;
+};
+
 export type CreateFeedbackData = {
   comment: string;
   pageUrl: string;
@@ -125,6 +143,8 @@ export type CreateFeedbackData = {
   customMetadata?: CustomMetadata;
   /** Declares that a Recording upload follows the creation. */
   recordingFollows?: boolean;
+  /** At most 40. Shown to the team beside the page before and after them. */
+  suggestedChanges?: SuggestedChange[];
 };
 
 /** What travels with a Recording file, beside the gzip body itself. */
@@ -224,10 +244,15 @@ export type FeedbackClient = {
     reviewerToken: string,
     url?: string,
   ): Promise<FeedbackListResponse>;
+  /**
+   * `screenshotAfter` is the page with `data.suggestedChanges` applied, while
+   * `screenshot` shows it before them. It is kept only beside such changes.
+   */
   createFeedback(
     data: CreateFeedbackData,
     reviewerToken: string,
     screenshot?: Blob,
+    screenshotAfter?: Blob,
   ): Promise<CreateFeedbackResponse>;
   updateFeedback(
     id: string,

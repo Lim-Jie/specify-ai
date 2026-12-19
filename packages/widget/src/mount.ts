@@ -1,4 +1,7 @@
-import { createDiagnosticsRecorder } from "@fasterfixes/core";
+import {
+  createDiagnosticsRecorder,
+  FEEDBACK_ADDED_EVENT,
+} from "@fasterfixes/core";
 import type {
   DiagnosticsRecorder,
   FeedbackClient,
@@ -427,7 +430,9 @@ export function mountWidget({
       },
       onCancel() {
         // Escape from inside the Feedback popover closes the popover only.
-        if (!pinPopover.hasFocus) setMode("idle");
+        if (pinPopover.hasFocus) return;
+        if (list.isOpen) closeList();
+        else setMode("idle");
       },
     },
   );
@@ -484,16 +489,30 @@ export function mountWidget({
           return;
         }
         if (mode === "selected") setMode("annotating");
+        // It would cover the element the Reviewer asked to see.
+        setListOpen(false);
         scrollToTarget(item);
         activate(item);
       },
+      onClose: closeList,
     },
   );
 
   function setListOpen(open: boolean) {
+    if (open === list.isOpen) return;
     if (!open && popoverOnList) closePinPopover();
     list.setOpen(open);
     toolbar.setListShown(open);
+    // The panel covers the toolbar and has a close button of its own.
+    toolbar.element.hidden = open;
+    if (!open) return;
+    list.focusRow();
+    void loadFeedback();
+  }
+
+  function closeList() {
+    setListOpen(false);
+    toolbar.focusList();
   }
 
   const narrated = createNarratedFlow({
@@ -538,15 +557,18 @@ export function mountWidget({
   stack.className = "stack";
   applyStackLayout(stack, options.position);
   // First, so it sits nearest the screen edge in the toolbar's place.
-  stack.append(...narrated.pill, toolbar.element, list.element);
+  stack.append(...narrated.pill, toolbar.element);
   if (narrated.card) stack.append(narrated.card);
-  shadow.append(overlay, hint, stack);
+  shadow.append(overlay, hint, stack, list.backdrop, list.element);
 
   // A client-side route change shows the new page's pins and drops the active item.
   const stopWatchingLocation = watchLocation(() => {
     closePinPopover();
     setFeedbackItems(state.current.feedbackItems);
   });
+
+  const onFeedbackAdded = () => void loadFeedback();
+  window.addEventListener(FEEDBACK_ADDED_EVENT, onFeedbackAdded);
 
   let destroyed = false;
   document.body.appendChild(host);
@@ -608,6 +630,7 @@ export function mountWidget({
       recorder?.stop();
       recording?.stop();
       window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener(FEEDBACK_ADDED_EVENT, onFeedbackAdded);
       recorder = null;
       stopWatchingLocation();
       pendingTimers.forEach(clearTimeout);

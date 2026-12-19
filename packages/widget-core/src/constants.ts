@@ -28,6 +28,12 @@ export const DEFAULT_API_ORIGIN = "https://www.faster-fixes.com";
 export const DEFAULT_WIDGET_COLOR = "#02527E";
 export const DEFAULT_WIDGET_POSITION: WidgetPosition = "bottom-right";
 
+/**
+ * Dispatched on `window` by whatever else adds Feedback to the Project from this
+ * page. The Widget then loads its list and pins again.
+ */
+export const FEEDBACK_ADDED_EVENT = "faster-fixes:feedback-added";
+
 export type Labels = {
   submitButton: string;
   cancelButton: string;
@@ -50,6 +56,10 @@ export type Labels = {
   exitFeedbackMode: string;
   showFeedbackList: string;
   hideFeedbackList: string;
+  previousPage: string;
+  nextPage: string;
+  // Receives the first and last position shown, and how many there are.
+  listRange: (from: number, to: number, total: number) => string;
   showMarkers: string;
   hideMarkers: string;
   // Follows the cursor in feedback mode, naming both ways to make a Selection.
@@ -137,6 +147,9 @@ export const DEFAULT_LABELS: Labels = {
   exitFeedbackMode: "Exit feedback mode",
   showFeedbackList: "Show feedback list",
   hideFeedbackList: "Hide feedback list",
+  previousPage: "Previous",
+  nextPage: "Next",
+  listRange: (from, to, total) => `${from} to ${to} of ${total}`,
   showMarkers: "Show markers",
   hideMarkers: "Hide markers",
   annotationHint: "Click an element, or drag to select an area.",

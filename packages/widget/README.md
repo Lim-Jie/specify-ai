@@ -144,17 +144,17 @@ Theme the Widget with CSS custom properties on its `[data-ff-widget]` host:
 
 ```css
 [data-ff-widget] {
-  --ff-background: #ffffff;
-  --ff-foreground: #18181b;
+  --ff-background: #1c1c1c;
+  --ff-foreground: #e4e4e7;
 }
 ```
 
 | Property           | Default                                                             |
 | ------------------ | ------------------------------------------------------------------- |
 | `--ff-accent`      | the `color` option                                                  |
-| `--ff-background`  | `#1c1c1c`                                                           |
-| `--ff-foreground`  | `#e4e4e7`                                                           |
-| `--ff-radius`      | `8px`                                                               |
+| `--ff-background`  | `#ffffff`                                                           |
+| `--ff-foreground`  | `#18181b`                                                           |
+| `--ff-radius`      | `0px`                                                               |
 | `--ff-font-family` | `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` |
 | `--ff-z-index`     | `2147483647`                                                        |
 

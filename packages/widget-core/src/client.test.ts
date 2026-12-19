@@ -89,6 +89,55 @@ describe("FasterFixesClient.createFeedback", () => {
       recordingFollows: true,
     });
   });
+
+  it("sends the suggested changes with the page before and after them", async () => {
+    const fetchDouble = stubFetch(Response.json({ id: "feedback_1" }));
+    const suggestedChanges = [
+      {
+        kind: "style" as const,
+        selector: "#save",
+        label: 'button "Save"',
+        property: "color",
+        before: "rgb(0, 0, 0)",
+        after: "rgb(255, 102, 0)",
+      },
+    ];
+
+    await client.createFeedback(
+      {
+        comment: "Make the button orange",
+        pageUrl: "https://site.test/",
+        suggestedChanges,
+      },
+      "reviewer_token",
+      new Blob(["before"], { type: "image/png" }),
+      new Blob(["after"], { type: "image/png" }),
+    );
+
+    const body = fetchDouble.mock.calls[0]![1]?.body as FormData;
+    expect(JSON.parse(body.get("data") as string)).toMatchObject({
+      suggestedChanges,
+    });
+    await expect((body.get("screenshot") as File).text()).resolves.toBe(
+      "before",
+    );
+    await expect((body.get("screenshotAfter") as File).text()).resolves.toBe(
+      "after",
+    );
+  });
+
+  it("sends no second picture when there is none", async () => {
+    const fetchDouble = stubFetch(Response.json({ id: "feedback_1" }));
+
+    await client.createFeedback(
+      { comment: "Menu closes too early", pageUrl: "https://site.test/" },
+      "reviewer_token",
+      new Blob(["before"], { type: "image/png" }),
+    );
+
+    const body = fetchDouble.mock.calls[0]![1]?.body as FormData;
+    expect(body.has("screenshotAfter")).toBe(false);
+  });
 });
 
 type XhrAnswer =

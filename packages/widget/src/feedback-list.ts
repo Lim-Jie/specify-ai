@@ -1,9 +1,17 @@
-import type { FeedbackItem, Labels, WidgetPosition } from "@fasterfixes/core";
+import { splitComment } from "@fasterfixes/core";
+import type {
+  FeedbackItem,
+  Labels,
+  SelectionGeometry,
+  WidgetPosition,
+} from "@fasterfixes/core";
 
+import { createIcon } from "./icons.js";
 import { statusColor } from "./pins.js";
 
 // Matches the `ff-list-exit-*` animations on `.list.closing`.
-const LIST_EXIT_MS = 150;
+const LIST_EXIT_MS = 200;
+const PAGE_SIZE = 10;
 const BRANDING_URL = "https://faster-fixes.com?ref=widget";
 
 type FeedbackListOptions = {
@@ -14,18 +22,22 @@ type FeedbackListOptions = {
 
 type FeedbackListActions = {
   onSelect: (item: FeedbackItem) => void;
+  /** The close button, or a press beside the panel. */
+  onClose: () => void;
 };
 
 export type FeedbackList = {
+  /** The panel, without what dims the page behind it. */
   element: HTMLElement;
+  backdrop: HTMLElement;
   /** Slides the panel in or out; the exit animation runs before it hides. */
   setOpen: (open: boolean) => void;
   /** Hides at once, without the exit animation. */
   close: () => void;
   readonly isOpen: boolean;
   render: (items: readonly FeedbackItem[]) => void;
-  /** Focuses the row of a Feedback, or the panel's first control when it has none. */
-  focusRow: (id: string) => void;
+  /** Focuses the card of a Feedback, or the close button when it has none. */
+  focusRow: (id?: string) => void;
 };
 
 /** The items a list row is rendered for: resolved and closed only on request. */
@@ -40,7 +52,7 @@ export function listedFeedback(
 }
 
 /**
- * What a row says: the note, else for a narrated Recording the Widget's own
+ * What a card says: the note, else for a narrated Recording the Widget's own
  * fallback label with its duration. Never Feedback data from `labels`.
  */
 export function rowLabel(
@@ -50,6 +62,19 @@ export function rowLabel(
   if (item.comment || !item.narratedRecording) return item.comment;
   const seconds = Math.round(item.narratedRecording.durationMs / 1_000);
   return labels.narratedFallbackTitle(labels.narratedDuration(seconds));
+}
+
+/** The items of one page, newest first, with a page number that exists. */
+export function pageOf(items: readonly FeedbackItem[], wanted: number) {
+  const last = Math.max(0, Math.ceil(items.length / PAGE_SIZE) - 1);
+  const index = Math.min(Math.max(wanted, 0), last);
+  const from = index * PAGE_SIZE;
+  return {
+    index,
+    from,
+    isLast: index === last,
+    items: items.slice(from, from + PAGE_SIZE),
+  };
 }
 
 /** The page a row names: the URL's path and query, or the raw value if unparsable. */
@@ -62,46 +87,96 @@ export function pagePath(pageUrl: string) {
   }
 }
 
+const timeFormat = new Intl.DateTimeFormat(undefined, {
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+/** Where a cropped Screenshot is cut, so the clicked element stays in it. */
+function focusOf({ clickY, metadata }: FeedbackItem) {
+  const selection = metadata?.selection as
+    | Partial<SelectionGeometry>
+    | undefined;
+  const height = selection?.viewport?.height;
+  if (clickY === null || !height) return "50% 50%";
+  const share = Math.min(Math.max(clickY / height, 0), 1);
+  return `50% ${Math.round(share * 100)}%`;
+}
+
 /**
- * Every Feedback item of the Project, beside the toolbar. Resolved and closed
- * items are hidden until the Reviewer asks for them.
+ * Every Feedback item of the Project on a timeline, newest first, in a panel
+ * that slides over the page. Resolved and closed items are hidden until the
+ * Reviewer asks for them.
  */
 export function createFeedbackList(
   document: Document,
   { labels, position, branding }: FeedbackListOptions,
-  { onSelect }: FeedbackListActions,
+  { onSelect, onClose }: FeedbackListActions,
 ): FeedbackList {
-  const panel = document.createElement("div");
-  panel.className = "list";
+  function createNode(tag: string, className: string, text = "") {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    return node;
+  }
+
+  function createListButton(text: string, onClick: () => void) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "list-button";
+    button.textContent = text;
+    button.addEventListener("click", onClick);
+    return button;
+  }
+
+  const backdrop = createNode("div", "list-backdrop");
+  backdrop.hidden = true;
+  backdrop.addEventListener("click", onClose);
+
+  const panel = createNode("div", "list");
   panel.setAttribute("part", "list");
-  panel.setAttribute("role", "region");
+  panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-label", labels.feedbackListTitle);
   // Slides in from the screen edge the Widget is anchored to.
   panel.dataset.from = position.includes("right") ? "right" : "left";
   panel.hidden = true;
 
-  const header = document.createElement("div");
-  header.className = "list-header";
-  const title = document.createElement("span");
-  title.className = "list-title";
-  title.textContent = labels.feedbackListTitle;
-  const toggle = document.createElement("button");
-  toggle.type = "button";
-  toggle.className = "list-toggle";
-  header.append(title, toggle);
+  const toggle = createListButton(labels.showResolved, () => {
+    showResolved = !showResolved;
+    page = 0;
+    update();
+  });
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.className = "icon-action";
+  closeButton.setAttribute("aria-label", labels.hideFeedbackList);
+  closeButton.append(createIcon(document, "close", 18));
+  closeButton.addEventListener("click", onClose);
+  const header = createNode("div", "list-header");
+  header.append(
+    createNode("span", "list-title", labels.feedbackListTitle),
+    toggle,
+    closeButton,
+  );
 
-  const rows = document.createElement("ul");
-  rows.className = "list-rows";
+  const entries = createNode("ol", "timeline");
+  const empty = createNode("p", "list-empty", labels.emptyList);
 
-  const empty = document.createElement("p");
-  empty.className = "list-empty";
-  empty.textContent = labels.emptyList;
+  const range = createNode("span", "list-range");
+  range.setAttribute("role", "status");
+  const previous = createListButton(labels.previousPage, () =>
+    turnTo(page - 1),
+  );
+  const next = createListButton(labels.nextPage, () => turnTo(page + 1));
+  const pager = createNode("div", "list-pager");
+  pager.append(range, previous, next);
 
-  panel.append(header, rows, empty);
+  panel.append(header, entries, empty, pager);
 
   if (branding) {
-    const footer = document.createElement("div");
-    footer.className = "list-footer";
+    const footer = createNode("div", "list-footer");
     const link = document.createElement("a");
     link.href = BRANDING_URL;
     link.target = "_blank";
@@ -113,41 +188,78 @@ export function createFeedbackList(
 
   let items: readonly FeedbackItem[] = [];
   let showResolved = false;
+  let page = 0;
   let open = false;
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
-  function createRow(item: FeedbackItem) {
-    const row = document.createElement("li");
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "list-item";
-    button.setAttribute("part", "list-item");
-    button.dataset.ffFeedbackId = item.id;
+  function createImage(item: FeedbackItem, url: string) {
+    const image = document.createElement("img");
+    image.className = "list-item-image";
+    image.alt = "";
+    image.loading = "lazy";
+    image.style.objectPosition = focusOf(item);
+    // A site may forbid pictures from elsewhere: the card goes without one.
+    image.addEventListener("error", () => image.remove());
+    image.src = url;
+    return image;
+  }
 
-    const dot = document.createElement("span");
-    dot.className = "status-dot";
+  function createEntry(item: FeedbackItem) {
+    const dot = createNode("span", "status-dot");
     dot.style.backgroundColor = statusColor(item.status);
     dot.dataset.status = item.status;
 
-    const text = document.createElement("span");
-    text.className = "list-item-text";
-    const comment = document.createElement("span");
-    comment.className = "list-item-comment";
-    comment.textContent = rowLabel(item, labels);
-    const page = document.createElement("span");
-    page.className = "list-item-page";
-    page.textContent = pagePath(item.pageUrl);
-    text.append(comment, page);
+    const when = createNode("div", "timeline-when");
+    const time = document.createElement("time");
+    time.dateTime = item.createdAt;
+    time.textContent = timeFormat.format(new Date(item.createdAt));
+    when.append(
+      time,
+      createNode("span", "timeline-page", pagePath(item.pageUrl)),
+    );
 
-    button.append(dot, text);
-    button.addEventListener("click", () => onSelect(item));
-    row.appendChild(button);
-    return row;
+    const { title, description } = splitComment(rowLabel(item, labels));
+    const text = createNode("span", "list-item-text");
+    text.append(createNode("span", "list-item-title", title));
+    if (description) {
+      // The space keeps the two apart when the card is read out as one name.
+      text.append(
+        " ",
+        createNode("span", "list-item-description", description),
+      );
+    }
+
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "list-item";
+    card.setAttribute("part", "list-item");
+    card.dataset.ffFeedbackId = item.id;
+    if (item.screenshotUrl) card.append(createImage(item, item.screenshotUrl));
+    card.append(text);
+    card.addEventListener("click", () => onSelect(item));
+
+    const entry = createNode("li", "timeline-entry");
+    entry.append(dot, when, card);
+    return entry;
   }
 
-  function findRow(id: string | undefined) {
+  // Each load signs the picture addresses again. A card that says the same
+  // keeps its picture, its focus and its place.
+  let shown = new Map<string, { says: string; entry: HTMLElement }>();
+
+  function entryFor(item: FeedbackItem) {
+    const says = JSON.stringify([
+      item.comment,
+      item.status,
+      item.screenshotUrl !== null,
+    ]);
+    const known = shown.get(item.id);
+    return known?.says === says ? known : { says, entry: createEntry(item) };
+  }
+
+  function findCard(id: string | undefined) {
     return Array.from(
-      rows.querySelectorAll<HTMLButtonElement>("button.list-item"),
+      entries.querySelectorAll<HTMLButtonElement>("button.list-item"),
     ).find((button) => button.dataset.ffFeedbackId === id);
   }
 
@@ -156,18 +268,41 @@ export function createFeedbackList(
       ? labels.hideResolved
       : labels.showResolved;
     toggle.setAttribute("aria-pressed", String(showResolved));
-    const root = rows.getRootNode() as ShadowRoot | Document;
+    const root = entries.getRootNode() as ShadowRoot | Document;
     const focused = root.activeElement;
     const focusedId =
-      focused instanceof HTMLElement && rows.contains(focused)
+      focused instanceof HTMLElement && entries.contains(focused)
         ? focused.dataset.ffFeedbackId
         : undefined;
-    const visible = listedFeedback(items, showResolved);
-    rows.replaceChildren(...visible.map(createRow));
-    rows.hidden = visible.length === 0;
-    empty.hidden = visible.length > 0;
-    // A reload after an edit rebuilds the rows: the focus stays on its row.
-    if (focusedId) findRow(focusedId)?.focus();
+
+    const listed = listedFeedback(items, showResolved);
+    const current = pageOf(listed, page);
+    page = current.index;
+    shown = new Map(current.items.map((item) => [item.id, entryFor(item)]));
+    const nodes = [...shown.values()].map(({ entry }) => entry);
+    const isSame =
+      nodes.length === entries.children.length &&
+      nodes.every((node, index) => node === entries.children[index]);
+    if (!isSame) entries.replaceChildren(...nodes);
+
+    entries.hidden = listed.length === 0;
+    empty.hidden = listed.length > 0;
+    pager.hidden = listed.length <= PAGE_SIZE;
+    range.textContent = labels.listRange(
+      current.from + 1,
+      current.from + current.items.length,
+      listed.length,
+    );
+    previous.disabled = page === 0;
+    next.disabled = current.isLast;
+    // A reload after an edit rebuilds the card: the focus stays on it.
+    if (focusedId && !isSame) findCard(focusedId)?.focus();
+  }
+
+  function turnTo(wanted: number) {
+    page = wanted;
+    update();
+    entries.scrollTop = 0;
   }
 
   function clearCloseTimer() {
@@ -178,37 +313,37 @@ export function createFeedbackList(
   function close() {
     clearCloseTimer();
     open = false;
-    panel.hidden = true;
-    panel.classList.remove("closing");
+    for (const part of [panel, backdrop]) {
+      part.hidden = true;
+      part.classList.remove("closing");
+    }
   }
-
-  toggle.addEventListener("click", () => {
-    showResolved = !showResolved;
-    update();
-  });
 
   update();
 
   return {
     element: panel,
-    setOpen(next) {
-      if (next === open) return;
+    backdrop,
+    setOpen(wanted) {
+      if (wanted === open) return;
       clearCloseTimer();
-      open = next;
-      panel.classList.toggle("closing", !next);
-      if (next) panel.hidden = false;
-      else closeTimer = setTimeout(close, LIST_EXIT_MS);
+      open = wanted;
+      for (const part of [panel, backdrop]) {
+        part.classList.toggle("closing", !wanted);
+        if (wanted) part.hidden = false;
+      }
+      if (!wanted) closeTimer = setTimeout(close, LIST_EXIT_MS);
     },
     close,
     get isOpen() {
       return open;
     },
-    render(next) {
-      items = next;
+    render(loaded) {
+      items = loaded;
       update();
     },
     focusRow(id) {
-      (findRow(id) ?? toggle).focus();
+      (findCard(id) ?? closeButton).focus();
     },
   };
 }

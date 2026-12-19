@@ -28,6 +28,7 @@ export type {
   CustomMetadata,
   CustomMetadataValue,
   SelectionGeometry,
+  SuggestedChange,
   ElementSelectionGeometry,
   AreaSelectionGeometry,
 } from "./types.js";
@@ -40,6 +41,7 @@ export {
   DEFAULT_WIDGET_COLOR,
   DEFAULT_WIDGET_POSITION,
   DEFAULT_LABELS,
+  FEEDBACK_ADDED_EVENT,
   STORAGE_KEY_TOKEN,
   URL_PARAM_TOKEN,
   DIAGNOSTICS_MAX_ENTRIES,
@@ -75,3 +77,4 @@ export type { SelectorStrategies } from "./utils/selector.js";
 export { captureElementContext } from "./utils/element-context.js";
 export type { ElementContext } from "./utils/element-context.js";
 export { getBrowserInfo } from "./utils/browser.js";
+export { splitComment } from "./utils/comment-parts.js";

@@ -33,6 +33,8 @@ export const LABEL_OVERRIDES: TextLabels = {
   exitFeedbackMode: "Quitter le mode retour",
   showFeedbackList: "Afficher la liste",
   hideFeedbackList: "Masquer la liste",
+  previousPage: "Précédent",
+  nextPage: "Suivant",
   showMarkers: "Afficher les repères",
   hideMarkers: "Masquer les repères",
   annotationHint: "Cliquez sur un élément, ou glissez pour choisir une zone.",
@@ -82,6 +84,7 @@ export const FUNCTION_LABEL_PREFIXES: Record<FunctionLabelKey, string> = {
   narratedDuration: "Durée : ",
   narratedFallbackTitle: "Enregistrement vocal, ",
   narratedSending: "Envoi : ",
+  listRange: "À partir de : ",
 };
 const prefix = FUNCTION_LABEL_PREFIXES;
 
@@ -148,7 +151,8 @@ async function widgetStrings(page: Page) {
     }
     return strings;
   }, HOST);
-  const accessible = await page.locator(HOST).ariaSnapshot();
+  // The frame a Screenshot is drawn in carries the same attribute meanwhile.
+  const accessible = await page.locator(`div${HOST}`).ariaSnapshot();
   return [...rendered, accessible].join("\n");
 }
 
@@ -211,7 +215,7 @@ export async function expectLabelsEverywhere(page: Page) {
     .getByRole("button", { name: LABEL_OVERRIDES.showFeedbackList })
     .click();
   await expect(
-    page.getByRole("region", { name: LABEL_OVERRIDES.feedbackListTitle }),
+    page.getByRole("dialog", { name: LABEL_OVERRIDES.feedbackListTitle }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: LABEL_OVERRIDES.brandingLink }),
