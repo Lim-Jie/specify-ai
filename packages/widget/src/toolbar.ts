@@ -4,14 +4,18 @@ import { createIcon } from "./icons.js";
 import type { IconName } from "./icons.js";
 import type { ResolvedDisplayOptions } from "./options.js";
 
-type ToolbarActions = {
+/** What a toolbar asks of the Widget. */
+export type ToolbarActions = {
   onStart: () => void;
   onExit: () => void;
   onTogglePins: () => void;
   onToggleList: () => void;
   /** Present only where a narrated Recording can be made: adds the microphone control. */
   onNarrate?: () => void;
+  onTheme: (theme: Theme) => void;
 };
+
+export type Theme = "light" | "dark";
 
 export type Toolbar = {
   element: HTMLElement;
@@ -25,7 +29,20 @@ export type Toolbar = {
   focus: () => void;
   /** Focuses the list control, after the list it opened has closed. */
   focusList: () => void;
+  /** Rules of its own, added to those of the Widget. */
+  css?: string;
+  /** Called once the Widget is on the page and takes actions. */
+  onMounted?: () => void;
 };
+
+type ToolbarOptions = Pick<ResolvedDisplayOptions, "labels" | "position">;
+
+/** Draws the controls of the Widget: `createToolbar`, or another in its place. */
+export type CreateToolbar = (
+  document: Document,
+  options: ToolbarOptions,
+  actions: ToolbarActions,
+) => Toolbar;
 
 function tooltipSide(position: WidgetPosition) {
   return position.includes("right") ? "left" : "right";
@@ -69,7 +86,7 @@ function createControl(
  */
 export function createToolbar(
   document: Document,
-  { labels, position }: ResolvedDisplayOptions,
+  { labels, position }: ToolbarOptions,
   { onStart, onExit, onTogglePins, onToggleList, onNarrate }: ToolbarActions,
 ): Toolbar {
   const side = tooltipSide(position);

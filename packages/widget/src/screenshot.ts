@@ -1,13 +1,25 @@
-import { createContext, destroyContext, domToBlob } from "modern-screenshot";
+import type { PictureBox } from "@fasterfixes/core";
+import {
+  createContext,
+  destroyContext,
+  domToBlob,
+  domToCanvas,
+} from "modern-screenshot";
 import type { Context } from "modern-screenshot";
 
 import { BLOCK_ATTRIBUTE, WIDGET_ATTRIBUTE } from "./capture-attributes.js";
+import { focusPicture } from "./focus-picture.js";
 
 export type CaptureViewportScreenshotOptions = {
   // Fallback when the full capture timed out: no font embedding and short fetch
   // timeouts, so slow images become same-size placeholders. Elements are never
   // removed, since that would shift the layout away from the Selection geometry.
   lightweight?: boolean;
+  /**
+   * What the picture is about, read as the capture starts: all around it comes
+   * out blurred and dark. Null leaves the picture as it is.
+   */
+  readFocus?: () => PictureBox | null;
 };
 
 // The library waits for every image and video to load, bounded by `timeout`.
@@ -75,10 +87,17 @@ export async function captureViewportScreenshot(
 ): Promise<Blob | null> {
   // Read synchronously so the capture matches the page at the moment of the call
   const { scrollX, scrollY, innerWidth, innerHeight } = window;
+  const focus = options.readFocus?.() ?? null;
   const scale = Math.min(
     window.devicePixelRatio || 1,
     Math.sqrt(MAX_CANVAS_PIXELS / Math.max(1, innerWidth * innerHeight)),
   );
+
+  const body = {
+    margin: window.getComputedStyle(document.body).margin,
+    width: `${document.body.offsetWidth}px`,
+    height: `${document.body.offsetHeight}px`,
+  };
 
   let sandbox: HTMLIFrameElement | undefined;
   let context: Context<HTMLElement> | undefined;
@@ -95,7 +114,14 @@ export async function captureViewportScreenshot(
       // restoreScrollPosition only handles scrolled children. Window scroll lives on
       // documentElement, not body, so the root clone must be shifted by hand or every
       // screenshot shows the top of the document.
-      style: { transform: `translate(${-scrollX}px, ${-scrollY}px)` },
+      // The library also drops the body's margin and stretches it to the window,
+      // which would move the page away from under the focus.
+      style: {
+        margin: body.margin,
+        width: body.width,
+        height: body.height,
+        transform: `translate(${-scrollX}px, ${-scrollY}px)`,
+      },
       features: { restoreScrollPosition: true },
       onCloneNode: (cloned) => reanchorFixedElements(cloned, scrollX, scrollY),
       // Inverted from html2canvas: return true to INCLUDE, false to EXCLUDE
@@ -112,7 +138,14 @@ export async function captureViewportScreenshot(
     // createContext has finished the media wait; the timeout now bounds fetches
     if (!options.lightweight) context.timeout = FETCH_TIMEOUT;
     context.sandbox = sandbox;
-    return await domToBlob(context);
+    if (!focus) return await domToBlob(context);
+    const canvas = await domToCanvas(context);
+    focusPicture(canvas, {
+      boxes: [focus],
+      scale: canvas.width / innerWidth,
+      shade: true,
+    });
+    return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
   } catch (err) {
     console.warn("[faster-fixes] screenshot capture failed:", err);
     return null;

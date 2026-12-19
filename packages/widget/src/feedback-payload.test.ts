@@ -65,6 +65,23 @@ describe("buildFeedbackPayload", () => {
     });
   });
 
+  it("says when the Screenshot marks the Selection itself", () => {
+    const input = {
+      comment: "Misaligned",
+      element: scrolledElement(),
+      pinPoint: { x: 90, y: 120 },
+      selection: geometry,
+      diagnosticTrail: undefined,
+      customMetadata: undefined,
+    };
+    expect(buildFeedbackPayload(input).metadata).not.toHaveProperty(
+      "screenshotFocused",
+    );
+    expect(
+      buildFeedbackPayload({ ...input, isScreenshotFocused: true }).metadata,
+    ).toHaveProperty("screenshotFocused", true);
+  });
+
   it("sends an area with its container's context, without click coordinates or nearby text", () => {
     const area: SelectionGeometry = {
       viewport: { width: 1280, height: 720 },

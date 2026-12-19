@@ -1,10 +1,11 @@
-import { resolveElement, STATUS_COLORS } from "@fasterfixes/core";
+import { resolveElement, splitComment, STATUS_COLORS } from "@fasterfixes/core";
 import type {
   FeedbackItem,
   Labels,
   SelectorStrategies,
 } from "@fasterfixes/core";
 
+import { placeCorners } from "./corners.js";
 import type { AreaRect } from "./area-gesture.js";
 import type { AreaFrame } from "./area-frame.js";
 import {
@@ -102,13 +103,7 @@ function showHighlight(highlight: HTMLElement, element: Element | null) {
     highlight.hidden = true;
     return;
   }
-  const rect = element.getBoundingClientRect();
-  Object.assign(highlight.style, {
-    top: `${rect.top}px`,
-    left: `${rect.left}px`,
-    width: `${rect.width}px`,
-    height: `${rect.height}px`,
-  });
+  placeCorners(highlight, element.getBoundingClientRect());
   highlight.hidden = false;
 }
 
@@ -232,8 +227,8 @@ export function createPinLayer(
       ".pin-number, .pin-excerpt",
     );
     if (numberText) numberText.textContent = `#${number}`;
-    // The label truncates the comment itself, with an ellipsis.
-    if (excerpt) excerpt.textContent = item.comment;
+    // The label truncates a long one itself, with an ellipsis.
+    if (excerpt) excerpt.textContent = splitComment(item.comment).title;
     pin.setAttribute(
       "aria-label",
       labels.pinAriaLabel(item.comment.slice(0, EXCERPT_LENGTH)),

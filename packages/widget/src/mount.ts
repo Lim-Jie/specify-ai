@@ -13,8 +13,11 @@ import type {
 import { createAnnotationMode } from "./annotation.js";
 import { resolveAreaContainer } from "./area-container.js";
 import { createAreaFrame } from "./area-frame.js";
+import type { AreaRect } from "./area-gesture.js";
 import { createCommentPopover } from "./comment-popover.js";
+import { createCorners } from "./corners.js";
 import { createFeedbackList } from "./feedback-list.js";
+import { createFocusShade } from "./focus-shade.js";
 import type { NarratedRecordingOffer } from "./narrated-eligibility.js";
 import { createNarratedFlow } from "./narrated-flow.js";
 import { buildFeedbackPayload } from "./feedback-payload.js";
@@ -28,6 +31,7 @@ import {
   watchLocation,
 } from "./navigation.js";
 import type { ResolvedDisplayOptions } from "./options.js";
+import { createPictureViewer } from "./picture-viewer.js";
 import type { PinPoint } from "./pin-placement.js";
 import { createPinPopover } from "./pin-popover.js";
 import { anchorBeside, anchorBelow } from "./popover-shell.js";
@@ -40,6 +44,7 @@ import type {
 import { uploadRecording } from "./recording-upload.js";
 import { getPositionStyle } from "./position.js";
 import { captureViewportScreenshot } from "./screenshot.js";
+import type { CaptureViewportScreenshotOptions } from "./screenshot.js";
 import { settleScreenshot } from "./screenshot-fallback.js";
 import {
   measureAreaGeometry,
@@ -47,7 +52,7 @@ import {
 } from "./selection-geometry.js";
 import { createWidgetState } from "./state.js";
 import { accentRule, WIDGET_CSS } from "./styles.js";
-import { createToolbar } from "./toolbar.js";
+import type { CreateToolbar } from "./toolbar.js";
 
 type MountInput = {
   options: ResolvedDisplayOptions;
@@ -64,6 +69,9 @@ type MountInput = {
   narratedRecording: NarratedRecordingOffer | null;
   /** Whether a narrated Recording already made is resumed or offered here. */
   narratedTakesPart: boolean;
+  createToolbar: CreateToolbar;
+  /** Whether the page goes dark and blurred around a Selection. */
+  isSelectionFocused: () => boolean;
 };
 
 // `selected` covers the comment popover in every state: typing, submitting, error.
@@ -114,6 +122,8 @@ export function mountWidget({
   loadRecorder,
   narratedRecording,
   narratedTakesPart,
+  createToolbar,
+  isSelectionFocused,
 }: MountInput): Widget {
   const host = document.createElement("div");
   host.setAttribute(WIDGET_ATTRIBUTE, "");
@@ -155,6 +165,8 @@ export function mountWidget({
     geometry: SelectionGeometry;
     /** Null when the site turned Screenshots off. */
     screenshot: Promise<Blob | null> | null;
+    /** Where it is now, for a picture taken later. */
+    readFocus?: () => AreaRect | null;
     recording: Promise<RecordingFile | null> | null;
   } | null = null;
 
@@ -174,6 +186,7 @@ export function mountWidget({
       selection = null;
       popover.close();
       areaFrame.hide();
+      shade.hide();
       recording?.resume();
     }
     // Keyboard users land back on the toolbar, never on the page's top.
@@ -183,9 +196,12 @@ export function mountWidget({
   const overlay = document.createElement("div");
   overlay.className = "overlay";
   overlay.setAttribute("part", "overlay");
+  overlay.append(...createCorners(document));
   overlay.hidden = true;
 
+  const shade = createFocusShade(document);
   const areaFrame = createAreaFrame(document, shadow);
+  const viewer = createPictureViewer(document, options.labels);
 
   const hint = document.createElement("div");
   hint.className = "hint";
@@ -196,6 +212,7 @@ export function mountWidget({
 
   const highlight = document.createElement("div");
   highlight.className = "highlight";
+  highlight.append(...createCorners(document));
   highlight.hidden = true;
   shadow.appendChild(highlight);
 
@@ -215,6 +232,8 @@ export function mountWidget({
       openPinPopover(item, pin);
     },
   );
+  // After the pins, which go dark with the page.
+  shadow.append(...shade.elements);
   const state = createWidgetState({
     isVisible: true,
     feedbackItems: [],
@@ -345,10 +364,10 @@ export function mountWidget({
   async function attachScreenshot(
     feedbackId: string,
     pending: Promise<Blob | null>,
+    readFocus?: CaptureViewportScreenshotOptions["readFocus"],
   ) {
-    const screenshot = await settleScreenshot(
-      pending,
-      captureViewportScreenshot,
+    const screenshot = await settleScreenshot(pending, (capture) =>
+      captureViewportScreenshot({ ...capture, readFocus }),
     );
     if (!screenshot) return;
     try {
@@ -379,6 +398,7 @@ export function mountWidget({
     pinPoint: PinPoint,
     geometry: SelectionGeometry,
     reference: Element,
+    readBox: () => AreaRect | null,
   ) {
     // Taken first, so it ends at the Selection, before the Widget reacts to it.
     // Recording stays suspended until the comment form closes.
@@ -386,16 +406,19 @@ export function mountWidget({
       ? (recording?.take() ?? null)
       : null;
     setMode("selected");
+    const readFocus = isSelectionFocused() ? readBox : undefined;
     // Started before the popover opens; the host is excluded from the capture either way.
     selection = {
       element,
       pinPoint,
       geometry,
       screenshot: options.captureScreenshot
-        ? captureViewportScreenshot()
+        ? captureViewportScreenshot({ readFocus })
         : null,
+      readFocus,
       recording: pendingRecording,
     };
+    if (readFocus) shade.follow(readFocus);
     popover.open(reference);
     // Compression settles while the Reviewer types; a later Selection owns the form.
     void pendingRecording?.then((file) => {
@@ -415,16 +438,27 @@ export function mountWidget({
           click,
           measureSelectionGeometry(element, click),
           element,
+          () => (element.isConnected ? element.getBoundingClientRect() : null),
         );
       },
       onSelectArea(area) {
         const container = resolveAreaContainer(document, area);
         const geometry = measureAreaGeometry(area);
+        const box = container.getBoundingClientRect();
         select(
           container,
           { x: area.left, y: area.top },
           geometry,
           areaFrame.element,
+          () => {
+            if (!container.isConnected) return null;
+            const now = container.getBoundingClientRect();
+            return {
+              ...area,
+              left: area.left + now.left - box.left,
+              top: area.top + now.top - box.top,
+            };
+          },
         );
         areaFrame.follow(container, area);
       },
@@ -440,7 +474,7 @@ export function mountWidget({
   const popover = createCommentPopover(document, shadow, options.labels, {
     async onSubmit(comment) {
       if (!selection) return;
-      const { screenshot } = selection;
+      const { screenshot, readFocus } = selection;
       const payload = buildFeedbackPayload({
         comment,
         element: selection.element,
@@ -448,6 +482,7 @@ export function mountWidget({
         selection: selection.geometry,
         diagnosticTrail: recorder?.snapshot(),
         customMetadata: options.customMetadata,
+        isScreenshotFocused: Boolean(screenshot && readFocus),
       });
       // Compressed while the Reviewer typed, so this is settled in practice.
       const recordingFile = await selection.recording;
@@ -456,7 +491,7 @@ export function mountWidget({
         reviewerToken,
       );
       // Without a capture, the fallback must not run either: it would take one.
-      if (screenshot) void attachScreenshot(created.id, screenshot);
+      if (screenshot) void attachScreenshot(created.id, screenshot, readFocus);
       if (recordingFile) attachRecording(created.id, recordingFile);
       if (destroyed) return;
       setFeedbackItems([...state.current.feedbackItems, created]);
@@ -494,6 +529,7 @@ export function mountWidget({
         scrollToTarget(item);
         activate(item);
       },
+      onEnlarge: viewer.open,
       onClose: closeList,
     },
   );
@@ -549,9 +585,17 @@ export function mountWidget({
     onExit: () => setMode("idle"),
     onTogglePins: togglePins,
     onToggleList: () => setListOpen(!list.isOpen),
+    onTheme(theme) {
+      host.dataset.theme = theme;
+    },
     ...(narrated.open && { onNarrate: narrated.open }),
   });
   toolbar.setListShown(false);
+  if (toolbar.css) {
+    const own = new CSSStyleSheet();
+    own.replaceSync(toolbar.css);
+    shadow.adoptedStyleSheets = [...shadow.adoptedStyleSheets, own];
+  }
 
   const stack = document.createElement("div");
   stack.className = "stack";
@@ -559,7 +603,14 @@ export function mountWidget({
   // First, so it sits nearest the screen edge in the toolbar's place.
   stack.append(...narrated.pill, toolbar.element);
   if (narrated.card) stack.append(narrated.card);
-  shadow.append(overlay, hint, stack, list.backdrop, list.element);
+  shadow.append(
+    overlay,
+    hint,
+    stack,
+    list.backdrop,
+    list.element,
+    viewer.element,
+  );
 
   // A client-side route change shows the new page's pins and drops the active item.
   const stopWatchingLocation = watchLocation(() => {
@@ -574,6 +625,7 @@ export function mountWidget({
   document.body.appendChild(host);
   void loadFeedback();
   narrated.offerHeld();
+  toolbar.onMounted?.();
 
   function togglePins() {
     const showPins = !state.current.showPins;
@@ -595,6 +647,7 @@ export function mountWidget({
       if (destroyed || !state.current.isVisible) return;
       setMode("idle");
       closePinPopover();
+      viewer.close();
       list.close();
       host.remove();
       state.set({ isVisible: false });
@@ -626,6 +679,7 @@ export function mountWidget({
       narrated.destroy();
       setMode("idle");
       closePinPopover();
+      viewer.close();
       list.close();
       recorder?.stop();
       recording?.stop();

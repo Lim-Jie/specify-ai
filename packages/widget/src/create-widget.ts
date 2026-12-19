@@ -11,6 +11,8 @@ import {
 import { validateDisplayOptions } from "./options.js";
 import type { DisplayOptions } from "./options.js";
 import type { LoadRecorder } from "./recorder/contract.js";
+import { createToolbar } from "./toolbar.js";
+import type { CreateToolbar } from "./toolbar.js";
 import { shouldMount } from "./visibility.js";
 
 export type CreateWidgetOptions = DisplayOptions & {
@@ -22,6 +24,13 @@ export type CreateWidgetOptions = DisplayOptions & {
    * Recording, automatic or narrated.
    */
   loadRecorder?: LoadRecorder;
+  /** Draws other controls in the toolbar's place. */
+  createToolbar?: CreateToolbar;
+  /**
+   * Whether the page goes dark and blurred around a Selection, and so does its
+   * Screenshot. Asked at each Selection. Never by default.
+   */
+  isSelectionFocused?: () => boolean;
 };
 
 /**
@@ -54,5 +63,7 @@ export function createWidget(input: CreateWidgetOptions): Widget {
     loadRecorder,
     narratedRecording: resolveNarratedRecordingOffer({ ...part, config }),
     narratedTakesPart: takesPartInNarratedRecording(part),
+    createToolbar: input.createToolbar ?? createToolbar,
+    isSelectionFocused: input.isSelectionFocused ?? (() => false),
   });
 }

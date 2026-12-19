@@ -87,36 +87,40 @@ window.FasterFixes.init({
 
 ### Available `labels` keys
 
-| Key                   | Default                                                                           | Used for                                                                                                                |
-| --------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `submitButton`        | `"Submit"`                                                                        | Submit button of the comment popover                                                                                    |
-| `cancelButton`        | `"Cancel"`                                                                        | Cancel button of the comment popover, and of the narrated Recording cards before the start                              |
-| `textareaPlaceholder` | `"Describe the issue..."`                                                         | Placeholder of the comment field                                                                                        |
-| `retryButton`         | `"Retry"`                                                                         | Retry button after a failed submission, and on the narrated Recording cards after a failed send or a refused microphone |
-| `errorMessage`        | `"Something went wrong"`                                                          | Message after a failed submission                                                                                       |
-| `deleteConfirm`       | `"Delete this feedback?"`                                                         | Confirmation before deleting a Feedback                                                                                 |
-| `deleteButton`        | `"Delete"`                                                                        | Delete action on a pin                                                                                                  |
-| `editButton`          | `"Edit"`                                                                          | Edit action on a pin                                                                                                    |
-| `saveButton`          | `"Save"`                                                                          | Save action when editing a Feedback                                                                                     |
-| `showResolved`        | `"Show resolved"`                                                                 | Feedback list filter                                                                                                    |
-| `hideResolved`        | `"Hide resolved"`                                                                 | Feedback list filter                                                                                                    |
-| `feedbackListTitle`   | `"Feedback"`                                                                      | Title of the Feedback list                                                                                              |
-| `emptyList`           | `"No feedback on this page"`                                                      | Feedback list with no items                                                                                             |
-| `closeButton`         | `"Close"`                                                                         | Accessible name of the pin popover close control, and Close button of the narrated Recording cards                      |
-| `startFeedback`       | `"Start feedback"`                                                                | Accessible name of the floating button                                                                                  |
-| `exitFeedbackMode`    | `"Exit feedback mode"`                                                            | Accessible name of the exit control                                                                                     |
-| `showFeedbackList`    | `"Show feedback list"`                                                            | Accessible name of the list control, list closed                                                                        |
-| `hideFeedbackList`    | `"Hide feedback list"`                                                            | Accessible name of the close button of the list                                                                         |
-| `previousPage`        | `"Previous"`                                                                      | Button to the newer page of the list                                                                                    |
-| `nextPage`            | `"Next"`                                                                          | Button to the older page of the list                                                                                    |
-| `listRange`           | `` (from, to, total) => `${from} to ${to} of ${total}` ``                         | Position in a list longer than one page. A function that receives the first and last position shown and the total.      |
-| `showMarkers`         | `"Show markers"`                                                                  | Accessible name of the pins control, pins hidden                                                                        |
-| `hideMarkers`         | `"Hide markers"`                                                                  | Accessible name of the pins control, pins shown                                                                         |
-| `brandingLink`        | `"Powered by FasterFixes"`                                                        | Branding link, when the Project shows branding                                                                          |
-| `annotationHint`      | `"Click an element, or drag to select an area."`                                  | Hint next to the cursor in feedback mode, hidden while dragging and on touch screens                                    |
-| `pinAriaLabel`        | `` (comment) => `Feedback: ${comment}` ``                                         | Accessible name of a pin. A function that receives an excerpt of the comment.                                           |
-| `recordingIncluded`   | `"Includes the last minute on this page."`, or the real duration below 30 seconds | Muted line of the comment form when a Recording is attached. A function that receives its duration in seconds.          |
-| `successMessage`      | `"Feedback sent"`                                                                 | Not displayed. Kept so existing `labels` objects remain valid.                                                          |
+| Key                   | Default                                                                           | Used for                                                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `submitButton`        | `"Submit"`                                                                        | Submit button of the comment popover                                                                                     |
+| `cancelButton`        | `"Cancel"`                                                                        | Cancel button of the comment popover, and of the narrated Recording cards before the start                               |
+| `textareaPlaceholder` | `"Describe the issue..."`                                                         | Placeholder of the comment field                                                                                         |
+| `retryButton`         | `"Retry"`                                                                         | Retry button after a failed submission, and on the narrated Recording cards after a failed send or a refused microphone  |
+| `errorMessage`        | `"Something went wrong"`                                                          | Message after a failed submission                                                                                        |
+| `deleteConfirm`       | `"Delete this feedback?"`                                                         | Confirmation before deleting a Feedback                                                                                  |
+| `deleteButton`        | `"Delete"`                                                                        | Delete action on a pin                                                                                                   |
+| `editButton`          | `"Edit"`                                                                          | Edit action on a pin                                                                                                     |
+| `saveButton`          | `"Save"`                                                                          | Save action when editing a Feedback                                                                                      |
+| `showResolved`        | `"Show resolved"`                                                                 | Feedback list filter                                                                                                     |
+| `hideResolved`        | `"Hide resolved"`                                                                 | Feedback list filter                                                                                                     |
+| `feedbackListTitle`   | `"Feedback"`                                                                      | Title of the Feedback list                                                                                               |
+| `emptyList`           | `"No feedback on this page"`                                                      | Feedback list with no items                                                                                              |
+| `closeButton`         | `"Close"`                                                                         | Accessible name of the pin popover close control, and Close button of the narrated Recording cards                       |
+| `startFeedback`       | `"Start feedback"`                                                                | Accessible name of the floating button                                                                                   |
+| `exitFeedbackMode`    | `"Exit feedback mode"`                                                            | Accessible name of the exit control                                                                                      |
+| `showFeedbackList`    | `"Show feedback list"`                                                            | Accessible name of the list control, list closed                                                                         |
+| `hideFeedbackList`    | `"Hide feedback list"`                                                            | Accessible name of the close button of the list                                                                          |
+| `previousPage`        | `"Previous"`                                                                      | Button to the newer page of the list                                                                                     |
+| `nextPage`            | `"Next"`                                                                          | Button to the older page of the list                                                                                     |
+| `listRange`           | `` (from, to, total) => `${from} to ${to} of ${total}` ``                         | Position in a list longer than one page. A function that receives the first and last position shown and the total.       |
+| `beforeChange`        | `"Before"`                                                                        | Heading of the first column of a Feedback in the list                                                                    |
+| `afterChange`         | `"After"`                                                                         | Heading of the second column of a Feedback in the list                                                                   |
+| `noPicture`           | `"No picture"`                                                                    | Shown in the list where a Feedback has no Screenshot                                                                     |
+| `enlargePicture`      | `` (which) => `Enlarge the picture: ${which}` ``                                  | Accessible name of a Screenshot in the list. A function that receives `beforeChange` or `afterChange`, or an empty text. |
+| `showMarkers`         | `"Show markers"`                                                                  | Accessible name of the pins control, pins hidden                                                                         |
+| `hideMarkers`         | `"Hide markers"`                                                                  | Accessible name of the pins control, pins shown                                                                          |
+| `brandingLink`        | `"Powered by FasterFixes"`                                                        | Branding link, when the Project shows branding                                                                           |
+| `annotationHint`      | `"Click an element, or drag to select an area."`                                  | Hint next to the cursor in feedback mode, hidden while dragging and on touch screens                                     |
+| `pinAriaLabel`        | `` (comment) => `Feedback: ${comment}` ``                                         | Accessible name of a pin. A function that receives an excerpt of the comment.                                            |
+| `recordingIncluded`   | `"Includes the last minute on this page."`, or the real duration below 30 seconds | Muted line of the comment form when a Recording is attached. A function that receives its duration in seconds.           |
+| `successMessage`      | `"Feedback sent"`                                                                 | Not displayed. Kept so existing `labels` objects remain valid.                                                           |
 
 ### Narrated Recording labels
 
@@ -163,7 +167,9 @@ The [narrated Recording](/docs/widget/narrated-recording) has labels of its own,
 
 ## Color
 
-`color` sets the accent color of the widget: the floating button, the submit, save and retry buttons, the highlight around the selected element and the focus rings. It accepts any CSS color value, including CSS variables. Default: `#02527E`.
+`color` sets the accent color of the widget: the floating button, the submit, save and retry buttons and the focus rings. It accepts any CSS color value, including CSS variables. Default: `#02527E`.
+
+The frame around a selected element takes its color from the page instead: black on a light background, white on a dark one.
 
 ```tsx
 <FeedbackProvider projectId="proj_your_project_id" color="var(--color-blue-500)">
@@ -199,14 +205,14 @@ The widget renders in a Shadow DOM, so your site's styles do not apply to it. Se
 }
 ```
 
-| Property           | Default                                                             | Description                                            |
-| ------------------ | ------------------------------------------------------------------- | ------------------------------------------------------ |
-| `--ff-accent`      | The `color` option, `#02527E` when unset                            | Floating button, primary buttons and element highlight |
-| `--ff-background`  | `#ffffff`                                                           | Popover and list background                            |
-| `--ff-foreground`  | `#18181b`                                                           | Text color                                             |
-| `--ff-radius`      | `0px`                                                               | Corner radius of popovers and lists                    |
-| `--ff-font-family` | `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` | Font of every widget element                           |
-| `--ff-z-index`     | `2147483647`                                                        | Stacking level of the widget                           |
+| Property           | Default                                                             | Description                         |
+| ------------------ | ------------------------------------------------------------------- | ----------------------------------- |
+| `--ff-accent`      | The `color` option, `#02527E` when unset                            | Floating button and primary buttons |
+| `--ff-background`  | `#ffffff`                                                           | Popover and list background         |
+| `--ff-foreground`  | `#18181b`                                                           | Text color                          |
+| `--ff-radius`      | `0px`                                                               | Corner radius of popovers and lists |
+| `--ff-font-family` | `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` | Font of every widget element        |
+| `--ff-z-index`     | `2147483647`                                                        | Stacking level of the widget        |
 
 Prefer the `color` option over `--ff-accent`.
 

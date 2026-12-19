@@ -1,5 +1,7 @@
 import { DEFAULT_WIDGET_COLOR } from "@fasterfixes/core";
 
+import { CONTRAST_FILTER } from "./corners.js";
+import { PICTURE_VIEWER_CSS } from "./picture-viewer.js";
 import { PIN_DOT_SIZE, PIN_HEIGHT } from "./pin-placement.js";
 
 // Theming surface: a customer overrides any of these on the `[data-ff-widget]`
@@ -31,6 +33,14 @@ export const WIDGET_CSS = `
     --muted: color-mix(in srgb, var(--ff-foreground) 64%, var(--ff-background));
     --fill: color-mix(in srgb, var(--ff-foreground) 5%, var(--ff-background));
     --shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    --viewer-font: var(--ff-font-family);
+  }
+
+  :host([data-theme="dark"]) {
+    --ff-background: #18181b;
+    --ff-foreground: #f4f4f5;
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
   }
 
   /* No ring on focus: each control changes its border or fill instead. Where
@@ -160,32 +170,43 @@ export const WIDGET_CSS = `
     background-color: rgba(0, 0, 0, 0.35);
   }
 
-  .overlay, .highlight {
+  /* The page around a Selection, with the Selection cut out by script. */
+  .shade {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--ff-z-index) - 1);
+    background-color: rgba(9, 9, 11, 0.55);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+    pointer-events: none;
+    animation: ff-fade-in 0.18s ease-out;
+  }
+
+  .overlay, .highlight, .shade-frame {
     position: fixed;
     z-index: calc(var(--ff-z-index) - 2);
-    background-color: color-mix(in srgb, var(--ff-accent) 8%, transparent);
     pointer-events: none;
   }
-  /* Four corners, which move over to the next element under the pointer. */
+  .shade-frame { z-index: calc(var(--ff-z-index) - 1); }
+  /* The corners move over to the next element under the pointer. */
   .overlay {
     transition: all 0.18s cubic-bezier(0.2, 1.3, 0.4, 1);
   }
-  .overlay::before, .highlight::before {
-    content: "";
+  .corner {
     position: absolute;
-    inset: -6px;
-    --side: linear-gradient(var(--ff-accent) 0 0);
-    background:
-      var(--side) 0 0 / 14px 3px,
-      var(--side) 0 0 / 3px 14px,
-      var(--side) 100% 0 / 14px 3px,
-      var(--side) 100% 0 / 3px 14px,
-      var(--side) 0 100% / 14px 3px,
-      var(--side) 0 100% / 3px 14px,
-      var(--side) 100% 100% / 14px 3px,
-      var(--side) 100% 100% / 3px 14px;
-    background-repeat: no-repeat;
-    filter: drop-shadow(0 0 1px #fff);
+    top: -9px;
+    left: -9px;
+    width: 16px;
+    height: 16px;
+    clip-path: polygon(0 0, 100% 0, 100% 3px, 3px 3px, 3px 100%, 0 100%);
+    -webkit-backdrop-filter: ${CONTRAST_FILTER};
+    backdrop-filter: ${CONTRAST_FILTER};
+  }
+  .corner:nth-child(even) { right: -9px; left: auto; transform: scaleX(-1); }
+  .corner:nth-child(n + 3) { top: auto; bottom: -9px; transform: scaleY(-1); }
+  .corner:nth-child(4) { transform: scale(-1); }
+  @supports not ((backdrop-filter: invert(1)) or (-webkit-backdrop-filter: invert(1))) {
+    .corner { background-color: var(--ff-accent); }
   }
 
   /* No transition: the rectangle tracks the pointer while dragging. */
@@ -193,10 +214,16 @@ export const WIDGET_CSS = `
     position: fixed;
     z-index: calc(var(--ff-z-index) - 2);
     box-sizing: border-box;
-    border: 2px solid var(--ff-accent);
     border-radius: var(--ff-radius);
-    background-color: color-mix(in srgb, var(--ff-accent) 10%, transparent);
     pointer-events: none;
+  }
+  .area::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 2px 2px, calc(100% - 2px) 2px, calc(100% - 2px) calc(100% - 2px), 2px calc(100% - 2px), 2px 2px);
+    -webkit-backdrop-filter: ${CONTRAST_FILTER};
+    backdrop-filter: ${CONTRAST_FILTER};
   }
 
   /* Above the rectangles, below the toolbar and popovers. Placed by script. */
@@ -285,6 +312,8 @@ export const WIDGET_CSS = `
     overflow: hidden;
     text-overflow: ellipsis;
     font-weight: 400;
+    /* Room for the tails of letters, which the overflow would cut. */
+    line-height: 1.5;
     opacity: 0;
     transition: max-width 0.2s ease, margin-left 0.2s ease, opacity 0.2s ease;
   }
@@ -625,10 +654,11 @@ export const WIDGET_CSS = `
     z-index: var(--ff-z-index);
     display: flex;
     flex-direction: column;
-    width: min(420px, 100vw);
+    width: min(760px, 100vw);
     background-color: var(--ff-background);
     color: var(--ff-foreground);
     font: 14px/20px var(--ff-font-family);
+    outline: none;
     animation: 0.26s cubic-bezier(0.32, 0.72, 0, 1);
   }
 
@@ -751,56 +781,125 @@ export const WIDGET_CSS = `
     white-space: nowrap;
   }
 
-  .list-item {
-    all: initial;
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
+  /* Two by two under two names: before and after, the picture and the words. */
+  .compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
     border: 1px solid var(--line);
     border-radius: var(--ff-radius);
+    background-color: var(--line);
+  }
+
+  .compare-head {
+    background-color: var(--ff-background);
+    padding: 8px 14px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+  }
+
+  .compare-picture,
+  .compare-none {
+    all: initial;
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background-color: var(--fill);
+  }
+
+  .compare-picture {
+    cursor: zoom-in;
+  }
+
+  .compare-picture img {
+    position: absolute;
+    max-width: none;
+    transition: opacity 0.15s ease;
+  }
+
+  .compare-picture:hover img,
+  .compare-picture:focus-visible img {
+    opacity: 0.86;
+  }
+
+  .compare-none {
+    display: grid;
+    place-items: center;
+    color: var(--line-strong);
+    font: 13px/18px var(--ff-font-family);
+  }
+
+  .compare[data-bare] .compare-none {
+    aspect-ratio: auto;
+    padding: 14px;
+  }
+
+  .compare-text {
+    all: initial;
+    box-sizing: border-box;
+    display: block;
+    padding: 12px 14px 14px;
     background-color: var(--ff-background);
     color: var(--ff-foreground);
     font: 14px/20px var(--ff-font-family);
+    overflow-wrap: anywhere;
+  }
+
+  .list-item {
     cursor: pointer;
   }
 
   .list-item:hover,
   .list-item:focus-visible {
-    border-color: var(--line-strong);
-  }
-
-  .list-item-image {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    border-bottom: 1px solid var(--line);
     background-color: var(--fill);
-    object-fit: cover;
-  }
-
-  .list-item-text {
-    display: block;
-    padding: 12px 14px;
-  }
-
-  .list-item-title,
-  .list-item-description {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    overflow-wrap: anywhere;
   }
 
   .list-item-title {
-    -webkit-line-clamp: 2;
+    display: block;
     font-weight: 600;
   }
 
-  .list-item-description {
-    -webkit-line-clamp: 4;
-    margin-top: 4px;
+  .compare-description {
+    display: block;
     color: var(--muted);
     font-size: 13px;
+    white-space: pre-line;
+  }
+
+  .list-item-title + .compare-description {
+    margin-top: 4px;
+  }
+
+  .compare-values {
+    display: grid;
+    gap: 3px;
+    font-size: 12px;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  * + .compare-values {
+    margin-top: 10px;
+  }
+
+  .compare-value-name {
+    color: var(--muted);
+  }
+
+  /* The swatch stays with its code. */
+  .compare-colour {
+    white-space: nowrap;
+  }
+
+  .swatch {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    margin-right: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    vertical-align: -1px;
   }
 
   .list-empty {
@@ -826,6 +925,8 @@ export const WIDGET_CSS = `
     font-size: 13px;
     font-variant-numeric: tabular-nums;
   }
+
+  ${PICTURE_VIEWER_CSS}
 
   .list-footer {
     flex: none;

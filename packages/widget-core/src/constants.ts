@@ -58,6 +58,12 @@ export type Labels = {
   hideFeedbackList: string;
   previousPage: string;
   nextPage: string;
+  // Over the two halves of a card in the Feedback list, and on its pictures.
+  beforeChange: string;
+  afterChange: string;
+  noPicture: string;
+  // Receives `beforeChange` or `afterChange`, or nothing for a lone picture.
+  enlargePicture: (which: string) => string;
   // Receives the first and last position shown, and how many there are.
   listRange: (from: number, to: number, total: number) => string;
   showMarkers: string;
@@ -150,6 +156,11 @@ export const DEFAULT_LABELS: Labels = {
   previousPage: "Previous",
   nextPage: "Next",
   listRange: (from, to, total) => `${from} to ${to} of ${total}`,
+  beforeChange: "Before",
+  afterChange: "After",
+  noPicture: "No picture",
+  enlargePicture: (which) =>
+    which ? `Enlarge the picture: ${which}` : "Enlarge the picture",
   showMarkers: "Show markers",
   hideMarkers: "Hide markers",
   annotationHint: "Click an element, or drag to select an area.",

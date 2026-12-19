@@ -6,5 +6,17 @@
 export { createWidget } from "./create-widget.js";
 export type { CreateWidgetOptions } from "./create-widget.js";
 export type { Widget } from "./instance.js";
+export { importRecorder } from "./recorder/import-loader.js";
+export { createIcon } from "./icons.js";
+export { CONTRAST_FILTER } from "./corners.js";
+export { focusPicture } from "./focus-picture.js";
+export { createPictureViewer, PICTURE_VIEWER_CSS } from "./picture-viewer.js";
+export type { PictureViewer, ViewerPicture } from "./picture-viewer.js";
+export type {
+  CreateToolbar,
+  Theme,
+  Toolbar,
+  ToolbarActions,
+} from "./toolbar.js";
 
 export type { FeedbackClient } from "@fasterfixes/core";

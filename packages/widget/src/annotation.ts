@@ -1,3 +1,4 @@
+import { placeCorners } from "./corners.js";
 import type { AreaFrame } from "./area-frame.js";
 import { isDrag, readAreaRect } from "./area-gesture.js";
 import type { AreaRect } from "./area-gesture.js";
@@ -124,13 +125,7 @@ export function createAnnotationMode(
       hideOverlay();
       return;
     }
-    const rect = event.target.getBoundingClientRect();
-    Object.assign(overlay.style, {
-      top: `${rect.top}px`,
-      left: `${rect.left}px`,
-      width: `${rect.width}px`,
-      height: `${rect.height}px`,
-    });
+    placeCorners(overlay, event.target.getBoundingClientRect());
     overlay.hidden = false;
   }
 

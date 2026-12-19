@@ -70,6 +70,9 @@ export const LABEL_OVERRIDES: TextLabels = {
   narratedUnavailableTitle: "Enregistrement indisponible ici",
   narratedUnavailable: "Ce site n'autorise pas le micro.",
   narratedCommentInstead: "Commenter un élément",
+  beforeChange: "Avant",
+  afterChange: "Après",
+  noPicture: "Aucune image",
 };
 
 /**
@@ -85,6 +88,7 @@ export const FUNCTION_LABEL_PREFIXES: Record<FunctionLabelKey, string> = {
   narratedFallbackTitle: "Enregistrement vocal, ",
   narratedSending: "Envoi : ",
   listRange: "À partir de : ",
+  enlargePicture: "Agrandir l'image : ",
 };
 const prefix = FUNCTION_LABEL_PREFIXES;
 

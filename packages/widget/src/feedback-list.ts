@@ -1,12 +1,8 @@
-import { splitComment } from "@fasterfixes/core";
-import type {
-  FeedbackItem,
-  Labels,
-  SelectionGeometry,
-  WidgetPosition,
-} from "@fasterfixes/core";
+import type { FeedbackItem, Labels, WidgetPosition } from "@fasterfixes/core";
 
+import { createCompareCard } from "./compare-card.js";
 import { createIcon } from "./icons.js";
+import type { ViewerPicture } from "./picture-viewer.js";
 import { statusColor } from "./pins.js";
 
 // Matches the `ff-list-exit-*` animations on `.list.closing`.
@@ -22,6 +18,8 @@ type FeedbackListOptions = {
 
 type FeedbackListActions = {
   onSelect: (item: FeedbackItem) => void;
+  /** A picture of a card was pressed; the others are its pair. */
+  onEnlarge: (pictures: ViewerPicture[], index: number) => void;
   /** The close button, or a press beside the panel. */
   onClose: () => void;
 };
@@ -94,26 +92,15 @@ const timeFormat = new Intl.DateTimeFormat(undefined, {
   minute: "2-digit",
 });
 
-/** Where a cropped Screenshot is cut, so the clicked element stays in it. */
-function focusOf({ clickY, metadata }: FeedbackItem) {
-  const selection = metadata?.selection as
-    | Partial<SelectionGeometry>
-    | undefined;
-  const height = selection?.viewport?.height;
-  if (clickY === null || !height) return "50% 50%";
-  const share = Math.min(Math.max(clickY / height, 0), 1);
-  return `50% ${Math.round(share * 100)}%`;
-}
-
 /**
- * Every Feedback item of the Project on a timeline, newest first, in a panel
- * that slides over the page. Resolved and closed items are hidden until the
- * Reviewer asks for them.
+ * Every Feedback item of the Project on a timeline, newest first, each as it is
+ * now beside how it should be, in a panel that slides over the page. Resolved
+ * and closed items are hidden until the Reviewer asks for them.
  */
 export function createFeedbackList(
   document: Document,
   { labels, position, branding }: FeedbackListOptions,
-  { onSelect, onClose }: FeedbackListActions,
+  { onSelect, onEnlarge, onClose }: FeedbackListActions,
 ): FeedbackList {
   function createNode(tag: string, className: string, text = "") {
     const node = document.createElement(tag);
@@ -142,6 +129,12 @@ export function createFeedbackList(
   // Slides in from the screen edge the Widget is anchored to.
   panel.dataset.from = position.includes("right") ? "right" : "left";
   panel.hidden = true;
+  // Keeps the keyboard in the panel after a press on its text, or in Safari on
+  // a button, which takes no focus there.
+  panel.tabIndex = -1;
+  panel.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") onClose();
+  });
 
   const toggle = createListButton(labels.showResolved, () => {
     showResolved = !showResolved;
@@ -192,18 +185,6 @@ export function createFeedbackList(
   let open = false;
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
-  function createImage(item: FeedbackItem, url: string) {
-    const image = document.createElement("img");
-    image.className = "list-item-image";
-    image.alt = "";
-    image.loading = "lazy";
-    image.style.objectPosition = focusOf(item);
-    // A site may forbid pictures from elsewhere: the card goes without one.
-    image.addEventListener("error", () => image.remove());
-    image.src = url;
-    return image;
-  }
-
   function createEntry(item: FeedbackItem) {
     const dot = createNode("span", "status-dot");
     dot.style.backgroundColor = statusColor(item.status);
@@ -218,25 +199,13 @@ export function createFeedbackList(
       createNode("span", "timeline-page", pagePath(item.pageUrl)),
     );
 
-    const { title, description } = splitComment(rowLabel(item, labels));
-    const text = createNode("span", "list-item-text");
-    text.append(createNode("span", "list-item-title", title));
-    if (description) {
-      // The space keeps the two apart when the card is read out as one name.
-      text.append(
-        " ",
-        createNode("span", "list-item-description", description),
-      );
-    }
-
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "list-item";
-    card.setAttribute("part", "list-item");
-    card.dataset.ffFeedbackId = item.id;
-    if (item.screenshotUrl) card.append(createImage(item, item.screenshotUrl));
-    card.append(text);
-    card.addEventListener("click", () => onSelect(item));
+    const card = createCompareCard(document, {
+      item,
+      says: rowLabel(item, labels),
+      labels,
+      onSelect: () => onSelect(item),
+      onEnlarge,
+    });
 
     const entry = createNode("li", "timeline-entry");
     entry.append(dot, when, card);
@@ -252,6 +221,9 @@ export function createFeedbackList(
       item.comment,
       item.status,
       item.screenshotUrl !== null,
+      Boolean(item.screenshotAfterUrl),
+      item.currentState,
+      item.suggestedChanges?.length,
     ]);
     const known = shown.get(item.id);
     return known?.says === says ? known : { says, entry: createEntry(item) };

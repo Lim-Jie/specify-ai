@@ -42,6 +42,15 @@ export type FeedbackItem = {
    * `null` or absent for any other Feedback, and from a server older than it.
    */
   narratedRecording?: { durationMs: number } | null;
+  /**
+   * How it is now, in a sentence, where the comment says how it should be.
+   * Written by the voice assistant, `null` or absent on a typed Feedback.
+   */
+  currentState?: string | null;
+  /** What the voice assistant tried and the Reviewer liked. */
+  suggestedChanges?: SuggestedChange[] | null;
+  /** The page with those changes, while `screenshotUrl` shows it before. */
+  screenshotAfterUrl?: string | null;
 };
 
 export type FeedbackListResponse = {
@@ -143,6 +152,8 @@ export type CreateFeedbackData = {
   customMetadata?: CustomMetadata;
   /** Declares that a Recording upload follows the creation. */
   recordingFollows?: boolean;
+  /** How it is now, in a sentence of at most 1,000 characters. */
+  currentState?: string;
   /** At most 40. Shown to the team beside the page before and after them. */
   suggestedChanges?: SuggestedChange[];
 };

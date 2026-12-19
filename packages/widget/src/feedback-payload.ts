@@ -28,6 +28,8 @@ type FeedbackPayloadInput = {
   selection: SelectionGeometry;
   diagnosticTrail: DiagnosticTrail | undefined;
   customMetadata: WidgetOptions["customMetadata"];
+  /** Whether the Screenshot marks the Selection itself. */
+  isScreenshotFocused?: boolean;
 };
 
 /** The create request body for a comment on `element`, read at submit time. */
@@ -38,6 +40,7 @@ export function buildFeedbackPayload({
   selection,
   diagnosticTrail,
   customMetadata,
+  isScreenshotFocused = false,
 }: FeedbackPayloadInput): CreateFeedbackData {
   const isArea = "area" in selection;
   const selectors = generateSelectors(element);
@@ -50,6 +53,7 @@ export function buildFeedbackPayload({
     // A container's text is not what an area is about.
     ...(!isArea && { nearbyText }),
     selection,
+    ...(isScreenshotFocused && { screenshotFocused: true }),
   };
 
   const pinAnchor = computePinAnchor(element.getBoundingClientRect(), pinPoint);
