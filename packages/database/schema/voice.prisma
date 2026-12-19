@@ -1,0 +1,99 @@
+/// Settings of the voice assistant for the whole instance: one row, id
+/// "instance". One Claude subscription token serves every Project.
+model VoiceSettings {
+  id        String   @id @default("instance")
+  updatedAt DateTime @updatedAt
+
+  // AES-256-GCM, keyed by VOICE_TOKEN_ENCRYPTION_KEY. Null when the agent uses
+  // its own environment or the local Claude login.
+  claudeTokenCiphertext String?
+  claudeTokenLastFour   String?
+  claudeTokenSetAt      DateTime?
+
+  model          String @default("claude-opus-5-5")
+  effort         String @default("low")
+  // Turns the whole instance may run per day, in UTC. Null means no cap.
+  dailyTurnLimit Int?   @default(300)
+
+  // The subscription's own limit as the last turn reported it:
+  // `{ status, windows: [{ name, utilization, resetsAt }] }`.
+  planUsage   Json?
+  planUsageAt DateTime?
+
+  @@map("voice_settings")
+}
+
+/// One talk between a Reviewer and the assistant, kept across page loads and
+/// reconnections. It maps to one Claude session.
+model VoiceConversation {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  reviewerId String
+  reviewer   Reviewer @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  // `active` or `ended`. An ended conversation can be picked up again.
+  status          String    @default("active")
+  claudeSessionId String?
+  startPageUrl    String
+  lastActivityAt  DateTime  @default(now())
+  endedAt         DateTime?
+  endedReason     String?
+
+  messages VoiceMessage[]
+  usage    VoiceUsage[]
+  feedback Feedback[]
+
+  @@index([projectId, lastActivityAt])
+  @@index([reviewerId, lastActivityAt])
+  @@map("voice_conversation")
+}
+
+model VoiceMessage {
+  id String @id
+
+  conversationId String
+  conversation   VoiceConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  // `user`, `assistant` or `tool`.
+  role        String
+  text        String
+  toolName    String?
+  pageUrl     String?
+  interrupted Boolean  @default(false)
+  at          DateTime
+
+  @@index([conversationId, at])
+  @@map("voice_message")
+}
+
+/// What one turn used. `projectId` is copied so usage adds up per Project
+/// without a join.
+model VoiceUsage {
+  id        String   @id
+  createdAt DateTime @default(now())
+
+  conversationId String
+  conversation   VoiceConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  projectId      String
+  project        Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  model               String
+  effort              String
+  inputTokens         Int
+  outputTokens        Int
+  cacheReadTokens     Int
+  cacheCreationTokens Int
+  // What the turn would cost on an API key. Not money spent.
+  apiEquivalentUsd    Float
+  firstTextMs         Int?
+  durationMs          Int
+
+  @@index([createdAt])
+  @@index([projectId, createdAt])
+  @@index([conversationId])
+  @@map("voice_usage")
+}

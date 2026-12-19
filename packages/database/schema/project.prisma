@@ -25,6 +25,9 @@ model Project {
   webhookEndpoints WebhookEndpointProject[]
   webhookEvents    WebhookEvent[]
 
+  voiceConversations VoiceConversation[]
+  voiceUsage         VoiceUsage[]
+
   @@index([organizationId])
   @@index([publicId])
   @@map("project")
@@ -39,6 +42,10 @@ model WidgetConfig {
   project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   enabled Boolean @default(true)
+
+  // The voice assistant runs on the owner's Claude subscription, so a Project
+  // opts in.
+  voiceEnabled Boolean @default(false)
 
   @@map("widget_config")
 }
@@ -61,6 +68,8 @@ model Reviewer {
   isActive Boolean @default(true)
 
   feedback Feedback[]
+
+  voiceConversations VoiceConversation[]
 
   @@unique([videoId, name])
   @@index([projectId])
@@ -87,6 +96,15 @@ model Feedback {
   status  String  @default("new")
   comment String
   pageUrl String?
+
+  // `frontend`, `backend` or `both`. Null means not classified.
+  requestType String?
+
+  // Set when the voice assistant wrote the comment: the talk it came from and
+  // what the Reviewer said, in their own words.
+  voiceConversationId String?
+  voiceConversation   VoiceConversation? @relation(fields: [voiceConversationId], references: [id], onDelete: SetNull)
+  originalRequest     String?
 
   clickX   Float?
   clickY   Float?
@@ -121,6 +139,13 @@ model Feedback {
 
   screenshotId String?
   screenshot   Asset?  @relation("FeedbackScreenshot", fields: [screenshotId], references: [id], onDelete: SetNull)
+
+  // What the voice assistant tried on its copy of the page and the Reviewer
+  // liked: `SuggestedChange[]` and the page with them applied, while
+  // `screenshot` shows it before. A recommendation, never an order.
+  suggestedChanges  Json?
+  screenshotAfterId String?
+  screenshotAfter   Asset?  @relation("FeedbackScreenshotAfter", fields: [screenshotAfterId], references: [id], onDelete: SetNull)
 
   // Recording: a gzip file of the page's last moments before the Selection,
   // attached once after creation by the Widget (ADR-0021). The duration and
@@ -179,6 +204,7 @@ model Feedback {
   @@index([reviewerId])
   @@index([assigneeId])
   @@index([videoId])
+  @@index([voiceConversationId])
   @@map("feedback")
 }
 

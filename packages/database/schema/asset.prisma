@@ -26,12 +26,13 @@ model Asset {
   uploadedById String?
   uploadedBy   User?   @relation("AssetUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
 
-  feedbackScreenshots Feedback[]             @relation("FeedbackScreenshot")
-  feedbackRecordings  Feedback[]             @relation("FeedbackRecording")
-  feedbackAudio       FeedbackAudioSegment[] @relation("FeedbackAudioSegment")
-  feedbackJoinedAudio Feedback[]             @relation("FeedbackJoinedAudio")
-  videoFiles          Video[]                @relation("VideoFile")
-  videoPosters        Video[]                @relation("VideoPoster")
+  feedbackScreenshots      Feedback[]             @relation("FeedbackScreenshot")
+  feedbackScreenshotsAfter Feedback[]             @relation("FeedbackScreenshotAfter")
+  feedbackRecordings       Feedback[]             @relation("FeedbackRecording")
+  feedbackAudio            FeedbackAudioSegment[] @relation("FeedbackAudioSegment")
+  feedbackJoinedAudio      Feedback[]             @relation("FeedbackJoinedAudio")
+  videoFiles               Video[]                @relation("VideoFile")
+  videoPosters             Video[]                @relation("VideoPoster")
 
   @@map("assets")
 }
