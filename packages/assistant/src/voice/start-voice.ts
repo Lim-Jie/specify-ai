@@ -1,4 +1,5 @@
-import { FEEDBACK_ADDED_EVENT } from "@fasterfixes/core";
+import { DEFAULT_LABELS, FEEDBACK_ADDED_EVENT } from "@fasterfixes/core";
+import { createPictureViewer } from "@fasterfixes/widget/internal";
 
 import { withoutToken } from "../page-url.js";
 import { clearSession, readSession, writeSession } from "../session-store.js";
@@ -77,6 +78,7 @@ export function startVoice({
   apiOrigin,
   reviewerToken,
   reviewerName,
+  isPictureFocused,
   onEnd,
 }: VoiceInput): Voice {
   if (!styled.has(shadow)) {
@@ -178,7 +180,9 @@ export function startVoice({
       drafts.discard(draftId);
       room?.tellDecision({ draftId, decision: "discarded" });
     },
+    onEnlarge: (pictures, index) => viewer.open(pictures, index),
   });
+  const viewer = createPictureViewer(document, DEFAULT_LABELS);
 
   function addLine(line: TranscriptLine) {
     const now = Date.now();
@@ -323,7 +327,7 @@ export function startVoice({
       panelTop: () =>
         session.open
           ? panel.element.getBoundingClientRect().top
-          : window.innerHeight - 72,
+          : window.innerHeight - 88,
     });
     const highlight = createHighlight(shadow, view);
     const tryOut = createTryOut({
@@ -332,6 +336,7 @@ export function startVoice({
       refs,
       highlight,
       drafts,
+      isPictureFocused,
       openSpotlight: () => session.spotlight || setSpotlight(true),
       onWithdrawn: (draftId) =>
         room?.tellDecision({ draftId, decision: "discarded" }),
@@ -540,6 +545,8 @@ export function startVoice({
     levels.close();
     popup.hide();
     popup.element.remove();
+    viewer.close();
+    viewer.element.remove();
     panel.destroy();
     log.destroy();
     launcher.setLive(false);
@@ -554,7 +561,13 @@ export function startVoice({
   }
 
   // The question about a change stays in reach over the log.
-  shadow.append(panel.element, log.backdrop, log.element, popup.element);
+  shadow.append(
+    panel.element,
+    log.backdrop,
+    log.element,
+    popup.element,
+    viewer.element,
+  );
   for (const line of session.lines) line.live = false;
   log.render(toMessages(session.lines));
   setOpen(session.open);

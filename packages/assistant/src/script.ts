@@ -1,11 +1,10 @@
-import { FasterFixesClient, resolveReviewerToken } from "@fasterfixes/core";
 import type { WidgetPosition } from "@fasterfixes/core";
-import { createWidget } from "@fasterfixes/widget/internal";
 import type { CreateWidgetOptions } from "@fasterfixes/widget/internal";
 
-import type { Specify, SpecifyOptions } from "./options.js";
+import type { Specify } from "./options.js";
 import { createScriptLoader } from "./script-loader.js";
-import { startSpecify, whenBodyReady } from "./start.js";
+import { startWidget } from "./start-widget.js";
+import { startSpecify } from "./start.js";
 import type { VoiceModule } from "./start.js";
 import { VOICE_GLOBAL } from "./voice/global-name.js";
 
@@ -22,40 +21,6 @@ const script =
     : document.querySelector<HTMLScriptElement>(
         'script[data-project-id][src*="/specify"]',
       );
-
-/**
- * The public `init` of the Widget reaches its recorder through an `import()`,
- * which a single-file script cannot split, so it would double this file.
- */
-function startWidget(options: SpecifyOptions, loadRecorder: LoadRecorder) {
-  const reviewerToken = resolveReviewerToken();
-  const client = new FasterFixesClient({
-    apiKey: options.projectId,
-    apiOrigin: options.apiOrigin,
-  });
-  let destroyed = false;
-  let widget: { destroy: () => void } | null = null;
-  Promise.all([client.getConfig(), whenBodyReady()])
-    .then(([config]) => {
-      if (destroyed || !reviewerToken) return;
-      widget = createWidget({
-        ...options,
-        client,
-        reviewerToken,
-        config,
-        loadRecorder,
-      });
-    })
-    .catch(() => {
-      // Config fetch failed: the Widget stays unmounted, like its own `init`
-    });
-  return {
-    destroy() {
-      destroyed = true;
-      widget?.destroy();
-    },
-  };
-}
 
 function start(source: HTMLScriptElement) {
   const { origin } = new URL(source.src);
@@ -75,8 +40,8 @@ function start(source: HTMLScriptElement) {
     },
     {
       // Without the recorder file there is no Recording, and all else works.
-      startWidget: (options) =>
-        startWidget(options, () => loadRecorder().catch(() => null)),
+      startWidget: (options, controls) =>
+        startWidget(options, controls, () => loadRecorder().catch(() => null)),
       loadVoice: createScriptLoader<VoiceModule>(
         `${origin}/specify-voice.js`,
         source.nonce ?? "",

@@ -1,9 +1,12 @@
-import type { ElementSelectionGeometry } from "@fasterfixes/core";
+import type {
+  ElementSelectionGeometry,
+  PictureBox as Box,
+  PictureSize,
+} from "@fasterfixes/core";
 import type { SuggestedChange } from "@workspace/voice-protocol";
 
 import { captureWholePage, cutBand, wholeHeight } from "./capture.js";
-import type { Band, Box } from "./capture.js";
-import type { Size } from "./frame-picture.js";
+import type { Band } from "./capture.js";
 import type { Trials } from "./trials.js";
 
 /** The page as it is and as it could be, with what makes the difference. */
@@ -11,14 +14,18 @@ export type Suggestion = {
   readonly changes: SuggestedChange[];
   /** The part of the page on both pictures, and how large that is. */
   readonly band: Band;
-  readonly size: Size;
+  readonly size: PictureSize;
   readonly before: Promise<Blob | null>;
   readonly after: Promise<Blob | null>;
   /** Where on them something is different. */
   readonly focus: Box | null;
 };
 
-type SuggestionsInput = { container: ShadowRoot; trials: Trials };
+type SuggestionsInput = {
+  container: ShadowRoot;
+  trials: Trials;
+  isPictureFocused: () => boolean;
+};
 
 const MARGIN = 24;
 const SETTLE_MS = 150;
@@ -92,7 +99,11 @@ async function loadLazyImages(page: Document) {
  * Makes the two pictures of a suggestion. The one of the page as it is comes
  * first, before anything is tried on it.
  */
-export function createSuggestions({ container, trials }: SuggestionsInput) {
+export function createSuggestions({
+  container,
+  trials,
+  isPictureFocused,
+}: SuggestionsInput) {
   let original: {
     page: Document;
     at: number;
@@ -138,12 +149,13 @@ export function createSuggestions({ container, trials }: SuggestionsInput) {
       const shown = [focus, about].filter((box) => box !== null);
       const band = bandFor(around(shown), page);
       const width = page.defaultView?.innerWidth ?? window.innerWidth;
+      const shade = isPictureFocused();
       const cut = async (
         picture: Promise<HTMLCanvasElement | null>,
         marked: readonly Box[],
       ) => {
         const canvas = await picture;
-        return canvas && cutBand(canvas, width, band, marked);
+        return canvas && cutBand(canvas, width, band, { boxes: marked, shade });
       };
       return {
         band,

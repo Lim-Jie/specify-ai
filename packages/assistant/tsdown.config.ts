@@ -43,7 +43,9 @@ export default defineConfig([
     entry: { specify: "./src/script.ts" },
     deps: { alwaysBundle: [/.*/] },
     onSuccess(config) {
-      report(config.outDir, "specify.iife.js", 150_000);
+      // Raised from 150,000 at 153,208 bytes for the menu, its settings and the
+      // widget's own growth. No conversation code got in.
+      report(config.outDir, "specify.iife.js", 160_000);
       // Served as `/specify-recorder.js`: the Faster Fixes recorder, unchanged.
       copyFileSync(
         join(

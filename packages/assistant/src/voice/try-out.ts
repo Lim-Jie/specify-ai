@@ -23,6 +23,7 @@ type TryOutInput = {
   refs: ElementRefs;
   highlight: Highlight;
   drafts: ReturnType<typeof createDrafts<CommentSubject>>;
+  isPictureFocused: () => boolean;
   openSpotlight: () => void;
   /** The User took back by hand all that the open draft was about. */
   onWithdrawn: (draftId: string) => void;
@@ -48,11 +49,16 @@ export function createTryOut({
   refs,
   highlight,
   drafts,
+  isPictureFocused,
   openSpotlight,
   onWithdrawn,
 }: TryOutInput) {
   const trials = createTrials();
-  const suggestions = createSuggestions({ container, trials });
+  const suggestions = createSuggestions({
+    container,
+    trials,
+    isPictureFocused,
+  });
   let pickTimer: ReturnType<typeof setTimeout> | undefined;
   let frame = 0;
 
@@ -130,7 +136,7 @@ export function createTryOut({
   /** Everything about a comment on `element`, with what is on show. */
   function describe(
     element: Element | null,
-    originalRequest: string,
+    said: CommentSubject["said"],
   ): CommentSubject {
     const { page, info } = view;
     const suggestion = suggestions.make(page, element);
@@ -141,9 +147,11 @@ export function createTryOut({
         element: element && summarize(element, refs),
       })),
       target: element,
-      originalRequest,
+      said,
       suggestion,
-      screenshot: suggestion?.before ?? capturePage(page, element, container),
+      screenshot:
+        suggestion?.before ??
+        capturePage({ page, element, container, shade: isPictureFocused() }),
     };
   }
 
@@ -151,10 +159,10 @@ export function createTryOut({
   function revise() {
     const draft = drafts.current;
     if (draft?.status !== "open" || !draft.subject.suggestion) return;
-    const { target, originalRequest, data } = draft.subject;
+    const { target, said, data } = draft.subject;
     if (data.pageUrl !== view.info.url) return;
     if (trials.list(view.page).length === 0) drafts.discard(draft.id);
-    else drafts.revise(describe(target, originalRequest));
+    else drafts.revise(describe(target, said));
   }
 
   /** What the User picked last reaches the draft. */

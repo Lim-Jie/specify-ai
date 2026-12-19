@@ -89,7 +89,8 @@ export function createHighlight(container: ShadowRoot, view: View): Highlight {
         box: userBox,
         subject: userElement,
         label,
-        width: window.innerWidth,
+        width: document.documentElement.clientWidth,
+        height: document.documentElement.clientHeight,
       },
       now,
     );
@@ -105,6 +106,7 @@ export function createHighlight(container: ShadowRoot, view: View): Highlight {
         subject,
         label,
         width: window.innerWidth * scale,
+        height: window.innerHeight * scale,
       },
       now,
     );

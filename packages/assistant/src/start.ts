@@ -5,13 +5,16 @@ import {
   WIDGET_POSITIONS,
 } from "@fasterfixes/core";
 import type { WidgetPosition } from "@fasterfixes/core";
+import type { CreateWidgetOptions } from "@fasterfixes/widget/internal";
 
 import { isAiView } from "./ai-view.js";
 import { mountHost } from "./host.js";
-import { createLauncher } from "./launcher.js";
-import type { Launcher } from "./launcher.js";
+import { createMenu } from "./menu.js";
+import type { Launcher, Menu } from "./menu.js";
 import type { Specify, SpecifyOptions } from "./options.js";
 import { readSession } from "./session-store.js";
+import { createSettingsStore } from "./settings-store.js";
+import type { SettingsStore } from "./settings-store.js";
 
 export type VoiceInput = {
   shadow: ShadowRoot;
@@ -22,6 +25,8 @@ export type VoiceInput = {
   apiOrigin: string;
   reviewerToken: string;
   reviewerName: string;
+  /** Whether pictures go dark and blurred around what they are about. */
+  isPictureFocused: () => boolean;
   /** The conversation ended: the next press starts another one. */
   onEnd: () => void;
 };
@@ -35,8 +40,17 @@ export type Voice = {
 /** The second file: LiveKit and everything a conversation needs. */
 export type VoiceModule = { startVoice: (input: VoiceInput) => Voice };
 
+/** What we put in the hands of the Widget. */
+export type WidgetControls = Pick<
+  CreateWidgetOptions,
+  "createToolbar" | "isSelectionFocused"
+>;
+
 type Dependencies = {
-  startWidget: (options: SpecifyOptions) => { destroy: () => void };
+  startWidget: (
+    options: SpecifyOptions,
+    controls: WidgetControls,
+  ) => { destroy: () => void };
   loadVoice: () => Promise<VoiceModule>;
 };
 
@@ -74,11 +88,21 @@ async function fetchVoiceConfig(
   };
 }
 
-function startAssistant(
-  options: SpecifyOptions,
-  reviewerToken: string,
-  loadVoice: Dependencies["loadVoice"],
-): Specify {
+type AssistantInput = {
+  options: SpecifyOptions;
+  reviewerToken: string;
+  loadVoice: Dependencies["loadVoice"];
+  menu: Menu;
+  settings: SettingsStore;
+};
+
+function startAssistant({
+  options,
+  reviewerToken,
+  loadVoice,
+  menu,
+  settings,
+}: AssistantInput): Specify {
   const position =
     options.position && WIDGET_POSITIONS.includes(options.position)
       ? options.position
@@ -91,7 +115,8 @@ function startAssistant(
 
   function mount(reviewerName: string) {
     const host = mountHost(options.color ?? DEFAULT_WIDGET_COLOR);
-    const launcher = createLauncher(host, position, () => {
+    const unfollow = settings.follow(({ theme }) => host.setTheme(theme));
+    const launcher = menu.offerAssistant(() => {
       if (voice) voice.togglePanel();
       else void openVoice();
     });
@@ -112,6 +137,7 @@ function startAssistant(
           apiOrigin: options.apiOrigin,
           reviewerToken,
           reviewerName,
+          isPictureFocused: () => settings.current.focus,
           onEnd() {
             voice = null;
           },
@@ -144,11 +170,13 @@ function startAssistant(
 
     unmount = () => {
       voice?.destroy();
+      unfollow();
       host.remove();
     };
   }
 
-  Promise.all([fetchVoiceConfig(options, reviewerToken), whenBodyReady()])
+  // After the Widget, so that the conversation's own slideover covers its button.
+  Promise.all([fetchVoiceConfig(options, reviewerToken), menu.mounted])
     .then(([config]) => {
       if (config && !destroyed) mount(config.reviewerName);
     })
@@ -187,8 +215,19 @@ export function startSpecify(
   const reviewerToken = resolveReviewerToken();
   if (!reviewerToken) return INERT;
 
-  const widget = startWidget(options);
-  const assistant = startAssistant(options, reviewerToken, loadVoice);
+  const settings = createSettingsStore();
+  const menu = createMenu({ settings, onHide: () => instance.destroy() });
+  const widget = startWidget(options, {
+    createToolbar: menu.createToolbar,
+    isSelectionFocused: () => settings.current.focus,
+  });
+  const assistant = startAssistant({
+    options,
+    reviewerToken,
+    loadVoice,
+    menu,
+    settings,
+  });
   const instance: Specify = {
     destroy() {
       assistant.destroy();

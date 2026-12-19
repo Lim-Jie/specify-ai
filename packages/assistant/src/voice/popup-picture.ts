@@ -1,44 +1,44 @@
-import { createElement } from "../dom.js";
-import { framePicture } from "./frame-picture.js";
-import type { Box, Size } from "./frame-picture.js";
+import { framePicture } from "@fasterfixes/core";
+import type { PictureBox, PictureSize } from "@fasterfixes/core";
+
+import { createButton, createElement } from "../dom.js";
 
 export type Picture = {
   blob: Promise<Blob | null>;
   /** The part of the page it shows, in the units of `focus`. */
-  size: Size | null;
+  size: PictureSize | null;
   /** What has to be seen on it. */
-  focus: Box | null;
+  focus: PictureBox | null;
 };
 
 type PopupPictureInput = {
-  /** Said of the link, such as "Open the screenshot". */
+  /** Said of the button, such as "Enlarge the picture". */
   label: string;
   /** Written on it, when there is another one beside it. */
   name?: string;
+  onPress: () => void;
   /** It could not be made. */
   onMissing: () => void;
 };
 
-/** A small picture of the page, close up on what matters. Opens the whole one. */
+/** A small picture of the page, close up on what matters. */
 export function createPopupPicture({
   label,
-  name,
+  name = "",
+  onPress,
   onMissing,
 }: PopupPictureInput) {
   const image = createElement("img", { attributes: { alt: "" } });
-  const element = createElement(
-    "a",
-    {
-      className: "popup-picture",
-      attributes: { target: "_blank", rel: "noopener", "aria-label": label },
-    },
-    [
-      image,
-      name
-        ? createElement("span", { className: "popup-picture-name", text: name })
-        : null,
-    ],
+  const element = createButton(
+    { className: "popup-picture", attributes: { "aria-label": label } },
+    onPress,
+    [image],
   );
+  if (name) {
+    element.append(
+      createElement("span", { className: "popup-picture-name", text: name }),
+    );
+  }
   let latest: Picture | null = null;
   let url: string | null = null;
 
@@ -65,6 +65,11 @@ export function createPopupPicture({
 
   return {
     element,
+    name,
+    /** Null until it is made. */
+    get url() {
+      return url;
+    },
     /** The one before stays, paler, until this one is made. */
     set(picture: Picture) {
       latest = picture;
@@ -80,7 +85,6 @@ export function createPopupPicture({
         release();
         url = URL.createObjectURL(blob);
         element.hidden = false;
-        element.href = url;
         image.src = url;
       });
     },

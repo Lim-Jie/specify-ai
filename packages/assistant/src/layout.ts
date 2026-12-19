@@ -1,22 +1,18 @@
 import type { WidgetPosition } from "@fasterfixes/core";
 
-// The Faster Fixes button is 40px wide and 20px from its edge, and its toolbar
-// grows away from the corner in the same column. The assistant keeps out of
-// that column: its button stands beside it and its panel above both.
+import { MENU_BUTTON, MENU_GAP } from "./menu-styles.js";
+
+// The main button stands in the corner, and the panel above it.
 const EDGE = 20;
-const WIDGET_BUTTON = 40;
 const GAP = 8;
-const BESIDE_WIDGET = EDGE + WIDGET_BUTTON + GAP;
-const PAST_BUTTON = EDGE + WIDGET_BUTTON + 12;
-const LAUNCHER_WIDTH = 72;
+const PAST_BUTTON = EDGE + MENU_BUTTON + MENU_GAP;
 export const PANEL_WIDTH = 360;
 /** The box on the side of the panel that says who is at work. */
 export const CREW_WIDTH = 57;
 /** What the panel takes of the window's width, with the room around it. */
-export const PANEL_COLUMN = BESIDE_WIDGET + PANEL_WIDTH + CREW_WIDTH + 42;
+export const PANEL_COLUMN = EDGE + PANEL_WIDTH + CREW_WIDTH + 42;
 
 type Placement = {
-  launcher: string;
   panel: string;
   /** On the panel's side away from the window's edge. */
   crew: string;
@@ -44,22 +40,20 @@ export function placeParts(position: WidgetPosition): Placement {
   const crewRole = `${side}: calc(100% + ${GAP}px);`;
   if (position.startsWith("middle")) {
     return {
-      launcher: `${side}: ${BESIDE_WIDGET}px; top: 50%; transform: translateY(-50%);`,
-      panel: `${side}: ${BESIDE_WIDGET + LAUNCHER_WIDTH + GAP}px; top: 50%; transform: translateY(-50%);`,
+      panel: `${side}: ${PAST_BUTTON}px; top: 50%; transform: translateY(-50%);`,
       crew,
       crewRole,
-      popup: popupAt(BESIDE_WIDGET + LAUNCHER_WIDTH + GAP),
+      popup: popupAt(PAST_BUTTON),
       popupFlipped,
       view,
     };
   }
   const edge = position.startsWith("top") ? "top" : "bottom";
   return {
-    launcher: `${side}: ${BESIDE_WIDGET}px; ${edge}: ${EDGE}px;`,
-    panel: `${side}: ${BESIDE_WIDGET}px; ${edge}: ${PAST_BUTTON}px;`,
+    panel: `${side}: ${EDGE}px; ${edge}: ${PAST_BUTTON}px;`,
     crew,
     crewRole,
-    popup: popupAt(BESIDE_WIDGET),
+    popup: popupAt(EDGE),
     popupFlipped,
     view,
   };

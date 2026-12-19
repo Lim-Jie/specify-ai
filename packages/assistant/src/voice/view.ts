@@ -332,7 +332,8 @@ export function createView({
   }
 
   setSpotlight(false);
-  container.appendChild(root);
+  // First, so the panel and the popup stand over it.
+  container.prepend(root);
   window.addEventListener("resize", layout);
 
   return {

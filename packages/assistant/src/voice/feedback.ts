@@ -24,7 +24,8 @@ export type CommentSubject = {
   element: ElementSummary | null;
   /** Where the element sits on the screenshot. */
   selection: ElementSelectionGeometry | null;
-  originalRequest: string;
+  /** Kept beside the comment: their own words, and how the page is now. */
+  said: Pick<CreateFeedbackData, "currentState"> & { originalRequest: string };
   screenshot: Promise<Blob | null>;
   /** What was tried on the page, whose picture before it is the screenshot. */
   suggestion: Suggestion | null;
@@ -139,7 +140,7 @@ export function createCommentSender({
 }: Sender) {
   const client = new FasterFixesClient({ apiKey: projectId, apiOrigin });
   return async (
-    { data, originalRequest, screenshot, suggestion }: CommentSubject,
+    { data, said, screenshot, suggestion }: CommentSubject,
     { title, comment, requestType }: DraftContent,
   ) => {
     const payload = {
@@ -147,7 +148,7 @@ export function createCommentSender({
       // A Feedback is one text, named by its first line.
       comment: `${title}\n\n${comment}`,
       requestType,
-      originalRequest,
+      ...said,
       voiceConversationId: conversationId(),
       ...(suggestion && { suggestedChanges: suggestion.changes }),
     };

@@ -1,4 +1,4 @@
-import type { Box, Size } from "./frame-picture.js";
+import type { PictureBox as Box, PictureSize as Size } from "@fasterfixes/core";
 import { ARROW_ROOM } from "./target-cursor.js";
 
 const GAP = 12;

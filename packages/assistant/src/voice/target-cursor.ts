@@ -21,6 +21,8 @@ const OPENING = 16;
 /** The label needs this much above the element, and goes under it otherwise. */
 const LABEL_ROOM = 28;
 const LABEL_GAP = 4;
+/** Corners of what is wider or taller than the window stay this far inside. */
+const EDGE = 2;
 /** What the arrow takes of the room under an element. */
 export const ARROW_ROOM = 14;
 /** The arrow comes in from here, beside the first place it goes to. */
@@ -55,6 +57,12 @@ const GLIDING = { stiffness: GLIDE, damping: 1 };
 const SNAPPING = { stiffness: SNAP, damping: 0.62 };
 const FADING = { stiffness: SNAP, damping: 1 };
 
+/** A corner of an element partly in the window, kept in the window. */
+function keepInside(at: number, start: number, size: number, most: number) {
+  if (start + size <= 0 || start >= most) return at;
+  return Math.min(Math.max(at, EDGE), most - EDGE);
+}
+
 /** Where the arrow rests on an element, without hiding a small one. */
 export function pointOn({ left, top, width, height }: Box): Point {
   return {
@@ -73,8 +81,9 @@ type Goal = {
   box: Box | null;
   subject: Element | null;
   label: string;
-  /** Of the window it is drawn in. */
+  /** The window it is drawn in. */
   width: number;
+  height: number;
 };
 
 export type TargetCursor = {
@@ -121,7 +130,7 @@ export function createTargetCursor(): TargetCursor {
     hasArrived ||= Math.hypot(at.x - x.at, at.y - y.at) < ARRIVED_WITHIN;
   }
 
-  function drawCorners(box: Box) {
+  function drawCorners(box: Box, view: { width: number; height: number }) {
     const open = (1 - hold.at) * OPENING;
     const halfWidth = box.width / 2 + PADDING + open;
     const halfHeight = box.height / 2 + PADDING + open;
@@ -131,8 +140,18 @@ export function createTargetCursor(): TargetCursor {
     );
     corners.forEach((corner, index) => {
       const [sideX = 0, sideY = 0] = CORNERS[index] ?? [];
-      const left = box.left + box.width / 2 + sideX * halfWidth;
-      const top = box.top + box.height / 2 + sideY * halfHeight;
+      const left = keepInside(
+        box.left + box.width / 2 + sideX * halfWidth,
+        box.left,
+        box.width,
+        view.width,
+      );
+      const top = keepInside(
+        box.top + box.height / 2 + sideY * halfHeight,
+        box.top,
+        box.height,
+        view.height,
+      );
       corner.style.transform = `translate3d(${left.toFixed(2)}px, ${top.toFixed(2)}px, 0) rotate(${index * 90}deg)`;
       corner.style.width = corner.style.height = `${size.toFixed(1)}px`;
     });
@@ -154,7 +173,7 @@ export function createTargetCursor(): TargetCursor {
 
   return {
     element,
-    draw({ at, box, subject, label, width }, now) {
+    draw({ at, box, subject, label, width, height }, now) {
       if (!at && element.hidden) {
         last = 0;
         return;
@@ -182,10 +201,13 @@ export function createTargetCursor(): TargetCursor {
         element.hidden = true;
         return;
       }
-      element.style.opacity = presence.at.toFixed(3);
+      const seen = Math.min(Math.max(presence.at, 0), 1);
+      // Each part fades by itself: faded as a group, the corners would no
+      // longer see the page they take their colour from.
+      arrow.style.opacity = seen.toFixed(3);
       arrow.style.transform = `translate3d(${x.at.toFixed(2)}px, ${y.at.toFixed(2)}px, 0)`;
 
-      const strength = box ? Math.min(Math.max(hold.at, 0), 1) : 0;
+      const strength = box ? seen * Math.min(Math.max(hold.at, 0), 1) : 0;
       for (const corner of corners) {
         corner.style.opacity = strength.toFixed(3);
       }
@@ -194,7 +216,7 @@ export function createTargetCursor(): TargetCursor {
         hold.at = 0;
         return;
       }
-      drawCorners(box);
+      drawCorners(box, { width, height });
       drawName(box, label, width);
     },
   };

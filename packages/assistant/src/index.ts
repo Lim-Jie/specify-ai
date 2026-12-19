@@ -1,6 +1,7 @@
-import { init as startWidget } from "@fasterfixes/widget";
+import { importRecorder } from "@fasterfixes/widget/internal";
 
 import type { Specify, SpecifyOptions } from "./options.js";
+import { startWidget } from "./start-widget.js";
 import { startSpecify } from "./start.js";
 
 export type { Specify, SpecifyOptions } from "./options.js";
@@ -12,7 +13,8 @@ export type { Specify, SpecifyOptions } from "./options.js";
  */
 export function init(options: SpecifyOptions): Specify {
   return startSpecify(options, {
-    startWidget,
+    startWidget: (resolved, controls) =>
+      startWidget(resolved, controls, importRecorder),
     loadVoice: () => import("./voice/start-voice.js"),
   });
 }

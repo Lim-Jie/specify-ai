@@ -1,3 +1,6 @@
+import { DEFAULT_LABELS } from "@fasterfixes/core";
+import type { ViewerPicture } from "@fasterfixes/widget/internal";
+
 import { createElement, createIconButton } from "../dom.js";
 import type { Draft } from "./drafts.js";
 import type { CommentSubject } from "./feedback.js";
@@ -9,6 +12,8 @@ import { PageError } from "./rpc-reply.js";
 type PopupActions = {
   onSend: (id: string) => Promise<void>;
   onDiscard: (id: string) => void;
+  /** A picture was pressed; the others are its pair. */
+  onEnlarge: (pictures: ViewerPicture[], index: number) => void;
 };
 
 const QUESTION = "Send this change?";
@@ -49,7 +54,11 @@ function picturesOf({
 }
 
 /** Asks whether to send the change the assistant has just written down. */
-export function createChangePopup({ onSend, onDiscard }: PopupActions) {
+export function createChangePopup({
+  onSend,
+  onDiscard,
+  onEnlarge,
+}: PopupActions) {
   const element = createElement("section", {
     className: "popup",
     attributes: { role: "dialog", "aria-label": QUESTION },
@@ -105,20 +114,24 @@ export function createChangePopup({ onSend, onDiscard }: PopupActions) {
     const onMissing = () => {
       column.hidden = pictures.every((picture) => picture.element.hidden);
     };
-    const pictures = subject.suggestion
-      ? [
-          createPopupPicture({
-            label: "Open the picture before the change",
-            name: "Before",
-            onMissing,
-          }),
-          createPopupPicture({
-            label: "Open the picture after the change",
-            name: "After",
-            onMissing,
-          }),
-        ]
-      : [createPopupPicture({ label: "Open the screenshot", onMissing })];
+    const enlarge = (pressed: string) => {
+      const made = pictures.flatMap(({ name, url }) =>
+        url ? [{ name, url }] : [],
+      );
+      onEnlarge(
+        made,
+        made.findIndex(({ name }) => name === pressed),
+      );
+    };
+    const names = subject.suggestion ? ["Before", "After"] : [""];
+    const pictures = names.map((name) =>
+      createPopupPicture({
+        label: DEFAULT_LABELS.enlargePicture(name),
+        name,
+        onPress: () => enlarge(name),
+        onMissing,
+      }),
+    );
     column.append(...pictures.map((picture) => picture.element));
     const values = createElement("div", { className: "popup-values" });
 

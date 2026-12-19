@@ -175,7 +175,7 @@ export function createPageHandlers({
     },
 
     async draftComment(
-      { ref, title, comment, requestType, originalRequest },
+      { ref, title, comment, requestType, ...said },
       timeoutMs,
     ) {
       await view.ready;
@@ -188,7 +188,7 @@ export function createPageHandlers({
         highlight.clear();
         if (element) await bringIntoView(element);
       }
-      const subject = tryOut.describe(element, originalRequest);
+      const subject = tryOut.describe(element, said);
       if (!hasChanges && element && subject.element) {
         highlight.show(element, subject.element.label);
       }

@@ -1,7 +1,7 @@
+import { changeWords, isColour } from "@fasterfixes/core";
 import type { SuggestedChange } from "@workspace/voice-protocol";
 
 import { createElement } from "../dom.js";
-import { changeWords, isColour } from "./change-words.js";
 
 /** The rest is on the board. */
 const SHOWN = 5;

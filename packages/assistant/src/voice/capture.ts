@@ -1,3 +1,5 @@
+import type { PictureBox as Box } from "@fasterfixes/core";
+import { focusPicture } from "@fasterfixes/widget/internal";
 import { createContext, destroyContext, domToCanvas } from "modern-screenshot";
 import type { Context } from "modern-screenshot";
 
@@ -16,10 +18,8 @@ const FULL_CAPTURE_TIMEOUT = 12_000;
 const MAX_CANVAS_PIXELS = 16_000_000;
 // The API refuses a screenshot above 5 MB.
 const MAX_BYTES = 4.8 * 1024 * 1024;
-const HIGHLIGHT_COLOR = "#16a34a";
 const MAX_WHOLE_HEIGHT = 12_000;
 
-export type Box = { left: number; top: number; width: number; height: number };
 /** A band of the page over its whole width, in page coordinates. */
 export type Band = { top: number; height: number };
 
@@ -163,37 +163,6 @@ async function drawPage(
   }
 }
 
-/** The part of the box inside the picture, so a tall section still gets a frame. */
-function clampToView(
-  { left, top, width, height }: Box,
-  view: Window,
-): Box | null {
-  const margin = 4;
-  const right = Math.min(left + width, view.innerWidth - margin);
-  const bottom = Math.min(top + height, view.innerHeight - margin);
-  const start = { left: Math.max(left, margin), top: Math.max(top, margin) };
-  const size = { width: right - start.left, height: bottom - start.top };
-  return size.width > 0 && size.height > 0 ? { ...start, ...size } : null;
-}
-
-function drawHighlight(canvas: HTMLCanvasElement, box: Box, scale: number) {
-  const pen = canvas.getContext("2d");
-  if (!pen) return;
-  const outline = (grow: number, width: number, color: string) => {
-    pen.strokeStyle = color;
-    pen.lineWidth = width * scale;
-    pen.strokeRect(
-      (box.left - grow) * scale,
-      (box.top - grow) * scale,
-      (box.width + grow * 2) * scale,
-      (box.height + grow * 2) * scale,
-    );
-  };
-  // The white line keeps the green one visible on any background.
-  outline(3, 7, "#ffffff");
-  outline(3, 3, HIGHLIGHT_COLOR);
-}
-
 function toBlob(canvas: HTMLCanvasElement, quality: number) {
   return new Promise<Blob | null>((resolve) => {
     canvas.toBlob(resolve, "image/jpeg", quality);
@@ -236,24 +205,32 @@ async function drawWithFallback(
   return null;
 }
 
+type CaptureInput = {
+  page: Document;
+  /** What it is about, which gets corners. */
+  element: Element | null;
+  container: ShadowRoot;
+  /** Whether all around the element goes dark and blurred. */
+  shade: boolean;
+};
+
 /**
- * A picture of the window as `page` shows it, with `element` outlined on it.
+ * A picture of the window as `page` shows it, with the focus on `element`.
  * Null when it could not be made; never rejects.
  */
-export async function capturePage(
-  page: Document,
-  element: Element | null,
-  container: ShadowRoot,
-): Promise<Blob | null> {
+export async function capturePage({
+  page,
+  element,
+  container,
+  shade,
+}: CaptureInput): Promise<Blob | null> {
   const view = page.defaultView;
   if (!view) return null;
-  const box = element
-    ? clampToView(element.getBoundingClientRect(), view)
-    : null;
+  const boxes = element ? [element.getBoundingClientRect()] : [];
   const width = view.innerWidth;
   const canvas = await drawWithFallback(page, container, { whole: false });
   if (!canvas) return null;
-  if (box) drawHighlight(canvas, box, canvas.width / width);
+  focusPicture(canvas, { boxes, scale: canvas.width / width, shade });
   return encode(canvas);
 }
 
@@ -262,12 +239,12 @@ export function captureWholePage(page: Document, container: ShadowRoot) {
   return drawWithFallback(page, container, { whole: true });
 }
 
-/** Cuts a band out of a picture of the whole page and outlines `boxes` on it. */
+/** Cuts a band out of a picture of the whole page, with the focus on `boxes`. */
 export async function cutBand(
   whole: HTMLCanvasElement,
   pageWidth: number,
   { top, height }: Band,
-  boxes: readonly Box[],
+  { boxes, shade }: { boxes: readonly Box[]; shade: boolean },
 ) {
   const scale = whole.width / pageWidth;
   const canvas = createElement("canvas");
@@ -276,8 +253,10 @@ export async function cutBand(
   const pen = canvas.getContext("2d");
   if (!pen) return null;
   pen.drawImage(whole, 0, Math.round(-top * scale));
-  for (const box of boxes) {
-    drawHighlight(canvas, { ...box, top: box.top - top }, scale);
-  }
+  focusPicture(canvas, {
+    boxes: boxes.map((box) => ({ ...box, top: box.top - top })),
+    scale,
+    shade,
+  });
   return encode(canvas);
 }

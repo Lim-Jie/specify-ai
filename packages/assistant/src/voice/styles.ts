@@ -1,4 +1,8 @@
 import type { WidgetPosition } from "@fasterfixes/core";
+import {
+  CONTRAST_FILTER,
+  PICTURE_VIEWER_CSS,
+} from "@fasterfixes/widget/internal";
 
 import { CREW_WIDTH, PANEL_WIDTH, placeParts } from "../layout.js";
 
@@ -12,16 +16,16 @@ export function voiceCss(position: WidgetPosition) {
     ${place.panel}
     width: ${PANEL_WIDTH}px;
     border: 1px solid var(--line);
-    background: #fff;
+    background: var(--surface);
     color: var(--text);
     font: 14px/1.45 var(--font);
     text-align: center;
     box-shadow: var(--shadow);
   }
-  .panel-body { max-height: calc(100vh - 94px); overflow: hidden auto; }
+  .panel-body { max-height: calc(100vh - 110px); overflow: hidden auto; }
   h2, p, ol, ul { margin: 0; }
   .corner { position: absolute; z-index: 1; top: 8px; right: 8px; display: flex; }
-  .corner .icon-button { color: #a1a1aa; }
+  .corner .icon-button { color: var(--faint); }
   .corner .icon-button:hover, .corner .icon-button:focus-visible { color: var(--text); }
 
   .crew {
@@ -31,7 +35,7 @@ export function voiceCss(position: WidgetPosition) {
     padding: 0;
     border: 1px solid var(--line);
     ${place.crew}
-    background: #fff;
+    background: var(--surface);
     list-style: none;
   }
   .crew-member { position: relative; display: grid; place-items: center; height: 56px; }
@@ -49,7 +53,7 @@ export function voiceCss(position: WidgetPosition) {
     width: 188px;
     padding: 8px 10px;
     border: 1px solid var(--line);
-    background: #fff;
+    background: var(--surface);
     color: var(--muted);
     font-size: 12px;
     line-height: 17px;
@@ -77,7 +81,6 @@ export function voiceCss(position: WidgetPosition) {
   .face:focus-visible { filter: brightness(0.9); }
   .orb { display: block; width: 100%; height: 100%; border-radius: 50%; will-change: transform; }
   .orb canvas { display: block; width: 100%; height: 100%; }
-  .launcher-slot .orb { width: 24px; height: 24px; }
 
   .caption {
     height: 66px;
@@ -90,7 +93,7 @@ export function voiceCss(position: WidgetPosition) {
     transition: opacity 0.2s;
   }
   .caption[data-full] { mask-image: linear-gradient(transparent, #000 22px); }
-  .caption[data-role="user"] { color: #52525b; }
+  .caption[data-role="user"] { color: var(--body); }
   .caption.faded { opacity: 0; transition-duration: 0.8s; }
   .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Words still being said. */
@@ -134,7 +137,7 @@ export function voiceCss(position: WidgetPosition) {
     display: flex;
     flex-direction: column;
     width: min(420px, 100vw);
-    background: #fff;
+    background: var(--surface);
     color: var(--text);
     font: 14px/20px var(--font);
     animation: 0.26s cubic-bezier(0.32, 0.72, 0, 1);
@@ -165,13 +168,13 @@ export function voiceCss(position: WidgetPosition) {
   /* The line runs from one dot to the next, and stops at the last. */
   .entry::before { content: ""; position: absolute; top: 6px; bottom: -6px; left: 4px; width: 1px; background: var(--line); }
   .entry:last-child::before { display: none; }
-  .entry::after { content: ""; position: absolute; top: 5px; left: 0; width: 9px; height: 9px; border-radius: 50%; background: #a1a1aa; }
+  .entry::after { content: ""; position: absolute; top: 5px; left: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--faint); }
   .entry.assistant::after { background: #2b6ff5; }
-  .entry.note::after { left: 2px; width: 5px; height: 5px; top: 8px; background: #d4d4d8; }
+  .entry.note::after { left: 2px; width: 5px; height: 5px; top: 8px; background: var(--line-strong); }
   .entry-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
   .entry-head strong { font-size: 13px; font-weight: 600; }
   .entry-head time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-  .entry p { overflow-wrap: anywhere; color: #3f3f46; }
+  .entry p { overflow-wrap: anywhere; color: var(--body); }
   .entry.note p { color: var(--muted); font-size: 13px; }
   .log-foot { flex: none; padding: 12px 12px 10px 20px; border-top: 1px solid var(--line); }
   .composer { display: flex; gap: 4px; }
@@ -195,7 +198,7 @@ export function voiceCss(position: WidgetPosition) {
     grid-template: minmax(0, 1fr) / 180px minmax(0, 1fr);
     width: min(480px, calc(100vw - 24px));
     border: 1px solid var(--line);
-    background: #fff;
+    background: var(--surface);
     color: var(--text);
     font: 14px/20px var(--font);
     box-shadow: var(--shadow);
@@ -205,20 +208,21 @@ export function voiceCss(position: WidgetPosition) {
     .popup[data-flipped] { ${place.popupFlipped} }
   }
   .popup-pictures { display: grid; min-height: 0; border-right: 1px solid var(--line); }
-  .popup-picture { display: block; position: relative; overflow: hidden; background: var(--fill); }
+  .popup-picture { display: block; position: relative; margin: 0; padding: 0; overflow: hidden; border: 0; background: var(--fill); font: inherit; cursor: zoom-in; }
   .popup-picture + .popup-picture { border-top: 1px solid var(--line); }
   .popup-picture:not(:only-child) { min-height: 108px; }
   .popup-picture img { position: absolute; max-width: none; transition: opacity 0.2s; }
   .popup-picture img:not([src]) { display: none; }
+  .popup-picture:hover img, .popup-picture:focus-visible img { opacity: 0.86; }
   .popup-picture[data-old] img { opacity: 0.4; }
-  .popup-picture-name { position: absolute; top: 6px; left: 6px; padding: 1px 6px; border: 1px solid var(--line); background: #fff; color: var(--text); font-size: 11px; line-height: 16px; }
+  .popup-picture-name { position: absolute; top: 6px; left: 6px; padding: 1px 6px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 11px; line-height: 16px; }
   .popup-text { display: flex; grid-column: 2; flex-direction: column; min-height: 0; padding: 8px 14px 16px 16px; }
   .popup-head { display: flex; flex: none; align-items: center; min-height: 34px; margin-right: -8px; }
   .popup-question { flex: 1; color: var(--muted); font-size: 13px; }
   /* Without a picture the words take its place. */
   .popup-pictures[hidden] + .popup-text { grid-column: 1 / -1; }
   .popup h2 { flex: none; margin-top: 2px; font-size: 15px; font-weight: 600; }
-  .popup-description { min-height: 40px; max-height: 100px; margin-top: 4px; overflow-y: auto; color: #52525b; font-size: 13px; }
+  .popup-description { min-height: 40px; max-height: 100px; margin-top: 4px; overflow-y: auto; color: var(--body); font-size: 13px; }
   .popup-values { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; }
   .popup-values:not(:empty) { min-height: 84px; }
   .changes { display: grid; gap: 6px; max-height: 132px; margin: 10px 0 0; padding: 10px 0 0; overflow-y: auto; border-top: 1px solid var(--line); font-size: 12px; line-height: 17px; list-style: none; }
@@ -237,7 +241,7 @@ export function voiceCss(position: WidgetPosition) {
     gap: 2px;
     padding: 8px 4px 8px 10px;
     border: 1px solid var(--line);
-    background: #fff;
+    background: var(--surface);
     color: var(--text);
     font: 12px/18px var(--font);
     box-shadow: var(--shadow);
@@ -250,7 +254,7 @@ export function voiceCss(position: WidgetPosition) {
   .colour-swatch::-webkit-color-swatch { border: 0; }
   .colour-swatch::-moz-color-swatch { border: 0; }
   .colour-swatch:focus-visible { border-color: var(--text); }
-  .colour-code { width: 68px; height: 24px; margin: 0; padding: 0 5px; border: 1px solid var(--line); background: #fff; color: var(--text); font: 12px/1 var(--font); font-variant-numeric: tabular-nums; }
+  .colour-code { width: 68px; height: 24px; margin: 0; padding: 0 5px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 12px/1 var(--font); font-variant-numeric: tabular-nums; }
   .colour-code:focus { border-color: var(--line-strong); }
   .colour-box .icon-button { width: 26px; height: 26px; }
   .view-layer { container-type: inline-size; }
@@ -259,7 +263,9 @@ export function voiceCss(position: WidgetPosition) {
     .colour-name { width: 66px; }
   }
 
-  .popup-error { flex: none; margin-top: 8px; color: #b91c1c; font-size: 13px; }
+  ${PICTURE_VIEWER_CSS}
+
+  .popup-error { flex: none; margin-top: 8px; color: var(--danger); font-size: 13px; }
 
   .field {
     display: block;
@@ -273,7 +279,7 @@ export function voiceCss(position: WidgetPosition) {
     font: 14px/1.45 var(--font);
   }
   .field::placeholder { color: var(--muted); opacity: 1; }
-  .field:focus { border-color: #d4d4d8; background: #fff; }
+  .field:focus { border-color: var(--line-strong); background: var(--surface); }
 
   .icon-button {
     display: grid;
@@ -285,15 +291,14 @@ export function voiceCss(position: WidgetPosition) {
     padding: 0;
     border: 0;
     background: none;
-    color: #52525b;
+    color: var(--body);
     cursor: pointer;
   }
   .icon-button:hover, .icon-button:focus-visible { background: var(--fill); color: var(--text); }
-  .icon-button[aria-pressed="true"], .icon-button.confirm { color: #15803d; }
-  .icon-button.danger { color: #b91c1c; }
+  .icon-button[aria-pressed="true"], .icon-button.confirm { color: var(--confirm); }
+  .icon-button.danger { color: var(--danger); }
   .view-bar .icon-button { width: 28px; height: 28px; }
   .view-bar .icon-button:hover, .view-bar .icon-button:focus-visible { background: var(--line); }
-  .popup-picture:focus-visible { border-color: var(--line-strong); }
 
   /* Laid out at full size and over the page, only transparent: off the screen,
      the site's lazy images and scroll effects would never run in it. */
@@ -311,13 +316,14 @@ export function voiceCss(position: WidgetPosition) {
   .view-frame { display: block; border: 0; background: #fff; transform-origin: 0 0; }
   .view-layer { position: absolute; inset: 0; overflow: hidden; visibility: hidden; }
   .view[data-spotlight="true"] {
-    z-index: calc(var(--z) - 1);
+    /* Over the pins of the page, which have the same. */
+    z-index: var(--z);
     top: auto;
     left: auto;
     ${place.view}
     overflow: clip;
     border: 1px solid var(--line);
-    background: #fff;
+    background: var(--surface);
     opacity: 1;
     box-shadow: var(--shadow);
     pointer-events: auto;
@@ -342,18 +348,16 @@ export function voiceCss(position: WidgetPosition) {
     z-index: calc(var(--z) - 2);
     inset: 0;
     pointer-events: none;
-    /* Keeps the corners apart from a background of their own colour. */
-    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
   }
   .view-layer .target { position: absolute; z-index: auto; }
   .target-corner {
     position: absolute;
     top: 0;
     left: 0;
-    border: solid var(--assistant);
-    border-width: 3px 0 0 3px;
+    clip-path: polygon(0 0, 100% 0, 100% 3px, 3px 3px, 3px 100%, 0 100%);
+    -webkit-backdrop-filter: ${CONTRAST_FILTER};
+    backdrop-filter: ${CONTRAST_FILTER};
     transform-origin: 0 0;
-    will-change: transform;
   }
   .target-arrow {
     position: absolute;
@@ -409,12 +413,12 @@ export function voiceCss(position: WidgetPosition) {
     .panel {
       top: auto;
       right: 12px;
-      bottom: 72px;
+      bottom: 88px;
       left: 12px;
       width: auto;
       transform: none;
     }
-    .panel-body { max-height: calc(100dvh - 98px); }
+    .panel-body { max-height: calc(100dvh - 114px); }
     .stage { height: 216px; }
     .face { width: 138px; height: 138px; }
     .popup { grid-template-columns: 112px minmax(0, 1fr); }
