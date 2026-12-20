@@ -34,7 +34,7 @@
 
 ## Agent skills
 
-`docs/`, `specs/` and `CONTEXT.md` are gitignored and exist only on the owner's machine. Never commit them.
+The skills named here (`.agents/`, `.claude/`, `.codex/`), `docs/`, `specs/` and `CONTEXT.md` are gitignored and exist only on the owner's machine. Never commit them.
 
 ### Issue tracker
 

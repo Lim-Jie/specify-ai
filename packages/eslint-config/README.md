@@ -97,9 +97,6 @@ a property of the whole tree: `src/app/_domains/domain-cycles.test.ts` (no domai
 `src/mdx-no-em-dash.test.ts` (no em dash in the MDX content) and `src/plan-facts.test.ts` (plan
 limits and prices on the marketing pages come from `PLAN_LIMITS` and `PLAN_PRICES`).
 
-The coding standards skill at `.agents/skills/coding-standards/` is the reader's half of this
-table: every checkable convention there names its rule, and every other one is marked prose only.
-
 ## How the rules behave
 
 The boundary rules are `require-server-action-suffix`,

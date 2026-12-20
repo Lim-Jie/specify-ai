@@ -66,9 +66,14 @@ _internal/
 
 # Skill eval workspaces
 packages/skills/*-workspace/
-.claude/worktrees/
 
 # Documentation is kept on the owner's machine only
 /docs/
 /specs/
 /CONTEXT.md
+
+# So are the skills, agents and hooks of coding agents
+/.agents/
+/.claude/
+/.codex/
+skills-lock.json
