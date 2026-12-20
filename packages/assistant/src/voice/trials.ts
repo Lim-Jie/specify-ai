@@ -1,12 +1,15 @@
 import type { SuggestedChange, TrialEdit } from "@workspace/voice-protocol";
 import {
-  MAX_ADDED_HTML_LENGTH,
   MAX_SUGGESTED_CHANGES,
+  MAX_SUGGESTED_HTML_LENGTH,
 } from "@workspace/voice-protocol";
 
 import { labelOf } from "./element-summary.js";
 import { coreOf } from "./element-text.js";
+import { addedWith, movedInto, writeHtml } from "./new-elements.js";
 import { PageError } from "./rpc-reply.js";
+import { createSavedGroups } from "./saved-groups.js";
+import type { SavedComment } from "./saved-groups.js";
 import { generateSelectors } from "./selectors.js";
 import {
   applyEdit,
@@ -18,67 +21,80 @@ import type { Step } from "./trial-edits.js";
 
 type Batch = { steps: Step[]; isPicked: boolean };
 type Name = { selector: string; label: string };
-type Net = Pick<Step, "element" | "kind" | "property" | "before" | "after">;
+type Net = Pick<
+  Step,
+  "element" | "kind" | "property" | "before" | "after" | "written"
+>;
 
 const MAX_SELECTOR_LENGTH = 1000;
 const MAX_LABEL_LENGTH = 200;
+const MAX_WRITTEN_LENGTH = 200;
 
-function htmlOf(element: Element) {
-  return element.outerHTML
-    .replaceAll(' style=""', "")
-    .slice(0, MAX_ADDED_HTML_LENGTH);
+const isPut = ({ kind }: Pick<Step, "kind">) =>
+  kind === "add" || kind === "move";
+
+/**
+ * What was put somewhere in the order it stands in, so that doing it again
+ * one by one ends the same. All else keeps its place in the list.
+ */
+function inPageOrder(nets: Net[]) {
+  const put = nets.filter(isPut).sort((a, b) => {
+    const order = a.element.compareDocumentPosition(b.element);
+    return order & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+  });
+  return nets.map((net) => (isPut(net) ? (put.shift() ?? net) : net));
 }
 
 /** One entry per thing that is different now, however often it was changed. */
 function netChanges(batches: readonly Batch[]) {
   const nets: Net[] = [];
   const steps = batches.flatMap((batch) => batch.steps);
-  const added = steps.flatMap(({ kind, element }) =>
-    kind === "add" ? [element] : [],
-  );
-  for (const { element, kind, property, before, after } of steps) {
-    const isPart = added.some(
-      (root) => root.contains(element) && (kind !== "add" || root !== element),
-    );
+  for (const step of steps) {
+    const { element, kind, property, before, after, written } = step;
+    const within = kind === "add" ? null : addedWith(element, steps);
+    const putInto = isPut(step)
+      ? addedWith(element.parentElement, steps)
+      : null;
     // Of what is new already, whose HTML shows it.
-    if (isPart) continue;
-    if (kind === "add") {
-      nets.push({ element, kind, property, before, after: htmlOf(element) });
-      continue;
-    }
+    if (within ?? putInto) continue;
     const known = nets.find(
       (net) =>
         net.element === element &&
         net.kind === kind &&
         net.property === property,
     );
-    if (known) known.after = after;
-    else nets.push({ element, kind, property, before, after });
+    if (known) Object.assign(known, { after, written });
+    else nets.push({ element, kind, property, before, after, written });
   }
-  return nets.filter(({ before, after }) => before !== after);
+  return inPageOrder(nets.filter(({ before, after }) => before !== after));
 }
 
 /**
- * What the Developer tries on one page of the assistant's copy. It is gone
+ * Everything done to one page of the assistant's copy: what the comments on
+ * the board suggest, and on top of it what the Developer tries now. It is gone
  * when the copy loads another page, and never touches the User's own.
  */
 export function createTrials() {
+  const saved = createSavedGroups();
   let batches: Batch[] = [];
   let page: Document | null = null;
-  // Taken before the first change, so they hold on the live site too.
+  let version = 0;
+  // Taken from the live site, whatever was changed on the copy.
   let names = new Map<Element, Name>();
 
   function forgetOtherPage(current: Document) {
     if (page === current) return;
     page = current;
     batches = [];
+    saved.forget();
     names = new Map();
+    version += 1;
   }
 
   function learnNames(elements: Element[]) {
     const unknown = elements.filter((element) => !names.has(element));
     if (unknown.length === 0) return;
-    onOriginal(() => {
+    onLive(() => {
       for (const element of unknown) {
         names.set(element, {
           selector: generateSelectors(element).best,
@@ -103,10 +119,10 @@ export function createTrials() {
     return batches.flatMap((batch) => batch.steps);
   }
 
+  const allSteps = () => [...saved.steps(), ...steps()];
+
   function isAdded(element: Element) {
-    return steps().some(
-      (step) => step.kind === "add" && step.element.contains(element),
-    );
+    return addedWith(element, allSteps()) !== null;
   }
 
   /** What a new element stands next to, or in, on the live site as well. */
@@ -115,11 +131,25 @@ export function createTrials() {
     return beside && isAdded(beside) ? liveBeside(beside) : beside;
   }
 
+  /** What an element was put next to, or in, that stands there by itself. */
+  function anchorOf(element: Element) {
+    const put = new Set(
+      allSteps().flatMap((step) => (isPut(step) ? [step.element] : [])),
+    );
+    let sibling = element.previousElementSibling;
+    while (sibling && put.has(sibling)) {
+      sibling = sibling.previousElementSibling;
+    }
+    if (sibling) return { element: sibling, side: "after" as const };
+    const parent = element.parentElement;
+    return parent && { element: parent, side: "first_in" as const };
+  }
+
   function revert(batch: Batch) {
     backwards(batch.steps).forEach((step) => step.revert());
   }
 
-  function onOriginal<T>(look: () => T) {
+  function onBase<T>(look: () => T) {
     const done = steps();
     backwards(done).forEach((step) => step.revert());
     try {
@@ -127,6 +157,51 @@ export function createTrials() {
     } finally {
       done.forEach((step) => step.apply());
     }
+  }
+
+  function onLive<T>(look: () => T) {
+    return onBase(() => {
+      saved.revert();
+      try {
+        return look();
+      } finally {
+        saved.apply();
+      }
+    });
+  }
+
+  /**
+   * Where it is found again, on the live site or on an earlier suggestion, and
+   * the HTML of what is new.
+   */
+  function whereIs({ element, kind }: Net) {
+    const anchor = kind === "add" || kind === "move" ? anchorOf(element) : null;
+    const movedIn = kind === "add" ? movedInto(element, steps()) : [];
+    const about = [
+      ...(kind === "add" ? movedIn : [element]),
+      ...(anchor ? [anchor.element] : []),
+    ];
+    const [basedOn] = about.flatMap((one) => saved.ownerOf(one) ?? []);
+    if (!basedOn) learnNames(about);
+    const selectorOf = (one: Element) =>
+      basedOn
+        ? onBase(() => generateSelectors(one).best)
+        : (names.get(one)?.selector ?? "");
+    return {
+      ...(basedOn && {
+        basedOn,
+        ...(kind !== "add" && { selector: selectorOf(element) }),
+      }),
+      ...(anchor && {
+        place: { selector: selectorOf(anchor.element), side: anchor.side },
+      }),
+      ...(kind === "add" && {
+        after: writeHtml(
+          element,
+          new Map(movedIn.map((one) => [one, selectorOf(one)])),
+        ).slice(0, MAX_SUGGESTED_HTML_LENGTH),
+      }),
+    };
   }
 
   return {
@@ -185,26 +260,86 @@ export function createTrials() {
       backwards(undone).forEach(revert);
       batches = batches.slice(0, batches.length - undone.length);
     },
-    /** Runs `look` on the page as it was. Nobody sees it: no frame is drawn. */
-    onOriginal,
+    /** Runs `look` without what is tried now. Nobody sees it: no frame is drawn. */
+    onBase,
+    /** Runs `look` on the page as it is for everyone. */
+    onLive,
     /** The changes on show, as the board lists them. */
     list(current: Document): SuggestedChange[] {
       forgetOtherPage(current);
-      return netChanges(batches).map(({ element, ...change }) => {
-        const { selector, label } = nameOf({ element, kind: change.kind });
-        return {
+      return netChanges(batches).map((net) => {
+        const { element, written, ...change } = net;
+        const { selector, label } = nameOf(net);
+        const listed = {
           ...change,
-          selector: selector.slice(0, MAX_SELECTOR_LENGTH),
+          selector,
+          ...whereIs(net),
           label: label.slice(0, MAX_LABEL_LENGTH),
+          ...(written && written.length <= MAX_WRITTEN_LENGTH && { written }),
+        };
+        return {
+          ...listed,
+          selector: listed.selector.slice(0, MAX_SELECTOR_LENGTH),
         };
       });
     },
     elements(current: Document) {
       forgetOtherPage(current);
-      return netChanges(batches).map(({ element, kind }) => ({
-        element,
-        kind,
-      }));
+      const done = steps();
+      return netChanges(batches).flatMap(({ element, kind }) => {
+        // What was moved into something new is seen as a part of that.
+        const isInNew =
+          kind !== "add" &&
+          done.some(
+            (one) => one.kind === "add" && one.element.contains(element),
+          );
+        return isInNew ? [] : [{ element, kind }];
+      });
+    },
+    /** Whether this element is only on the copy. */
+    isAdded,
+    /** Whether something is tried, be it without a difference in the end. */
+    get isTrying() {
+      return batches.length > 0;
+    },
+    /** What is tried now is on the board, as this comment. */
+    keep(id: string) {
+      if (batches.length > 0) saved.keep(id, steps());
+      batches = [];
+    },
+    /** What the comments on the board suggest, beneath what is tried now. */
+    saved: {
+      isOf: saved.isOf,
+      canFindMore: saved.canFindMore,
+      get seen() {
+        return saved.seen;
+      },
+      get covered() {
+        return saved.covered;
+      },
+      get isBroken() {
+        return saved.isBroken;
+      },
+      /** The elements they changed that can be seen. */
+      elements: () =>
+        saved
+          .steps()
+          .flatMap(({ element, kind }) => (kind === "hide" ? [] : [element])),
+      /** Never while something is tried, which was tried on top of them. */
+      show(
+        current: Document,
+        comments: readonly SavedComment[],
+        isReady?: (element: Element) => boolean,
+      ) {
+        forgetOtherPage(current);
+        if (batches.length > 0) return;
+        saved.show(current, comments, isReady);
+        version += 1;
+      },
+    },
+    /** Goes up when the page beneath what is tried now has changed. */
+    get version() {
+      return version;
     },
   };
 }

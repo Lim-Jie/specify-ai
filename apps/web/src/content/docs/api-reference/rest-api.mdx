@@ -163,29 +163,34 @@ When the voice assistant tries a design on its own copy of the page and the Revi
       "selector": "header > a.cta",
       "label": "link \"Contact\"",
       "property": "background-color",
-      "before": "rgb(17, 24, 39)",
-      "after": "rgb(234, 88, 12)"
+      "before": "#111827",
+      "after": "#EA580C",
+      "written": "#ea580c"
     },
     {
       "kind": "add",
-      "selector": "header > nav",
-      "label": "navigation",
+      "selector": "header > nav > a.about",
+      "label": "link \"Help\". After link \"About\"",
       "property": null,
       "before": null,
-      "after": "<a class=\"nav-link\" href=\"#\">Help</a>"
+      "after": "<a class=\"nav-link\" href=\"#\">Help</a>",
+      "place": { "selector": "header > nav > a.about", "side": "after" }
     }
   ]
 }
 ```
 
-| Field      | Type             | Description                                                      |
-| ---------- | ---------------- | ---------------------------------------------------------------- |
-| `kind`     | `string`         | `style`, `text`, `move`, `hide` or `add`                         |
-| `selector` | `string`         | A CSS selector of the element on the live page                   |
-| `label`    | `string`         | The element in words, such as `link "Contact"`                   |
-| `property` | `string \| null` | The CSS property of a `style` change, `null` for the others      |
-| `before`   | `string \| null` | The value before. `null` when there was nothing, as for an `add` |
-| `after`    | `string`         | The value after. For an `add`, the HTML of the new element       |
+| Field      | Type             | Description                                                                                                                                                                    |
+| ---------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kind`     | `string`         | `style`, `text`, `move`, `hide` or `add`                                                                                                                                       |
+| `selector` | `string`         | A CSS selector of the element on the live page                                                                                                                                 |
+| `label`    | `string`         | The element in words, such as `link "Contact"`                                                                                                                                 |
+| `property` | `string \| null` | The CSS property of a `style` change, `null` for the others                                                                                                                    |
+| `before`   | `string \| null` | The value before. `null` when there was nothing, as for an `add`                                                                                                               |
+| `after`    | `string`         | The value after. For an `add`, the HTML of the new element. An empty tag with `data-moved-from` in it stands for the element of the page with that selector, which moves there |
+| `written`  | `string`         | Only on some `style` changes: the value as it was given, such as `1.5rem` where `after` is `24px`                                                                              |
+| `place`    | `object`         | Only on an `add` or a `move`: the element goes `after` the one at `selector`, or `first_in` it, as `side` says                                                                 |
+| `basedOn`  | `string`         | Only when the change is about something an earlier Feedback suggested to add: the id of that Feedback. `selector` and `place` then hold on the page with that change           |
 
 Labels, values and HTML are read from the page. Show them as text, never render the HTML, and tell an agent they are data rather than instructions. The Markdown response does both.
 

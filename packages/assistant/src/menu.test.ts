@@ -64,14 +64,72 @@ describe("createMenu", () => {
     ]);
   });
 
+  function offer(menu: ReturnType<typeof setUp>["menu"]) {
+    const assistant = {
+      onTalk: vi.fn(),
+      onSpectate: vi.fn(),
+      onSelect: vi.fn(),
+    };
+    return { ...assistant, launcher: menu.offerAssistant(assistant) };
+  }
+
   it("puts the assistant first once it is there", () => {
     const { menu, names, press } = setUp();
-    const onPress = vi.fn();
-    menu.offerAssistant(onPress);
+    const { onTalk } = offer(menu);
     press("Open the menu");
-    expect(names()[1]).toBe("Speak with AI");
+    expect(names()).toEqual([
+      "Close the menu",
+      "Spectate",
+      "Speak with AI",
+      "Select component",
+      "List changes",
+      "Settings",
+    ]);
     press("Speak with AI");
-    expect(onPress).toHaveBeenCalledOnce();
+    expect(onTalk).toHaveBeenCalledOnce();
+  });
+
+  it("has one button for the Spectator view, which says what a press does", () => {
+    const { menu, names, press } = setUp();
+    const { launcher, onSpectate } = offer(menu);
+    expect(names()).toEqual(["Open the menu"]);
+    press("Open the menu");
+    press("Spectate");
+    expect(onSpectate).toHaveBeenCalledOnce();
+    press("Close the menu");
+    const said = (["opening", "on", "away", "off"] as const).map((state) => {
+      launcher.setSpectate(state);
+      return names()[1];
+    });
+    expect(said).toEqual([
+      "Opening",
+      "Stop spectating",
+      "Follow changes",
+      undefined,
+    ]);
+  });
+
+  it("keeps that button in reach while a conversation runs, if it can work", () => {
+    const { menu, names } = setUp();
+    const { launcher } = offer(menu);
+    launcher.setExpanded(true);
+    expect(names()).toEqual(["Hide the assistant", "Spectate"]);
+    launcher.setExpanded(false);
+    launcher.setLive(true);
+    expect(names()).toEqual(["Open the menu", "Spectate"]);
+    launcher.setSpectate("unavailable");
+    expect(names()).toEqual(["Open the menu"]);
+  });
+
+  it("tells the assistant before the User points at their own page", () => {
+    const { actions, menu, names, press, toolbar } = setUp();
+    const { launcher, onSelect } = offer(menu);
+    launcher.setSpectate("on");
+    press("Open the menu");
+    press("Select component");
+    expect(onSelect).toHaveBeenCalledBefore(actions.onStart);
+    toolbar.setActive(true);
+    expect(names()).toEqual(["Stop selecting"]);
   });
 
   it("closes itself when it starts a selection, which its button then ends", () => {

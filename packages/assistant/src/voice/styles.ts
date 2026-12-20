@@ -2,6 +2,7 @@ import type { WidgetPosition } from "@fasterfixes/core";
 import {
   COMPARE_CARD_CSS,
   CONTRAST_FILTER,
+  FLAG_CSS,
   PICTURE_VIEWER_CSS,
 } from "@fasterfixes/widget/internal";
 
@@ -10,7 +11,6 @@ import {
   PANEL_WIDTH,
   placeParts,
   CHANGE_ROW,
-  SPECTATE_HEIGHT,
   SPECTATOR_BAR,
 } from "../layout.js";
 
@@ -39,6 +39,22 @@ export function voiceCss(position: WidgetPosition) {
   .corner { position: absolute; z-index: 1; top: 8px; right: 8px; display: flex; }
   .corner .icon-button { color: var(--faint); }
   .corner .icon-button:hover, .corner .icon-button:focus-visible { color: var(--text); }
+
+  .model { position: absolute; z-index: 2; top: 8px; left: 8px; text-align: left; }
+  .model button { margin: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .model .model-open { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 8px; font-size: 13px; }
+  .model-name { font-weight: 600; }
+  .model-time { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .model-time:empty { display: none; }
+  .model-open svg { color: var(--muted); }
+  .model .model-open:hover, .model .model-open:focus-visible, .model .model-open[aria-expanded="true"], .model .model-row:hover, .model .model-row:focus-visible { background: var(--fill); }
+  .model-list { position: absolute; top: calc(100% + 4px); left: 0; width: 216px; padding: 4px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
+  .model-head { display: flex; justify-content: space-between; padding: 6px 8px 4px 30px; color: var(--muted); font-size: 12px; line-height: 16px; }
+  .model .model-row { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 8px; width: 100%; padding: 8px; font-size: 13px; line-height: 18px; text-align: left; }
+  .model-row svg { visibility: hidden; }
+  .model-row[aria-checked="true"] { font-weight: 600; }
+  .model-row[aria-checked="true"] svg { visibility: visible; }
+  .model-row .model-time { font-weight: 400; }
 
   .crew {
     position: absolute;
@@ -137,9 +153,6 @@ export function voiceCss(position: WidgetPosition) {
   .controls { display: flex; justify-content: center; gap: 16px; padding: 8px 0 22px; }
   .controls .icon-button { width: 48px; height: 48px; background: var(--fill); }
   .controls .icon-button:hover, .controls .icon-button:focus-visible { background: var(--line); }
-  /* The same colour as the bar over the page: this is what is on. */
-  .controls .icon-button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
-  .controls .icon-button[aria-pressed="true"]:hover, .controls .icon-button[aria-pressed="true"]:focus-visible { filter: brightness(0.94); }
   /* Out of the way of what there is to see. */
   .panel[data-spectating] .stage { height: 124px; padding-top: 8px; }
   .panel[data-spectating] .face { width: 84px; height: 84px; }
@@ -388,52 +401,14 @@ export function voiceCss(position: WidgetPosition) {
     animation: saying 1s ease-in-out infinite alternate;
   }
   .view-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .view-leave { display: flex; flex: none; align-items: center; gap: 6px; align-self: stretch; margin: 0; padding: 0 14px; border: 0; background: rgba(0, 0, 0, 0.08); color: inherit; font: 600 13px/18px var(--font); cursor: pointer; }
-  .view-leave:hover, .view-leave:focus-visible { background: rgba(0, 0, 0, 0.16); }
+  .view-summary { flex: none; padding-right: 14px; font-variant-numeric: tabular-nums; }
 
-  .way-back {
-    position: absolute;
-    top: 16px;
-    left: 50%;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 36px;
-    margin: 0;
-    padding: 0 14px 0 12px;
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--text);
-    font: 600 13px/18px var(--font);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-    cursor: pointer;
-    pointer-events: auto;
-    transform: translateX(-50%);
-  }
-  .view:not([data-spectating]) .way-back { display: none; }
-  .way-back:hover, .way-back:focus-visible { background: var(--fill); }
-  .way-back[data-direction="down"] svg { transform: rotate(180deg); }
-
-  .spectate {
-    position: fixed;
-    z-index: var(--z);
-    ${place.spectate}
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: ${SPECTATE_HEIGHT}px;
-    margin: 0;
-    padding: 0 14px 0 12px;
-    border: 0;
-    background: var(--accent);
-    color: var(--on-accent);
-    font: 600 14px/20px var(--font);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-    cursor: pointer;
-  }
-  .spectate[data-placed] { top: 0; right: auto; bottom: auto; left: 0; }
-  .spectate:hover { filter: brightness(0.94); }
-  .spectate:focus-visible { filter: brightness(0.84); }
+  ${FLAG_CSS}
+  .flags { --pin-font: var(--font); position: absolute; inset: 0; }
+  .view-layer .pin { visibility: hidden; }
+  .view[data-spectating] .view-layer .pin { visibility: visible; }
+  /* As the Widget has it around a pin, held back a moment in the same way. */
+  .flag-shade { position: absolute; inset: 0; background: rgba(9, 9, 11, 0.55); animation: spectator-in 0.16s ease-out 0.07s backwards; }
 
   .target {
     position: fixed;
@@ -484,7 +459,7 @@ export function voiceCss(position: WidgetPosition) {
   @media (max-width: 759px) {
     /* Only the buttons, or the panel would hide half of the view. */
     .panel[data-spectating] .stage, .panel[data-spectating] .caption { display: none; }
-    .panel[data-spectating] .controls { padding-top: 44px; }
+    .panel[data-spectating] .controls { padding-top: 48px; }
   }
   /* No room beside the panel, so the box goes in its empty corner. */
   @media (max-width: 580px) {
@@ -493,6 +468,8 @@ export function voiceCss(position: WidgetPosition) {
     .crew-member + .crew-member { border: 0; }
     .crew-member .orb { width: 28px; height: 28px; }
     .crew-role { right: auto; left: calc(100% + 4px); }
+    .model { left: 52px; }
+    .model-list { left: -44px; }
   }
   @media (max-width: 480px) {
     .dock {

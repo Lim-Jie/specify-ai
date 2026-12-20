@@ -50,8 +50,17 @@ export type SuggestedChangeJson = {
   property: string | null;
   /** Null for something that was not there. */
   before: string | null;
-  /** The HTML of the element for an `add`. */
+  /**
+   * The HTML of the element for an `add`. An empty tag with `data-moved-from`
+   * stands for the element of the page with that selector, which moves there.
+   */
   after: string;
+  /** A `style` value as it was given, where `after` is what it comes to. */
+  written?: string;
+  /** Where an `add` or a `move` puts the element. */
+  place?: { selector: string; side: "after" | "first_in" };
+  /** The id of the Feedback whose suggestion put there what this is about. */
+  basedOn?: string;
 };
 
 export type FeedbackJson = {

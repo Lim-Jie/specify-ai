@@ -35,6 +35,7 @@ describe("createTrials", () => {
         label: 'heading 1 "Stoneware every day"',
         before: "#000000",
         after: "#14532D",
+        written: "#14532d",
       },
     ]);
   });
@@ -123,7 +124,7 @@ describe("createTrials", () => {
 
   it("shows the page as it was only while asked", () => {
     attempt([{ kind: "text", ref: "shop", text: "Store" }]);
-    expect(trials.onOriginal(() => pick("#shop").textContent)).toBe("Shop");
+    expect(trials.onLive(() => pick("#shop").textContent)).toBe("Shop");
     expect(pick("#shop").textContent).toBe("Store");
   });
 
@@ -193,5 +194,225 @@ describe("createTrials", () => {
         ]),
       ).toThrow("may not load a file");
     }
+  });
+});
+
+describe("the changes of the comments on the board", () => {
+  let trials: ReturnType<typeof createTrials>;
+  let original: string;
+  type Edits = Parameters<typeof trials.try>[0];
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    showPage(PAGE);
+    original = html();
+    trials = createTrials();
+  });
+
+  // The browser writes a style its own way once it was touched.
+  const bare = () => html().replaceAll(' style=""', "").replace(';"', '"');
+
+  /** What a conversation writes down about these edits, with none kept. */
+  function noteDown(id: string, ...edits: Edits[number][]) {
+    trials.try(edits, document, find);
+    const changes = trials.list(document);
+    trials.undo("all");
+    return { id, changes };
+  }
+
+  const help = {
+    kind: "add",
+    place: "after",
+    target: "shop",
+    html: "<a>Help</a><a>Blog</a>",
+  } as const;
+
+  it("ends the same when it is done again from what was written down", () => {
+    const edits: Edits = [
+      { kind: "style", ref: "title", styles: { color: "#14532d" } },
+      { kind: "text", ref: "about", text: "Our story" },
+      { kind: "move", ref: "cart", place: "before", target: "shop" },
+      { kind: "hide", ref: "shop" },
+      help,
+    ];
+    trials.try(edits, document, find);
+    const tried = html();
+    const changes = trials.list(document);
+    trials.undo("all");
+    expect(bare()).toBe(original);
+
+    trials.saved.show(document, [{ id: "one", changes }]);
+    expect(html()).toBe(tried);
+    trials.saved.show(document, []);
+    expect(bare()).toBe(original);
+  });
+
+  it("moves the real element into something new, with what was done to it", () => {
+    trials.try(
+      [
+        {
+          kind: "add",
+          place: "first_in",
+          target: "many",
+          html: '<div class="card"></div>',
+        },
+      ],
+      document,
+      find,
+    );
+    trials.try(
+      [
+        { kind: "move", ref: "title", place: "first_in", target: "card" },
+        { kind: "style", ref: "title", styles: { width: "200px" } },
+      ],
+      document,
+      (ref) => (ref === "card" ? pick(".card") : find(ref)),
+    );
+    const heading = pick("#title");
+    const tried = html();
+    const changes = trials.list(document);
+    expect(changes).toMatchObject([
+      {
+        kind: "add",
+        after: '<div class="card"><h1 data-moved-from="#title"></h1></div>',
+      },
+      { kind: "style", selector: "#title", property: "width" },
+    ]);
+    expect(trials.elements(document)).toEqual([
+      { kind: "add", element: pick(".card") },
+    ]);
+    expect(trials.isAdded(heading)).toBe(false);
+    trials.undo("all");
+    expect(bare()).toBe(original);
+
+    trials.saved.show(document, [{ id: "one", changes }]);
+    expect(html()).toBe(tried);
+    expect(pick(".card").firstElementChild).toBe(heading);
+    trials.saved.show(document, []);
+    expect(bare()).toBe(original);
+  });
+
+  it("puts all comments together, and takes out the one that is done", () => {
+    const first = noteDown("first", help);
+    const second = noteDown("second", { ...help, html: "<a>News</a>" });
+    const third = noteDown("third", {
+      kind: "text",
+      ref: "title",
+      text: "Bowls",
+    });
+    trials.saved.show(document, [first, second, third]);
+    expect(pick("nav").textContent).toBe("ShopHelpBlogNewsAboutCart");
+    expect(pick("h1").textContent).toBe("Bowls");
+    expect(trials.saved.seen).toEqual(["first", "second", "third"]);
+
+    trials.saved.show(document, [second, third]);
+    expect(pick("nav").textContent).toBe("ShopNewsAboutCart");
+    expect(pick("h1").textContent).toBe("Bowls");
+  });
+
+  it("tells a comment apart that a newer one hides", () => {
+    const first = noteDown("first", help);
+    const inside = noteDown("inside", {
+      ...help,
+      place: "first_in",
+      target: "many",
+    });
+    const newer = noteDown("newer", { kind: "hide", ref: "many" });
+    trials.saved.show(document, [first, inside, newer]);
+    expect(trials.saved.seen).toEqual(["first", "newer"]);
+    expect(trials.saved.covered).toBe(1);
+  });
+
+  it("lists what is tried on top as the live page knows it", () => {
+    trials.saved.show(document, [noteDown("first", help)]);
+    trials.try(
+      [{ kind: "style", ref: "about", styles: { color: "red" } }],
+      document,
+      find,
+    );
+    const [change] = trials.list(document);
+    expect(change).toMatchObject({ kind: "style", selector: "#about" });
+    expect(change).not.toHaveProperty("basedOn");
+    expect(trials.onBase(() => pick("nav").textContent)).toContain("Help");
+    expect(trials.onLive(() => pick("nav").textContent)).toBe("ShopAboutCart");
+    expect(pick("nav").textContent).toBe("ShopHelpBlogAboutCart");
+  });
+
+  it("goes with the earlier comment when it is about what that one added", () => {
+    const first = noteDown("first", help);
+    trials.saved.show(document, [first]);
+    const [, added] = document.querySelectorAll("nav a");
+    if (!added) throw new Error("Nothing was added.");
+    trials.try(
+      [{ kind: "text", ref: "e1", text: "Support" }],
+      document,
+      () => added,
+    );
+    const changes = trials.list(document);
+    expect(changes).toMatchObject([{ kind: "text", basedOn: "first" }]);
+    trials.undo("all");
+
+    const second = { id: "second", changes };
+    trials.saved.show(document, [first, second]);
+    expect(pick("nav").textContent).toBe("ShopSupportBlogAboutCart");
+    trials.saved.show(document, [second]);
+    expect(bare()).toBe(original);
+  });
+
+  it("keeps what was just sent as a comment, without doing it again", () => {
+    trials.try([help], document, find);
+    const added = pick("nav").children[1];
+    trials.keep("new");
+    expect(trials.isTrying).toBe(false);
+    expect(trials.list(document)).toEqual([]);
+    expect(pick("nav").children[1]).toBe(added);
+    expect(trials.saved.isOf([{ id: "new", changes: [] }])).toBe(true);
+    trials.saved.show(document, []);
+    expect(bare()).toBe(original);
+  });
+
+  it("leaves them alone while something is tried on top", () => {
+    const first = noteDown("first", help);
+    trials.try([{ kind: "hide", ref: "about" }], document, find);
+    trials.saved.show(document, [first]);
+    expect(pick("nav").textContent).toBe("ShopAboutCart");
+  });
+
+  it("does the rest of a comment when a part of it has no place", () => {
+    const first = noteDown(
+      "first",
+      { kind: "text", ref: "title", text: "Bowls" },
+      { kind: "hide", ref: "about" },
+    );
+    const late = pick("#about");
+    const behind = pick("#shop");
+    late.remove();
+    trials.saved.show(document, [first]);
+    expect(pick("h1").textContent).toBe("Bowls");
+    expect(trials.saved.canFindMore(document, () => true)).toBe(false);
+    behind.after(late);
+    expect(trials.saved.canFindMore(document, () => true)).toBe(true);
+  });
+
+  it("skips an older comment that did not say where", () => {
+    const { changes } = noteDown("first", help);
+    const older = changes.map(({ place: _place, ...change }) => change);
+    trials.saved.show(document, [{ id: "older", changes: older }]);
+    expect(bare()).toBe(original);
+    expect(trials.saved.seen).toEqual([]);
+  });
+
+  it("gives up an element whose old place the site has drawn anew", () => {
+    const moved = noteDown("moved", {
+      kind: "move",
+      ref: "cart",
+      place: "first_in",
+      target: "many",
+    });
+    trials.saved.show(document, [moved]);
+    pick("nav").innerHTML = '<a id="cart" href="/cart">Cart</a>';
+    trials.saved.show(document, []);
+    expect(document.querySelectorAll("#cart")).toHaveLength(1);
+    expect(pick("#many").textContent).toBe("OneTwo");
   });
 });

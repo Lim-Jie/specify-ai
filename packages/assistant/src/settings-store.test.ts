@@ -11,6 +11,7 @@ describe("createSettingsStore", () => {
       pins: true,
       focus: true,
       spectate: true,
+      model: null,
     });
   });
 
@@ -21,6 +22,7 @@ describe("createSettingsStore", () => {
       pins: false,
       focus: true,
       spectate: true,
+      model: null,
     });
   });
 
@@ -33,6 +35,7 @@ describe("createSettingsStore", () => {
         pins: true,
         focus: true,
         spectate: true,
+        model: null,
       });
     },
   );

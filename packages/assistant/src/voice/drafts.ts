@@ -14,6 +14,8 @@ export type Draft<Subject> = {
   subject: Subject;
   content: DraftContent;
   status: "open" | "saving" | "saved" | "discarded";
+  /** The comment it has become. */
+  feedbackId?: string;
 };
 
 type DraftsInput<Subject> = {
@@ -53,7 +55,7 @@ export function createDrafts<Subject>({
     update(draft, { status: "saving" });
     try {
       const feedbackId = await save(draft.subject, draft.content);
-      update(draft, { status: "saved" });
+      update(draft, { status: "saved", feedbackId });
       return feedbackId;
     } catch (error) {
       update(draft, { status: "open" });

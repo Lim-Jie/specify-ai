@@ -55,6 +55,11 @@ describe("buildTrialElements", () => {
     expect(build(section)).toEqual([section]);
   });
 
+  it("keeps a look that has to win over the site's own", () => {
+    const strong = '<p style="width: 20px !important;">Hi</p>';
+    expect(build(strong)).toEqual([strong]);
+  });
+
   it("keeps the styles that are allowed", () => {
     expect(
       build('<p style="color: red; position: fixed; font-size: 20px">Hi</p>'),

@@ -1,6 +1,9 @@
 import { FasterFixesClient, resolveReviewerToken } from "@fasterfixes/core";
 import { createWidget } from "@fasterfixes/widget/internal";
-import type { CreateWidgetOptions } from "@fasterfixes/widget/internal";
+import type {
+  CreateWidgetOptions,
+  HostedWidget,
+} from "@fasterfixes/widget/internal";
 
 import type { SpecifyOptions } from "./options.js";
 import { whenBodyReady } from "./start.js";
@@ -23,7 +26,7 @@ export function startWidget(
     apiOrigin: options.apiOrigin,
   });
   let destroyed = false;
-  let widget: { destroy: () => void } | null = null;
+  let widget: HostedWidget | null = null;
   Promise.all([client.getConfig(), whenBodyReady()])
     .then(([config]) => {
       if (destroyed || !reviewerToken) return;
@@ -40,6 +43,9 @@ export function startWidget(
       // Config fetch failed: the Widget stays unmounted, like its own `init`
     });
   return {
+    get current() {
+      return widget;
+    },
     destroy() {
       destroyed = true;
       widget?.destroy();

@@ -31,6 +31,9 @@ export type CommentSubject = {
   suggestion: Suggestion | null;
 };
 
+/** Where a comment keeps the ids of those it was made on top of. */
+export const MADE_ON = "madeOn";
+
 type Point = { x: number; y: number };
 
 function anchoringKind(element: Element, view: Window) {
@@ -45,81 +48,87 @@ function anchoringKind(element: Element, view: Window) {
   return "normal";
 }
 
-/**
- * Where the pin of the comment goes, in the shape the Widget reads: just inside
- * the top right corner, off the text.
- */
-function placePin(element: Element, view: Window) {
-  const { left, top, width, height } = element.getBoundingClientRect();
-  const point: Point = {
+/** Just inside the top right corner, off the text. */
+function pinPointOn({ left, top, width, height }: DOMRect): Point {
+  return {
     x: left + width - Math.min(8, width / 2),
     y: top + Math.min(8, height / 2),
-  };
-  const targetKind = anchoringKind(element, view);
-  const selection: ElementSelectionGeometry = {
-    viewport: { width: view.innerWidth, height: view.innerHeight },
-    element: { left, top, width, height },
-    click: point,
-  };
-  return {
-    point,
-    selection,
-    metadata: {
-      ...(width > 0 &&
-        height > 0 && {
-          pinAnchor: {
-            x: (point.x - left) / width,
-            y: (point.y - top) / height,
-          },
-          pinPlacement: {
-            mode: targetKind === "normal" ? "document" : "viewport",
-            targetKind,
-            documentPoint: {
-              x: point.x + view.scrollX,
-              y: point.y + view.scrollY,
-            },
-            viewportPoint: point,
-          },
-        }),
-    },
   };
 }
 
 /**
- * The page and element fields of a comment, as the Widget would send them.
- * `band` is the part of the page on the screenshot when it is not the window.
+ * Where the element sits on the screenshot. `band` is the part of the page on
+ * that when it is not the window.
  */
+export function readSelection(
+  element: Element | null,
+  band?: Band,
+): ElementSelectionGeometry | null {
+  const view = element?.ownerDocument.defaultView;
+  if (!element || !view) return null;
+  const box = element.getBoundingClientRect();
+  const { left, top, width, height } = box;
+  const selection: ElementSelectionGeometry = {
+    viewport: { width: view.innerWidth, height: view.innerHeight },
+    element: { left, top, width, height },
+    click: pinPointOn(box),
+  };
+  return band ? selectionIn(band, selection, view.scrollY) : selection;
+}
+
+/** Where the pin of the comment goes, in the shape the Widget reads. */
+function placePin(element: Element, view: Window) {
+  const box = element.getBoundingClientRect();
+  const { left, top, width, height } = box;
+  const point = pinPointOn(box);
+  const targetKind = anchoringKind(element, view);
+  const hasBox = width > 0 && height > 0;
+  return {
+    point,
+    metadata: hasBox && {
+      pinAnchor: {
+        x: (point.x - left) / width,
+        y: (point.y - top) / height,
+      },
+      pinPlacement: {
+        mode: targetKind === "normal" ? "document" : "viewport",
+        targetKind,
+        documentPoint: {
+          x: point.x + view.scrollX,
+          y: point.y + view.scrollY,
+        },
+        viewportPoint: point,
+      },
+    },
+  };
+}
+
+/** The page and element fields of a comment, as the Widget would send them. */
 export function describeSubject(
   pageUrl: string,
   element: Element | null,
-  band?: Band,
-): Pick<CommentSubject, "data" | "selection"> {
+  selection: ElementSelectionGeometry | null,
+): CommentSubject["data"] {
   const data = { pageUrl, ...getBrowserInfo() };
   const view = element?.ownerDocument.defaultView;
-  if (!element || !view) return { data, selection: null };
+  if (!element || !view) return data;
   const { best, strategies } = generateSelectors(element);
   const context = captureElementContext(element, strategies);
   const pin = placePin(element, view);
-  const selection = band
-    ? selectionIn(band, pin.selection, view.scrollY)
-    : pin.selection;
   return {
-    selection,
-    data: {
-      ...data,
-      selector: best,
-      clickX: pin.point.x,
-      clickY: pin.point.y,
-      metadata: {
-        ...context,
-        // The Widget reads text the site may have marked private.
-        ...(holdsPrivateText(element) && {
-          elementDescription: element.tagName.toLowerCase(),
-          nearbyText: MASKED,
-        }),
-        ...pin.metadata,
-        selection,
-      },
+    ...data,
+    selector: best,
+    clickX: pin.point.x,
+    clickY: pin.point.y,
+    metadata: {
+      ...context,
+      // The Widget reads text the site may have marked private.
+      ...(holdsPrivateText(element) && {
+        elementDescription: element.tagName.toLowerCase(),
+        nearbyText: MASKED,
+      }),
+      ...pin.metadata,
+      selection,
     },
   };
 }
@@ -150,7 +159,10 @@ export function createCommentSender({
       requestType,
       ...said,
       voiceConversationId: conversationId(),
-      ...(suggestion && { suggestedChanges: suggestion.changes }),
+      ...(suggestion && {
+        suggestedChanges: suggestion.changes,
+        metadata: { ...data.metadata, [MADE_ON]: suggestion.madeOn },
+      }),
     };
     const created = await client.createFeedback(
       payload,

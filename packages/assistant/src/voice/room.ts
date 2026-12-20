@@ -1,10 +1,14 @@
 import {
   AGENT_RPC,
   AGENT_STATE_ATTRIBUTE,
+  ANSWER_TIME_ATTRIBUTE,
+  AnswerTimeSchema,
   CHAT_TOPIC,
   DEVELOPER_BUSY_ATTRIBUTE,
+  MODEL_ATTRIBUTE,
   TRANSCRIPTION_TOPIC,
 } from "@workspace/voice-protocol";
+import type { AnswerTime } from "@workspace/voice-protocol";
 import {
   DisconnectReason,
   Room,
@@ -44,6 +48,8 @@ type RoomInput = {
   onState: (state: VoiceState) => void;
   /** Whether the Developer is at work for the assistant. */
   onDeveloper: (busy: boolean) => void;
+  /** How long the assistant took for its last answer, told more than once. */
+  onAnswerTime: (time: AnswerTime) => void;
   /** Comes again with the same id while the words are being said. */
   onLine: (line: TranscriptLine) => void;
   onMicrophone: (state: MicrophoneState) => void;
@@ -61,6 +67,8 @@ export type VoiceRoom = {
   /** Goes to the outbox when the assistant has not joined yet. */
   sendText: (text: string) => void;
   startAudio: () => Promise<void>;
+  /** The next answer comes from this Claude model. */
+  setModel: (model: string) => void;
   interrupt: () => void;
   tellDecision: (decision: {
     draftId: string;
@@ -81,6 +89,15 @@ const STATES: Partial<Record<string, VoiceState>> = {
   speaking: "speaking",
 };
 
+function readAnswerTime(attribute: string | undefined) {
+  if (!attribute) return null;
+  try {
+    return AnswerTimeSchema.safeParse(JSON.parse(attribute)).data ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Joins the conversation's LiveKit room. Rejects when it cannot. */
 export async function joinRoom({
   serverUrl,
@@ -89,6 +106,7 @@ export async function joinRoom({
   calls,
   onState,
   onDeveloper,
+  onAnswerTime,
   onLine,
   onMicrophone,
   onAudioBlocked,
@@ -129,6 +147,8 @@ export async function joinRoom({
   function refreshState() {
     const attributes = findAgent()?.attributes ?? {};
     onDeveloper(attributes[DEVELOPER_BUSY_ATTRIBUTE] === "true");
+    const answerTime = readAnswerTime(attributes[ANSWER_TIME_ATTRIBUTE]);
+    if (answerTime) onAnswerTime(answerTime);
     if (reconnecting) {
       onState("reconnecting");
       return;
@@ -300,6 +320,13 @@ export async function joinRoom({
     async startAudio() {
       await room.startAudio().catch(() => undefined);
       onAudioBlocked(!room.canPlaybackAudio);
+    },
+    setModel(model) {
+      room.localParticipant
+        .setAttributes({ [MODEL_ATTRIBUTE]: model })
+        .catch((error: unknown) => {
+          console.warn("[specify] the model was not switched:", error);
+        });
     },
     interrupt: () => void callAgent(AGENT_RPC.interrupt.method, {}),
     tellDecision: (decision) =>

@@ -15,6 +15,6 @@ export function init(options: SpecifyOptions): Specify {
   return startSpecify(options, {
     startWidget: (resolved, controls) =>
       startWidget(resolved, controls, importRecorder),
-    loadVoice: () => import("./voice/start-voice.js"),
+    loadVoice: () => import("./voice/assistant.js"),
   });
 }

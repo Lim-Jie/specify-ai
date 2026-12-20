@@ -1,6 +1,6 @@
 import type { WidgetPosition } from "@fasterfixes/core";
 
-import { MENU_BUTTON, MENU_GAP } from "./menu-styles.js";
+import { MENU_BUTTON, MENU_GAP, SPECTATE_WIDTH } from "./menu-styles.js";
 
 // The main button stands in the corner, and the panel above it.
 const EDGE = 20;
@@ -11,7 +11,6 @@ export const PANEL_WIDTH = 360;
 export const CREW_WIDTH = 57;
 /** The line over the Spectator view that says what it is. */
 export const SPECTATOR_BAR = 36;
-export const SPECTATE_HEIGHT = 40;
 /** The change that waits for a yes, over the panel. */
 export const CHANGE_ROW = 72;
 
@@ -22,9 +21,7 @@ type Placement = {
   crew: string;
   /** Further out still, what that box says about one of them. */
   crewRole: string;
-  /** Beside the main button, where nothing of the column is. */
-  spectate: string;
-  /** Keeps what the Spectator view's bar says clear of the main button. */
+  /** Keeps what the Spectator view's bar says clear of the buttons over it. */
   bar: string;
 };
 
@@ -39,7 +36,6 @@ export function placeParts(position: WidgetPosition): Placement {
       dock: `${side}: ${PAST_BUTTON}px; top: 50%; transform: translateY(-50%);`,
       crew,
       crewRole,
-      spectate: `${side}: ${EDGE}px; top: calc(50% + ${MENU_BUTTON / 2 + GAP}px);`,
       bar: "",
     };
   }
@@ -48,7 +44,9 @@ export function placeParts(position: WidgetPosition): Placement {
     dock: `${side}: ${EDGE}px; ${edge}: ${PAST_BUTTON}px;`,
     crew,
     crewRole,
-    spectate: `${side}: ${EDGE + MENU_BUTTON + GAP}px; ${edge}: ${EDGE + (MENU_BUTTON - SPECTATE_HEIGHT) / 2}px;`,
-    bar: edge === "top" ? `padding-${side}: ${PAST_BUTTON}px;` : "",
+    bar:
+      edge === "top"
+        ? `padding-${side}: ${PAST_BUTTON + SPECTATE_WIDTH}px;`
+        : "",
   };
 }

@@ -23,11 +23,15 @@ export function briefChanges(
   return brief;
 }
 
-function shorten(change: SuggestedChange, limit: number): SuggestedChange {
+function shorten(
+  { kind, property, ...change }: SuggestedChange,
+  limit: number,
+): SuggestedChange {
   const cut = (text: string) =>
     text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
   return {
-    ...change,
+    kind,
+    property,
     selector: cut(change.selector),
     label: cut(change.label),
     before: change.before && cut(change.before),

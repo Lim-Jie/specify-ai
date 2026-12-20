@@ -3,8 +3,11 @@ import {
   resolveReviewerToken,
   WIDGET_POSITIONS,
 } from "@fasterfixes/core";
-import type { WidgetPosition } from "@fasterfixes/core";
-import type { CreateWidgetOptions } from "@fasterfixes/widget/internal";
+import type { FeedbackItem, WidgetPosition } from "@fasterfixes/core";
+import type {
+  CreateWidgetOptions,
+  HostedWidget,
+} from "@fasterfixes/widget/internal";
 
 import { isAiView } from "./ai-view.js";
 import { endConversation } from "./end-conversation.js";
@@ -18,7 +21,7 @@ import { createSettingsStore } from "./settings-store.js";
 import type { SettingsStore } from "./settings-store.js";
 import { THEME_COLOR } from "./theme.js";
 
-export type VoiceInput = {
+export type AssistantInput = {
   shadow: ShadowRoot;
   addStyles: (css: string) => void;
   launcher: Launcher;
@@ -27,34 +30,44 @@ export type VoiceInput = {
   apiOrigin: string;
   reviewerToken: string;
   reviewerName: string;
-  /** Whether pictures go dark and blurred around what they are about. */
-  isPictureFocused: () => boolean;
-  /** Whether a live edit opens the Spectator view by itself. */
-  isAutoSpectating: () => boolean;
-  /** The conversation ended: the next press starts another one. */
-  onEnd: () => void;
+  settings: SettingsStore;
+  widget: HostedWidget;
 };
 
-export type Voice = {
-  togglePanel: () => void;
+export type Assistant = {
+  /** Starts the conversation, or shows and hides its panel. */
+  talk: () => void;
+  /** The button of the Spectator view was pressed. */
+  spectate: () => void;
+  stopSpectating: () => void;
+  /** Answers whether the comment is shown on the Spectator view. */
+  showComment: (item: FeedbackItem) => boolean;
   /** Leaves the page without ending the conversation. */
   destroy: () => void;
 };
 
 /** The second file: LiveKit and everything a conversation needs. */
-export type VoiceModule = { startVoice: (input: VoiceInput) => Voice };
+export type VoiceModule = {
+  createAssistant: (input: AssistantInput) => Assistant;
+};
 
 /** What we put in the hands of the Widget. */
 export type WidgetControls = Pick<
   CreateWidgetOptions,
-  "createToolbar" | "isSelectionFocused"
+  "createToolbar" | "isSelectionFocused" | "showElsewhere"
 >;
+
+type StartedWidget = {
+  /** Null until it is on the page. */
+  readonly current: HostedWidget | null;
+  destroy: () => void;
+};
 
 type Dependencies = {
   startWidget: (
     options: SpecifyOptions,
     controls: WidgetControls,
-  ) => { destroy: () => void };
+  ) => StartedWidget;
   loadVoice: () => Promise<VoiceModule>;
 };
 
@@ -92,47 +105,58 @@ async function fetchVoiceConfig(
   };
 }
 
-type AssistantInput = {
+type OfferInput = {
   options: SpecifyOptions & { color: string };
   reviewerToken: string;
   loadVoice: Dependencies["loadVoice"];
   menu: Menu;
   settings: SettingsStore;
+  widget: StartedWidget;
 };
 
-function startAssistant({
+/** Puts the assistant on the menu, and loads it at the first press. */
+function offerAssistant({
   options,
   reviewerToken,
   loadVoice,
   menu,
   settings,
-}: AssistantInput): Specify {
+  widget,
+}: OfferInput) {
   const position =
     options.position && WIDGET_POSITIONS.includes(options.position)
       ? options.position
       : DEFAULT_WIDGET_POSITION;
   const listening = new AbortController();
   let destroyed = false;
-  let voice: Voice | null = null;
+  let assistant: Assistant | null = null;
   let loading = false;
   let unmount: (() => void) | null = null;
 
-  function mount(reviewerName: string) {
+  function mount(reviewerName: string, onPage: HostedWidget) {
     const host = mountHost(options.color);
     const unfollow = settings.follow(({ theme }) => host.setTheme(theme));
-    const launcher = menu.offerAssistant(() => {
-      if (voice) voice.togglePanel();
-      else void openVoice();
+    const launcher = menu.offerAssistant({
+      onTalk: () => void run((one) => one.talk()),
+      onSpectate() {
+        if (!assistant) launcher.setSpectate("opening");
+        void run((one) => one.spectate());
+      },
+      onSelect: () => assistant?.stopSpectating(),
     });
 
-    async function openVoice() {
+    async function run(press: (assistant: Assistant) => void) {
+      if (assistant) {
+        press(assistant);
+        return;
+      }
       if (loading) return;
       loading = true;
       launcher.setBusy(true);
       try {
-        const { startVoice } = await loadVoice();
+        const { createAssistant } = await loadVoice();
         if (destroyed) return;
-        voice = startVoice({
+        assistant = createAssistant({
           shadow: host.shadow,
           addStyles: host.addStyles,
           launcher,
@@ -141,14 +165,13 @@ function startAssistant({
           apiOrigin: options.apiOrigin,
           reviewerToken,
           reviewerName,
-          isPictureFocused: () => settings.current.focus,
-          isAutoSpectating: () => settings.current.spectate,
-          onEnd() {
-            voice = null;
-          },
+          settings,
+          widget: onPage,
         });
+        press(assistant);
       } catch (error) {
         console.warn("[specify] the assistant could not be loaded:", error);
+        launcher.setSpectate("off");
         launcher.showError("The assistant could not be loaded. Try again.");
       } finally {
         loading = false;
@@ -162,7 +185,7 @@ function startAssistant({
       const session = readSession(options.projectId);
       if (!session) return;
       if (!isRefresh) {
-        void openVoice();
+        void run((one) => one.talk());
         return;
       }
       clearSession();
@@ -178,15 +201,15 @@ function startAssistant({
       "pageshow",
       (event) => {
         if (!event.persisted) return;
-        voice?.destroy();
-        voice = null;
+        assistant?.destroy();
+        assistant = null;
         resume();
       },
       { signal: listening.signal },
     );
 
     unmount = () => {
-      voice?.destroy();
+      assistant?.destroy();
       unfollow();
       host.remove();
     };
@@ -195,13 +218,15 @@ function startAssistant({
   // After the Widget, so that the conversation's own slideover covers its button.
   Promise.all([fetchVoiceConfig(options, reviewerToken), menu.mounted])
     .then(([config]) => {
-      if (config && !destroyed) mount(config.reviewerName);
+      if (!config || destroyed || !widget.current) return;
+      mount(config.reviewerName, widget.current);
     })
     .catch(() => {
       // Like the Widget: without its config, the button stays away
     });
 
   return {
+    showComment: (item: FeedbackItem) => assistant?.showComment(item) ?? false,
     destroy() {
       destroyed = true;
       listening.abort();
@@ -241,13 +266,15 @@ export function startSpecify(
   const widget = startWidget(options, {
     createToolbar: menu.createToolbar,
     isSelectionFocused: () => settings.current.focus,
+    showElsewhere: (item) => assistant.showComment(item),
   });
-  const assistant = startAssistant({
+  const assistant = offerAssistant({
     options,
     reviewerToken,
     loadVoice,
     menu,
     settings,
+    widget,
   });
   const instance: Specify = {
     destroy() {

@@ -1,21 +1,19 @@
 import { DEFAULT_LABELS, FEEDBACK_ADDED_EVENT } from "@fasterfixes/core";
 import { createPictureViewer } from "@fasterfixes/widget/internal";
+import { ModelSchema } from "@workspace/voice-protocol";
 import type { PastConversation } from "@workspace/voice-protocol";
 
 import { withoutToken } from "../page-url.js";
 import { clearSession, readSession, writeSession } from "../session-store.js";
 import type { StoredSession, TranscriptLine } from "../session-store.js";
-import type { Voice, VoiceInput } from "../start.js";
+import type { AssistantInput } from "../start.js";
 import { createElement } from "../dom.js";
 import { createChangeQuestion } from "./change-question.js";
 import { createDrafts } from "./drafts.js";
 import type { Draft } from "./drafts.js";
-import { createElementRefs } from "./element-refs.js";
 import { createConversationLog } from "./conversation-log.js";
 import { createCommentSender } from "./feedback.js";
 import type { CommentSubject } from "./feedback.js";
-import { createHighlight } from "./highlight.js";
-import type { Highlight } from "./highlight.js";
 import { createLevels } from "./levels.js";
 import type { Meter } from "./levels.js";
 import { startAddress } from "./link-guard.js";
@@ -31,13 +29,10 @@ import type {
   VoiceState,
 } from "./room.js";
 import { createSessionApi, SessionRefused } from "./session-api.js";
-import { voiceCss } from "./styles.js";
+import type { Spectator } from "./spectator.js";
 import { toMessages } from "./transcript.js";
 import { createTryOut } from "./try-out.js";
 import type { TryOut } from "./try-out.js";
-import { createSpectateButton } from "./spectate-button.js";
-import { createView } from "./view.js";
-import type { View } from "./view.js";
 
 /** Quieter than this is the room, not a voice. */
 const VOICE_LEVEL = 0.2;
@@ -67,32 +62,39 @@ const CLOSE_NOTICES: Record<CloseReason, string> = {
   ended: "The conversation has ended.",
 };
 
-type Stage = { view: View; highlight: Highlight; tryOut: TryOut };
+type VoiceInput = AssistantInput & {
+  /** The copy of the site, opened on `url` when there is none yet. */
+  openSpectator: (url: string) => Spectator;
+  /** This conversation does not need the copy any more. */
+  letGo: () => void;
+  /** The conversation ended: the next press starts another one. */
+  onEnd: () => void;
+};
 
-const styled = new WeakSet<ShadowRoot>();
+export type Voice = {
+  togglePanel: () => void;
+  /** Leaves the page without ending the conversation. */
+  destroy: () => void;
+};
+
+type Stage = { spectator: Spectator; tryOut: TryOut; leave: () => void };
 
 /** Opens the panel and starts or rejoins the conversation of this tab. */
 export function startVoice({
   shadow,
-  addStyles,
   launcher,
   position,
   projectId,
   apiOrigin,
   reviewerToken,
   reviewerName,
-  isPictureFocused,
-  isAutoSpectating,
+  settings,
+  openSpectator,
+  letGo,
   onEnd,
 }: VoiceInput): Voice {
-  if (!styled.has(shadow)) {
-    styled.add(shadow);
-    addStyles(voiceCss(position));
-  }
-
   const api = createSessionApi({ apiOrigin, projectId, reviewerToken });
   const levels = createLevels();
-  const refs = createElementRefs();
   const stored = readSession(projectId);
   const session: StoredSession = stored ?? {
     projectId,
@@ -108,7 +110,6 @@ export function startVoice({
   let microphone: MicrophoneState | null = null;
   let roomState: VoiceState = "connecting";
   let isDeveloperBusy = false;
-  let isSpectating = false;
   let reconnects = 0;
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   let steadyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -138,7 +139,11 @@ export function startVoice({
     onCollapse: () => setOpen(false),
     onInterrupt: () => room?.interrupt(),
     onMute: toggleMute,
-    onSpectate: () => setSpectating(!isSpectating),
+    onModel(model) {
+      settings.set({ model });
+      panel.setModel(model);
+      room?.setModel(model);
+    },
     onLog: () => setLogOpen(true),
     onEnd: () => void end(),
   });
@@ -186,8 +191,8 @@ export function startVoice({
     },
     onOpen: () => setLogOpen(false),
     onShow() {
-      setSpectating(true);
-      stage?.highlight.goBack();
+      stage?.spectator.turnOn();
+      stage?.spectator.follow();
     },
     onEnlarge: (pictures, index) => viewer.open(pictures, index),
     isCovered: () => viewer.isOpen,
@@ -196,10 +201,6 @@ export function startVoice({
     question.row,
     panel.element,
   ]);
-  const spectateButton = createSpectateButton({
-    cover: dock,
-    onPress: () => setSpectating(true),
-  });
 
   function addLine(line: TranscriptLine) {
     const now = Date.now();
@@ -227,8 +228,8 @@ export function startVoice({
   function showDraft(draft: Draft<CommentSubject>) {
     question.render(draft);
     if (draft.status === "saved" || draft.status === "discarded") {
-      stage?.highlight.clear();
-      stage?.tryOut.clear();
+      stage?.spectator.highlight.clear();
+      stage?.tryOut.clear(draft.feedbackId);
     }
     if (draft.status !== "saved") return;
     addNote("Change sent.");
@@ -247,32 +248,18 @@ export function startVoice({
     save();
   }
 
-  function setSpectating(spectating: boolean) {
-    stage?.view.setSpectating(spectating);
-    isSpectating = stage?.view.isSpectating ?? false;
+  function showSpectating(isSpectating: boolean) {
     panel.setSpectating(isSpectating);
     // It would lie over what there is to see.
     if (isSpectating) setLogOpen(false);
-    showEditing();
-  }
-
-  /** Offers the Spectator view while there is a live edit to see in it. */
-  function showEditing() {
-    const isEditing =
-      stage?.view.mode === "own_view" &&
-      (isDeveloperBusy || stage.tryOut.isOnShow);
-    if (isEditing && !isSpectating) {
-      spectateButton.show(stage?.tryOut.spot ?? null);
-    } else {
-      spectateButton.hide();
-    }
   }
 
   function setDeveloperBusy(busy: boolean) {
     if (busy === isDeveloperBusy) return;
     isDeveloperBusy = busy;
-    if (busy && isAutoSpectating()) setSpectating(true);
-    else showEditing();
+    stage?.spectator.setDeveloperBusy(busy);
+    if (!busy) stage?.tryOut.rest();
+    else if (settings.current.spectate) stage?.spectator.turnOn();
   }
 
   function toggleMute() {
@@ -345,36 +332,31 @@ export function startVoice({
     drawing = requestAnimationFrame(followVoices);
   }
 
-  /** The assistant's copy of the site, made once per conversation and page. */
+  /** The assistant's copy of the site, once per conversation and page. */
   function openStage(): Stage {
     if (stage) return stage;
-    const view = createView({
+    const spectator = openSpectator(
+      session.aiUrl ?? startAddress(withoutToken(window.location.href)),
+    );
+    const tryOut = createTryOut({
       container: shadow,
-      url: session.aiUrl ?? startAddress(withoutToken(window.location.href)),
-      refs,
+      spectator,
+      drafts,
+      isPictureFocused: () => settings.current.focus,
+      onWithdrawn: (draftId) =>
+        room?.tellDecision({ draftId, decision: "discarded" }),
+    });
+    const leave = spectator.follows({
       onPage(url) {
         session.aiUrl = url;
         save();
       },
-      onLeave: () => setSpectating(false),
+      onToggle: showSpectating,
     });
-    const highlight = createHighlight(shadow, view);
-    const tryOut = createTryOut({
-      container: shadow,
-      view,
-      refs,
-      highlight,
-      drafts,
-      isPictureFocused,
-      onChange: showEditing,
-      onWithdrawn: (draftId) =>
-        room?.tellDecision({ draftId, decision: "discarded" }),
-    });
-    stage = { view, highlight, tryOut };
-    void view.ready.then(() => {
-      if (destroyed || view.mode === "own_view") return;
-      setSpectating(false);
-      panel.setSpectatingOffered(false);
+    stage = { spectator, tryOut, leave };
+    showSpectating(spectator.isOn);
+    void spectator.ready.then(() => {
+      if (destroyed || spectator.view.mode === "own_view") return;
       panel.setNotice("view", {
         text: "This site cannot be opened twice, so the assistant works on this page.",
       });
@@ -383,15 +365,18 @@ export function startVoice({
   }
 
   function closeStage() {
-    setSpectating(false);
-    stage?.tryOut.destroy();
-    stage?.highlight.destroy();
-    stage?.view.destroy();
+    if (stage) {
+      const { spectator, tryOut, leave } = stage;
+      leave();
+      spectator.highlight.clear();
+      spectator.setDeveloperBusy(false);
+      tryOut.clear();
+      tryOut.destroy();
+      letGo();
+    }
     stage = null;
     isDeveloperBusy = false;
-    showEditing();
     session.aiUrl = null;
-    panel.setSpectatingOffered(true);
     panel.setNotice("view", null);
   }
 
@@ -446,33 +431,29 @@ export function startVoice({
     void room?.leave();
     room = null;
     try {
+      const { data: model } = ModelSchema.safeParse(settings.current.model);
       const started = await api.start({
         pageUrl: withoutToken(window.location.href),
+        ...(model && { model }),
         ...(session.conversationId && {
           conversationId: session.conversationId,
         }),
       });
       if (isOver()) return;
       session.conversationId = started.conversationId;
+      panel.setModel(started.model);
       save();
 
-      const { view, highlight, tryOut } = openStage();
+      const { spectator, tryOut } = openStage();
       const joined = await joinRoom({
         serverUrl: started.serverUrl,
         token: started.token,
         container: shadow,
         outbox,
-        calls: createPageRpc(
-          createPageHandlers({
-            view,
-            refs,
-            highlight,
-            drafts,
-            tryOut,
-          }),
-        ),
+        calls: createPageRpc(createPageHandlers({ spectator, drafts, tryOut })),
         onState: (state) => !isOver() && showState(state),
         onDeveloper: (busy) => !isOver() && setDeveloperBusy(busy),
+        onAnswerTime: (time) => !isOver() && panel.setAnswerTime(time),
         onLine: (line) => !isOver() && addLine(line),
         onMicrophone: (state) => !isOver() && showMicrophone(state),
         onTrack: (role, track) => listenTo(role, isOver() ? null : track),
@@ -584,7 +565,6 @@ export function startVoice({
     question.destroy();
     viewer.close();
     viewer.element.remove();
-    spectateButton.destroy();
     panel.destroy();
     dock.remove();
     log.destroy();
@@ -600,7 +580,6 @@ export function startVoice({
   }
 
   shadow.append(
-    spectateButton.element,
     dock,
     log.backdrop,
     log.element,

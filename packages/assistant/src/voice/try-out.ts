@@ -4,30 +4,21 @@ import { briefChanges } from "./brief-changes.js";
 import { capturePage } from "./capture.js";
 import { createColourBox } from "./colour-box.js";
 import type { createDrafts } from "./drafts.js";
-import type { ElementRefs } from "./element-refs.js";
 import { coreOf } from "./element-text.js";
 import { labelOf, summarize } from "./element-summary.js";
-import { describeSubject } from "./feedback.js";
+import { describeSubject, readSelection } from "./feedback.js";
 import type { CommentSubject } from "./feedback.js";
-import type { Highlight } from "./highlight.js";
 import { inspectElement } from "./inspect.js";
-import { spotOf } from "./page-spot.js";
-import type { PageSpot } from "./page-spot.js";
 import { placeBeside } from "./place-beside.js";
 import { PageError } from "./rpc-reply.js";
+import type { Spectator } from "./spectator.js";
 import { createSuggestions } from "./suggestion.js";
-import { createTrials } from "./trials.js";
-import type { View } from "./view.js";
 
 type TryOutInput = {
   container: ShadowRoot;
-  view: View;
-  refs: ElementRefs;
-  highlight: Highlight;
+  spectator: Spectator;
   drafts: ReturnType<typeof createDrafts<CommentSubject>>;
   isPictureFocused: () => boolean;
-  /** Something was tried, taken back or cleared. */
-  onChange: () => void;
   /** The User took back by hand all that the open draft was about. */
   onWithdrawn: (draftId: string) => void;
 };
@@ -49,15 +40,12 @@ function subjectOf({ element, kind }: Tried) {
  */
 export function createTryOut({
   container,
-  view,
-  refs,
-  highlight,
+  spectator,
   drafts,
   isPictureFocused,
-  onChange,
   onWithdrawn,
 }: TryOutInput) {
-  const trials = createTrials();
+  const { view, refs, highlight, trials } = spectator;
   const suggestions = createSuggestions({
     container,
     trials,
@@ -65,8 +53,6 @@ export function createTryOut({
   });
   let pickTimer: ReturnType<typeof setTimeout> | undefined;
   let frame = 0;
-  let isOnShow = false;
-  let spot: PageSpot | null = null;
 
   const box = createColourBox({
     onPick(element, property, value) {
@@ -126,15 +112,11 @@ export function createTryOut({
 
   /** The element, or what stands beside it when it is not on the live site. */
   function onLiveSite(element: Element | null) {
-    const added = trials
-      .elements(view.page)
-      .flatMap((one) => (one.kind === "add" ? [one.element] : []));
     let live = element;
-    for (;;) {
-      const root = added.find((one) => one.contains(live));
-      if (!root || !live) return live;
-      live = root.previousElementSibling ?? root.parentElement;
+    while (live && trials.isAdded(live)) {
+      live = live.previousElementSibling ?? live.parentElement;
     }
+    return live;
   }
 
   /** Everything about a comment on `element`, with what is on show. */
@@ -144,10 +126,14 @@ export function createTryOut({
   ): CommentSubject {
     const { page, info } = view;
     const suggestion = suggestions.make(page, element);
+    const selection = trials.onBase(() =>
+      readSelection(element, suggestion?.band),
+    );
     return {
+      selection,
       // The developers find the element on the site as it is.
-      ...trials.onOriginal(() => ({
-        ...describeSubject(info.url, element, suggestion?.band),
+      ...trials.onLive(() => ({
+        data: describeSubject(info.url, element, selection),
         element: element && summarize(element, refs),
       })),
       target: element,
@@ -188,7 +174,6 @@ export function createTryOut({
     showBox(isStillThere ? box.subject : next);
     if (!box.subject) highlight.clear();
     revise();
-    showSpot();
     return briefChanges(trials.list(view.page));
   }
 
@@ -196,24 +181,19 @@ export function createTryOut({
   const firstChanged = () =>
     onLiveSite(trials.elements(view.page)[0]?.element ?? null);
 
-  function showSpot() {
-    isOnShow = trials.elements(view.page).length > 0;
-    const element = firstChanged();
-    spot = element && trials.onOriginal(() => spotOf(element, view.info.url));
-    onChange();
+  /** Everyone's earlier changes are on the copy, to build the next one on. */
+  function requireBase() {
+    requireCopy();
+    spectator.hold(true);
+  }
+
+  function rest() {
+    if (!trials.isTrying) spectator.hold(false);
   }
 
   return {
     describe,
     hasChanges: () => trials.elements(view.page).length > 0,
-    /** Whether the User would see something new, kept for when no page is in. */
-    get isOnShow() {
-      return isOnShow;
-    },
-    /** Where in the User's own page the live edit would be, if it has that. */
-    get spot() {
-      return spot;
-    },
     /** What is on show, in short. */
     changes() {
       settle();
@@ -222,14 +202,14 @@ export function createTryOut({
     firstChanged,
     onLiveSite,
     inspect(element: Element) {
-      requireCopy();
+      requireBase();
       // By the time the Developer has an idea, the picture before it is made.
       void suggestions.prepare(view.page);
       return inspectElement(element, refs);
     },
     /** Takes the picture of the page as it is. */
     async prepare() {
-      requireCopy();
+      requireBase();
       await suggestions.prepare(view.page);
     },
     try(edits: readonly TrialEdit[], find: (ref: string) => Element) {
@@ -243,7 +223,6 @@ export function createTryOut({
       if (shown) highlight.showInView(shown, labelOf(shown));
       showBox(first?.kind === "hide" ? null : shown);
       revise();
-      showSpot();
       return {
         subject: first?.element ?? null,
         changes: briefChanges(trials.list(view.page)),
@@ -257,16 +236,20 @@ export function createTryOut({
       return undo(which);
     },
     settle,
-    /** The page looks as it does for everyone again. */
-    clear() {
+    /** The Developer is done. Without a change on show the copy rests too. */
+    rest,
+    /**
+     * Nothing is tried any more. What was sent stays on the copy, as the
+     * comment it is on the board.
+     */
+    clear(feedbackId?: string) {
       clearTimeout(pickTimer);
       pickTimer = undefined;
+      if (feedbackId) spectator.keep(feedbackId);
       trials.undo("all");
       suggestions.forget();
       showBox(null);
-      isOnShow = false;
-      spot = null;
-      onChange();
+      rest();
     },
     destroy() {
       clearTimeout(pickTimer);

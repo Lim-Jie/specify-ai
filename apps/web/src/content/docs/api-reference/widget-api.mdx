@@ -66,16 +66,19 @@ The Widget stores the Selection's geometry under `metadata.selection`, in viewpo
 
 ### Suggested changes
 
-Each item of `suggestedChanges` has every key below. When the list is set, `screenshot` is the page before the changes and `screenshotAfter` the page with them. Your team reads them in the dashboard, the REST API, Webhook events and mirrored Issues.
+Each item of `suggestedChanges` has every key below, except those marked optional. When the list is set, `screenshot` is the page before the changes and `screenshotAfter` the page with them. Your team reads them in the dashboard, the REST API, Webhook events and mirrored Issues.
 
-| Field      | Type             | Description                                                                 |
-| ---------- | ---------------- | --------------------------------------------------------------------------- |
-| `kind`     | `string`         | `style`, `text`, `move`, `hide` or `add`                                    |
-| `selector` | `string`         | CSS selector of the element. Up to 1,000 characters                         |
-| `label`    | `string`         | The element in words. Up to 200 characters                                  |
-| `property` | `string \| null` | The CSS property of a `style` change, otherwise `null`. Up to 60 characters |
-| `before`   | `string \| null` | The value before, `null` when there was nothing. Up to 4,000 characters     |
-| `after`    | `string`         | The value after, or the HTML of an added element. Up to 4,000 characters    |
+| Field      | Type             | Description                                                                                                                                                                             |
+| ---------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`     | `string`         | `style`, `text`, `move`, `hide` or `add`                                                                                                                                                |
+| `selector` | `string`         | CSS selector of the element. Up to 1,000 characters                                                                                                                                     |
+| `label`    | `string`         | The element in words. Up to 200 characters                                                                                                                                              |
+| `property` | `string \| null` | The CSS property of a `style` change, otherwise `null`. Up to 60 characters                                                                                                             |
+| `before`   | `string \| null` | The value before, `null` when there was nothing. Up to 32,000 characters                                                                                                                |
+| `after`    | `string`         | The value after, or the HTML of an added element. Up to 32,000 characters. An empty tag with `data-moved-from` stands for the element of the page with that selector, which moves there |
+| `written`  | `string`         | Optional. The value of a `style` change as it was given, such as `1.5rem` where `after` is `24px`. Up to 200 characters                                                                 |
+| `place`    | `object`         | Optional. Where an `add` or a `move` puts the element: `selector` names an element of the page, and `side` is `after` it or `first_in` it                                               |
+| `basedOn`  | `string`         | Optional. The id of an earlier Feedback whose suggested change added what this one is about. `selector` and `place` then hold on the page with that change                              |
 
 A list that does not match returns `422`.
 

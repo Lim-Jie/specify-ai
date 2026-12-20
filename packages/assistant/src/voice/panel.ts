@@ -6,6 +6,7 @@ import {
 } from "../dom.js";
 import { createCrew } from "./crew.js";
 import type { CrewMember } from "./crew.js";
+import { createModelPicker } from "./model-picker.js";
 import type { MicrophoneState, VoiceState } from "./room.js";
 import type { Message } from "./transcript.js";
 
@@ -13,7 +14,7 @@ type PanelActions = {
   onCollapse: () => void;
   onInterrupt: () => void;
   onMute: () => void;
-  onSpectate: () => void;
+  onModel: (model: string) => void;
   onLog: () => void;
   onEnd: () => void;
 };
@@ -46,7 +47,7 @@ function stateWord(state: VoiceState, microphone: MicrophoneState | null) {
   return microphone === "muted" ? "Muted" : "Ready";
 }
 
-/** The voice screen: the assistant's face, what is being said, three buttons. */
+/** The voice screen: the assistant's face, what is being said, two buttons. */
 export function createPanel(actions: PanelActions) {
   /** Holds the assistant's face while the panel is open. */
   const face = createButton({ className: "face" }, actions.onInterrupt);
@@ -69,15 +70,10 @@ export function createPanel(actions: PanelActions) {
   const notices = new Map<NoticeKey, Notice>();
 
   const mute = createIconButton("microphone", "Mute", actions.onMute);
-  const spectate = createIconButton(
-    "spectate",
-    "Spectate: watch the assistant's view",
-    actions.onSpectate,
-  );
-  spectate.setAttribute("aria-pressed", "false");
   const log = createIconButton("log", "Show the conversation", actions.onLog);
 
   const crew = createCrew();
+  const model = createModelPicker({ onPick: actions.onModel });
 
   const body = createElement("div", { className: "panel-body" }, [
     createElement("header", { className: "corner" }, [
@@ -89,14 +85,13 @@ export function createPanel(actions: PanelActions) {
     createElement("div", { className: "status" }, [state, noticeLine]),
     createElement("footer", { className: "controls" }, [
       mute,
-      spectate,
       createIconButton("hangUp", "End", actions.onEnd, "danger"),
     ]),
   ]);
   const element = createElement(
     "section",
     { className: "panel", attributes: { "aria-label": "Assistant" } },
-    [body, crew.element],
+    [body, model.element, crew.element],
   );
 
   let current: VoiceState = "connecting";
@@ -169,14 +164,12 @@ export function createPanel(actions: PanelActions) {
       mute.classList.toggle("danger", next !== "on");
       showState();
     },
+    /** Out of the way of what there is to see. */
     setSpectating(spectating: boolean) {
-      spectate.setAttribute("aria-pressed", String(spectating));
       element.toggleAttribute("data-spectating", spectating);
     },
-    /** False where the site cannot be shown twice. */
-    setSpectatingOffered(offered: boolean) {
-      spectate.hidden = !offered;
-    },
+    setModel: model.setCurrent,
+    setAnswerTime: model.setTime,
     setNotice(key: NoticeKey, notice: Notice | null) {
       if (notice) notices.set(key, notice);
       else if (!notices.delete(key)) return;
@@ -214,6 +207,7 @@ export function createPanel(actions: PanelActions) {
     destroy() {
       clearTimeout(fading);
       crew.destroy();
+      model.destroy();
       element.remove();
     },
   };

@@ -20,6 +20,8 @@ export type Step = {
   property: string | null;
   before: string | null;
   after: string;
+  /** A look as it was given, where `after` is what it comes to. */
+  written?: string;
   apply: () => void;
   revert: () => void;
 };
@@ -94,6 +96,7 @@ export function styleStep(
     property,
     before,
     after,
+    written: value,
     apply: () => void change(value, "important"),
     revert: () => void change(was.value, was.priority),
   };
@@ -216,7 +219,11 @@ function moveStep(element: Element, place: Place, target: Element): Step {
     element.before(mark);
     put([element], place, target);
   };
-  const revert = () => mark.replaceWith(element);
+  const revert = () => {
+    // The site may have drawn its old place anew, with an element of its own.
+    if (mark.parentNode) mark.replaceWith(element);
+    else element.remove();
+  };
   apply();
   const after = describePlace(element);
   revert();
@@ -228,6 +235,26 @@ function moveStep(element: Element, place: Place, target: Element): Step {
     after,
     apply,
     revert,
+  };
+}
+
+/** Puts an element of the site where `stand` has kept its place. */
+export function standInStep(stand: Element, element: Element): Step {
+  const mark = element.ownerDocument.createComment("");
+  return {
+    element,
+    kind: "move",
+    property: null,
+    before: null,
+    after: "",
+    apply() {
+      element.before(mark);
+      stand.replaceWith(element);
+    },
+    revert() {
+      element.replaceWith(stand);
+      if (mark.parentNode) mark.replaceWith(element);
+    },
   };
 }
 
@@ -258,6 +285,7 @@ function hideStep(element: Element): Step {
     property: null,
     before: "Shown",
     after: "Hidden",
+    written: undefined,
   };
 }
 

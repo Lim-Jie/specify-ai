@@ -9,7 +9,26 @@ import { menuCss } from "./menu-styles.js";
 import type { SettingsStore } from "./settings-store.js";
 import { createSettingsView } from "./settings-view.js";
 
-/** What a conversation shows of itself on the main button and its menu. */
+/** `away`: the User looks at a part where nothing has changed. */
+export type SpectateState =
+  | "off"
+  | "opening"
+  | "on"
+  | "away"
+  /** The site cannot be shown a second time. */
+  | "unavailable";
+
+const SPECTATE_LOOKS: Record<
+  Exclude<SpectateState, "unavailable">,
+  { icon: IconName; text: string }
+> = {
+  off: { icon: "spectate", text: "Spectate" },
+  opening: { icon: "spectate", text: "Opening" },
+  on: { icon: "spectateOff", text: "Stop spectating" },
+  away: { icon: "follow", text: "Follow changes" },
+};
+
+/** What the assistant shows of itself on the main button and its menu. */
 export type Launcher = {
   /** Holds the assistant's face while a conversation runs collapsed. */
   slot: HTMLElement;
@@ -18,6 +37,8 @@ export type Launcher = {
   setExpanded: (expanded: boolean) => void;
   /** Whether a conversation is running behind a closed panel. */
   setLive: (live: boolean) => void;
+  /** What the one button of the Spectator view says and does. */
+  setSpectate: (state: SpectateState) => void;
   showError: (message: string) => void;
   focus: () => void;
 };
@@ -28,7 +49,14 @@ export type Menu = {
   /** Settles once the main button is on the page. */
   mounted: Promise<void>;
   /** Adds the assistant to the menu. */
-  offerAssistant: (onPress: () => void) => Launcher;
+  offerAssistant: (actions: AssistantActions) => Launcher;
+};
+
+type AssistantActions = {
+  onTalk: () => void;
+  onSpectate: () => void;
+  /** The User is about to point at something on their own page. */
+  onSelect: () => void;
 };
 
 type MenuInput = {
@@ -53,7 +81,8 @@ function createTile(icon: IconName, text: string, onPress: () => void) {
 export function createMenu({ settings, onHide }: MenuInput): Menu {
   let view: View = "closed";
   let actions: ToolbarActions | null = null;
-  let onAssistant: (() => void) | null = null;
+  let assistant: AssistantActions | null = null;
+  let spectating: SpectateState = "off";
   let isSelecting = false;
   let isPanelOpen = false;
   let isLive = false;
@@ -68,11 +97,14 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
     { className: "main", attributes: { part: "button" } },
     press,
   );
-  const talk = createTile("voice", "Speak with AI", () => onAssistant?.());
+  const talk = createTile("voice", "Speak with AI", () => assistant?.onTalk());
   const narrate = createTile("microphone", "Record with your voice", () => {
     open("closed");
     actions?.onNarrate?.();
   });
+  const spectate = createButton({ className: "spectate" }, () =>
+    assistant?.onSpectate(),
+  );
   const error = createElement("p", {
     className: "menu-error",
     attributes: { role: "alert" },
@@ -83,6 +115,7 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
       narrate,
       createTile("select", "Select component", () => {
         open("closed");
+        assistant?.onSelect();
         actions?.onStart();
       }),
       createTile("list", "List changes", () => {
@@ -111,6 +144,7 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
   );
   const element = createElement("div", { className: "specify" }, [
     main,
+    spectate,
     dialog,
   ]);
   element.addEventListener("keydown", (event) => {
@@ -123,6 +157,23 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
     if (isSelecting) return "Stop selecting";
     if (isPanelOpen) return "Hide the assistant";
     return isClosing ? "Close the menu" : "Open the menu";
+  }
+
+  /** In reach with the menu and the panel, and for as long as it is on. */
+  function renderSpectate() {
+    const isWatching = spectating !== "off";
+    const isInReach = view !== "closed" || isPanelOpen || isLive || isWatching;
+    const isOffered = assistant !== null && spectating !== "unavailable";
+    spectate.hidden = !isOffered || !isInReach || isSelecting;
+    if (spectating === "unavailable") return;
+    if (spectate.dataset.state === spectating) return;
+    const { icon, text } = SPECTATE_LOOKS[spectating];
+    spectate.dataset.state = spectating;
+    spectate.setAttribute("aria-busy", String(spectating === "opening"));
+    spectate.replaceChildren(
+      createIcon(icon, 18),
+      createElement("span", { text }),
+    );
   }
 
   function render() {
@@ -142,10 +193,11 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
     tiles.hidden = view !== "menu";
     settingsView.element.hidden = view !== "settings";
     // The assistant does what a narrated recording does, and more.
-    talk.hidden = !onAssistant;
+    talk.hidden = !assistant;
     talk.toggleAttribute("data-live", isLive);
-    narrate.hidden = Boolean(onAssistant) || !actions?.onNarrate;
+    narrate.hidden = Boolean(assistant) || !actions?.onNarrate;
     error.hidden = !error.textContent;
+    renderSpectate();
   }
 
   // On the window, where the Widget's own guard does not stop the press.
@@ -171,7 +223,7 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
 
   function press() {
     if (isSelecting) actions?.onExit();
-    else if (isPanelOpen) onAssistant?.();
+    else if (isPanelOpen) assistant?.onTalk();
     else if (view !== "closed") open("closed");
     else {
       open("menu");
@@ -212,8 +264,8 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
         },
       };
     },
-    offerAssistant(onPress) {
-      onAssistant = onPress;
+    offerAssistant(given) {
+      assistant = given;
       render();
       return {
         slot,
@@ -228,6 +280,11 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
         setLive(live) {
           isLive = live;
           render();
+        },
+        setSpectate(state) {
+          if (state === spectating) return;
+          spectating = state;
+          renderSpectate();
         },
         showError(message) {
           error.textContent = message;

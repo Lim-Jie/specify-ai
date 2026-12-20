@@ -2,6 +2,10 @@ import type { WidgetPosition } from "@fasterfixes/core";
 
 export const MENU_BUTTON = 56;
 export const MENU_GAP = 12;
+/** The button of the Spectator view, and the most it takes with its words. */
+const SPECTATE_HEIGHT = 40;
+const SPECTATE_GAP = 8;
+export const SPECTATE_WIDTH = 168;
 
 function placeDialog(position: WidgetPosition) {
   const side = position.includes("right") ? "right" : "left";
@@ -10,6 +14,25 @@ function placeDialog(position: WidgetPosition) {
   }
   const edge = position.startsWith("top") ? "top" : "bottom";
   return `${side}: 0; ${edge}: calc(100% + ${MENU_GAP}px);`;
+}
+
+/** Beside the main button, and under it where the menu and panel are beside it. */
+function placeSpectate(position: WidgetPosition) {
+  const side = position.includes("right") ? "right" : "left";
+  return position.startsWith("middle")
+    ? `${side}: 0; top: calc(100% + ${SPECTATE_GAP}px);`
+    : `${side}: calc(100% + ${SPECTATE_GAP}px); top: ${(MENU_BUTTON - SPECTATE_HEIGHT) / 2}px;`;
+}
+
+/**
+ * Under a button halfway up, the words would cover what opens beside it. They
+ * show when it is pointed at.
+ */
+function nameSpectate(position: WidgetPosition) {
+  if (!position.startsWith("middle")) return "";
+  const named = ".specify .spectate:not(:hover, :focus-visible)";
+  return `${named} { justify-content: center; width: ${MENU_BUTTON}px; padding: 0; }
+  ${named} span { position: absolute; opacity: 0; }`;
 }
 
 /** Added to the Widget's own rules, and drawn from its variables. */
@@ -36,6 +59,33 @@ export const menuCss = (position: WidgetPosition) => `
   .main > * { grid-area: 1 / 1; display: block; }
   .main-slot { width: 34px; height: 34px; }
   .main-slot .orb, .main-slot canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+
+  .specify .spectate {
+    position: absolute;
+    ${placeSpectate(position)}
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: ${SPECTATE_HEIGHT}px;
+    padding: 0 14px 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--ff-radius);
+    background: var(--ff-background);
+    color: var(--ff-foreground);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  .specify .spectate[hidden] { display: none; }
+  .specify .spectate:hover, .specify .spectate:focus-visible { border-color: var(--line-strong); }
+  .specify .spectate[data-state="on"], .specify .spectate[data-state="away"] { border-color: transparent; background: var(--ff-accent); color: var(--ff-on-accent); }
+  .specify .spectate[data-state="on"]:hover, .specify .spectate[data-state="away"]:hover { filter: brightness(0.94); }
+  .specify .spectate[data-state="on"]:focus-visible, .specify .spectate[data-state="away"]:focus-visible { filter: brightness(0.84); }
+  .specify .spectate[aria-busy="true"] { cursor: progress; }
+  .spectate svg { display: block; flex: none; }
+  ${nameSpectate(position)}
 
   .menu {
     position: absolute;

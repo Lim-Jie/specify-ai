@@ -12,6 +12,8 @@ import type { Trials } from "./trials.js";
 /** The page as it is and as it could be, with what makes the difference. */
 export type Suggestion = {
   readonly changes: SuggestedChange[];
+  /** The comments whose changes these were made on top of. */
+  readonly madeOn: readonly string[];
   /** The part of the page on both pictures, and how large that is. */
   readonly band: Band;
   readonly size: PictureSize;
@@ -106,14 +108,17 @@ export function createSuggestions({
 }: SuggestionsInput) {
   let original: {
     page: Document;
+    version: number;
     at: number;
     picture: Promise<HTMLCanvasElement | null>;
   } | null = null;
 
   function keepOriginal(page: Document) {
-    if (original?.page !== page) {
+    const { version } = trials;
+    if (original?.page !== page || original.version !== version) {
       original = {
         page,
+        version,
         at: performance.now(),
         picture: loadLazyImages(page).then(() =>
           captureWholePage(page, container),
@@ -140,7 +145,7 @@ export function createSuggestions({
           const box = kind === hidden ? null : boxInPage(element);
           return box ? [box] : [];
         });
-      const { before, about } = trials.onOriginal(() => ({
+      const { before, about } = trials.onBase(() => ({
         before: boxesOf("add"),
         about: subject && boxInPage(subject),
       }));
@@ -161,6 +166,7 @@ export function createSuggestions({
         band,
         size: { width, height: band.height },
         changes,
+        madeOn: trials.saved.seen,
         before: cut(keepOriginal(page), before),
         after: cut(
           // What was just put in may still be loading its font.

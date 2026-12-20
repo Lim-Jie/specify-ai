@@ -2,7 +2,7 @@ import { AI_VIEW_WINDOW_NAME } from "@workspace/voice-protocol";
 import type { ViewMode } from "@workspace/voice-protocol";
 
 import { withoutToken } from "../page-url.js";
-import { createButton, createElement, createIcon } from "../dom.js";
+import { createElement } from "../dom.js";
 import { SPECTATOR_BAR } from "../layout.js";
 import type { ElementRefs } from "./element-refs.js";
 import { PageError } from "./rpc-reply.js";
@@ -28,18 +28,21 @@ export type View = {
   readonly mode: ViewMode;
   /** The page the assistant works on. */
   readonly page: Document;
+  /** The page in the copy, null while there is none. */
+  readonly loaded: Document | null;
   readonly info: PageInfo;
   /** Opens an address, through `link` when the site routes in the browser. */
   open: (url: URL, timeoutMs: number, link?: Element) => Promise<PageInfo>;
   /** Holds marks drawn over the page, in its own coordinates. */
   layer: HTMLElement;
-  /** Holds what stands still over the page while it scrolls. */
-  stage: HTMLElement;
   /** Whether the User sees this copy, over the whole window. */
   readonly isSpectating: boolean;
   setSpectating: (spectating: boolean) => void;
+  /** Says in the bar over the copy what is to be seen on it. */
+  setSummary: (text: string) => void;
   /** Scrolls the copy back to an element, for a User who scrolled away. */
   goTo: (element: Element) => void;
+  scrollBy: (distance: number) => void;
   /** Where the assistant's cursor is, and the element it has just gone to. */
   readonly cursor: { at: Point; on: Element | null };
   /** Sends the assistant's cursor there, and waits for it when it is seen. */
@@ -52,8 +55,6 @@ type ViewInput = {
   url: string;
   refs: ElementRefs;
   onPage: (url: string) => void;
-  /** The User wants their own page back. */
-  onLeave: () => void;
 };
 
 function wait(ms: number) {
@@ -135,13 +136,7 @@ function createFrame(url: string) {
  * the size of the User's window but unseen. The Spectator view shows the same
  * frame over the page; it is never moved in the document, which would reload it.
  */
-export function createView({
-  container,
-  url,
-  refs,
-  onPage,
-  onLeave,
-}: ViewInput): View {
+export function createView({ container, url, refs, onPage }: ViewInput): View {
   const frame = createFrame(withoutToken(url));
   const layer = createElement("div", { className: "view-layer" });
   const scroll = createViewScroll({
@@ -155,13 +150,11 @@ export function createView({
     layer,
   ]);
   const path = createElement("span", { className: "view-path" });
+  const summary = createElement("span", { className: "view-summary" });
   const bar = createElement("div", { className: "view-bar" }, [
     createElement("span", { className: "view-title", text: "Spectating" }),
     path,
-    createButton({ className: "view-leave" }, onLeave, [
-      createIcon("leave", 16),
-      createElement("span", { text: "Original view" }),
-    ]),
+    summary,
   ]);
   const root = createElement(
     "div",
@@ -183,11 +176,15 @@ export function createView({
     notice();
   });
 
-  /** Null before the first load, on an error page and on another site. */
+  /**
+   * Null before the first load, while a page has only begun to arrive, on an
+   * error page and on another site.
+   */
   function frameDocument() {
     try {
       const page = frame.contentDocument;
-      return page?.defaultView && page.URL !== "about:blank" ? page : null;
+      const isThere = page?.defaultView && page.URL !== "about:blank";
+      return isThere && page.querySelector("body") ? page : null;
     } catch {
       return null;
     }
@@ -327,17 +324,23 @@ export function createView({
     get page() {
       return current();
     },
+    get loaded() {
+      return mode === "own_view" ? frameDocument() : null;
+    },
     get info() {
       return describe();
     },
     open,
     layer,
-    stage,
     get isSpectating() {
       return isSpectating;
     },
     setSpectating,
+    setSummary(text) {
+      if (summary.textContent !== text) summary.textContent = text;
+    },
     goTo: scroll.goTo,
+    scrollBy: scroll.scrollBy,
     get cursor() {
       const isHeld = pointed !== null && performance.now() < pointed.until;
       return { at: cursorAt, on: isHeld ? (pointed?.element ?? null) : null };

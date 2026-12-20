@@ -1,23 +1,19 @@
 import { isSamePage, withoutToken } from "../page-url.js";
 import { briefChanges } from "./brief-changes.js";
 import type { createDrafts } from "./drafts.js";
-import type { ElementRefs } from "./element-refs.js";
 import { summarize } from "./element-summary.js";
 import type { CommentSubject } from "./feedback.js";
-import type { Highlight } from "./highlight.js";
 import { checkLink, checkUrl } from "./link-guard.js";
 import type { LinkCheck } from "./link-guard.js";
 import { readOutline } from "./outline.js";
 import type { PageHandlers } from "./page-rpc.js";
 import { PageError } from "./rpc-reply.js";
 import { bringToCentre, findScroller, isAtBottom } from "./scrolling.js";
+import type { Spectator } from "./spectator.js";
 import type { TryOut } from "./try-out.js";
-import type { View } from "./view.js";
 
 type HandlersInput = {
-  view: View;
-  refs: ElementRefs;
-  highlight: Highlight;
+  spectator: Spectator;
   drafts: ReturnType<typeof createDrafts<CommentSubject>>;
   tryOut: TryOut;
 };
@@ -49,12 +45,12 @@ function requireAllowed(check: LinkCheck) {
 }
 
 export function createPageHandlers({
-  view,
-  refs,
-  highlight,
+  spectator,
   drafts,
   tryOut,
 }: HandlersInput): PageHandlers {
+  const { view, refs, highlight } = spectator;
+
   function find(ref: string) {
     const element = refs.resolve(ref);
     if (!element) {
@@ -76,8 +72,7 @@ export function createPageHandlers({
     if (tryOut.hasChanges()) {
       throw new PageError("unsent_changes", "Unsent changes are on show.");
     }
-    highlight.clear();
-    return view.open(url, timeoutMs, link);
+    return spectator.open(url, timeoutMs, link);
   }
 
   return {
@@ -95,6 +90,7 @@ export function createPageHandlers({
         viewportWidth: window.innerWidth,
         viewportHeight: window.innerHeight,
         changes: tryOut.changes(),
+        comments: [...spectator.titles],
       };
     },
 

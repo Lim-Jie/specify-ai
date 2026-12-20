@@ -9,6 +9,8 @@ export type Settings = {
   focus: boolean;
   /** Whether the Spectator view opens by itself on a live edit. */
   spectate: boolean;
+  /** The Claude model that answers, null for the one set on the dashboard. */
+  model: string | null;
 };
 
 const STORAGE_KEY = "specify_settings";
@@ -17,6 +19,7 @@ const DEFAULTS: Settings = {
   pins: true,
   focus: true,
   spectate: true,
+  model: null,
 };
 
 function read(): Settings {
@@ -26,7 +29,7 @@ function read(): Settings {
   } catch {
     // Storage can be blocked by the browser, or hold anything
   }
-  const { theme, pins, focus, spectate } = (stored ?? {}) as Partial<
+  const { theme, pins, focus, spectate, model } = (stored ?? {}) as Partial<
     Record<keyof Settings, unknown>
   >;
   return {
@@ -34,6 +37,7 @@ function read(): Settings {
     pins: pins !== false,
     focus: focus !== false,
     spectate: spectate !== false,
+    model: typeof model === "string" ? model : DEFAULTS.model,
   };
 }
 

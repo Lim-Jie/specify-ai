@@ -85,6 +85,9 @@ export function createViewScroll({ page, moved, covered }: ViewScrollInput) {
     stop() {
       cancelAnimationFrame(frame);
     },
+    scrollBy(distance: number) {
+      element.scrollBy({ top: distance, behavior: "instant" });
+    },
     /** Centres an element of the copy again. */
     goTo(target: Element) {
       const { top, height } = target.getBoundingClientRect();

@@ -1,4 +1,7 @@
-import { TRIAL_STYLE_PROPERTIES } from "@workspace/voice-protocol";
+import {
+  MOVED_FROM_ATTRIBUTE,
+  TRIAL_STYLE_PROPERTIES,
+} from "@workspace/voice-protocol";
 
 import { PageError } from "./rpc-reply.js";
 
@@ -37,6 +40,8 @@ const MAX_ELEMENTS = 200;
 // `url(` would load a file, and an escape can spell it another way.
 const LOADS_A_FILE = /url|image|src|\\/i;
 
+const IMPORTANT = /\s*!\s*important$/i;
+
 export function isSafeValue(value: string) {
   return !LOADS_A_FILE.test(value);
 }
@@ -51,7 +56,11 @@ function copyStyles(from: Element, to: HTMLElement | SVGElement) {
     const isLoose =
       name === "position" && !/^(relative|absolute)$/i.test(value);
     if (at > 0 && STYLES.has(name) && isSafeValue(value) && !isLoose) {
-      to.style.setProperty(name, value);
+      to.style.setProperty(
+        name,
+        value.replace(IMPORTANT, ""),
+        IMPORTANT.test(value) ? "important" : "",
+      );
     }
   }
 }
@@ -73,6 +82,12 @@ export function buildTrialElements(html: string, page: Document) {
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return null;
     const source = node as Element;
+    const movedFrom = source.getAttribute(MOVED_FROM_ATTRIBUTE);
+    if (movedFrom !== null) {
+      const stand = page.createElement("span");
+      stand.setAttribute(MOVED_FROM_ATTRIBUTE, movedFrom);
+      return stand;
+    }
     const isSvg = source.namespaceURI === SVG_NS;
     const tag = source.localName;
     if (!(isSvg ? SVG_TAGS : HTML_TAGS).has(tag)) {

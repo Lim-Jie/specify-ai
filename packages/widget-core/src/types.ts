@@ -124,7 +124,10 @@ export type SelectionGeometry =
  */
 export type SuggestedChange = {
   kind: "style" | "text" | "move" | "hide" | "add";
-  /** A CSS selector of the element on the live page. */
+  /**
+   * A CSS selector of the element on the live page, or with `basedOn`, on the
+   * page as that earlier suggestion would make it.
+   */
   selector: string;
   /** A short human label, such as `link "About"`. */
   label: string;
@@ -132,8 +135,17 @@ export type SuggestedChange = {
   property: string | null;
   /** Null for something that was not there. */
   before: string | null;
-  /** The HTML of the element for an `add`. */
+  /**
+   * The HTML of the element for an `add`. An empty tag with `data-moved-from`
+   * stands for the element of the page with that selector, which moves there.
+   */
   after: string;
+  /** A `style` value as it was given, where `after` is what it comes to. */
+  written?: string;
+  /** Where an `add` or a `move` puts the element. */
+  place?: { selector: string; side: "after" | "first_in" };
+  /** The Feedback whose suggestion put there what this one is about. */
+  basedOn?: string;
 };
 
 export type CreateFeedbackData = {
