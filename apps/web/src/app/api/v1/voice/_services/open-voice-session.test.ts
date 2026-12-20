@@ -1,6 +1,7 @@
 import { NotFoundError } from "@/server/errors/domain-errors";
 import {
   AGENT_NAME,
+  MODEL_ATTRIBUTE,
   roomNameFor,
   userIdentityFor,
 } from "@workspace/voice-protocol";
@@ -147,6 +148,7 @@ describe("openVoiceSession conversations", () => {
       canPublish: true,
       canPublishSources: ["microphone"],
       canPublishData: true,
+      canUpdateOwnMetadata: true,
     });
     expect(claims.roomConfig?.agents).toEqual([
       expect.objectContaining({
@@ -154,6 +156,21 @@ describe("openVoiceSession conversations", () => {
         metadata: JSON.stringify({ conversationId: "conversation_new" }),
       }),
     ]);
+  });
+
+  it.each([
+    ["the Reviewer's choice", "claude-haiku-5-5" as const, "claude-haiku-5-5"],
+    ["the dashboard's, without one", undefined, "claude-sonnet-5-5"],
+  ])("answers with the model of %s", async (_case, model, expected) => {
+    findSettings.mockResolvedValue({ model: "claude-sonnet-5-5" });
+    const { session } = await openVoiceSession({ ...input, model }, db);
+    expect(session?.model).toBe(expected);
+
+    const claims = await new TokenVerifier(
+      "key",
+      "a-secret-of-at-least-32-characters",
+    ).verify(session?.token ?? "");
+    expect(claims.attributes).toEqual({ [MODEL_ATTRIBUTE]: expected });
   });
 
   it("starts a new one whatever came before", async () => {

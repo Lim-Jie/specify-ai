@@ -1,33 +1,46 @@
 import { prisma } from "@workspace/db";
 import { sumVoiceUsage } from "../_helpers/sum-voice-usage";
+import { summarizeModelPerformance } from "../_helpers/summarize-model-performance";
 import { startOfUsagePeriod } from "../_helpers/usage-periods";
 import type { GetVoiceUsageOverviewInput } from "./get-voice-usage-overview.schema";
 
-/** What the assistant used in the period, per Project and for the instance. */
+/**
+ * What the assistant used in the period, per Project and for the instance, and
+ * how fast each model answered.
+ */
 export async function getVoiceUsageOverview(
   { period }: GetVoiceUsageOverviewInput,
   db: typeof prisma = prisma,
 ) {
   const createdAt = { gte: startOfUsagePeriod(period, new Date()) };
 
-  const [usage, conversations] = await Promise.all([
+  const [usage, conversations, turns] = await Promise.all([
     db.voiceUsage.groupBy({
       by: ["projectId"],
       where: { createdAt },
-      _count: { _all: true, firstTextMs: true },
+      _count: { _all: true },
       _sum: {
         inputTokens: true,
         outputTokens: true,
         cacheReadTokens: true,
         cacheCreationTokens: true,
         apiEquivalentUsd: true,
-        firstTextMs: true,
       },
     }),
     db.voiceConversation.groupBy({
       by: ["projectId"],
       where: { usage: { some: { createdAt } } },
       _count: { _all: true },
+    }),
+    db.voiceUsage.findMany({
+      where: { createdAt },
+      select: {
+        model: true,
+        role: true,
+        firstTextMs: true,
+        durationMs: true,
+        apiEquivalentUsd: true,
+      },
     }),
   ]);
 
@@ -55,12 +68,14 @@ export async function getVoiceUsageOverview(
         (_sum.cacheCreationTokens ?? 0),
       outputTokens: _sum.outputTokens ?? 0,
       apiEquivalentUsd: _sum.apiEquivalentUsd ?? 0,
-      spokenTurns: _count.firstTextMs,
-      firstTextMs: _sum.firstTextMs ?? 0,
     }))
     .sort((a, b) => b.turns - a.turns);
 
-  return { projects: rows, total: sumVoiceUsage(rows) };
+  return {
+    projects: rows,
+    total: sumVoiceUsage(rows),
+    models: summarizeModelPerformance(turns),
+  };
 }
 
 export type GetVoiceUsageOverviewOutput = Awaited<

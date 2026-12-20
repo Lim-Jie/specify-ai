@@ -12,7 +12,6 @@ export const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"] as const;
 export const EffortSchema = z.enum(EFFORT_LEVELS);
 export type Effort = z.infer<typeof EffortSchema>;
 
-export const DEFAULT_MODEL = "claude-opus-5-5";
 export const DEFAULT_EFFORT: Effort = "low";
 
 /** GET /conversations/[id] */
@@ -82,10 +81,15 @@ export const PlanWindowSchema = z.object({
   resetsAt: z.iso.datetime().nullable(),
 });
 
+/** The Developer works for the Consultant, who talks with the User. */
+export const TURN_ROLES = ["consultant", "developer"] as const;
+export type TurnRole = (typeof TURN_ROLES)[number];
+
 /** POST /conversations/[id]/usage, once per turn. */
 export const RecordUsageSchema = z.object({
   /** Made by the agent, so a retried request counts nothing twice. */
   id: z.uuid(),
+  role: z.enum(TURN_ROLES),
   model: z.string(),
   effort: EffortSchema,
   inputTokens: z.number().int().nonnegative(),

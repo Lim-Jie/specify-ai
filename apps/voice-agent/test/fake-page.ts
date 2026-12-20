@@ -163,6 +163,7 @@ export class FakePage {
       viewportWidth: 1280,
       viewportHeight: 800,
       changes: this.shown,
+      comments: [],
     };
   }
 

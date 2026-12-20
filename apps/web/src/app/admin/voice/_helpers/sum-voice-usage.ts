@@ -5,9 +5,6 @@ export type VoiceUsageTotals = {
   inputTokens: number;
   outputTokens: number;
   apiEquivalentUsd: number;
-  /** Turns that spoke, and the time they took to start. */
-  spokenTurns: number;
-  firstTextMs: number;
 };
 
 const NO_USAGE: VoiceUsageTotals = {
@@ -16,8 +13,6 @@ const NO_USAGE: VoiceUsageTotals = {
   inputTokens: 0,
   outputTokens: 0,
   apiEquivalentUsd: 0,
-  spokenTurns: 0,
-  firstTextMs: 0,
 };
 
 export function sumVoiceUsage(rows: VoiceUsageTotals[]): VoiceUsageTotals {
@@ -28,17 +23,7 @@ export function sumVoiceUsage(rows: VoiceUsageTotals[]): VoiceUsageTotals {
       inputTokens: sum.inputTokens + row.inputTokens,
       outputTokens: sum.outputTokens + row.outputTokens,
       apiEquivalentUsd: sum.apiEquivalentUsd + row.apiEquivalentUsd,
-      spokenTurns: sum.spokenTurns + row.spokenTurns,
-      firstTextMs: sum.firstTextMs + row.firstTextMs,
     }),
     NO_USAGE,
   );
-}
-
-/** Null when no turn spoke. A turn can end on an action alone. */
-export function averageFirstTextMs({
-  spokenTurns,
-  firstTextMs,
-}: VoiceUsageTotals): number | null {
-  return spokenTurns > 0 ? firstTextMs / spokenTurns : null;
 }

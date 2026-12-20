@@ -1,6 +1,10 @@
 import type { SuggestedChange } from "@workspace/voice-protocol";
 
-import { describeChanges, untrusted } from "../page/tool-replies.js";
+import {
+  describeChanges,
+  describeComments,
+  untrusted,
+} from "../page/tool-replies.js";
 import { oneLine } from "./claude-prompt.js";
 
 /** The same for every task, so Claude's prompt cache keeps it. */
@@ -14,6 +18,7 @@ How you work
 - Where the task leaves a choice, choose what a good designer would for this site: its own colours, sizes, spacing and corners before new ones. Make the difference large enough to see.
 - The people who build the site copy your values, so use clean ones: colours as #rrggbb, sizes in px.
 - What you tried before on this page is still there unless you are told otherwise. Build on it, and set a value again to correct it.
+- The copy also shows what earlier comments suggest for this page. The real site doesn't have those yet. Leave them as they are, unless the task is about one of them.
 
 The edits
 - style: CSS properties and values on one element. No value that loads a file.
@@ -41,6 +46,8 @@ type TaskPromptInput = {
   element: string | null;
   /** On show from before. */
   changes: readonly SuggestedChange[];
+  /** The earlier comments on show, by their titles. */
+  comments: readonly string[];
 };
 
 export function buildTaskPrompt({
@@ -48,6 +55,7 @@ export function buildTaskPrompt({
   ref,
   element,
   changes,
+  comments,
 }: TaskPromptInput) {
   return [
     `<task>\n${task}\n</task>`,
@@ -56,5 +64,6 @@ export function buildTaskPrompt({
     changes.length > 0
       ? `Already changed on this page:\n${untrusted(describeChanges(changes))}`
       : "Nothing is changed on this page yet.",
+    ...describeComments(comments),
   ].join("\n");
 }

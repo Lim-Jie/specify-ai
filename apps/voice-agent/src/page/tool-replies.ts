@@ -90,3 +90,12 @@ export function describeChanges(changes: readonly SuggestedChange[]) {
     })
     .join("\n");
 }
+
+/** Which earlier comments the copy shows the changes of, if any. */
+export function describeComments(titles: readonly string[]) {
+  if (titles.length === 0) return [];
+  const list = titles.map((title) => `- ${title}`).join("\n");
+  return [
+    `Your copy also shows what these open comments suggest, which the real site doesn't have:\n${untrusted(list)}`,
+  ];
+}

@@ -9,11 +9,9 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
-import {
-  averageFirstTextMs,
-  type VoiceUsageTotals,
-} from "../../_helpers/sum-voice-usage";
+import type { VoiceUsageTotals } from "../../_helpers/sum-voice-usage";
 import type { GetVoiceUsageOverviewOutput } from "../../_services/get-voice-usage-overview";
+import { NumberCell } from "./number-cell";
 
 type VoiceUsageTableProps = {
   usage: GetVoiceUsageOverviewOutput;
@@ -29,7 +27,6 @@ export function VoiceUsageTable({ usage }: VoiceUsageTableProps) {
           <TableHead className="text-right">Turns</TableHead>
           <TableHead className="text-right">Tokens in</TableHead>
           <TableHead className="text-right">Tokens out</TableHead>
-          <TableHead className="text-right">Avg. time to first words</TableHead>
           <TableHead className="text-right">API price</TableHead>
         </TableRow>
       </TableHeader>
@@ -73,26 +70,13 @@ type UsageCellsProps = {
 };
 
 function UsageCells({ totals }: UsageCellsProps) {
-  const firstTextMs = averageFirstTextMs(totals);
-
   return (
     <>
       <NumberCell>{count.format(totals.conversations)}</NumberCell>
       <NumberCell>{count.format(totals.turns)}</NumberCell>
       <NumberCell>{tokens.format(totals.inputTokens)}</NumberCell>
       <NumberCell>{tokens.format(totals.outputTokens)}</NumberCell>
-      <NumberCell>
-        {firstTextMs === null ? "N/A" : `${(firstTextMs / 1000).toFixed(1)} s`}
-      </NumberCell>
       <NumberCell>{dollars.format(totals.apiEquivalentUsd)}</NumberCell>
     </>
   );
-}
-
-type NumberCellProps = {
-  children: React.ReactNode;
-};
-
-function NumberCell({ children }: NumberCellProps) {
-  return <TableCell className="text-right tabular-nums">{children}</TableCell>;
 }

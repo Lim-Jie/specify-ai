@@ -81,6 +81,8 @@ model VoiceUsage {
   projectId      String
   project        Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
+  // `consultant`, who talks with the Reviewer, or `developer`, who tries changes.
+  role                String @default("consultant")
   model               String
   effort              String
   inputTokens         Int

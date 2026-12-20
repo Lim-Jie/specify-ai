@@ -1,4 +1,8 @@
-import { isVoiceEnabled } from "@/app/_domains/voice";
+import {
+  isVoiceEnabled,
+  VOICE_SETTINGS_DEFAULTS,
+  VOICE_SETTINGS_ID,
+} from "@/app/_domains/voice";
 import { getVoiceAllowance } from "@/app/_domains/voice/_services/get-voice-allowance";
 import { NotFoundError } from "@/server/errors/domain-errors";
 import {
@@ -48,6 +52,7 @@ export async function openVoiceSession(
     reviewerName,
     conversationId,
     pageUrl,
+    model: chosenModel,
   }: OpenVoiceSessionInput,
   db: typeof prisma = prisma,
 ): Promise<OpenVoiceSessionResult> {
@@ -88,6 +93,7 @@ export async function openVoiceSession(
         select: { id: true },
       });
 
+  const model = chosenModel ?? (await getDefaultModel(db));
   return {
     session: {
       conversationId: id,
@@ -95,11 +101,21 @@ export async function openVoiceSession(
       token: await signVoiceAccessToken({
         conversationId: id,
         reviewerName,
+        model,
         livekit,
       }),
+      model,
     },
     refusal: null,
   };
+}
+
+async function getDefaultModel(db: typeof prisma) {
+  const settings = await db.voiceSettings.findUnique({
+    where: { id: VOICE_SETTINGS_ID },
+    select: { model: true },
+  });
+  return settings?.model ?? VOICE_SETTINGS_DEFAULTS.model;
 }
 
 type ContinueConversationInput = {

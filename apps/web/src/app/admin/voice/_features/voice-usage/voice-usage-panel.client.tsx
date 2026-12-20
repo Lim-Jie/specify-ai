@@ -15,6 +15,7 @@ import { Skeleton } from "@workspace/ui/components/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import { useState } from "react";
 import type { UsagePeriod } from "../../_helpers/usage-periods";
+import { ModelPerformanceTable } from "./model-performance-table.client";
 import { VoiceUsageTable } from "./voice-usage-table.client";
 
 export function VoiceUsagePanel() {
@@ -29,7 +30,9 @@ export function VoiceUsagePanel() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-foreground">Usage</h2>
+          <h2 className="text-2xl font-bold text-foreground">
+            Usage and speed
+          </h2>
           <p className="mt-2 text-sm text-muted-foreground">
             API price is what the same turns would cost on an API key. It is not
             money spent. Days are in UTC.
@@ -75,10 +78,43 @@ export function VoiceUsagePanel() {
               </Empty>
             ),
             dataKey: "projects",
-            Success: ({ data }) => <VoiceUsageTable usage={data} />,
+            Success: ({ data }) => (
+              <div className="flex flex-col gap-10">
+                <UsageBlock
+                  title="By model"
+                  description="Typical times: half of the turns were faster. Slowest 10% is when one answer in ten starts later. Switch the model in the assistant's panel, or above for everyone."
+                >
+                  <ModelPerformanceTable models={data.models} />
+                </UsageBlock>
+                <UsageBlock
+                  title="By project"
+                  description="What each project used of the plan."
+                >
+                  <VoiceUsageTable usage={data} />
+                </UsageBlock>
+              </div>
+            ),
           })}
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+type UsageBlockProps = {
+  title: string;
+  description: string;
+  children: React.ReactNode;
+};
+
+function UsageBlock({ title, description, children }: UsageBlockProps) {
+  return (
+    <section>
+      <h3 className="font-semibold text-foreground">{title}</h3>
+      <p className="mt-1 mb-4 max-w-2xl text-sm text-muted-foreground">
+        {description}
+      </p>
+      {children}
+    </section>
   );
 }

@@ -38,6 +38,8 @@ export const PageContextSchema = z.object({
   viewportHeight: z.number(),
   /** Tried on the assistant's copy and not sent yet. */
   changes: SuggestedChangesSchema.default([]),
+  /** The open comments whose changes that copy shows, by their titles. */
+  comments: z.array(z.string()).default([]),
 });
 export type PageContext = z.infer<typeof PageContextSchema>;
 

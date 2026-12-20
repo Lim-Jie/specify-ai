@@ -10,6 +10,7 @@ type Db = NonNullable<Parameters<typeof createVoiceUsage>[1]>;
 const turn = {
   conversationId: "conversation_1",
   id: "4f0c7f0e-3d7e-4f59-9a43-6f6a3c1de001",
+  role: "developer" as const,
   model: "claude-opus-5-5",
   effort: "low" as const,
   inputTokens: 1,
@@ -51,7 +52,13 @@ describe("createVoiceUsage", () => {
       allowance: { allowed: true, reason: null },
     });
     expect(db.voiceUsage.createMany).toHaveBeenCalledWith({
-      data: [expect.objectContaining({ id: turn.id, projectId: "project_1" })],
+      data: [
+        expect.objectContaining({
+          id: turn.id,
+          projectId: "project_1",
+          role: "developer",
+        }),
+      ],
       skipDuplicates: true,
     });
     expect(db.voiceSettings.upsert).toHaveBeenCalledOnce();

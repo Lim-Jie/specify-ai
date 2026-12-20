@@ -5,7 +5,7 @@ import type {
   SDKResultMessage,
   SDKUserMessage,
 } from "@anthropic-ai/claude-agent-sdk";
-import type { Effort, RecordUsage } from "@workspace/voice-protocol";
+import type { Effort, RecordUsage, TurnRole } from "@workspace/voice-protocol";
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { TransformStream } from "node:stream/web";
@@ -31,6 +31,8 @@ const INTERRUPT_TIMEOUT_MS = 5_000;
 const LONGEST_RETRY_WAIT_MS = 5_000;
 
 type BrainInput = {
+  role: TurnRole;
+  /** The one it starts with. */
   model: string;
   effort: Effort;
   systemPrompt: string;
@@ -46,6 +48,8 @@ type BrainInput = {
 };
 
 export type Ask = {
+  /** Switches to it first. What was said before stays known. */
+  model: string;
   /** Called when the turn really starts, so it holds all that was said by then. */
   prompt: () => string;
   signal: AbortSignal;
@@ -84,11 +88,13 @@ export class ClaudeBrain {
   /** What was already reported. Null until a resumed session tells. */
   #reported: UsageTotals | null;
   #plan: RecordUsage["plan"];
+  #model: string;
   #unsafe = false;
   #closed = false;
 
   constructor(input: BrainInput) {
     this.#input = input;
+    this.#model = input.model;
     this.#sessionId = input.resume;
     this.#reported = input.resume === null ? NO_USAGE : null;
   }
@@ -112,7 +118,12 @@ export class ClaudeBrain {
     session?.query.close();
   }
 
-  async #run({ prompt, signal, ...callbacks }: Ask): Promise<TurnOutcome> {
+  async #run({
+    model,
+    prompt,
+    signal,
+    ...callbacks
+  }: Ask): Promise<TurnOutcome> {
     if (this.#unsafe) return { kind: "failed", failure: "unsafe" };
     if (signal.aborted) return { kind: "interrupted" };
     let session: Session;
@@ -122,6 +133,7 @@ export class ClaudeBrain {
       this.#input.onLog("Claude Code did not start.", error);
       return { kind: "failed", failure: "unknown" };
     }
+    await this.#switchTo(model, session);
     // Nothing was sent yet, so what the User said waits for the next turn.
     if (isAborted(signal)) return { kind: "interrupted" };
 
@@ -147,6 +159,17 @@ export class ClaudeBrain {
     if (isAborted(signal)) return { kind: "interrupted" };
     if (turn.failure !== null) return { kind: "failed", failure: turn.failure };
     return { kind: "answered" };
+  }
+
+  async #switchTo(model: string, session: Session) {
+    if (model === this.#model) return;
+    try {
+      await session.query.setModel(model);
+      this.#model = model;
+    } catch (error) {
+      // The one before answers, and its usage is counted as such.
+      this.#input.onLog(`Claude Code did not switch to ${model}.`, error);
+    }
   }
 
   /** The turn ends when Claude Code reports its result, or is closed. */
@@ -199,6 +222,7 @@ export class ClaudeBrain {
       prompt: prompts.readable,
       options: buildClaudeOptions({
         ...this.#input,
+        model: this.#model,
         resume,
         pageServer: createPageServer(),
         onStderr: (text) => {
@@ -313,7 +337,8 @@ export class ClaudeBrain {
     this.#reported = totals;
     this.#input.onUsage({
       id: randomUUID(),
-      model: this.#input.model,
+      role: this.#input.role,
+      model: this.#model,
       effort: this.#input.effort,
       ...used,
       firstTextMs: turn.firstTextMs,

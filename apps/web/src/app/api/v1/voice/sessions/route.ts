@@ -61,6 +61,7 @@ export async function POST(req: NextRequest) {
       reviewerName: reviewer.name,
       conversationId: parsed.data.conversationId,
       pageUrl: parsed.data.pageUrl,
+      model: parsed.data.model,
     });
     if (opened.refusal) {
       return NextResponse.json(opened.refusal, {

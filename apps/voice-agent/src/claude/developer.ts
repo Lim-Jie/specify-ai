@@ -1,8 +1,8 @@
-import type { SuggestedChange } from "@workspace/voice-protocol";
+import type { PageContext, SuggestedChange } from "@workspace/voice-protocol";
 import { PAGE_RPC } from "@workspace/voice-protocol";
 
 import type { PageClient } from "../page/page-client.js";
-import type { ClaudeBrain } from "./claude-brain.js";
+import type { Ask, ClaudeBrain } from "./claude-brain.js";
 import { buildTaskPrompt } from "./developer-prompt.js";
 import { spokenFailure } from "./spoken-failure.js";
 
@@ -42,7 +42,7 @@ export class Developer {
   }
 
   async help(
-    { task, ref }: DeveloperRequest,
+    { task, ref, model }: DeveloperRequest & Pick<Ask, "model">,
     signal: AbortSignal,
   ): Promise<DeveloperAnswer> {
     const { brain, page, onBusy } = this.#input;
@@ -57,15 +57,17 @@ export class Developer {
             "Nothing can be tried on this site, since it can't be shown twice. Write the change up with draft_comment instead.",
         };
       }
-      const changes = await this.#readShown();
+      const { changes, comments } = await this.#readShown();
       let report = "";
       const outcome = await brain.ask({
+        model,
         prompt: () =>
           buildTaskPrompt({
             task,
             ref,
             element: seen?.ok ? seen.data.description : null,
             changes,
+            comments,
           }),
         signal: AbortSignal.any([signal, AbortSignal.timeout(LONGEST_TASK_MS)]),
         onText: (text) => {
@@ -81,7 +83,7 @@ export class Developer {
       }
       return {
         kind: "done",
-        changes: await this.#readShown(),
+        changes: (await this.#readShown()).changes,
         report:
           outcome.kind === "interrupted" ? "It was cut short." : report.trim(),
       };
@@ -91,8 +93,8 @@ export class Developer {
   }
 
   /** The page knows best: the User may have changed or undone things by hand. */
-  async #readShown(): Promise<SuggestedChange[]> {
+  async #readShown(): Promise<Pick<PageContext, "changes" | "comments">> {
     const reply = await this.#input.page.request(PAGE_RPC.context, {});
-    return reply.ok ? reply.data.changes : [];
+    return reply.ok ? reply.data : { changes: [], comments: [] };
   }
 }

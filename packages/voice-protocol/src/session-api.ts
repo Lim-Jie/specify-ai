@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { ModelSchema } from "./models.js";
+
 /**
  * Widget to web app, under `/api/v1/voice`. Same headers as the Widget API:
  * `X-API-Key` (the Project public ID) and `X-Reviewer-Token`, with the origin
@@ -19,6 +21,8 @@ export const StartSessionSchema = z.object({
   /** Goes on with this conversation. Without it, a new one starts. */
   conversationId: z.uuid().optional(),
   pageUrl: z.url(),
+  /** What the User chose. Without it, the one set on the dashboard. */
+  model: ModelSchema.optional(),
 });
 export type StartSession = z.infer<typeof StartSessionSchema>;
 
@@ -27,6 +31,8 @@ export const StartedSessionSchema = z.object({
   /** The LiveKit address the browser connects to. */
   serverUrl: z.string(),
   token: z.string(),
+  /** The Claude model that answers. */
+  model: z.string(),
 });
 export type StartedSession = z.infer<typeof StartedSessionSchema>;
 

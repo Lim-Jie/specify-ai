@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Ask, TurnOutcome } from "./claude-brain.js";
 import { Developer } from "./developer.js";
 
+const MODEL = "claude-sonnet-5-5";
 const CHANGE = {
   kind: "style",
   selector: "a",
@@ -17,12 +18,16 @@ function setUp(
   work: (ask: Ask) => TurnOutcome | Promise<TurnOutcome>,
   inspect: unknown = { ok: true, data: { description: "<a>Shop</a>" } },
 ) {
-  const shown: { changes: unknown[] } = { changes: [] };
+  const shown: { changes: unknown[]; comments: string[] } = {
+    changes: [],
+    comments: ["Round the search button"],
+  };
   const busy: boolean[] = [];
   const prompts: string[] = [];
   const developer = new Developer({
     brain: {
       ask: (ask) => {
+        expect(ask.model).toBe(MODEL);
         prompts.push(ask.prompt());
         return Promise.resolve(work(ask));
       },
@@ -53,7 +58,10 @@ describe("Developer", () => {
       return { kind: "answered" };
     });
     expect(
-      await developer.help({ task: "Make it green.", ref: "e3" }, signal),
+      await developer.help(
+        { task: "Make it green.", ref: "e3", model: MODEL },
+        signal,
+      ),
     ).toEqual({
       kind: "done",
       changes: [CHANGE],
@@ -67,8 +75,12 @@ describe("Developer", () => {
   it("hears what is on show from before", async () => {
     const { developer, shown, prompts } = setUp(() => ({ kind: "answered" }));
     shown.changes = [CHANGE];
-    await developer.help({ task: "Darker.", ref: undefined }, signal);
+    await developer.help(
+      { task: "Darker.", ref: undefined, model: MODEL },
+      signal,
+    );
     expect(prompts[0]).toContain("link: color from #000000 to #1F3D2B");
+    expect(prompts[0]).toContain("- Round the search button");
   });
 
   it("tells what is on show when it was cut short", async () => {
@@ -77,7 +89,7 @@ describe("Developer", () => {
       return { kind: "interrupted" };
     });
     expect(
-      await developer.help({ task: "Green.", ref: "e3" }, signal),
+      await developer.help({ task: "Green.", ref: "e3", model: MODEL }, signal),
     ).toMatchObject({ kind: "done", changes: [CHANGE] });
   });
 
@@ -89,7 +101,7 @@ describe("Developer", () => {
       message: "",
     });
     expect(
-      await developer.help({ task: "Green.", ref: "e3" }, signal),
+      await developer.help({ task: "Green.", ref: "e3", model: MODEL }, signal),
     ).toMatchObject({ kind: "failed" });
     expect(work).not.toHaveBeenCalled();
     expect(busy).toEqual([true, false]);

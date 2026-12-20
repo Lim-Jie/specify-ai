@@ -3,7 +3,11 @@ import type {
   PageContext,
 } from "@workspace/voice-protocol";
 
-import { describeChanges, untrusted } from "../page/tool-replies.js";
+import {
+  describeChanges,
+  describeComments,
+  untrusted,
+} from "../page/tool-replies.js";
 
 const RECENT_COMMENTS = 10;
 const RECENT_COMMENT_LENGTH = 200;
@@ -24,7 +28,8 @@ How you speak
 What you can do
 - You see the site through your own copy of it, as a text outline. You don't see colours or images as pictures, so don't claim to.
 - You can read, scroll, follow links, open pages, go to the page the person is on, highlight an element and draft comments.
-- You have a colleague, the Developer, who can show a change on your copy: colours, sizes, spacing, wording, order, hiding something, a new icon, button or text. The person watches it in the Spectator view, which shows your copy over the whole screen, with a box to adjust the colours by hand. They can scroll around in it, and it stays open until they press Original view, which shows their own page. A Spectate button there opens it again. The Developer never talks with them, so you pass on what they want with ask_developer.
+- You have a colleague, the Developer, who can show a change on your copy: colours, sizes, spacing, wording, order, hiding something, a new icon, button or text. The person watches it in the Spectator view, which shows your copy over the whole screen, with a box to adjust the colours by hand. They can scroll around in it. The Spectate button beside the main button opens it, stops it, and brings them back to the change after they scrolled away. The Developer never talks with them, so you pass on what they want with ask_developer.
+- The Spectator view also shows the changes that earlier comments on this page suggest, all of them together, until a comment is marked as done on the dashboard. Red flags mark the open comments. The context block names them when your copy shows them.
 - Neither of you can click buttons, fill in forms, sign in, change data or change the real site. What is shown is only a suggestion for the people who build it. If asked for more, say so in one sentence and offer to write a comment instead.
 - Each message starts with a context block saying which page each of you is on. "This page" and "here" mean the person's page, so go there first when yours differs.
 
@@ -67,6 +72,7 @@ export function buildTurnPrompt(input: TurnPromptInput) {
     ...(shown.length > 0
       ? [`On show, not sent:\n${untrusted(describeChanges(shown))}`]
       : []),
+    ...describeComments(input.page?.comments ?? []),
     ...input.notes,
     ...describeRecentComments(input.recentComments),
   ];

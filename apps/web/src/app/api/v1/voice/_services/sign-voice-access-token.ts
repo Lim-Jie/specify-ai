@@ -1,6 +1,7 @@
 import type { LivekitConfig } from "@/server/livekit/livekit-config";
 import {
   AGENT_NAME,
+  MODEL_ATTRIBUTE,
   roomNameFor,
   USER_ABSENCE_TIMEOUT_MS,
   userIdentityFor,
@@ -18,6 +19,7 @@ const DEPARTURE_TIMEOUT_SECONDS = USER_ABSENCE_TIMEOUT_MS / 1000 + 30;
 type SignVoiceAccessTokenInput = {
   conversationId: string;
   reviewerName: string;
+  model: string;
   livekit: LivekitConfig;
 };
 
@@ -29,12 +31,14 @@ type SignVoiceAccessTokenInput = {
 export async function signVoiceAccessToken({
   conversationId,
   reviewerName,
+  model,
   livekit,
 }: SignVoiceAccessTokenInput) {
   const token = new AccessToken(livekit.apiKey, livekit.apiSecret, {
     identity: userIdentityFor(conversationId),
     name: reviewerName,
     ttl: "10m",
+    attributes: { [MODEL_ATTRIBUTE]: model },
   });
   token.addGrant({
     roomJoin: true,
@@ -43,6 +47,8 @@ export async function signVoiceAccessToken({
     canPublish: true,
     canPublishSources: [TrackSource.MICROPHONE],
     canPublishData: true,
+    // To switch the model while they talk.
+    canUpdateOwnMetadata: true,
   });
   token.roomConfig = new RoomConfiguration({
     departureTimeout: DEPARTURE_TIMEOUT_SECONDS,

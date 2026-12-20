@@ -1,9 +1,12 @@
 import type { JobContext, llm } from "@livekit/agents";
 import type {
+  AnswerTime,
   ConversationBootstrap,
   PageContext,
+  RecordUsage,
   RpcErrorCode,
   RpcReply,
+  TurnRole,
 } from "@workspace/voice-protocol";
 import type { z } from "zod";
 import { randomUUID } from "node:crypto";
@@ -11,8 +14,11 @@ import { inference, log, voice } from "@livekit/agents";
 import { DisconnectReason, RoomEvent, RpcError } from "@livekit/rtc-node";
 import {
   AGENT_RPC,
+  ANSWER_TIME_ATTRIBUTE,
   CHAT_TOPIC,
   DEVELOPER_BUSY_ATTRIBUTE,
+  MODEL_ATTRIBUTE,
+  ModelSchema,
   PAGE_RPC,
   roomNameFor,
   USER_ABSENCE_TIMEOUT_MS,
@@ -149,6 +155,7 @@ class Conversation {
     this.#developer = new Developer({
       page: this.#page,
       brain: this.#createBrain({
+        role: "developer",
         systemPrompt: buildDeveloperPrompt({
           projectName: bootstrap.project.name,
         }),
@@ -157,9 +164,11 @@ class Conversation {
         resume: null,
         onSessionId: () => undefined,
       }),
-      onBusy: (busy) => void this.#showDeveloperBusy(busy),
+      onBusy: (busy) =>
+        void this.#show({ [DEVELOPER_BUSY_ATTRIBUTE]: String(busy) }),
     });
     this.#brain = this.#createBrain({
+      role: "consultant",
       systemPrompt: buildSystemPrompt({
         projectName: bootstrap.project.name,
         reviewerName: bootstrap.reviewerName,
@@ -168,7 +177,10 @@ class Conversation {
         page: this.#page,
         drafts: this.#drafts,
         askDeveloper: (request) =>
-          this.#developer.help(request, this.#turnSignal),
+          this.#developer.help(
+            { ...request, model: this.#model },
+            this.#turnSignal,
+          ),
         onToolUsed,
       }),
       resume: bootstrap.claudeSessionId,
@@ -198,6 +210,7 @@ class Conversation {
     tools,
     ...input
   }: {
+    role: TurnRole;
     systemPrompt: string;
     tools: Tools;
     resume: string | null;
@@ -220,6 +233,7 @@ class Conversation {
         web.recordUsage(usage, (allowance) => {
           this.#allowance = allowance;
         });
+        this.#showAnswerTime(usage);
       },
       onLog: (message, error) => {
         log().warn({ error: error && describeError(error) }, message);
@@ -227,13 +241,26 @@ class Conversation {
     });
   }
 
-  async #showDeveloperBusy(busy: boolean) {
+  /** What the User chose, which they may change between two turns. */
+  get #model() {
+    const { ctx, bootstrap } = this.#parts;
+    const user = ctx.room.remoteParticipants.get(this.#identity);
+    const chosen = ModelSchema.safeParse(user?.attributes[MODEL_ATTRIBUTE]);
+    return chosen.success ? chosen.data : bootstrap.model;
+  }
+
+  #showAnswerTime({ role, model, firstTextMs }: RecordUsage) {
+    if (role !== "consultant" || firstTextMs === null) return;
+    const time: AnswerTime = { model, firstTextMs };
+    void this.#show({ [ANSWER_TIME_ATTRIBUTE]: JSON.stringify(time) });
+  }
+
+  /** Tells the screen something about the work. */
+  async #show(attributes: Record<string, string>) {
     try {
-      await this.#parts.ctx.room.localParticipant?.setAttributes({
-        [DEVELOPER_BUSY_ATTRIBUTE]: String(busy),
-      });
+      await this.#parts.ctx.room.localParticipant?.setAttributes(attributes);
     } catch (error) {
-      // Only its light on the screen is wrong.
+      // Only what the screen says of it is out of date.
       log().warn({ error: describeError(error) }, "Could not show the work.");
     }
   }
@@ -328,6 +355,7 @@ class Conversation {
       return;
     }
     const outcome = await this.#brain.ask({
+      model: this.#model,
       prompt: () => this.#takePrompt(page),
       signal,
       onText: reply.say,
