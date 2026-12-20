@@ -4,7 +4,9 @@ import { accentRule } from "./styles.js";
 
 describe("accentRule", () => {
   it("sets the accent custom property on the host", () => {
-    expect(accentRule("#16a34a")).toBe(":host { --ff-accent: #16a34a; }");
+    expect(accentRule("#16a34a")).toBe(
+      ":host { --ff-accent: #16a34a; --ff-on-accent: #ffffff; }",
+    );
   });
 
   it.each(["red; } * { display: none", "red }", "{ red"])(

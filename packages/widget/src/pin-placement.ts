@@ -133,6 +133,9 @@ export function getPinPlacementMetadata(
 // A pin is a dot centred on its anchor, with a label beside it that widens to
 // the comment excerpt on hover.
 export const PIN_DOT_SIZE = 14;
+export const PIN_PULSE_SCALE = 2.4;
+// At the edge, or the pulse would widen the page and a phone could pan it.
+const PIN_EDGE = Math.ceil((PIN_DOT_SIZE * PIN_PULSE_SCALE) / 2);
 export const PIN_HEIGHT = 24;
 const PIN_LABEL_ROOM = 280;
 
@@ -193,7 +196,7 @@ function placeOnTarget(
     : rect.left + rect.width;
   const anchorY = pinAnchor ? rect.top + rect.height * pinAnchor.y : rect.top;
 
-  const left = clamp(anchorX, PIN_DOT_SIZE / 2, view.width - PIN_DOT_SIZE / 2);
+  const left = clamp(anchorX, PIN_EDGE, view.width - PIN_EDGE);
   const side = labelSide(left, view.width);
 
   let top = anchorY;

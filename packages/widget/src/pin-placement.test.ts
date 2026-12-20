@@ -8,6 +8,7 @@ import {
   getViewportAnchoringKind,
   PIN_DOT_SIZE,
   PIN_HEIGHT,
+  PIN_PULSE_SCALE,
   placePin,
 } from "./pin-placement.js";
 
@@ -179,8 +180,8 @@ describe("placePin", () => {
 
   it("puts the label on the left when it would overflow on the right", () => {
     const edge = { left: 900, top: 200, width: 100, height: 100 };
-    expect(onElement({ pinAnchor: { x: 0.9, y: 0 } }, { rect: edge })).toEqual(
-      expect.objectContaining({ left: 990, side: "left" }),
+    expect(onElement({ pinAnchor: { x: 0.8, y: 0 } }, { rect: edge })).toEqual(
+      expect.objectContaining({ left: 980, side: "left" }),
     );
   });
 
@@ -192,12 +193,16 @@ describe("placePin", () => {
     ).toEqual(expect.objectContaining({ left: 100, side: "right" }));
   });
 
-  it("clamps the dot inside the viewport width", () => {
-    const offscreen = { left: -300, top: 200, width: 100, height: 100 };
-    expect(
-      onElement({ pinAnchor: { x: 0, y: 0 } }, { rect: offscreen }),
-    ).toEqual(expect.objectContaining({ left: PIN_DOT_SIZE / 2 }));
-  });
+  it.each([-300, view.width + 300])(
+    "keeps the dot and its pulse inside the viewport width, from %i",
+    (left) => {
+      const offscreen = { left, top: 200, width: 100, height: 100 };
+      const pin = onElement({ pinAnchor: { x: 0, y: 0 } }, { rect: offscreen });
+      const reach = (PIN_DOT_SIZE * PIN_PULSE_SCALE) / 2;
+      expect(pin?.left).toBeGreaterThanOrEqual(reach);
+      expect(pin?.left).toBeLessThanOrEqual(view.width - reach);
+    },
+  );
 
   it("moves an anchorless pin up to the element's bottom when it overflows", () => {
     const low = { left: 100, top: 790, width: 100, height: 8 };

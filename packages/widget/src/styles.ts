@@ -1,13 +1,15 @@
-import { DEFAULT_WIDGET_COLOR } from "@fasterfixes/core";
+import { DEFAULT_WIDGET_COLOR, inkOn } from "@fasterfixes/core";
 
+import { COMPARE_CARD_CSS } from "./compare-card.js";
 import { CONTRAST_FILTER } from "./corners.js";
 import { PICTURE_VIEWER_CSS } from "./picture-viewer.js";
-import { PIN_DOT_SIZE, PIN_HEIGHT } from "./pin-placement.js";
+import { PIN_DOT_SIZE, PIN_HEIGHT, PIN_PULSE_SCALE } from "./pin-placement.js";
 
 // Theming surface: a customer overrides any of these on the `[data-ff-widget]`
 // host. Rules in the page's stylesheet win over `:host`, so these are defaults.
 export const THEME_DEFAULTS = {
   "--ff-accent": DEFAULT_WIDGET_COLOR,
+  "--ff-on-accent": inkOn(DEFAULT_WIDGET_COLOR),
   "--ff-background": "#ffffff",
   "--ff-foreground": "#18181b",
   "--ff-radius": "0px",
@@ -102,7 +104,7 @@ export const WIDGET_CSS = `
     align-items: center;
     justify-content: center;
     border-radius: var(--ff-radius);
-    color: #fff;
+    color: var(--ff-on-accent);
     cursor: pointer;
     transition:
       opacity 150ms ease,
@@ -153,7 +155,7 @@ export const WIDGET_CSS = `
     height: 32px;
     border-radius: var(--ff-radius);
     background-color: rgba(255, 255, 255, 0.15);
-    color: #fff;
+    color: var(--ff-on-accent);
     cursor: pointer;
     transition: background-color 0.15s ease;
   }
@@ -331,7 +333,7 @@ export const WIDGET_CSS = `
   }
 
   @keyframes ff-pin-pulse {
-    75%, 100% { transform: scale(2.4); opacity: 0; }
+    75%, 100% { transform: scale(${PIN_PULSE_SCALE}); opacity: 0; }
   }
 
   .popover {
@@ -465,7 +467,7 @@ export const WIDGET_CSS = `
 
   .action-primary {
     background-color: var(--ff-accent);
-    color: #fff;
+    color: var(--ff-on-accent);
   }
 
   .action-secondary {
@@ -781,126 +783,7 @@ export const WIDGET_CSS = `
     white-space: nowrap;
   }
 
-  /* Two by two under two names: before and after, the picture and the words. */
-  .compare {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1px;
-    border: 1px solid var(--line);
-    border-radius: var(--ff-radius);
-    background-color: var(--line);
-  }
-
-  .compare-head {
-    background-color: var(--ff-background);
-    padding: 8px 14px;
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 16px;
-  }
-
-  .compare-picture,
-  .compare-none {
-    all: initial;
-    position: relative;
-    aspect-ratio: 16 / 10;
-    overflow: hidden;
-    background-color: var(--fill);
-  }
-
-  .compare-picture {
-    cursor: zoom-in;
-  }
-
-  .compare-picture img {
-    position: absolute;
-    max-width: none;
-    transition: opacity 0.15s ease;
-  }
-
-  .compare-picture:hover img,
-  .compare-picture:focus-visible img {
-    opacity: 0.86;
-  }
-
-  .compare-none {
-    display: grid;
-    place-items: center;
-    color: var(--line-strong);
-    font: 13px/18px var(--ff-font-family);
-  }
-
-  .compare[data-bare] .compare-none {
-    aspect-ratio: auto;
-    padding: 14px;
-  }
-
-  .compare-text {
-    all: initial;
-    box-sizing: border-box;
-    display: block;
-    padding: 12px 14px 14px;
-    background-color: var(--ff-background);
-    color: var(--ff-foreground);
-    font: 14px/20px var(--ff-font-family);
-    overflow-wrap: anywhere;
-  }
-
-  .list-item {
-    cursor: pointer;
-  }
-
-  .list-item:hover,
-  .list-item:focus-visible {
-    background-color: var(--fill);
-  }
-
-  .list-item-title {
-    display: block;
-    font-weight: 600;
-  }
-
-  .compare-description {
-    display: block;
-    color: var(--muted);
-    font-size: 13px;
-    white-space: pre-line;
-  }
-
-  .list-item-title + .compare-description {
-    margin-top: 4px;
-  }
-
-  .compare-values {
-    display: grid;
-    gap: 3px;
-    font-size: 12px;
-    line-height: 18px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  * + .compare-values {
-    margin-top: 10px;
-  }
-
-  .compare-value-name {
-    color: var(--muted);
-  }
-
-  /* The swatch stays with its code. */
-  .compare-colour {
-    white-space: nowrap;
-  }
-
-  .swatch {
-    display: inline-block;
-    width: 11px;
-    height: 11px;
-    margin-right: 4px;
-    border: 1px solid rgba(0, 0, 0, 0.15);
-    vertical-align: -1px;
-  }
+  ${COMPARE_CARD_CSS}
 
   .list-empty {
     flex: 1;
@@ -1054,5 +937,7 @@ export const WIDGET_CSS = `
  */
 export function accentRule(color: string) {
   // The value lands in a stylesheet: a `;` or a brace would escape the declaration.
-  return /[;{}]/.test(color) ? "" : `:host { --ff-accent: ${color}; }`;
+  return /[;{}]/.test(color)
+    ? ""
+    : `:host { --ff-accent: ${color}; --ff-on-accent: ${inkOn(color)}; }`;
 }

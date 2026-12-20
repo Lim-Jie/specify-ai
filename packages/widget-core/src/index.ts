@@ -79,6 +79,7 @@ export type { ElementContext } from "./utils/element-context.js";
 export { getBrowserInfo } from "./utils/browser.js";
 export { splitComment } from "./utils/comment-parts.js";
 export { changeWords, isColour } from "./utils/change-words.js";
+export { inkOn } from "./utils/ink-on.js";
 export type { ChangeWords } from "./utils/change-words.js";
 export { framePicture } from "./utils/frame-picture.js";
 export type { PictureBox, PictureSize } from "./utils/frame-picture.js";

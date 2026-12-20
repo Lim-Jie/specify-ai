@@ -7,6 +7,7 @@ export { createWidget } from "./create-widget.js";
 export type { CreateWidgetOptions } from "./create-widget.js";
 export type { Widget } from "./instance.js";
 export { importRecorder } from "./recorder/import-loader.js";
+export { COMPARE_CARD_CSS, createCompareCard } from "./compare-card.js";
 export { createIcon } from "./icons.js";
 export { CONTRAST_FILTER } from "./corners.js";
 export { focusPicture } from "./focus-picture.js";

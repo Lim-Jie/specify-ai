@@ -18,8 +18,140 @@ import type { ViewerPicture } from "./picture-viewer.js";
 /** The rest is on the board. */
 const VALUES_SHOWN = 6;
 
+/** Drawn from the Widget's variables, for whoever shows such a card. */
+export const COMPARE_CARD_CSS = `
+  /* Two by two under two names: before and after, the picture and the words. */
+  .compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    border: 1px solid var(--line);
+    border-radius: var(--ff-radius);
+    background-color: var(--line);
+  }
+
+  .compare-head {
+    background-color: var(--ff-background);
+    padding: 8px 14px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+  }
+
+  .compare-picture,
+  .compare-none {
+    all: initial;
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background-color: var(--fill);
+  }
+
+  .compare-picture {
+    cursor: zoom-in;
+  }
+
+  .compare-picture img {
+    position: absolute;
+    max-width: none;
+    transition: opacity 0.15s ease;
+  }
+
+  .compare-picture:hover img,
+  .compare-picture:focus-visible img {
+    opacity: 0.86;
+  }
+
+  .compare-none {
+    display: grid;
+    place-items: center;
+    color: var(--line-strong);
+    font: 13px/18px var(--ff-font-family);
+  }
+
+  .compare[data-bare] .compare-none {
+    aspect-ratio: auto;
+    padding: 14px;
+  }
+
+  .compare-text {
+    all: initial;
+    box-sizing: border-box;
+    display: block;
+    padding: 12px 14px 14px;
+    background-color: var(--ff-background);
+    color: var(--ff-foreground);
+    font: 14px/20px var(--ff-font-family);
+    overflow-wrap: anywhere;
+  }
+
+  .list-item {
+    cursor: pointer;
+  }
+
+  .list-item:hover,
+  .list-item:focus-visible {
+    background-color: var(--fill);
+  }
+
+  .list-item-title {
+    display: block;
+    font-weight: 600;
+  }
+
+  .compare-description {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    white-space: pre-line;
+  }
+
+  .list-item-title + .compare-description {
+    margin-top: 4px;
+  }
+
+  .compare-values {
+    display: grid;
+    gap: 3px;
+    font-size: 12px;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  * + .compare-values {
+    margin-top: 10px;
+  }
+
+  .compare-value-name {
+    color: var(--muted);
+  }
+
+  /* The swatch stays with its code. */
+  .compare-colour {
+    white-space: nowrap;
+  }
+
+  .swatch {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    margin-right: 4px;
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    vertical-align: -1px;
+  }
+`;
+
 type CardInput = {
-  item: FeedbackItem;
+  item: Pick<
+    FeedbackItem,
+    | "id"
+    | "screenshotUrl"
+    | "screenshotAfterUrl"
+    | "currentState"
+    | "suggestedChanges"
+    | "metadata"
+  >;
   /** The comment, or what names a Feedback without one. */
   says: string;
   labels: Labels;
@@ -30,7 +162,7 @@ type CardInput = {
 type Half = "before" | "after";
 
 /** What the Reviewer selected, on a picture of this size. */
-function selectionOf({ metadata }: FeedbackItem) {
+function selectionOf({ metadata }: CardInput["item"]) {
   const selection = metadata?.selection as
     | Partial<SelectionGeometry>
     | undefined;
