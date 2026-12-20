@@ -39,20 +39,21 @@ function stubbedItem(
   };
 }
 
-// The pin sits on or just right of its anchor, vertically centred on it.
+// The foot of the flag's pole stands on the anchor.
+function footOf({ x, y, height }: { x: number; y: number; height: number }) {
+  return { x: x + 4, y: y + height - 1 };
+}
+
 async function expectPinAt(pin: Locator, target: Locator, anchorX: number) {
   const pinBox = await pin.boundingBox();
   const targetBox = await target.boundingBox();
   expect(pinBox).not.toBeNull();
   expect(targetBox).not.toBeNull();
   if (!pinBox || !targetBox) return;
-  expect(pinBox.x).toBeGreaterThanOrEqual(targetBox.x);
-  expect(pinBox.x).toBeLessThanOrEqual(
-    targetBox.x + targetBox.width * anchorX + 6,
-  );
-  const pinCenter = pinBox.y + pinBox.height / 2;
-  expect(pinCenter).toBeGreaterThanOrEqual(targetBox.y - 1);
-  expect(pinCenter).toBeLessThanOrEqual(targetBox.y + targetBox.height + 1);
+  const foot = footOf(pinBox);
+  expect(foot.x).toBeCloseTo(targetBox.x + targetBox.width * anchorX, -1);
+  expect(foot.y).toBeGreaterThanOrEqual(targetBox.y - 1);
+  expect(foot.y).toBeLessThanOrEqual(targetBox.y + targetBox.height + 1);
 }
 
 for (const fixture of WIDGET_FIXTURES) {
@@ -563,7 +564,7 @@ for (const fixture of WIDGET_FIXTURES) {
         name: "Feedback: The heading overlaps the logo",
       });
       await expect(pin).toBeVisible();
-      await expectPinAt(pin, target, 1);
+      await expectPinAt(pin, target, 0.5);
     });
 
     test("renders the open Feedback of the page as pins on load", async ({
@@ -592,11 +593,16 @@ for (const fixture of WIDGET_FIXTURES) {
         name: "Feedback: The heading is misaligned",
       });
       await expect(pin).toBeVisible();
-      await expect(pin.locator(".pin-dot")).toHaveCSS(
-        "background-color",
-        "rgb(239, 68, 68)",
+      await expect(pin.locator(".pin-flag")).toHaveCSS(
+        "fill",
+        "rgb(220, 38, 38)",
       );
       await expectPinAt(pin, page.locator("h1"), 0.5);
+      const number = pin.getByText("#1", { exact: true });
+      await expect(number).toBeHidden();
+      await pin.hover();
+      await expect(number).toBeVisible();
+      await expect(page.locator(".shade:visible")).toHaveCount(1);
       await expect(
         page.getByRole("button", { name: /^Feedback: / }),
       ).toHaveCount(1);
@@ -623,17 +629,16 @@ for (const fixture of WIDGET_FIXTURES) {
         .fill("The heading is too close to the text");
       await page.getByRole("button", { name: "Submit" }).click();
 
-      const dot = page
-        .getByRole("button", {
-          name: "Feedback: The heading is too close to the text",
-        })
-        .locator(".pin-dot");
-      await expect(dot).toBeVisible();
-      const dotBox = await dot.boundingBox();
-      expect(dotBox).not.toBeNull();
-      if (!dotBox) return;
-      expect(dotBox.x + dotBox.width / 2).toBeCloseTo(from.x, -1);
-      expect(dotBox.y + dotBox.height / 2).toBeCloseTo(from.y, -1);
+      const pin = page.getByRole("button", {
+        name: "Feedback: The heading is too close to the text",
+      });
+      await expect(pin).toBeVisible();
+      const pinBox = await pin.boundingBox();
+      expect(pinBox).not.toBeNull();
+      if (!pinBox) return;
+      const foot = footOf(pinBox);
+      expect(foot.x).toBeCloseTo(from.x, -1);
+      expect(foot.y).toBeCloseTo(from.y, -1);
     });
 
     test("redraws the area of an area Feedback from its pin", async ({
@@ -668,7 +673,7 @@ for (const fixture of WIDGET_FIXTURES) {
       });
 
       const area = page.locator('[part~="pin-area"]');
-      const highlight = page.locator(".highlight");
+      const corners = page.locator(".shade-frame").first();
       // Drawn at the stored anchor in the heading's current box, at its stored size.
       const expectAreaAtAnchor = () =>
         expect
@@ -702,14 +707,14 @@ for (const fixture of WIDGET_FIXTURES) {
 
       await areaPin.hover();
       await expect(area).toBeVisible();
-      await expect(highlight).toBeHidden();
+      await expect(corners).toBeVisible();
       await expectAreaAtAnchor();
 
-      // An element pin still outlines its element.
+      // An element pin only points at its element.
       await page
         .getByRole("button", { name: "Feedback: The heading is misaligned" })
         .hover();
-      await expect(highlight).toBeVisible();
+      await expect(corners).toBeVisible();
       await expect(area).toBeHidden();
 
       await areaPin.click();

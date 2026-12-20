@@ -26,7 +26,21 @@ export type Widget = {
   destroy: () => void;
 };
 
-export function createInertWidget(): Widget {
+/** What the Widget can do for code that runs it, and not for the site. */
+export type HostedWidget = Widget & {
+  /**
+   * Opens the comment of an open Feedback at `anchor`, for a pin that was drawn
+   * by somebody else. `onClose` is told when it is closed. Returns the function
+   * that closes it.
+   */
+  openComment: (
+    item: FeedbackItem,
+    anchor: HTMLElement,
+    onClose: () => void,
+  ) => () => void;
+};
+
+export function createInertWidget(): HostedWidget {
   return {
     show: () => undefined,
     hide: () => undefined,
@@ -36,6 +50,7 @@ export function createInertWidget(): Widget {
     togglePins: () => undefined,
     showPins: true,
     subscribe: () => () => undefined,
+    openComment: () => () => undefined,
     destroy: () => undefined,
   };
 }

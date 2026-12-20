@@ -1,7 +1,11 @@
-import type { FeedbackClient, WidgetConfig } from "@fasterfixes/core";
+import type {
+  FeedbackClient,
+  FeedbackItem,
+  WidgetConfig,
+} from "@fasterfixes/core";
 
 import { createInertWidget } from "./instance.js";
-import type { Widget } from "./instance.js";
+import type { HostedWidget } from "./instance.js";
 import { mountWidget } from "./mount.js";
 import {
   readBrowserCapabilities,
@@ -31,6 +35,11 @@ export type CreateWidgetOptions = DisplayOptions & {
    * Screenshot. Asked at each Selection. Never by default.
    */
   isSelectionFocused?: () => boolean;
+  /**
+   * Takes over a press on a row of the list, when it answers true. Else the
+   * Widget shows the Feedback on the page.
+   */
+  showElsewhere?: (item: FeedbackItem) => boolean;
 };
 
 /**
@@ -40,7 +49,7 @@ export type CreateWidgetOptions = DisplayOptions & {
  * Runs the Widget against an injected `client`, with the Reviewer token and
  * config already resolved. The public `init` resolves both, then calls this.
  */
-export function createWidget(input: CreateWidgetOptions): Widget {
+export function createWidget(input: CreateWidgetOptions): HostedWidget {
   const { client, reviewerToken, config, loadRecorder } = input;
   const result = validateDisplayOptions(input);
   if (
@@ -65,5 +74,6 @@ export function createWidget(input: CreateWidgetOptions): Widget {
     narratedTakesPart: takesPartInNarratedRecording(part),
     createToolbar: input.createToolbar ?? createToolbar,
     isSelectionFocused: input.isSelectionFocused ?? (() => false),
+    showElsewhere: input.showElsewhere ?? (() => false),
   });
 }

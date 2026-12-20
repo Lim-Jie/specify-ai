@@ -1,3 +1,5 @@
+import { FLAG_HEIGHT, FLAG_WIDTH } from "./flag.js";
+
 // Ported from the React Embed's `utils.ts`: the stored shape must stay
 // identical, since both Embeds read pins created by either.
 
@@ -130,18 +132,17 @@ export function getPinPlacementMetadata(
   };
 }
 
-// A pin is a dot centred on its anchor, with a label beside it that widens to
-// the comment excerpt on hover.
-export const PIN_DOT_SIZE = 14;
-export const PIN_PULSE_SCALE = 2.4;
-// At the edge, or the pulse would widen the page and a phone could pan it.
-const PIN_EDGE = Math.ceil((PIN_DOT_SIZE * PIN_PULSE_SCALE) / 2);
-export const PIN_HEIGHT = 24;
-const PIN_LABEL_ROOM = 280;
+// A pin is a flag whose pole stands on its anchor, with its number beside it
+// while it is pointed at.
+/** What a pin takes beside its pole on the side the flag does not wave to. */
+export const POLE_ROOM = 12;
+const NUMBER_ROOM = FLAG_WIDTH + 44;
+/** Flags on the same spot stand this far apart, so each can be pointed at. */
+const FLAG_STEP = FLAG_WIDTH + 2;
 
 export type PinLabelSide = "left" | "right";
 
-/** `top` and `left` are where the dot's centre goes. */
+/** `top` and `left` are where the foot of the pole goes. */
 export type PinPosition = {
   mode: PinPlacementMode;
   top: number;
@@ -168,10 +169,10 @@ type PinTarget = {
   readTargetKind: () => PinTargetKind;
 };
 
-// The label goes left only when it would overflow on the right and the left
-// has more room, so a pin on a narrow screen keeps its label on screen.
+// The flag waves to the left only when it would overflow on the right, or the
+// page would become wider and a phone could pan it.
 function labelSide(viewportX: number, viewWidth: number): PinLabelSide {
-  return viewportX + PIN_LABEL_ROOM > viewWidth && viewportX > viewWidth / 2
+  return viewportX + NUMBER_ROOM > viewWidth && viewportX > viewWidth / 2
     ? "left"
     : "right";
 }
@@ -196,20 +197,23 @@ function placeOnTarget(
     : rect.left + rect.width;
   const anchorY = pinAnchor ? rect.top + rect.height * pinAnchor.y : rect.top;
 
-  const left = clamp(anchorX, PIN_EDGE, view.width - PIN_EDGE);
+  const left = clamp(anchorX, POLE_ROOM, view.width - POLE_ROOM);
   const side = labelSide(left, view.width);
 
   let top = anchorY;
-  if (!pinAnchor && top + PIN_HEIGHT / 2 > view.height) {
-    top = rect.top + rect.height - PIN_HEIGHT / 2;
-  }
+  if (!pinAnchor && top > view.height) top = rect.top + rect.height;
   if (mode === "viewport") {
-    top = clamp(top, PIN_HEIGHT / 2, view.height - PIN_HEIGHT / 2);
+    top = clamp(top, FLAG_HEIGHT, view.height);
+    return { mode, top, left, side };
   }
-
-  return mode === "document"
-    ? { mode, top: top + view.scrollY, left: left + view.scrollX, side }
-    : { mode, top, left, side };
+  // The flag flies over its foot, and nothing is seen above the page.
+  const inPage = top + view.scrollY;
+  return {
+    mode,
+    top: inPage >= 0 ? Math.max(inPage, FLAG_HEIGHT) : inPage,
+    left: left + view.scrollX,
+    side,
+  };
 }
 
 /**
@@ -245,4 +249,37 @@ export function placePin(
     left: item.clickX,
     side: labelSide(item.clickX, view.width),
   };
+}
+
+/**
+ * Moves pins apart that would cover each other, the first one staying put and
+ * none leaving the window.
+ */
+export function spreadPins(
+  positions: readonly (PinPosition | null)[],
+  view: Pick<PinView, "width" | "scrollX">,
+): (PinPosition | null)[] {
+  const taken: PinPosition[] = [];
+  return positions.map((position) => {
+    if (!position) return null;
+    const next = { ...position };
+    const isToLeft = position.side === "left";
+    const step = isToLeft ? -FLAG_STEP : FLAG_STEP;
+    const start = position.mode === "document" ? view.scrollX : 0;
+    const isFree = () =>
+      !taken.some(
+        ({ mode, left, top }) =>
+          mode === next.mode &&
+          // Fractions of a pixel add up to a hair less than one step.
+          Math.abs(left - next.left) < FLAG_STEP - 1 &&
+          Math.abs(top - next.top) < FLAG_HEIGHT,
+      );
+    const hasRoom = () =>
+      isToLeft
+        ? next.left + step > start + FLAG_WIDTH
+        : next.left + step < start + view.width - NUMBER_ROOM;
+    while (!isFree() && hasRoom()) next.left += step;
+    taken.push(next);
+    return next;
+  });
 }

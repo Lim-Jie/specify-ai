@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { FLAG_HEIGHT, FLAG_WIDTH } from "./flag.js";
 import {
   computePinAnchor,
   createPinPlacementMetadata,
   getPinAnchor,
   getPinPlacementMetadata,
   getViewportAnchoringKind,
-  PIN_DOT_SIZE,
-  PIN_HEIGHT,
-  PIN_PULSE_SCALE,
   placePin,
+  POLE_ROOM,
+  spreadPins,
 } from "./pin-placement.js";
 
 // A chain of stand-in elements, target first, each child of the next. The
@@ -160,7 +160,7 @@ describe("placePin", () => {
     );
   }
 
-  it("centres the dot on the stored anchor", () => {
+  it("stands the flag on the stored anchor", () => {
     expect(onElement({ pinAnchor: { x: 0.5, y: 0.5 } })).toEqual({
       mode: "document",
       left: 200,
@@ -178,14 +178,14 @@ describe("placePin", () => {
     });
   });
 
-  it("puts the label on the left when it would overflow on the right", () => {
+  it("waves to the left when it would overflow on the right", () => {
     const edge = { left: 900, top: 200, width: 100, height: 100 };
     expect(onElement({ pinAnchor: { x: 0.8, y: 0 } }, { rect: edge })).toEqual(
       expect.objectContaining({ left: 980, side: "left" }),
     );
   });
 
-  it("keeps the label on the right when the left has even less room", () => {
+  it("waves to the right when the left has even less room", () => {
     const narrow = { ...view, width: 375 };
     const near = { left: 50, top: 200, width: 100, height: 100 };
     expect(
@@ -194,20 +194,19 @@ describe("placePin", () => {
   });
 
   it.each([-300, view.width + 300])(
-    "keeps the dot and its pulse inside the viewport width, from %i",
+    "keeps the flag inside the viewport width, from %i",
     (left) => {
       const offscreen = { left, top: 200, width: 100, height: 100 };
       const pin = onElement({ pinAnchor: { x: 0, y: 0 } }, { rect: offscreen });
-      const reach = (PIN_DOT_SIZE * PIN_PULSE_SCALE) / 2;
-      expect(pin?.left).toBeGreaterThanOrEqual(reach);
-      expect(pin?.left).toBeLessThanOrEqual(view.width - reach);
+      expect(pin?.left).toBeGreaterThanOrEqual(POLE_ROOM);
+      expect(pin?.left).toBeLessThanOrEqual(view.width - POLE_ROOM);
     },
   );
 
   it("moves an anchorless pin up to the element's bottom when it overflows", () => {
-    const low = { left: 100, top: 790, width: 100, height: 8 };
+    const low = { left: 100, top: 805, width: 100, height: -10 };
     expect(onElement(null, { rect: low })).toEqual(
-      expect.objectContaining({ top: 798 - PIN_HEIGHT / 2 }),
+      expect.objectContaining({ top: 795 }),
     );
   });
 
@@ -233,9 +232,24 @@ describe("placePin", () => {
     ).toEqual({
       mode: "viewport",
       left: 100,
-      top: PIN_HEIGHT / 2,
+      top: FLAG_HEIGHT,
       side: "right",
     });
+  });
+
+  it("keeps a flag at the very top of the page whole", () => {
+    const top = { left: 100, top: -490, width: 200, height: 40 };
+    const scrolled = { ...view, scrollY: 500 };
+    expect(
+      onElement({ pinAnchor: { x: 0, y: 0 } }, { rect: top }, scrolled),
+    ).toEqual(expect.objectContaining({ top: FLAG_HEIGHT }));
+  });
+
+  it("lets a flag leave with what scrolls inside the page", () => {
+    const gone = { left: 100, top: -300, width: 200, height: 40 };
+    expect(onElement({ pinAnchor: { x: 0, y: 0 } }, { rect: gone })).toEqual(
+      expect.objectContaining({ top: -300 }),
+    );
   });
 
   it("prefers the stored placement over the element's current kind", () => {
@@ -292,5 +306,61 @@ describe("placePin", () => {
     it("hides a pin with nothing to place it by", () => {
       expect(placePin({ clickX: null, clickY: 20 }, null, view)).toBeNull();
     });
+  });
+});
+
+describe("spreadPins", () => {
+  const view = { width: 1000, scrollX: 0 };
+  const at = (left: number, side: "left" | "right" = "right") => ({
+    mode: "document" as const,
+    left,
+    top: 100,
+    side,
+  });
+  const lefts = (pins: Parameters<typeof spreadPins>[0]) =>
+    spreadPins(pins, view).map((pin) => pin?.left);
+
+  it("moves flags on the same spot apart, and leaves the others", () => {
+    const [first, second, third = 0, away] = lefts([
+      at(200),
+      at(200),
+      at(203),
+      at(600),
+    ]);
+    expect(first).toBe(200);
+    expect(second).toBeGreaterThan(200);
+    expect(third).toBeGreaterThan(second ?? 0);
+    expect(away).toBe(600);
+  });
+
+  it("goes no further than one step for a fraction of a pixel", () => {
+    const [first = 0, second = 0] = lefts([at(227.9), at(227.9)]);
+    expect(second - first).toBeCloseTo(FLAG_WIDTH + 2);
+  });
+
+  it("moves flags at the right edge to the left", () => {
+    const [first, second = 0, third = 0] = lefts([
+      at(980, "left"),
+      at(980, "left"),
+      at(980, "left"),
+    ]);
+    expect(first).toBe(980);
+    expect(second).toBeLessThanOrEqual(980 - FLAG_WIDTH);
+    expect(third).toBeLessThanOrEqual(second - FLAG_WIDTH);
+  });
+
+  it("keeps a pile at either edge inside the window", () => {
+    const pile = (left: number, side: "left" | "right") =>
+      lefts(Array.from({ length: 80 }, () => at(left, side)));
+    expect(Math.min(...pile(980, "left").map(Number))).toBeGreaterThan(
+      FLAG_WIDTH,
+    );
+    expect(Math.max(...pile(20, "right").map(Number))).toBeLessThan(
+      view.width - FLAG_WIDTH,
+    );
+  });
+
+  it("skips a pin that is not shown", () => {
+    expect(spreadPins([null, at(200)], view)).toEqual([null, at(200)]);
   });
 });

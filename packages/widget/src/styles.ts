@@ -3,7 +3,7 @@ import { DEFAULT_WIDGET_COLOR, inkOn } from "@fasterfixes/core";
 import { COMPARE_CARD_CSS } from "./compare-card.js";
 import { CONTRAST_FILTER } from "./corners.js";
 import { PICTURE_VIEWER_CSS } from "./picture-viewer.js";
-import { PIN_DOT_SIZE, PIN_HEIGHT, PIN_PULSE_SCALE } from "./pin-placement.js";
+import { FLAG_CSS } from "./flag.js";
 
 // Theming surface: a customer overrides any of these on the `[data-ff-widget]`
 // host. Rules in the page's stylesheet win over `:host`, so these are defaults.
@@ -172,19 +172,22 @@ export const WIDGET_CSS = `
     background-color: rgba(0, 0, 0, 0.35);
   }
 
-  /* The page around a Selection, with the Selection cut out by script. */
+  /* The page around an element, with the element cut out by script. */
   .shade {
     position: fixed;
     inset: 0;
     z-index: calc(var(--ff-z-index) - 1);
     background-color: rgba(9, 9, 11, 0.55);
+    pointer-events: none;
+    /* Held back a moment, so a pointer on its way past a pin flashes nothing. */
+    animation: ff-fade-in 0.16s ease-out 0.07s backwards;
+  }
+  .shade-blurred {
     -webkit-backdrop-filter: blur(5px);
     backdrop-filter: blur(5px);
-    pointer-events: none;
-    animation: ff-fade-in 0.18s ease-out;
   }
 
-  .overlay, .highlight, .shade-frame {
+  .overlay, .shade-frame {
     position: fixed;
     z-index: calc(var(--ff-z-index) - 2);
     pointer-events: none;
@@ -243,98 +246,8 @@ export const WIDGET_CSS = `
     pointer-events: none;
   }
 
-  /* Positioned at the anchor: the translate puts the dot's centre on it. */
-  .pin {
-    all: initial;
-    position: absolute;
-    z-index: calc(var(--ff-z-index) - 1);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    box-sizing: border-box;
-    height: ${PIN_HEIGHT}px;
-    font-family: var(--ff-font-family);
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1;
-    color: var(--ff-foreground);
-    cursor: pointer;
-    pointer-events: auto;
-    transform: translate(-${PIN_DOT_SIZE / 2}px, -50%);
-  }
-
-  .pin[data-ff-pin-side="left"] {
-    flex-direction: row-reverse;
-    transform: translate(calc(-100% + ${PIN_DOT_SIZE / 2}px), -50%);
-  }
-
-  .pin:focus-visible .pin-label {
-    border-color: var(--ff-pin-color);
-  }
-
-  .pin-dot {
-    position: relative;
-    flex: none;
-    width: ${PIN_DOT_SIZE}px;
-    height: ${PIN_DOT_SIZE}px;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    background-color: var(--ff-pin-color);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-  }
-
-  .pin-dot::after {
-    content: "";
-    position: absolute;
-    inset: -2px;
-    border: 2px solid var(--ff-pin-color);
-    border-radius: 50%;
-    animation: ff-pin-pulse 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
-  }
-
-  .pin-label {
-    display: flex;
-    align-items: center;
-    height: ${PIN_HEIGHT}px;
-    padding: 0 8px;
-    border: 1px solid color-mix(in srgb, var(--ff-pin-color) 60%, transparent);
-    border-radius: var(--ff-radius);
-    background-color: var(--ff-background);
-    box-shadow: var(--shadow);
-    white-space: nowrap;
-  }
-
-  .pin-number {
-    color: var(--ff-pin-color);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .pin-excerpt {
-    max-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-weight: 400;
-    /* Room for the tails of letters, which the overflow would cut. */
-    line-height: 1.5;
-    opacity: 0;
-    transition: max-width 0.2s ease, margin-left 0.2s ease, opacity 0.2s ease;
-  }
-
-  .pin:hover .pin-excerpt,
-  .pin:focus-visible .pin-excerpt,
-  .pin-active .pin-excerpt {
-    max-width: 240px;
-    margin-left: 6px;
-    opacity: 1;
-  }
-
-  .pin-active .pin-label {
-    border-color: var(--ff-pin-color);
-  }
-
-  @keyframes ff-pin-pulse {
-    75%, 100% { transform: scale(${PIN_PULSE_SCALE}); opacity: 0; }
-  }
+  ${FLAG_CSS}
+  .pins .pin { --pin-font: var(--ff-font-family); z-index: calc(var(--ff-z-index) - 1); }
 
   .popover {
     position: fixed;
@@ -909,16 +822,11 @@ export const WIDGET_CSS = `
     .button,
     .controls,
     .overlay,
-    .pin-excerpt,
+    .shade,
     .popover.fading,
     .tooltip {
       animation: none;
       transition-duration: 1ms;
-    }
-
-    /* Without its animation the pulse ring would sit still around the dot. */
-    .pin-dot::after {
-      display: none;
     }
 
     /* The list's exit animation is timed, so it is shortened rather than removed. */

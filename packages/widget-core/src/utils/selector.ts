@@ -41,11 +41,12 @@ function isGeneratedId(id: string): boolean {
 }
 
 function isVisibleElement(el: Element): boolean {
-  if (!(el instanceof HTMLElement)) return true;
+  const view = el.ownerDocument.defaultView;
+  if (!view || !(el instanceof view.HTMLElement)) return true;
   const rect = el.getBoundingClientRect();
   if (rect.width === 0 && rect.height === 0) return false;
 
-  const styles = window.getComputedStyle(el);
+  const styles = view.getComputedStyle(el);
   return styles.display !== "none" && styles.visibility !== "hidden";
 }
 
@@ -185,17 +186,19 @@ export function generateSelector(el: Element): string {
 
 /**
  * Tries to find an element using the primary selector first, then falls back
- * to each strategy in priority order. Returns null if nothing matches.
+ * to each strategy in priority order. Returns null if nothing matches. `page`
+ * is the document to look in, such as that of a frame.
  */
 export function resolveElement(
   primarySelector: string | null,
   strategies?: SelectorStrategies,
+  page: Document = document,
 ): Element | null {
   let hiddenFallback: Element | null = null;
 
   function resolveSelector(selector: string): Element | null {
     try {
-      const matches = Array.from(document.querySelectorAll(selector));
+      const matches = Array.from(page.querySelectorAll(selector));
       if (matches.length === 0) return null;
 
       const visibleMatch = matches.find(isVisibleElement) ?? null;

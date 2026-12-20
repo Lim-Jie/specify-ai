@@ -6,7 +6,7 @@ const PADDING = 4;
 
 export type FocusShade = {
   elements: HTMLElement[];
-  /** Keeps all but what `readBox` gives dark and blurred, until `hide`. */
+  /** Keeps all but what `readBox` gives dark, until `hide`. */
   follow: (readBox: () => AreaRect | null) => void;
   hide: () => void;
 };
@@ -28,15 +28,17 @@ export function holePath({ left, top, width, height }: AreaRect) {
 }
 
 /**
- * While the Reviewer writes about a Selection, the page around it goes dark
- * and out of focus. Nothing on the page is touched, and presses pass through.
+ * Darkens the page around one element, and with `isBlurred` takes it out of
+ * focus too: while the Reviewer writes about a Selection, or points at a pin.
+ * Nothing on the page is touched, and presses pass through.
  */
 export function createFocusShade(
   document: Document,
+  { isBlurred }: { isBlurred: boolean },
   view: Window = window,
 ): FocusShade {
   const shade = document.createElement("div");
-  shade.className = "shade";
+  shade.className = isBlurred ? "shade shade-blurred" : "shade";
   const frame = document.createElement("div");
   frame.className = "shade-frame";
   frame.append(...createCorners(document));

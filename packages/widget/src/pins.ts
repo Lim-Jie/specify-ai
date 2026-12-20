@@ -1,17 +1,20 @@
-import { resolveElement, splitComment, STATUS_COLORS } from "@fasterfixes/core";
+import { resolveElement, STATUS_COLORS } from "@fasterfixes/core";
 import type {
   FeedbackItem,
   Labels,
   SelectorStrategies,
 } from "@fasterfixes/core";
 
-import { placeCorners } from "./corners.js";
 import type { AreaRect } from "./area-gesture.js";
 import type { AreaFrame } from "./area-frame.js";
+import { createFlag } from "./flag.js";
+import type { Flag } from "./flag.js";
+import type { FocusShade } from "./focus-shade.js";
 import {
   getPinAnchor,
   getViewportAnchoringKind,
   placePin,
+  spreadPins,
 } from "./pin-placement.js";
 
 // Hydration and lazy rendering on the host page settle at unknown times.
@@ -25,8 +28,8 @@ export type PinLayer = {
   /** The pin on screen for an item, or null when the item has none. */
   pinOf: (id: string) => HTMLElement | null;
   /**
-   * Keeps the active item's element outlined, or its area drawn, and its pin
-   * expanded, if it has one.
+   * Keeps the page dark around the active item's element or area, and the
+   * number of its pin shown, if it has one.
    */
   setActive: (item: FeedbackItem | null) => void;
   destroy: () => void;
@@ -61,10 +64,20 @@ export function hasSelection(
   );
 }
 
-export function resolveTarget(item: FeedbackItem) {
+/** Resolved and closed Feedback stay in the list but get no pin. */
+export function hasOpenPin(item: FeedbackItem) {
+  return (
+    hasSelection(item) && item.status !== "resolved" && item.status !== "closed"
+  );
+}
+
+export function resolveTarget(
+  item: Pick<FeedbackItem, "selector" | "metadata">,
+  page?: Document,
+) {
   const strategies = item.metadata?.selectors as SelectorStrategies | undefined;
   if (!item.selector && !strategies) return null;
-  return resolveElement(item.selector, strategies);
+  return resolveElement(item.selector, strategies, page);
 }
 
 /**
@@ -98,25 +111,27 @@ export function readPinArea(
   };
 }
 
-function showHighlight(highlight: HTMLElement, element: Element | null) {
-  if (!element) {
-    highlight.hidden = true;
-    return;
-  }
-  placeCorners(highlight, element.getBoundingClientRect());
-  highlight.hidden = false;
+/** What a pin is about, as it is on the window now. `null` when out of reach. */
+export function readPinBox(
+  { metadata }: Pick<FeedbackItem, "metadata">,
+  target: Element,
+): AreaRect | null {
+  const box = target.getBoundingClientRect();
+  if (box.width === 0 && box.height === 0) return null;
+  return readPinArea(metadata, box) ?? box;
 }
 
 /**
  * Pins for Feedback items, each on the element it was left on, kept in place
- * as the page resizes, loads and changes. Hovering a pin outlines its element
- * in `highlight`, or draws its area in `areaFrame` for an area Feedback.
+ * as the page resizes, loads and changes. Pointing at a pin darkens the page
+ * around its element with `shade`, and draws the area of an area Feedback in
+ * `areaFrame`.
  */
 export function createPinLayer(
   document: Document,
   container: ShadowRoot,
   labels: Labels,
-  highlight: HTMLElement,
+  shade: FocusShade,
   areaFrame: AreaFrame,
   onPinClick: (item: FeedbackItem, pin: HTMLElement) => void,
 ): PinLayer {
@@ -124,7 +139,7 @@ export function createPinLayer(
   layer.className = "pins";
   container.appendChild(layer);
 
-  let pins: { item: FeedbackItem; element: HTMLButtonElement }[] = [];
+  let pins: { item: FeedbackItem; flag: Flag }[] = [];
   let active: FeedbackItem | null = null;
   let retryTimers: ReturnType<typeof setTimeout>[] = [];
   let frame: number | null = null;
@@ -136,9 +151,9 @@ export function createPinLayer(
       scrollX: window.scrollX,
       scrollY: window.scrollY,
     };
-    for (const { item, element } of pins) {
+    const positions = pins.map(({ item }) => {
       const target = resolveTarget(item);
-      const position = placePin(
+      return placePin(
         item,
         target && {
           rect: target.getBoundingClientRect(),
@@ -146,15 +161,19 @@ export function createPinLayer(
         },
         view,
       );
+    });
+    spreadPins(positions, view).forEach((position, index) => {
+      const element = pins[index]?.flag.element;
+      if (!element) return;
       element.hidden = position === null;
-      if (!position) continue;
+      if (!position) return;
       element.dataset.ffPinMode = position.mode;
       element.dataset.ffPinSide = position.side;
       element.style.position =
         position.mode === "document" ? "absolute" : "fixed";
       element.style.top = `${position.top}px`;
       element.style.left = `${position.left}px`;
-    }
+    });
   }
 
   function clearSchedule() {
@@ -164,77 +183,50 @@ export function createPinLayer(
     frame = null;
   }
 
-  function itemOf(pin: HTMLButtonElement) {
-    return pins.find(({ element }) => element === pin)?.item ?? null;
-  }
-
-  let areaShown = false;
-
   function outline(item: FeedbackItem | null) {
-    const target = item ? resolveTarget(item) : null;
-    const area =
-      item && target
-        ? readPinArea(item.metadata, target.getBoundingClientRect())
-        : null;
-    areaShown = area !== null;
-    if (item && target && area) {
-      showHighlight(highlight, null);
-      // Read from the anchor on every update, so the area stays on its pin
-      // when the container resizes.
-      areaFrame.track(target, (box) => readPinArea(item.metadata, box) ?? area);
-      return;
-    }
+    shade.hide();
     areaFrame.hide();
-    showHighlight(highlight, target);
-  }
-
-  // Hovering outlines the hovered pin's element, leaving restores the active one's.
-  function highlightActive() {
-    outline(active);
+    const target = item && resolveTarget(item);
+    if (!item || !target) return;
+    shade.follow(() => readPinBox(item, target));
+    const area = readPinArea(item.metadata, target.getBoundingClientRect());
+    // Read from the anchor on every update, so the area stays on its pin when
+    // the container resizes.
+    if (area) {
+      areaFrame.track(target, (box) => readPinArea(item.metadata, box) ?? area);
+    }
   }
 
   function createPin() {
-    const pin = document.createElement("button");
-    pin.type = "button";
-    pin.className = "pin";
-    pin.setAttribute("part", "pin");
-    const dot = document.createElement("span");
-    dot.className = "pin-dot";
-    const label = document.createElement("span");
-    label.className = "pin-label";
-    const number = document.createElement("span");
-    number.className = "pin-number";
-    const excerpt = document.createElement("span");
-    excerpt.className = "pin-excerpt";
-    label.append(number, excerpt);
-    pin.append(dot, label);
-    pin.addEventListener("mouseenter", () => {
-      const item = itemOf(pin);
-      if (item) outline(item);
+    const flag = createFlag(document);
+    const { element } = flag;
+    const itemHere = () => pins.find((pin) => pin.flag === flag)?.item ?? null;
+    const pointAt = () => outline(itemHere());
+    // Leaving a pin goes back to the one whose popover is open.
+    const leave = () => outline(active);
+    element.addEventListener("mouseenter", pointAt);
+    element.addEventListener("mouseleave", leave);
+    element.addEventListener("focus", () => {
+      if (element.matches(":focus-visible")) pointAt();
     });
-    pin.addEventListener("mouseleave", highlightActive);
-    pin.addEventListener("click", () => {
-      const item = itemOf(pin);
-      if (item) onPinClick(item, pin);
+    element.addEventListener("blur", leave);
+    element.addEventListener("click", () => {
+      const item = itemHere();
+      if (item) onPinClick(item, element);
     });
-    return pin;
+    return flag;
   }
 
-  function fillPin(pin: HTMLButtonElement, item: FeedbackItem, number = 0) {
-    pin.dataset.ffPinId = item.id;
-    pin.style.setProperty("--ff-pin-color", statusColor(item.status));
-    const [numberText, excerpt] = pin.querySelectorAll(
-      ".pin-number, .pin-excerpt",
-    );
-    if (numberText) numberText.textContent = `#${number}`;
-    // The label truncates a long one itself, with an ellipsis.
-    if (excerpt) excerpt.textContent = splitComment(item.comment).title;
-    pin.setAttribute(
+  function fillPin(flag: Flag, item: FeedbackItem, number = 0) {
+    const { element } = flag;
+    element.dataset.ffPinId = item.id;
+    flag.setNumber(number);
+    element.setAttribute(
       "aria-label",
       labels.pinAriaLabel(item.comment.slice(0, EXCERPT_LENGTH)),
     );
-    pin.classList.toggle("pin-active", item.id === active?.id);
-    return pin;
+    element.classList.toggle("pin-active", item.id === active?.id);
+    return flag;
   }
 
   const listening = new AbortController();
@@ -243,15 +235,6 @@ export function createPinLayer(
     signal: listening.signal,
   });
   window.addEventListener("load", update, { signal: listening.signal });
-  // The highlight is fixed, so the active element's outline follows the
-  // scroll. The area frame follows its container on its own.
-  window.addEventListener(
-    "scroll",
-    () => {
-      if (active && !areaShown) highlightActive();
-    },
-    { passive: true, signal: listening.signal },
-  );
   // Dialog portals and client-rendered sections come and go as body children.
   const observer = new MutationObserver(update);
   observer.observe(document.body, { childList: true });
@@ -260,26 +243,24 @@ export function createPinLayer(
     render(items) {
       clearSchedule();
       // Kept by id so an open pin popover stays anchored across list reloads.
-      const existing = new Map(
-        pins.map(({ item, element }) => [item.id, element]),
-      );
+      const existing = new Map(pins.map(({ item, flag }) => [item.id, flag]));
       const numbers = numberPins(items);
       pins = items.map((item) => ({
         item,
-        element: fillPin(
+        flag: fillPin(
           existing.get(item.id) ?? createPin(),
           item,
           numbers.get(item.id),
         ),
       }));
-      layer.replaceChildren(...pins.map(({ element }) => element));
-      highlightActive();
+      layer.replaceChildren(...pins.map(({ flag }) => flag.element));
+      outline(active);
       update();
       frame = window.requestAnimationFrame(update);
       retryTimers = RETRY_DELAYS.map((delay) => setTimeout(update, delay));
     },
     pinOf(id) {
-      return pins.find(({ item }) => item.id === id)?.element ?? null;
+      return pins.find(({ item }) => item.id === id)?.flag.element ?? null;
     },
     setShown(shown) {
       layer.hidden = !shown;
@@ -288,15 +269,18 @@ export function createPinLayer(
     setActive(item) {
       active = item;
       for (const pin of pins) {
-        pin.element.classList.toggle("pin-active", pin.item.id === item?.id);
+        pin.flag.element.classList.toggle(
+          "pin-active",
+          pin.item.id === item?.id,
+        );
       }
-      highlightActive();
+      outline(item);
     },
     destroy() {
       clearSchedule();
       listening.abort();
       observer.disconnect();
-      areaFrame.hide();
+      outline(null);
       layer.remove();
     },
   };

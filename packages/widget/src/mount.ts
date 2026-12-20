@@ -23,7 +23,7 @@ import { createNarratedFlow } from "./narrated-flow.js";
 import { buildFeedbackPayload } from "./feedback-payload.js";
 import { WIDGET_ATTRIBUTE } from "./capture-attributes.js";
 import { guardHost } from "./host-guard.js";
-import type { Widget } from "./instance.js";
+import type { HostedWidget } from "./instance.js";
 import {
   isNavigableUrl,
   storePendingFeedback,
@@ -35,7 +35,7 @@ import { createPictureViewer } from "./picture-viewer.js";
 import type { PinPoint } from "./pin-placement.js";
 import { createPinPopover } from "./pin-popover.js";
 import { anchorBeside, anchorBelow } from "./popover-shell.js";
-import { createPinLayer, hasSelection, resolveTarget } from "./pins.js";
+import { createPinLayer, hasOpenPin, resolveTarget } from "./pins.js";
 import type {
   LoadRecorder,
   PageRecording,
@@ -72,6 +72,8 @@ type MountInput = {
   createToolbar: CreateToolbar;
   /** Whether the page goes dark and blurred around a Selection. */
   isSelectionFocused: () => boolean;
+  /** Answers whether somebody else shows the Feedback pressed on the list. */
+  showElsewhere: (item: FeedbackItem) => boolean;
 };
 
 // `selected` covers the comment popover in every state: typing, submitting, error.
@@ -83,17 +85,6 @@ const sessionStore = () => window.sessionStorage;
 // Lets the host page lay out before the pending item is activated, then scrolled to.
 const PENDING_ACTIVATE_DELAY_MS = 100;
 const PENDING_SCROLL_DELAY_MS = 200;
-
-// Resolved and closed Feedback stay in the list but get no pin, nor does a
-// Feedback without a Selection.
-function isOpenOnPage(item: FeedbackItem, url: string) {
-  return (
-    item.pageUrl === url &&
-    hasSelection(item) &&
-    item.status !== "resolved" &&
-    item.status !== "closed"
-  );
-}
 
 function stackAlignment(position: WidgetPosition) {
   if (position.includes("bottom")) return "flex-end";
@@ -124,7 +115,8 @@ export function mountWidget({
   narratedTakesPart,
   createToolbar,
   isSelectionFocused,
-}: MountInput): Widget {
+  showElsewhere,
+}: MountInput): HostedWidget {
   const host = document.createElement("div");
   host.setAttribute(WIDGET_ATTRIBUTE, "");
 
@@ -199,7 +191,8 @@ export function mountWidget({
   overlay.append(...createCorners(document));
   overlay.hidden = true;
 
-  const shade = createFocusShade(document);
+  const shade = createFocusShade(document, { isBlurred: true });
+  const pinShade = createFocusShade(document, { isBlurred: false });
   const areaFrame = createAreaFrame(document, shadow);
   const viewer = createPictureViewer(document, options.labels);
 
@@ -210,17 +203,18 @@ export function mountWidget({
   hint.textContent = options.labels.annotationHint;
   hint.hidden = true;
 
-  const highlight = document.createElement("div");
-  highlight.className = "highlight";
-  highlight.append(...createCorners(document));
-  highlight.hidden = true;
-  shadow.appendChild(highlight);
-
+  // Before the pins, which stay bright on the dark page.
+  shadow.append(...pinShade.elements);
   const pinLayer = createPinLayer(
     document,
     shadow,
     options.labels,
-    highlight,
+    {
+      ...pinShade,
+      // The page is dark already around what the Reviewer writes about.
+      follow: (readBox) =>
+        pinShade.follow(() => (mode === "selected" ? null : readBox())),
+    },
     createAreaFrame(document, shadow, "area pin-area"),
     (item, pin) => {
       if (pinPopover.itemId === item.id) {
@@ -241,13 +235,15 @@ export function mountWidget({
   });
 
   function setFeedbackItems(next: readonly FeedbackItem[]) {
-    const pinned = next.filter((item) =>
-      isOpenOnPage(item, window.location.href),
+    const open = next.filter(hasOpenPin);
+    const pinned = open.filter(
+      ({ pageUrl }) => pageUrl === window.location.href,
     );
     pinLayer.render(pinned);
-    // A narrated Recording's Feedback has no pin: its popover opens from the list.
+    // A narrated Recording's Feedback has no pin: its popover opens from the
+    // list. A pin drawn by somebody else may be of any page.
     pinPopover.sync([
-      ...pinned,
+      ...(onCloseElsewhere ? open : pinned),
       ...next.filter((item) => item.narratedRecording),
     ]);
     list.render(next);
@@ -273,25 +269,33 @@ export function mountWidget({
       );
       void loadFeedback();
     },
-    onClose() {
-      popoverOnList = false;
-      pinLayer.setActive(null);
-    },
+    onClose: leavePinPopover,
   });
   let popoverOnList = false;
+  /** Set while the popover is open at a pin that is not ours. */
+  let onCloseElsewhere: (() => void) | null = null;
+
+  function leavePinPopover() {
+    popoverOnList = false;
+    pinLayer.setActive(null);
+    const tell = onCloseElsewhere;
+    onCloseElsewhere = null;
+    tell?.();
+  }
 
   function openPinPopover(item: FeedbackItem, pin: HTMLElement) {
+    leavePinPopover();
     pinPopover.open(item, {
       follow: (floating) => anchorBelow(pin, floating),
       returnFocus: () => pin.focus(),
     });
-    popoverOnList = false;
     pinLayer.setActive(item);
   }
 
   // Beside the list, on the side away from the screen edge the list slides from.
   function openListPopover(item: FeedbackItem) {
     const side = options.position.includes("right") ? "left" : "right";
+    leavePinPopover();
     pinPopover.open(item, {
       follow: (floating) => anchorBeside(list.element, floating, side),
       returnFocus: () => {
@@ -299,13 +303,11 @@ export function mountWidget({
       },
     });
     popoverOnList = true;
-    pinLayer.setActive(null);
   }
 
   function closePinPopover() {
     pinPopover.close();
-    popoverOnList = false;
-    pinLayer.setActive(null);
+    leavePinPopover();
   }
 
   let pendingChecked = false;
@@ -349,7 +351,8 @@ export function mountWidget({
     });
   }
 
-  // Opens the item's pin popover, or only outlines its element when it has no pin.
+  // Opens the item's pin popover, or only points at its element when it has no
+  // pin, until the next press.
   function activate(item: FeedbackItem) {
     const pin = state.current.showPins ? pinLayer.pinOf(item.id) : null;
     if (pin) {
@@ -358,6 +361,13 @@ export function mountWidget({
     }
     pinPopover.close();
     pinLayer.setActive(item);
+    window.addEventListener(
+      "pointerdown",
+      () => {
+        if (!pinPopover.itemId) pinLayer.setActive(null);
+      },
+      { capture: true, once: true },
+    );
   }
 
   // Best-effort and never awaited by the submit: a missing screenshot is not an error.
@@ -517,6 +527,10 @@ export function mountWidget({
           openListPopover(item);
           return;
         }
+        if (showElsewhere(item)) {
+          setListOpen(false);
+          return;
+        }
         if (item.pageUrl !== window.location.href) {
           if (!isNavigableUrl(item.pageUrl)) return;
           storePendingFeedback(sessionStore, item.id);
@@ -670,6 +684,16 @@ export function mountWidget({
       return state.current.showPins;
     },
     subscribe: state.subscribe,
+    openComment(item, anchor, onClose) {
+      if (destroyed) return () => undefined;
+      if (mode !== "idle") setMode("idle");
+      openPinPopover(item, anchor);
+      pinLayer.setActive(null);
+      onCloseElsewhere = onClose;
+      return () => {
+        if (onCloseElsewhere === onClose) pinPopover.dismiss();
+      };
+    },
     destroy() {
       if (destroyed) return;
       destroyed = true;

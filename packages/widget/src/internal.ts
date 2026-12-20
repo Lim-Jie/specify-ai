@@ -5,10 +5,19 @@
  */
 export { createWidget } from "./create-widget.js";
 export type { CreateWidgetOptions } from "./create-widget.js";
-export type { Widget } from "./instance.js";
+export type { HostedWidget, Widget } from "./instance.js";
 export { importRecorder } from "./recorder/import-loader.js";
 export { COMPARE_CARD_CSS, createCompareCard } from "./compare-card.js";
+export { createFlag, FLAG_CSS } from "./flag.js";
+export type { Flag } from "./flag.js";
+export { holePath } from "./focus-shade.js";
 export { createIcon } from "./icons.js";
+export {
+  getViewportAnchoringKind,
+  placePin,
+  spreadPins,
+} from "./pin-placement.js";
+export { hasOpenPin, numberPins, readPinBox, resolveTarget } from "./pins.js";
 export { CONTRAST_FILTER } from "./corners.js";
 export { focusPicture } from "./focus-picture.js";
 export { createPictureViewer, PICTURE_VIEWER_CSS } from "./picture-viewer.js";
