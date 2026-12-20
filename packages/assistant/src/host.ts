@@ -1,7 +1,8 @@
-import { DEFAULT_WIDGET_COLOR } from "@fasterfixes/core";
+import { inkOn } from "@fasterfixes/core";
 import type { Theme } from "@fasterfixes/widget/internal";
 
 import { guardHost } from "./host-guard.js";
+import { THEME_COLOR } from "./theme.js";
 
 /** Also set by the Faster Fixes Widget: an element no capture ever includes. */
 export const WIDGET_ATTRIBUTE = "data-ff-widget";
@@ -20,7 +21,6 @@ const BASE_CSS = `
     all: initial;
     display: contents;
     --z: 2147483646;
-    --assistant: #16a34a;
     --user: #2563eb;
     --surface: #ffffff;
     --text: #18181b;
@@ -30,7 +30,6 @@ const BASE_CSS = `
     --line: #e4e4e7;
     --line-strong: #a1a1aa;
     --fill: #f4f4f5;
-    --live: #15803d;
     --danger: #b91c1c;
     --shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
     --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -59,9 +58,8 @@ const BASE_CSS = `
 
 function accentRule(color: string) {
   // The value lands in a stylesheet: a `;` or a brace would escape the declaration.
-  return /[;{}]/.test(color)
-    ? `:host { --accent: ${DEFAULT_WIDGET_COLOR}; }`
-    : `:host { --accent: ${color}; }`;
+  const accent = /[;{}]/.test(color) ? THEME_COLOR : color;
+  return `:host { --accent: ${accent}; --on-accent: ${inkOn(accent)}; }`;
 }
 
 /** Mounts an element whose shadow root holds everything the assistant shows. */

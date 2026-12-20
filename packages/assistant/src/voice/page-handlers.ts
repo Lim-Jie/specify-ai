@@ -193,7 +193,7 @@ export function createPageHandlers({
         highlight.show(element, subject.element.label);
       }
       const draft = drafts.open(subject, { title, comment, requestType });
-      // A slow picture still reaches the popup and the saved comment.
+      // A slow picture still reaches the screen and the saved comment.
       const ready = await Promise.race([subject.screenshot, wait(timeoutMs)]);
       return {
         draftId: draft.id,

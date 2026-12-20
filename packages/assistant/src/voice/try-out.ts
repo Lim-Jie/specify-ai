@@ -101,14 +101,18 @@ export function createTryOut({
       return;
     }
     if (view.isSpectating) {
-      const { layer } = view;
+      const { clientWidth: width, clientHeight: height } = view.layer;
+      const at = subject.getBoundingClientRect();
+      // It goes with its element when the User scrolls away.
+      const isInSight = at.bottom > 0 && at.top < height;
+      box.element.style.visibility = isInSight ? "" : "hidden";
       const place = placeBeside(
-        subject.getBoundingClientRect(),
+        at,
         {
           width: box.element.offsetWidth,
           height: box.element.offsetHeight,
         },
-        { width: layer.clientWidth, height: layer.clientHeight },
+        { width, height },
       );
       box.element.style.transform = `translate(${Math.round(place.left)}px, ${Math.round(place.top)}px)`;
     }

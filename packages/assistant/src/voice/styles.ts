@@ -1,5 +1,6 @@
 import type { WidgetPosition } from "@fasterfixes/core";
 import {
+  COMPARE_CARD_CSS,
   CONTRAST_FILTER,
   PICTURE_VIEWER_CSS,
 } from "@fasterfixes/widget/internal";
@@ -8,6 +9,7 @@ import {
   CREW_WIDTH,
   PANEL_WIDTH,
   placeParts,
+  CHANGE_ROW,
   SPECTATE_HEIGHT,
   SPECTATOR_BAR,
 } from "../layout.js";
@@ -16,11 +18,14 @@ import {
 export function voiceCss(position: WidgetPosition) {
   const place = placeParts(position);
   return `
-  .panel {
+  .dock {
     position: fixed;
     z-index: var(--z);
-    ${place.panel}
+    ${place.dock}
     width: ${PANEL_WIDTH}px;
+  }
+  .panel {
+    position: relative;
     border: 1px solid var(--line);
     background: var(--surface);
     color: var(--text);
@@ -29,6 +34,7 @@ export function voiceCss(position: WidgetPosition) {
     box-shadow: var(--shadow);
   }
   .panel-body { max-height: calc(100vh - 110px); overflow: hidden auto; }
+  .change-row:not([hidden]) + .panel .panel-body { max-height: calc(100vh - 110px - ${CHANGE_ROW}px); }
   h2, p, ol, ul { margin: 0; }
   .corner { position: absolute; z-index: 1; top: 8px; right: 8px; display: flex; }
   .corner .icon-button { color: var(--faint); }
@@ -131,20 +137,47 @@ export function voiceCss(position: WidgetPosition) {
   .controls { display: flex; justify-content: center; gap: 16px; padding: 8px 0 22px; }
   .controls .icon-button { width: 48px; height: 48px; background: var(--fill); }
   .controls .icon-button:hover, .controls .icon-button:focus-visible { background: var(--line); }
-  /* The same green as the bar over the page: this is what is on. */
-  .controls .icon-button[aria-pressed="true"] { background: var(--live); color: #fff; }
-  .controls .icon-button[aria-pressed="true"]:hover, .controls .icon-button[aria-pressed="true"]:focus-visible { filter: brightness(1.15); }
+  /* The same colour as the bar over the page: this is what is on. */
+  .controls .icon-button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+  .controls .icon-button[aria-pressed="true"]:hover, .controls .icon-button[aria-pressed="true"]:focus-visible { filter: brightness(0.94); }
   /* Out of the way of what there is to see. */
   .panel[data-spectating] .stage { height: 124px; padding-top: 8px; }
   .panel[data-spectating] .face { width: 84px; height: 84px; }
   .panel[data-spectating] .caption { height: 44px; }
   .panel[data-spectating] .controls { padding-bottom: 14px; }
 
+  /* One line over the panel, and in the conversation over the text box. */
+  .change-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: ${CHANGE_ROW}px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text);
+    font: 14px/20px var(--font);
+    box-shadow: var(--shadow);
+  }
+  .dock .change-row:has(+ .panel:not([hidden])) { border-bottom: 0; }
+  .change-open { display: flex; flex: 1; align-items: center; gap: 12px; align-self: stretch; min-width: 0; margin: 0; padding: 8px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .change-row > :last-child { margin-right: 8px; }
+  .change-open:hover, .change-open:focus-visible { background: var(--fill); }
+  .change-picture { position: relative; flex: none; align-self: stretch; width: 78px; overflow: hidden; background: var(--fill); }
+  .change-picture img { position: absolute; max-width: none; transition: opacity 0.2s; }
+  .change-picture img:not([src]) { display: none; }
+  .change-picture[data-old] img { opacity: 0.4; }
+  .change-words { display: grid; flex: 1; min-width: 0; }
+  .change-picture[hidden] + .change-words { padding-left: 6px; }
+  .change-title, .change-about { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .change-title { font-weight: 600; }
+  .change-about { color: var(--muted); font-size: 13px; }
+  .change-about[data-error] { color: var(--danger); white-space: normal; line-height: 17px; }
+
   /* Over the Faster Fixes button too, which stands where the text box is. */
-  .log-backdrop, .log, .log:not([hidden]) ~ .popup { z-index: 2147483647; }
-  .log-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.24); animation: log-fade 0.2s ease-out; }
-  .log-backdrop.closing { animation: log-fade 0.2s ease-in reverse forwards; }
-  .log {
+  .sheet-backdrop, .sheet { z-index: 2147483647; }
+  .sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.24); animation: sheet-fade 0.2s ease-out; }
+  .sheet-backdrop.closing { animation: sheet-fade 0.2s ease-in reverse forwards; }
+  .sheet {
     position: fixed;
     top: 0;
     bottom: 0;
@@ -156,20 +189,41 @@ export function voiceCss(position: WidgetPosition) {
     font: 14px/20px var(--font);
     animation: 0.26s cubic-bezier(0.32, 0.72, 0, 1);
   }
-  .log[data-from="right"] { right: 0; border-left: 1px solid var(--line); animation-name: log-from-right; }
-  .log[data-from="left"] { left: 0; border-right: 1px solid var(--line); animation-name: log-from-left; }
-  .log.closing { animation-duration: 0.2s; animation-timing-function: ease-in; animation-fill-mode: forwards; }
-  .log.closing[data-from="right"] { animation-name: log-to-right; }
-  .log.closing[data-from="left"] { animation-name: log-to-left; }
-  @keyframes log-fade { from { opacity: 0; } }
-  @keyframes log-from-right { from { transform: translateX(100%); } }
-  @keyframes log-from-left { from { transform: translateX(-100%); } }
-  @keyframes log-to-right { to { transform: translateX(100%); } }
-  @keyframes log-to-left { to { transform: translateX(-100%); } }
+  .sheet[data-from="right"] { right: 0; border-left: 1px solid var(--line); animation-name: sheet-from-right; }
+  .sheet[data-from="left"] { left: 0; border-right: 1px solid var(--line); animation-name: sheet-from-left; }
+  .sheet.closing { animation-duration: 0.2s; animation-timing-function: ease-in; animation-fill-mode: forwards; }
+  .sheet.closing[data-from="right"] { animation-name: sheet-to-right; }
+  .sheet.closing[data-from="left"] { animation-name: sheet-to-left; }
+  @keyframes sheet-fade { from { opacity: 0; } }
+  @keyframes sheet-from-right { from { transform: translateX(100%); } }
+  @keyframes sheet-from-left { from { transform: translateX(-100%); } }
+  @keyframes sheet-to-right { to { transform: translateX(100%); } }
+  @keyframes sheet-to-left { to { transform: translateX(-100%); } }
+  .sheet-head { display: flex; flex: none; align-items: center; gap: 2px; padding: 8px 10px 8px 12px; border-bottom: 1px solid var(--line); }
+  .sheet-head .icon-button { color: var(--muted); }
+  .sheet-head .icon-button:hover, .sheet-head .icon-button:focus-visible { color: var(--text); }
+  .sheet-title { flex: 1; padding-left: 8px; font-size: 14px; font-weight: 600; }
 
-  .log-head { display: flex; flex: none; align-items: center; gap: 2px; padding: 8px 10px 8px 12px; border-bottom: 1px solid var(--line); }
-  .log-head .icon-button { color: var(--muted); }
-  .log-head .icon-button:hover, .log-head .icon-button:focus-visible { color: var(--text); }
+  /* As wide as the list of sent changes, whose cards it shows. */
+  .change-sheet {
+    --ff-background: var(--surface);
+    --ff-foreground: var(--text);
+    --ff-font-family: var(--font);
+    --ff-radius: 0px;
+    width: min(760px, 100vw);
+  }
+  .change-body { flex: 1; min-height: 0; padding: 20px; overflow-y: auto; overscroll-behavior: contain; }
+  .change-foot { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--line); }
+  .change-buttons { display: flex; gap: 8px; }
+  .change-error { flex: 1; min-width: 200px; color: var(--danger); font-size: 13px; }
+  .button { margin: 0; padding: 8px 16px; border: 1px solid var(--line); background: none; color: var(--text); font: 500 14px/20px var(--font); cursor: pointer; }
+  .button:hover, .button:focus-visible { border-color: var(--line-strong); background: var(--fill); }
+  .button.primary { border-color: transparent; background: var(--accent); color: var(--on-accent); }
+  .button.primary:hover { filter: brightness(0.94); }
+  .button.primary:focus-visible { filter: brightness(0.84); }
+
+  ${COMPARE_CARD_CSS}
+
   .picker, .past-row { margin: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
   .picker:hover, .picker:focus-visible, .past-row:hover, .past-row:focus-visible { background: var(--fill); }
   .picker { display: flex; align-items: center; gap: 6px; min-width: 0; margin-right: auto; padding: 9px 8px; font-weight: 600; }
@@ -201,47 +255,8 @@ export function voiceCss(position: WidgetPosition) {
   .entry.note { max-width: none; color: var(--muted); font-size: 13px; text-align: center; }
   .log-foot { flex: none; padding: 12px; border-top: 1px solid var(--line); }
   .composer { display: flex; gap: 8px; }
-  .popup {
-    position: fixed;
-    z-index: var(--z);
-    ${place.popup}
-    display: grid;
-    grid-template: minmax(0, 1fr) / 180px minmax(0, 1fr);
-    width: min(480px, calc(100vw - 24px));
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--text);
-    font: 14px/20px var(--font);
-    box-shadow: var(--shadow);
-  }
-  @media (min-width: 1000px) {
-    .popup { max-height: max(260px, calc(100vh - var(--bar, 0px) - 40px)); }
-    .popup[data-flipped] { ${place.popupFlipped} }
-  }
-  .popup-pictures { display: grid; min-height: 0; border-right: 1px solid var(--line); }
-  .popup-picture { display: block; position: relative; margin: 0; padding: 0; overflow: hidden; border: 0; background: var(--fill); font: inherit; cursor: zoom-in; }
-  .popup-picture + .popup-picture { border-top: 1px solid var(--line); }
-  .popup-picture:not(:only-child) { min-height: 108px; }
-  .popup-picture img { position: absolute; max-width: none; transition: opacity 0.2s; }
-  .popup-picture img:not([src]) { display: none; }
-  .popup-picture:hover img, .popup-picture:focus-visible img { opacity: 0.86; }
-  .popup-picture[data-old] img { opacity: 0.4; }
-  .popup-picture-name { position: absolute; top: 6px; left: 6px; padding: 1px 6px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 11px; line-height: 16px; }
-  .popup-text { display: flex; grid-column: 2; flex-direction: column; min-height: 0; padding: 8px 14px 16px 16px; }
-  .popup-head { display: flex; flex: none; align-items: center; min-height: 34px; margin-right: -8px; }
-  .popup-question { flex: 1; color: var(--muted); font-size: 13px; }
-  /* Without a picture the words take its place. */
-  .popup-pictures[hidden] + .popup-text { grid-column: 1 / -1; }
-  .popup h2 { flex: none; margin-top: 2px; font-size: 15px; font-weight: 600; }
-  .popup-description { min-height: 40px; max-height: 100px; margin-top: 4px; overflow-y: auto; color: var(--body); font-size: 13px; }
-  .popup-values { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; }
-  .popup-values:not(:empty) { min-height: 84px; }
-  .changes { display: grid; gap: 6px; max-height: 132px; margin: 10px 0 0; padding: 10px 0 0; overflow-y: auto; border-top: 1px solid var(--line); font-size: 12px; line-height: 17px; list-style: none; }
-  .changes li { display: grid; overflow-wrap: anywhere; }
-  .change-name, .change-rest { color: var(--muted); }
-  .change-of { margin-bottom: 2px; font-weight: 600; }
-  .change-value { font-variant-numeric: tabular-nums; }
-  .swatch { display: inline-block; width: 11px; height: 11px; margin-right: 4px; border: 1px solid rgba(0, 0, 0, 0.15); vertical-align: -1px; }
+  .log-change:has(> :not([hidden])) { margin-bottom: 12px; }
+  .log-change .change-row { box-shadow: none; }
 
   .colour-box {
     position: absolute;
@@ -256,6 +271,7 @@ export function voiceCss(position: WidgetPosition) {
     color: var(--text);
     font: 12px/18px var(--font);
     box-shadow: var(--shadow);
+    pointer-events: auto;
   }
   .colour-rows { display: grid; gap: 4px; }
   .colour-row { display: flex; align-items: center; gap: 6px; }
@@ -270,8 +286,6 @@ export function voiceCss(position: WidgetPosition) {
   .colour-box .icon-button { width: 26px; height: 26px; }
 
   ${PICTURE_VIEWER_CSS}
-
-  .popup-error { flex: none; margin-top: 8px; color: var(--danger); font-size: 13px; }
 
   .field {
     display: block;
@@ -301,12 +315,10 @@ export function voiceCss(position: WidgetPosition) {
     cursor: pointer;
   }
   .icon-button:hover, .icon-button:focus-visible { background: var(--fill); color: var(--text); }
-  .icon-button.primary { background: var(--accent); color: #fff; }
-  .icon-button.primary:hover { filter: brightness(1.12); }
-  .icon-button.primary:focus-visible { filter: brightness(0.8); }
+  .icon-button.primary { background: var(--accent); color: var(--on-accent); }
+  .icon-button.primary:hover { filter: brightness(0.94); }
+  .icon-button.primary:focus-visible { filter: brightness(0.84); }
   .icon-button.danger { color: var(--danger); }
-  .view-bar .icon-button { width: ${SPECTATOR_BAR}px; height: ${SPECTATOR_BAR}px; color: #fff; }
-  .view-bar .icon-button:hover, .view-bar .icon-button:focus-visible { background: rgba(0, 0, 0, 0.2); color: #fff; }
 
   /* Laid out at full size and over the page, only transparent: off the screen,
      the site's lazy images and scroll effects would never run in it. */
@@ -322,7 +334,10 @@ export function voiceCss(position: WidgetPosition) {
   /* Clip and not hidden: a script of the site could scroll a hidden box. */
   .view-stage { position: relative; overflow: clip; }
   .view-frame { display: block; border: 0; background: #fff; transform-origin: 0 0; }
-  .view-layer { position: absolute; inset: 0; overflow: hidden; visibility: hidden; }
+  .view-layer { position: absolute; inset: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+  /* Nothing to see: the page under it shows where it is. */
+  .view-scroll { position: absolute; inset: 0 0 ${SPECTATOR_BAR}px; overflow: hidden scroll; overscroll-behavior: contain; scrollbar-width: none; visibility: hidden; }
+  .view-scroll::-webkit-scrollbar { display: none; }
   .view[data-spectating] {
     /* Over the pins of the page, which have the same. */
     z-index: var(--z);
@@ -339,20 +354,25 @@ export function voiceCss(position: WidgetPosition) {
   .view[data-spectating]::after {
     content: "";
     position: absolute;
+    z-index: 1;
     inset: ${SPECTATOR_BAR}px 0 0;
-    border: 3px solid var(--live);
+    border: 4px solid var(--accent);
     border-top: 0;
     pointer-events: none;
   }
   .view[data-spectating] .view-layer { bottom: ${SPECTATOR_BAR}px; visibility: visible; }
+  .view[data-spectating] .view-scroll { visibility: visible; }
   .view[data-spectating] .view-bar {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     gap: 10px;
     height: ${SPECTATOR_BAR}px;
     padding-left: 14px;
-    background: var(--live);
-    color: #fff;
+    ${place.bar}
+    background: var(--accent);
+    color: var(--on-accent);
     font: 13px/18px var(--font);
   }
   .view-title { flex: none; font-weight: 600; }
@@ -363,12 +383,36 @@ export function voiceCss(position: WidgetPosition) {
     height: 8px;
     margin-right: 8px;
     border-radius: 50%;
-    background: #fff;
+    background: currentColor;
     vertical-align: 1px;
     animation: saying 1s ease-in-out infinite alternate;
   }
   .view-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .view-hint { flex: none; }
+  .view-leave { display: flex; flex: none; align-items: center; gap: 6px; align-self: stretch; margin: 0; padding: 0 14px; border: 0; background: rgba(0, 0, 0, 0.08); color: inherit; font: 600 13px/18px var(--font); cursor: pointer; }
+  .view-leave:hover, .view-leave:focus-visible { background: rgba(0, 0, 0, 0.16); }
+
+  .way-back {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    margin: 0;
+    padding: 0 14px 0 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text);
+    font: 600 13px/18px var(--font);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    cursor: pointer;
+    pointer-events: auto;
+    transform: translateX(-50%);
+  }
+  .view:not([data-spectating]) .way-back { display: none; }
+  .way-back:hover, .way-back:focus-visible { background: var(--fill); }
+  .way-back[data-direction="down"] svg { transform: rotate(180deg); }
 
   .spectate {
     position: fixed;
@@ -381,15 +425,15 @@ export function voiceCss(position: WidgetPosition) {
     margin: 0;
     padding: 0 14px 0 12px;
     border: 0;
-    background: var(--live);
-    color: #fff;
+    background: var(--accent);
+    color: var(--on-accent);
     font: 600 14px/20px var(--font);
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
     cursor: pointer;
   }
   .spectate[data-placed] { top: 0; right: auto; bottom: auto; left: 0; }
-  .spectate:hover { filter: brightness(1.15); }
-  .spectate:focus-visible { filter: brightness(0.8); }
+  .spectate:hover { filter: brightness(0.94); }
+  .spectate:focus-visible { filter: brightness(0.84); }
 
   .target {
     position: fixed;
@@ -416,8 +460,8 @@ export function voiceCss(position: WidgetPosition) {
     /* The tip is drawn a little inside the picture. */
     margin: -1.8px 0 0 -1.8px;
     overflow: visible;
-    fill: var(--assistant);
-    stroke: #fff;
+    fill: var(--accent);
+    stroke: var(--on-accent);
     stroke-width: 1.5;
     stroke-linejoin: round;
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
@@ -430,18 +474,14 @@ export function voiceCss(position: WidgetPosition) {
     max-width: 260px;
     padding: 4px 7px;
     overflow: hidden;
-    background: #15803d;
-    color: #fff;
+    background: var(--accent);
+    color: var(--on-accent);
     font: 600 12px/1.2 var(--font);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  @media (max-width: 999px) {
-    .popup { top: calc(12px + var(--bar, 0px)); right: 12px; bottom: auto; left: auto; }
-  }
   @media (max-width: 759px) {
-    .view-hint { display: none; }
     /* Only the buttons, or the panel would hide half of the view. */
     .panel[data-spectating] .stage, .panel[data-spectating] .caption { display: none; }
     .panel[data-spectating] .controls { padding-top: 44px; }
@@ -455,7 +495,7 @@ export function voiceCss(position: WidgetPosition) {
     .crew-role { right: auto; left: calc(100% + 4px); }
   }
   @media (max-width: 480px) {
-    .panel {
+    .dock {
       top: auto;
       right: 12px;
       bottom: 88px;
@@ -466,13 +506,12 @@ export function voiceCss(position: WidgetPosition) {
     .panel-body { max-height: calc(100dvh - 114px); }
     .stage { height: 216px; }
     .face { width: 138px; height: 138px; }
-    .popup { grid-template-columns: 112px minmax(0, 1fr); }
     /* Smaller text makes iOS zoom into the page on focus. */
     .field { font-size: 16px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .live::after { animation: none; }
-    .log, .log.closing, .log-backdrop, .log-backdrop.closing { animation-duration: 1ms; }
+    .sheet, .sheet.closing, .sheet-backdrop, .sheet-backdrop.closing { animation-duration: 1ms; }
     .view[data-spectating], .view-title::before { animation: none; }
   }
 `;

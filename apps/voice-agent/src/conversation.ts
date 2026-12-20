@@ -453,8 +453,8 @@ class Conversation {
       this.#drafts.closed(draftId);
       this.#notes.push(
         decision === "saved"
-          ? "The user pressed Send in the popup. That comment is sent."
-          : "The user pressed Discard in the popup. That draft is gone.",
+          ? "The user pressed Send on the draft. That comment is sent."
+          : "The user pressed Discard on the draft. That draft is gone.",
       );
       this.#session.interrupt({ force: true });
       this.#session.say(decision === "saved" ? "Sent." : "Okay, discarded.");

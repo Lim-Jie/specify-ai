@@ -47,8 +47,8 @@ const isUnder = (cover: DOMRect, place: Place, button: Size) =>
   place.top + button.height > cover.top;
 
 type SpectateButtonInput = {
-  /** What stands over the page, and would hide the button. */
-  covers: HTMLElement[];
+  /** Stands over the page, and would hide the button. */
+  cover: HTMLElement;
   onPress: () => void;
 };
 
@@ -56,7 +56,7 @@ type SpectateButtonInput = {
  * Brings the User back to a live edit. It stands on their own page, at the
  * element being edited, or beside the main button when that is not in sight.
  */
-export function createSpectateButton({ covers, onPress }: SpectateButtonInput) {
+export function createSpectateButton({ cover, onPress }: SpectateButtonInput) {
   const element = createButton({ className: "spectate" }, onPress, [
     createIcon("spectate", 18),
     createElement("span", { text: "Spectate" }),
@@ -90,9 +90,7 @@ export function createSpectateButton({ covers, onPress }: SpectateButtonInput) {
     const frame = { width: clientWidth, height: clientHeight };
     const place = placeAtElement(box, button, frame);
     if (!place) return null;
-    const isHidden = covers.some((cover) =>
-      isUnder(cover.getBoundingClientRect(), place, button),
-    );
+    const isHidden = isUnder(cover.getBoundingClientRect(), place, button);
     return isHidden ? null : place;
   }
 
@@ -123,9 +121,6 @@ export function createSpectateButton({ covers, onPress }: SpectateButtonInput) {
       frame = requestAnimationFrame(follow);
     },
     hide,
-    /** The element being edited in the User's window, for what must not hide it. */
-    subjectBox: () =>
-      subject?.isConnected ? subject.getBoundingClientRect() : null,
     destroy() {
       hide();
       element.remove();

@@ -2,7 +2,7 @@ import type { RequestType } from "@workspace/voice-protocol";
 
 import { PageError } from "./rpc-reply.js";
 
-/** What the popup shows, and the kind the board files it under. */
+/** What the User is asked about, and the kind the board files it under. */
 export type DraftContent = {
   title: string;
   comment: string;
@@ -23,8 +23,8 @@ type DraftsInput<Subject> = {
 };
 
 /**
- * The one comment waiting for a yes. It can be answered by voice and in the
- * popup at the same moment, so a second save gets the first one's result.
+ * The one comment waiting for a yes. It can be answered by voice and by hand at
+ * the same moment, so a second save gets the first one's result.
  */
 export function createDrafts<Subject>({
   save,

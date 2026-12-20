@@ -166,7 +166,7 @@ export function createPageTools({
     ),
     tool(
       "draft_comment",
-      "Ask the user in a popup whether to send this comment to the developers. It shows a picture with the element highlighted, the title and the comment. With changes on show, it has a picture of before and after and the exact values too. This sends nothing. A new draft replaces the one shown.",
+      "Ask the user on their screen whether to send this comment to the developers. They see the title, the start of the comment, and with changes on show a picture of them. Pressing it shows all of it, with the picture before and the exact values. This sends nothing. A new draft replaces the one shown.",
       {
         title: PAGE_RPC.draftComment.params.shape.title.describe(
           "A short name for the change, at most 8 words, such as 'Replace the menu links with an icon'.",
@@ -272,12 +272,12 @@ export function createPageTools({
 
 function nextStep(draft: { hasChanges: boolean; isSpectating: boolean }) {
   if (!draft.hasChanges) {
-    return "The popup is on the user's screen. Nothing is sent yet. Say the title back in one short sentence, ask whether to send it, and stop there.";
+    return "The draft is on the user's screen. Nothing is sent yet. Say the title back in one short sentence, ask whether to send it, and stop there.";
   }
   const seen = draft.isSpectating
     ? "Say in one short sentence what they see now"
-    : "They are not in the Spectator view, so they only have the pictures in the popup. Say in one short sentence what you made and that Spectate shows it full screen";
-  return `The popup is on the user's screen with before and after. Nothing is sent yet. ${seen}, ask whether to change anything else or send it, and stop there.`;
+    : "They are not in the Spectator view, so they only have the picture on the draft. Say in one short sentence what you made and that Spectate shows it full screen";
+  return `The draft is on the user's screen with a picture. Nothing is sent yet. ${seen}, ask whether to change anything else or send it, and stop there.`;
 }
 
 /** The tools of one Claude, whatever each of them takes. */

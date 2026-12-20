@@ -179,7 +179,7 @@ export const PAGE_RPC = {
     result: z.object({ changes: SuggestedChangesSchema }),
   },
   /**
-   * Asks the User, in a popup with the picture, the title and the comment,
+   * Asks the User, on the screen with the title, the comment and a picture,
    * whether to send this change. Highlights the element and takes the
    * screenshot with the highlight drawn on it. Saves nothing. A new draft
    * replaces the one on screen. What is saved is the title, then the comment.
@@ -228,7 +228,7 @@ export type PageRpcResult<N extends PageRpcName> = z.infer<
 
 /** Page to agent. */
 export const AGENT_RPC = {
-  /** The User pressed a button in the popup instead of answering aloud. */
+  /** The User pressed a button on the screen instead of answering aloud. */
   draftDecision: {
     method: "agent.draftDecision",
     params: z.object({

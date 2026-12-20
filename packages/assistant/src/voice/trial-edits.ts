@@ -173,19 +173,24 @@ function put(nodes: Node[], place: Place, target: Element) {
   if (place === "last_in") target.append(...nodes);
 }
 
-/** A list or an item goes by its words, as it seldom has a name. */
-function wordsFor(element: Element) {
+/**
+ * A list or an item goes by its words, as it seldom has a name. Null for a box
+ * with neither, such as one that was hidden to make room.
+ */
+function wordsFor(element: Element | null) {
+  if (!element) return null;
   const label = labelOf(element);
   const text = label.includes('"') ? "" : readText(element);
-  return text ? `${label} "${text.slice(0, MAX_WORDS_LENGTH)}"` : label;
+  if (text) return `${label} "${text.slice(0, MAX_WORDS_LENGTH)}"`;
+  return label === "text" ? null : label;
 }
 
 /** Where an element sits, in words a developer can follow. */
 export function describePlace(element: Element): string {
-  const neighbour = element.previousElementSibling;
-  if (neighbour) return `After ${wordsFor(neighbour)}`;
-  const next = element.nextElementSibling;
-  if (next) return `Before ${wordsFor(next)}`;
+  const previous = wordsFor(element.previousElementSibling);
+  if (previous) return `After ${previous}`;
+  const next = wordsFor(element.nextElementSibling);
+  if (next) return `Before ${next}`;
   // Alone in a box, such as a link in its list item: the box says where.
   const { body } = element.ownerDocument;
   const parent = element.parentElement;

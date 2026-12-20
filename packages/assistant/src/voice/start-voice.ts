@@ -6,7 +6,8 @@ import { withoutToken } from "../page-url.js";
 import { clearSession, readSession, writeSession } from "../session-store.js";
 import type { StoredSession, TranscriptLine } from "../session-store.js";
 import type { Voice, VoiceInput } from "../start.js";
-import { createChangePopup } from "./change-popup.js";
+import { createElement } from "../dom.js";
+import { createChangeQuestion } from "./change-question.js";
 import { createDrafts } from "./drafts.js";
 import type { Draft } from "./drafts.js";
 import { createElementRefs } from "./element-refs.js";
@@ -108,7 +109,6 @@ export function startVoice({
   let roomState: VoiceState = "connecting";
   let isDeveloperBusy = false;
   let isSpectating = false;
-  let isEditing = false;
   let reconnects = 0;
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   let steadyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -139,11 +139,14 @@ export function startVoice({
     onInterrupt: () => room?.interrupt(),
     onMute: toggleMute,
     onSpectate: () => setSpectating(!isSpectating),
-    onLog: () => log.setOpen(true),
+    onLog: () => setLogOpen(true),
     onEnd: () => void end(),
   });
   const log = createConversationLog(position, reviewerName, {
-    onClose: closeLog,
+    onClose() {
+      setLogOpen(false);
+      panel.focusLog();
+    },
     onRestart: () => void restart(),
     listPast: () => api.listPast(),
     onContinue: goOnWith,
@@ -170,7 +173,8 @@ export function startVoice({
     save: sendComment,
     onChange: showDraft,
   });
-  const popup = createChangePopup({
+  const viewer = createPictureViewer(document, DEFAULT_LABELS);
+  const question = createChangeQuestion(position, {
     async onSend(draftId) {
       stage?.tryOut.settle();
       const feedbackId = await drafts.save(draftId);
@@ -180,11 +184,20 @@ export function startVoice({
       drafts.discard(draftId);
       room?.tellDecision({ draftId, decision: "discarded" });
     },
+    onOpen: () => setLogOpen(false),
+    onShow() {
+      setSpectating(true);
+      stage?.highlight.goBack();
+    },
     onEnlarge: (pictures, index) => viewer.open(pictures, index),
+    isCovered: () => viewer.isOpen,
   });
-  const viewer = createPictureViewer(document, DEFAULT_LABELS);
+  const dock = createElement("div", { className: "dock" }, [
+    question.row,
+    panel.element,
+  ]);
   const spectateButton = createSpectateButton({
-    covers: [panel.element, popup.element],
+    cover: dock,
     onPress: () => setSpectating(true),
   });
 
@@ -200,9 +213,10 @@ export function startVoice({
     save();
   }
 
-  function closeLog() {
-    log.setOpen(false);
-    panel.focusLog();
+  function setLogOpen(open: boolean) {
+    log.setOpen(open);
+    // Wherever the User is, the change that waits for a yes is in reach.
+    (open ? log.changeSlot : dock).prepend(question.row);
   }
 
   function addNote(text: string) {
@@ -211,7 +225,7 @@ export function startVoice({
   }
 
   function showDraft(draft: Draft<CommentSubject>) {
-    popup.render(draft, seenSubject());
+    question.render(draft);
     if (draft.status === "saved" || draft.status === "discarded") {
       stage?.highlight.clear();
       stage?.tryOut.clear();
@@ -224,7 +238,7 @@ export function startVoice({
   function setOpen(open: boolean) {
     const hadFocus = panel.element.contains(shadow.activeElement);
     session.open = open;
-    if (!open) log.setOpen(false);
+    if (!open) setLogOpen(false);
     panel.setOpen(open);
     launcher.setExpanded(open);
     (open ? panel.face : launcher.slot).append(orb.element);
@@ -233,25 +247,18 @@ export function startVoice({
     save();
   }
 
-  /** What the talk is about, where the User sees it right now. */
-  function seenSubject() {
-    return stage?.highlight.seenBox() ?? spectateButton.subjectBox();
-  }
-
   function setSpectating(spectating: boolean) {
     stage?.view.setSpectating(spectating);
     isSpectating = stage?.view.isSpectating ?? false;
     panel.setSpectating(isSpectating);
     // It would lie over what there is to see.
-    if (isSpectating) log.setOpen(false);
+    if (isSpectating) setLogOpen(false);
     showEditing();
-    popup.keepOff(seenSubject());
   }
 
-  /** Offers the way back to a live edit, and leaves the view after the last. */
+  /** Offers the Spectator view while there is a live edit to see in it. */
   function showEditing() {
-    const wasEditing = isEditing;
-    isEditing =
+    const isEditing =
       stage?.view.mode === "own_view" &&
       (isDeveloperBusy || stage.tryOut.isOnShow);
     if (isEditing && !isSpectating) {
@@ -259,7 +266,6 @@ export function startVoice({
     } else {
       spectateButton.hide();
     }
-    if (wasEditing && !isEditing && isSpectating) setSpectating(false);
   }
 
   function setDeveloperBusy(busy: boolean) {
@@ -286,7 +292,7 @@ export function startVoice({
             action: {
               icon: "log",
               label: "Type a message",
-              run: () => log.setOpen(true),
+              run: () => setLogOpen(true),
             },
           }
         : null,
@@ -351,7 +357,6 @@ export function startVoice({
         save();
       },
       onLeave: () => setSpectating(false),
-      isCovered: () => log.isOpen || viewer.isOpen,
     });
     const highlight = createHighlight(shadow, view);
     const tryOut = createTryOut({
@@ -538,7 +543,7 @@ export function startVoice({
     if (conversationId) void api.end(conversationId);
     listenTo("user", null);
     listenTo("assistant", null);
-    popup.hide();
+    question.hide();
     closeStage();
     clearSession();
     session.conversationId = "";
@@ -576,12 +581,12 @@ export function startVoice({
     orb.destroy();
     listening.abort();
     levels.close();
-    popup.hide();
-    popup.element.remove();
+    question.destroy();
     viewer.close();
     viewer.element.remove();
     spectateButton.destroy();
     panel.destroy();
+    dock.remove();
     log.destroy();
     launcher.setLive(false);
     launcher.setExpanded(false);
@@ -594,13 +599,13 @@ export function startVoice({
     onEnd();
   }
 
-  // The question about a change stays in reach over the log.
   shadow.append(
     spectateButton.element,
-    panel.element,
+    dock,
     log.backdrop,
     log.element,
-    popup.element,
+    question.sheet.backdrop,
+    question.sheet.element,
     viewer.element,
   );
   for (const line of session.lines) line.live = false;

@@ -3,10 +3,8 @@ import type { PastConversation } from "@workspace/voice-protocol";
 
 import { createElement, createIconButton, setIcon } from "../dom.js";
 import { createConversationPicker } from "./conversation-picker.js";
+import { createSheet } from "./sheet.js";
 import type { Message } from "./transcript.js";
-
-/** Matches the closing animation in the stylesheet. */
-const CLOSING_MS = 200;
 
 type LogActions = {
   onSend: (text: string) => void;
@@ -72,18 +70,16 @@ export function createConversationLog(
     actions.onSend(text);
   });
 
-  const element = createElement(
-    "div",
+  const changeSlot = createElement("div", { className: "log-change" });
+  const sheet = createSheet(
     {
       className: "log",
-      attributes: {
-        role: "dialog",
-        "aria-label": "Conversation",
-        "data-from": position.includes("right") ? "right" : "left",
-      },
+      label: "Conversation",
+      position,
+      onClose: actions.onClose,
     },
     [
-      createElement("header", { className: "log-head" }, [
+      createElement("header", { className: "sheet-head" }, [
         picker.toggle,
         createIconButton("restart", "New conversation", () => {
           picker.close();
@@ -94,12 +90,9 @@ export function createConversationLog(
       picker.panel,
       empty,
       entries,
-      createElement("footer", { className: "log-foot" }, [form]),
+      createElement("footer", { className: "log-foot" }, [changeSlot, form]),
     ],
   );
-  const backdrop = createElement("div", { className: "log-backdrop" });
-  backdrop.addEventListener("click", actions.onClose);
-  element.hidden = backdrop.hidden = true;
 
   // Stays on the newest words until the User scrolls back.
   let isPinned = true;
@@ -129,16 +122,7 @@ export function createConversationLog(
     return { entry, words };
   }
 
-  // Wherever the focus is, and before the site's own shortcuts.
-  function closeOnEscape(event: KeyboardEvent) {
-    if (event.key !== "Escape") return;
-    event.stopImmediatePropagation();
-    actions.onClose();
-  }
-
-  let open = false;
   let hasUserSpoken = false;
-  let closing: ReturnType<typeof setTimeout> | undefined;
   render([]);
 
   function render(messages: readonly Message[]) {
@@ -170,41 +154,28 @@ export function createConversationLog(
   }
 
   return {
-    element,
-    backdrop,
+    element: sheet.element,
+    backdrop: sheet.backdrop,
+    /** Over the text box, for the change that waits for a yes. */
+    changeSlot,
     render,
     get isOpen() {
-      return open;
+      return sheet.isOpen;
     },
-    setOpen(next: boolean) {
-      if (next === open) return;
-      open = next;
-      clearTimeout(closing);
-      for (const part of [element, backdrop]) {
-        part.classList.toggle("closing", !open);
-        if (open) part.hidden = false;
-      }
+    setOpen(open: boolean) {
+      if (open === sheet.isOpen) return;
+      sheet.setOpen(open);
       if (!open) {
-        window.removeEventListener("keydown", closeOnEscape, true);
         picker.close();
-        closing = setTimeout(() => {
-          element.hidden = backdrop.hidden = true;
-        }, CLOSING_MS);
         return;
       }
-      window.addEventListener("keydown", closeOnEscape, true);
       isPinned = true;
       followNewest();
       if (!hasUserSpoken) void picker.open({ quietly: true });
       // On a touch screen this would open the keyboard over the words.
       if (window.matchMedia("(pointer: fine)").matches) input.focus();
-      else element.querySelector("button")?.focus();
+      else picker.toggle.focus();
     },
-    destroy() {
-      clearTimeout(closing);
-      window.removeEventListener("keydown", closeOnEscape, true);
-      element.remove();
-      backdrop.remove();
-    },
+    destroy: sheet.destroy,
   };
 }

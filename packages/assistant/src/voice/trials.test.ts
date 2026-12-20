@@ -172,6 +172,15 @@ describe("createTrials", () => {
     ]);
   });
 
+  it("skips a neighbour that has no words when it says where", () => {
+    showPage(`<main><div id="e1"></div><p>Footer note</p></main>`);
+    const html = "<section>New</section>";
+    attempt([{ kind: "add", place: "after", target: "e1", html }]);
+    expect(trials.list(document)).toMatchObject([
+      { label: expect.stringMatching(/\. Before .*"Footer note"$/) },
+    ]);
+  });
+
   it("refuses a value that could load a file", () => {
     for (const value of ["url(https://x.test/a)", "u\\72l(//x.test)"]) {
       expect(() =>

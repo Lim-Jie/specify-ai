@@ -25,12 +25,12 @@ export const menuCss = (position: WidgetPosition) => `
     border: 1px solid transparent;
     border-radius: var(--ff-radius);
     background: var(--ff-accent);
-    color: #fff;
+    color: var(--ff-on-accent);
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
     transition: filter 0.15s ease;
   }
-  .specify .main:hover { filter: brightness(1.12); }
-  .specify .main:focus-visible { filter: brightness(0.8); }
+  .specify .main:hover { filter: brightness(0.94); }
+  .specify .main:focus-visible { filter: brightness(0.84); }
   /* The ball of a conversation that goes on behind the closed panel. */
   .specify .main[data-live] { border-color: var(--line); background: var(--ff-background); }
   .main > * { grid-area: 1 / 1; display: block; }
@@ -93,13 +93,13 @@ export const menuCss = (position: WidgetPosition) => `
   .choice { display: flex; border: 1px solid var(--line); }
   .specify .choice button { padding: 5px 10px; color: var(--muted); font-size: 13px; line-height: 18px; }
   .specify .choice button:hover, .specify .choice button:focus-visible { color: var(--ff-foreground); background: var(--fill); }
-  .specify .choice button[aria-checked="true"] { background: var(--ff-foreground); color: var(--ff-background); }
+  .specify .choice button[aria-checked="true"] { background: var(--ff-accent); color: var(--ff-on-accent); }
 
   .specify .switch { position: relative; flex: none; width: 38px; height: 22px; border: 1px solid var(--line-strong); background: transparent; transition: background-color 0.15s ease; }
   .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; background: var(--line-strong); transition: transform 0.15s ease, background-color 0.15s ease; }
   .specify .switch:hover, .specify .switch:focus-visible { border-color: var(--ff-foreground); }
-  .specify .switch[aria-checked="true"] { border-color: var(--ff-foreground); background: var(--ff-foreground); }
-  .switch[aria-checked="true"]::after { transform: translateX(16px); background: var(--ff-background); }
+  .specify .switch[aria-checked="true"] { background: var(--ff-accent); }
+  .switch[aria-checked="true"]::after { transform: translateX(16px); background: var(--ff-on-accent); }
 
   .specify .plain { padding: 5px 12px; border: 1px solid var(--line); font-size: 13px; line-height: 18px; }
   .specify .plain:hover, .specify .plain:focus-visible { border-color: var(--line-strong); background: var(--fill); }

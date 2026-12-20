@@ -1,5 +1,4 @@
 import {
-  DEFAULT_WIDGET_COLOR,
   DEFAULT_WIDGET_POSITION,
   resolveReviewerToken,
   WIDGET_POSITIONS,
@@ -17,6 +16,7 @@ import { takeRefresh } from "./page-refresh.js";
 import { clearSession, readSession } from "./session-store.js";
 import { createSettingsStore } from "./settings-store.js";
 import type { SettingsStore } from "./settings-store.js";
+import { THEME_COLOR } from "./theme.js";
 
 export type VoiceInput = {
   shadow: ShadowRoot;
@@ -93,7 +93,7 @@ async function fetchVoiceConfig(
 }
 
 type AssistantInput = {
-  options: SpecifyOptions;
+  options: SpecifyOptions & { color: string };
   reviewerToken: string;
   loadVoice: Dependencies["loadVoice"];
   menu: Menu;
@@ -118,7 +118,7 @@ function startAssistant({
   let unmount: (() => void) | null = null;
 
   function mount(reviewerName: string) {
-    const host = mountHost(options.color ?? DEFAULT_WIDGET_COLOR);
+    const host = mountHost(options.color);
     const unfollow = settings.follow(({ theme }) => host.setTheme(theme));
     const launcher = menu.offerAssistant(() => {
       if (voice) voice.togglePanel();
@@ -226,7 +226,11 @@ export function startSpecify(
     console.warn("[specify] `projectId` and `apiOrigin` are required.");
     return INERT;
   }
-  const options = { ...input, apiOrigin: input.apiOrigin.replace(/\/$/, "") };
+  const options = {
+    ...input,
+    color: input.color ?? THEME_COLOR,
+    apiOrigin: input.apiOrigin.replace(/\/$/, ""),
+  };
 
   // Read first: it also strips the token from the address.
   const reviewerToken = resolveReviewerToken();

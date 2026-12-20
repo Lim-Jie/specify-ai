@@ -2,13 +2,13 @@ import { AI_VIEW_WINDOW_NAME } from "@workspace/voice-protocol";
 import type { ViewMode } from "@workspace/voice-protocol";
 
 import { withoutToken } from "../page-url.js";
-import { createElement, createIconButton } from "../dom.js";
+import { createButton, createElement, createIcon } from "../dom.js";
 import { SPECTATOR_BAR } from "../layout.js";
 import type { ElementRefs } from "./element-refs.js";
-import { createLeaveGesture } from "./leave-gesture.js";
 import { PageError } from "./rpc-reply.js";
 import { pointOn } from "./target-cursor.js";
 import type { Point } from "./target-cursor.js";
+import { createViewScroll } from "./view-scroll.js";
 
 const FIRST_LOAD_TIMEOUT_MS = 20_000;
 const POLL_MS = 50;
@@ -33,9 +33,13 @@ export type View = {
   open: (url: URL, timeoutMs: number, link?: Element) => Promise<PageInfo>;
   /** Holds marks drawn over the page, in its own coordinates. */
   layer: HTMLElement;
+  /** Holds what stands still over the page while it scrolls. */
+  stage: HTMLElement;
   /** Whether the User sees this copy, over the whole window. */
   readonly isSpectating: boolean;
   setSpectating: (spectating: boolean) => void;
+  /** Scrolls the copy back to an element, for a User who scrolled away. */
+  goTo: (element: Element) => void;
   /** Where the assistant's cursor is, and the element it has just gone to. */
   readonly cursor: { at: Point; on: Element | null };
   /** Sends the assistant's cursor there, and waits for it when it is seen. */
@@ -50,8 +54,6 @@ type ViewInput = {
   onPage: (url: string) => void;
   /** The User wants their own page back. */
   onLeave: () => void;
-  /** True while something over the view takes the keys. */
-  isCovered: () => boolean;
 };
 
 function wait(ms: number) {
@@ -139,23 +141,27 @@ export function createView({
   refs,
   onPage,
   onLeave,
-  isCovered,
 }: ViewInput): View {
   const frame = createFrame(withoutToken(url));
   const layer = createElement("div", { className: "view-layer" });
+  const scroll = createViewScroll({
+    page: frameDocument,
+    moved: [frame, layer],
+    covered: SPECTATOR_BAR,
+  });
   const stage = createElement("div", { className: "view-stage" }, [
     frame,
+    scroll.element,
     layer,
   ]);
   const path = createElement("span", { className: "view-path" });
   const bar = createElement("div", { className: "view-bar" }, [
     createElement("span", { className: "view-title", text: "Spectating" }),
     path,
-    createElement("span", {
-      className: "view-hint",
-      text: "Scroll or click to go back",
-    }),
-    createIconButton("close", "Stop spectating", onLeave),
+    createButton({ className: "view-leave" }, onLeave, [
+      createIcon("leave", 16),
+      createElement("span", { text: "Original view" }),
+    ]),
   ]);
   const root = createElement(
     "div",
@@ -172,12 +178,6 @@ export function createView({
   let known: Document | null = null;
   let cursorAt = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
   let pointed: { element: Element; until: number } | null = null;
-  const gesture = createLeaveGesture({
-    surface: stage,
-    isControl: (target) => target.closest(".colour-box") !== null,
-    isCovered,
-    onLeave,
-  });
   frame.addEventListener("load", () => {
     loads += 1;
     notice();
@@ -309,18 +309,13 @@ export function createView({
   function setSpectating(spectating: boolean) {
     isSpectating = spectating && mode === "own_view";
     root.toggleAttribute("data-spectating", isSpectating);
-    // For the popup, which stays off the bar.
-    (container.host as HTMLElement).style.setProperty(
-      "--bar",
-      isSpectating ? `${SPECTATOR_BAR}px` : "0px",
-    );
-    if (isSpectating) gesture.start();
-    else gesture.stop();
+    if (isSpectating) scroll.start();
+    else scroll.stop();
   }
 
   layout();
   setSpectating(false);
-  // First, so the panel and the popup stand over it.
+  // First, so the panel stands over it.
   container.prepend(root);
   window.addEventListener("resize", layout);
 
@@ -337,10 +332,12 @@ export function createView({
     },
     open,
     layer,
+    stage,
     get isSpectating() {
       return isSpectating;
     },
     setSpectating,
+    goTo: scroll.goTo,
     get cursor() {
       const isHeld = pointed !== null && performance.now() < pointed.until;
       return { at: cursorAt, on: isHeld ? (pointed?.element ?? null) : null };
@@ -358,7 +355,7 @@ export function createView({
       if (isSpectating) await wait(CURSOR_GLIDE_MS);
     },
     destroy() {
-      gesture.stop();
+      scroll.stop();
       window.removeEventListener("resize", layout);
       root.remove();
     },
