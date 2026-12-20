@@ -76,4 +76,5 @@ packages/skills/*-workspace/
 /.agents/
 /.claude/
 /.codex/
+/.impeccable/
 skills-lock.json
