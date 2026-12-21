@@ -89,7 +89,7 @@ function UsageChart({ data: { usage, days } }: UsageChartProps) {
   return (
     <div className="flex flex-col gap-6">
       <TokensPerDayChart days={days} />
-      <ModelUsageTable models={usage.models} hasCost={false} />
+      <ModelUsageTable models={usage.models} />
     </div>
   );
 }

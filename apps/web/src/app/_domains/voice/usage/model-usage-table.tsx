@@ -7,14 +7,10 @@ import { USAGE_SWATCHES } from "./usage-colors";
 
 type ModelUsageTableProps = {
   models: TokenUsageSummary["models"];
-  hasCost?: boolean;
 };
 
-/** What each model used. */
-export function ModelUsageTable({
-  models,
-  hasCost = true,
-}: ModelUsageTableProps) {
+/** What each model used and cost. */
+export function ModelUsageTable({ models }: ModelUsageTableProps) {
   return (
     <table className="w-full text-xs sm:text-sm">
       <thead>
@@ -22,9 +18,7 @@ export function ModelUsageTable({
           <th className="pb-2 text-left font-normal">Model</th>
           <TokensHeading direction="input">In</TokensHeading>
           <TokensHeading direction="output">Out</TokensHeading>
-          {hasCost && (
-            <th className="pb-2 pl-3 text-right font-normal">Cost</th>
-          )}
+          <th className="pb-2 pl-3 text-right font-normal">Cost</th>
         </tr>
       </thead>
       <tbody>
@@ -42,11 +36,7 @@ export function ModelUsageTable({
             <td className="pt-2 pl-3 text-right">
               {formatTokens(row.outputTokens)}
             </td>
-            {hasCost && (
-              <td className="pt-2 pl-3 text-right">
-                {formatRinggit(row.cost)}
-              </td>
-            )}
+            <td className="pt-2 pl-3 text-right">{formatRinggit(row.cost)}</td>
           </tr>
         ))}
       </tbody>
