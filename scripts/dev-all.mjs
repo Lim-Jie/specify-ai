@@ -1,7 +1,9 @@
 // Runs the whole product on this machine: the dashboard on 3100, the voice
 // agent on 3102 and the example staging site on 3101, with Postgres, LiveKit,
-// Mailpit and Inngest in Docker. Ctrl+C stops the three programs and leaves the
-// Docker services up; `pnpm dev:all:stop` stops those.
+// Mailpit and Inngest in Docker. In a terminal each program's log has its own
+// tab; piped, they are one stream with the program's name before each line.
+// Ctrl+C stops the three programs and leaves the Docker services up;
+// `pnpm dev:all:stop` stops those.
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -10,6 +12,8 @@ import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
+
+import { openLogTabs } from "./dev-log-tabs.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DEMO_FILE = join(ROOT, ".specify-demo.json");
@@ -28,30 +32,36 @@ const PROGRAMS = [
     name: "web",
     label: "dashboard",
     port: 3100,
-    colour: 36,
     args: ["--filter", "web", "dev", "--port", "3100"],
   },
   {
     name: "voice",
     label: "voice agent",
     port: 3102,
-    colour: 32,
     args: ["--filter", "voice-agent", "dev"],
   },
   {
     name: "staging",
     label: "staging site",
     port: 3101,
-    colour: 33,
     args: ["--filter", "@workspace/example-staging-site", "dev"],
   },
 ];
 
+/** Enough to hold an error and its stack. */
+const LINES_AFTER_A_CRASH = 30;
+
 const children = [];
 let stopping = false;
+let tabs = null;
 
 function say(message) {
   console.log(`\n> ${message}`);
+}
+
+function report(message) {
+  if (tabs) tabs.write("overview", message);
+  else console.log(message);
 }
 
 function fail(message) {
@@ -142,36 +152,34 @@ function answersOn(port) {
   });
 }
 
-async function waitForPort(port) {
+async function waitUntilReady({ label, port }) {
   while (!stopping && !(await answersOn(port))) {
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
+  if (!stopping) report(`The ${label} is ready.`);
 }
 
-function start({ name, label, colour, args }) {
+function start({ name, label, args }) {
   // Its own process group, so stopping it also reaches what pnpm starts.
   const child = spawn("pnpm", args, {
     cwd: ROOT,
     detached: true,
     stdio: ["ignore", "pipe", "pipe"],
-    env: process.stdout.isTTY
-      ? { ...process.env, FORCE_COLOR: "1" }
-      : process.env,
+    env: tabs ? { ...process.env, FORCE_COLOR: "1" } : process.env,
   });
-  const prefix = process.stdout.isTTY
-    ? `\x1b[${colour}m${name.padEnd(7)}\x1b[0m |`
-    : `${name.padEnd(7)} |`;
   for (const stream of [child.stdout, child.stderr]) {
-    createInterface({ input: stream }).on("line", (line) =>
-      console.log(`${prefix} ${line}`),
-    );
+    createInterface({ input: stream }).on("line", (line) => {
+      if (tabs) tabs.write(name, line);
+      else console.log(`${name.padEnd(7)} | ${line}`);
+    });
   }
   child.on("exit", (code) => {
     if (stopping) return;
+    tabs?.close();
     console.error(
       `\nThe ${label} stopped (exit code ${code}). Stopping the rest.`,
     );
-    void stop(1);
+    void stop(1, name);
   });
   children.push(child);
 }
@@ -185,9 +193,10 @@ function signalGroup(child, signal) {
   }
 }
 
-async function stop(exitCode) {
+async function stop(exitCode, crashed) {
   if (stopping) return;
   stopping = true;
+  tabs?.close();
   console.log("\nStopping. This can take ten seconds.");
   for (const child of children) signalGroup(child, "SIGTERM");
   const deadline = Date.now() + 10_000;
@@ -199,6 +208,11 @@ async function stop(exitCode) {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   for (const child of children) signalGroup(child, "SIGKILL");
+  // Its tab is gone by now, and the reason was in it.
+  if (tabs && crashed) {
+    const lines = tabs.lastLines(crashed, LINES_AFTER_A_CRASH);
+    console.error(`\nThe end of its log:\n\n${lines.join("\n")}`);
+  }
   console.log("\nStopped. Docker services are still up: pnpm dev:all:stop.");
   process.exit(exitCode);
 }
@@ -262,17 +276,30 @@ createEnvFile("examples/staging-site/.env.local", {
 
 process.on("SIGINT", () => void stop(0));
 process.on("SIGTERM", () => void stop(0));
+// Closing the terminal. The programs are in process groups of their own, so
+// they would stay behind, and what is printed from then on has nowhere to go.
+process.on("SIGHUP", () => void stop(0));
+process.stdout.on("error", () => undefined);
+process.stderr.on("error", () => undefined);
 
-say("Starting the dashboard, the voice agent and the staging site.");
+if (process.stdin.isTTY && process.stdout.isTTY) {
+  tabs = openLogTabs(
+    { overview: "Overview", web: "Web", voice: "Voice", staging: "Staging" },
+    { onInterrupt: () => void stop(0) },
+  );
+}
+
+report("\nStarting the dashboard, the voice agent and the staging site.");
 for (const program of PROGRAMS) start(program);
-await Promise.all(PROGRAMS.map(({ port }) => waitForPort(port)));
+await Promise.all(PROGRAMS.map(waitUntilReady));
 
 if (!stopping) {
-  console.log(`
+  report(`
 Dashboard      ${demo.dashboard}
 Login          ${demo.email}  ${demo.password}
-Reviewer link  ${demo.reviewerLink}
 Mail           http://localhost:8026
+Reviewer link
+${demo.reviewerLink}
 
 Ctrl+C stops everything except the Docker services.
 `);

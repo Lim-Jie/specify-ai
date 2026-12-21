@@ -19,7 +19,7 @@ pnpm install
 pnpm dev:all
 ```
 
-It prints the dashboard address, a login, and a reviewer link to a demo shop. Open the reviewer link, press the button in the corner and choose Speak with AI. Ctrl+C stops it, and `pnpm dev:all:stop` stops the Docker services too.
+It opens on a tab with the dashboard address, a login, and a reviewer link to a demo shop. The dashboard, the voice agent and the demo shop each have their own tab for their log: press 1 to 4 to switch, and look for the red `!` that marks an error. Open the reviewer link, press the button in the corner and choose Speak with AI. Ctrl+C stops it, and `pnpm dev:all:stop` stops the Docker services too.
 
 ## Set it up
 
