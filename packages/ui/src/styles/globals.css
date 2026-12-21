@@ -72,6 +72,14 @@
   --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
   --tracking-normal: 0em;
   --spacing: 0.25rem;
+
+  /* Code blocks are dark in both themes, so .dark does not repeat these. */
+  --code: oklch(0.303 0.009 248.1);
+  --code-header: oklch(0.204 0.007 258.4);
+  --code-foreground: oklch(0.973 0.002 247.8);
+  --code-muted: oklch(0.659 0.005 258.3);
+  --code-name: oklch(0.878 0.154 96.1);
+  --code-string: oklch(0.768 0.123 284.7);
 }
 
 .dark {
@@ -197,6 +205,12 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-code: var(--code);
+  --color-code-header: var(--code-header);
+  --color-code-foreground: var(--code-foreground);
+  --color-code-muted: var(--code-muted);
+  --color-code-name: var(--code-name);
+  --color-code-string: var(--code-string);
 
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
