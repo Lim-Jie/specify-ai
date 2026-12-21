@@ -1,16 +1,16 @@
 import { createElement } from "../dom.js";
-import { createOrb, ORB_PALETTES } from "./orb.js";
+import { BALL_PALETTES, createBall } from "./ball.js";
 
 const MEMBERS = {
   consultant: {
     name: "Consultant",
     role: "Talks with you and writes the comments.",
-    palette: ORB_PALETTES.blue,
+    palette: BALL_PALETTES.blue,
   },
   developer: {
     name: "Developer",
     role: "Makes live edits, seen in the Spectator view.",
-    palette: ORB_PALETTES.orange,
+    palette: BALL_PALETTES.orange,
   },
 } as const;
 
@@ -19,9 +19,9 @@ export type CrewMember = keyof typeof MEMBERS;
 const THINKING = { motion: 1, size: 0 };
 
 function createMember({ name, role, palette }: (typeof MEMBERS)[CrewMember]) {
-  const orb = createOrb({ palette });
-  orb.setLevel(THINKING);
-  orb.setAwake(false);
+  const ball = createBall({ palette });
+  ball.setLevel(THINKING);
+  ball.setAwake(false);
   const element = createElement(
     "li",
     {
@@ -29,7 +29,7 @@ function createMember({ name, role, palette }: (typeof MEMBERS)[CrewMember]) {
       attributes: { tabindex: "0", "aria-label": `${name}. ${role}` },
     },
     [
-      orb.element,
+      ball.element,
       createElement("span", { className: "crew-role" }, [
         createElement("strong", { text: name }),
         createElement("span", { text: role }),
@@ -41,9 +41,9 @@ function createMember({ name, role, palette }: (typeof MEMBERS)[CrewMember]) {
     setThinking(thinking: boolean) {
       if (element.hasAttribute("data-thinking") === thinking) return;
       element.toggleAttribute("data-thinking", thinking);
-      orb.setAwake(thinking);
+      ball.setAwake(thinking);
     },
-    destroy: () => orb.destroy(),
+    destroy: () => ball.destroy(),
   };
 }
 

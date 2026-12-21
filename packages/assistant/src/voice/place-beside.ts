@@ -1,5 +1,5 @@
 import type { PictureBox as Box, PictureSize as Size } from "@fasterfixes/core";
-import { ARROW_ROOM } from "./target-cursor.js";
+import { ARROW_ROOM } from "./pointer.js";
 
 const GAP = 12;
 /** The name of the element stands above it, or below one at the very top. */

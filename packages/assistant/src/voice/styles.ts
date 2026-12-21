@@ -1,7 +1,6 @@
 import type { WidgetPosition } from "@fasterfixes/core";
 import {
   COMPARE_CARD_CSS,
-  CONTRAST_FILTER,
   FLAG_CSS,
   PICTURE_VIEWER_CSS,
 } from "@fasterfixes/widget/internal";
@@ -14,7 +13,7 @@ import {
   SPECTATOR_BAR,
 } from "../layout.js";
 
-/** Everything the second file shows. Flat colours and thin lines; only the orb has depth. */
+/** Everything the second file shows. Flat colours and thin lines; only the ball has depth. */
 export function voiceCss(position: WidgetPosition) {
   const place = placeParts(position);
   return `
@@ -68,8 +67,8 @@ export function voiceCss(position: WidgetPosition) {
   }
   .crew-member { position: relative; display: grid; place-items: center; height: 56px; }
   .crew-member + .crew-member { border-top: 1px solid var(--line); }
-  .crew-member .orb { width: 34px; height: 34px; filter: grayscale(1); opacity: 0.45; transition: filter 0.3s, opacity 0.3s; }
-  .crew-member[data-thinking] .orb { filter: none; opacity: 1; }
+  .crew-member .ball { width: 34px; height: 34px; filter: grayscale(1); opacity: 0.45; transition: filter 0.3s, opacity 0.3s; }
+  .crew-member[data-thinking] .ball { filter: none; opacity: 1; }
   .crew-member:focus-visible { background: var(--fill); }
   .crew-role {
     position: absolute;
@@ -92,7 +91,7 @@ export function voiceCss(position: WidgetPosition) {
   .crew-role strong { color: var(--text); font-size: 13px; font-weight: 600; }
   .crew-member:hover .crew-role, .crew-member:focus .crew-role { visibility: visible; }
 
-  /* Room for the orb at its widest, so nothing around it moves. */
+  /* Room for the ball at its widest, so nothing around it moves. */
   .stage { display: grid; place-items: center; height: 248px; padding-top: 16px; }
   .face {
     display: block;
@@ -107,8 +106,8 @@ export function voiceCss(position: WidgetPosition) {
   }
   .face:disabled { cursor: default; }
   .face:focus-visible { filter: brightness(0.9); }
-  .orb { display: block; width: 100%; height: 100%; border-radius: 50%; will-change: transform; }
-  .orb canvas { display: block; width: 100%; height: 100%; }
+  .ball { display: block; width: 100%; height: 100%; border-radius: 50%; will-change: transform; }
+  .ball canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
 
   .caption {
     height: 66px;
@@ -417,14 +416,24 @@ export function voiceCss(position: WidgetPosition) {
     pointer-events: none;
   }
   .view-layer .target { position: absolute; z-index: auto; }
-  .target-corner {
+  .target-outline {
+    --round: max(6px, calc(var(--radius, 0px) + 4px));
     position: absolute;
     top: 0;
     left: 0;
-    clip-path: polygon(0 0, 100% 0, 100% 3px, 3px 3px, 3px 100%, 0 100%);
-    -webkit-backdrop-filter: ${CONTRAST_FILTER};
-    backdrop-filter: ${CONTRAST_FILTER};
-    transform-origin: 0 0;
+    border: 2px solid var(--accent);
+    border-radius: var(--round);
+    /* As around the arrow: it parts the line from a page of the same colour. */
+    box-shadow: 0 0 0 1px var(--on-accent);
+    opacity: 0;
+  }
+  .target-outline::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border: 5px solid var(--accent);
+    border-radius: calc(var(--round) + 5px);
+    opacity: 0.22;
   }
   .target-arrow {
     position: absolute;
@@ -446,14 +455,18 @@ export function voiceCss(position: WidgetPosition) {
     position: absolute;
     top: 0;
     left: 0;
-    max-width: 260px;
-    padding: 4px 7px;
+    max-width: min(260px, 45vw);
+    height: 22px;
+    padding: 0 8px;
     overflow: hidden;
+    border-radius: 5px;
     background: var(--accent);
     color: var(--on-accent);
-    font: 600 12px/1.2 var(--font);
+    box-shadow: 0 0 0 1px var(--on-accent);
+    font: 600 12px/22px var(--font);
     text-overflow: ellipsis;
     white-space: nowrap;
+    opacity: 0;
   }
 
   @media (max-width: 759px) {
@@ -466,7 +479,7 @@ export function voiceCss(position: WidgetPosition) {
     .crew { top: 8px; right: auto; left: 8px; width: auto; border: 0; background: none; }
     .crew-member { width: 40px; height: 40px; }
     .crew-member + .crew-member { border: 0; }
-    .crew-member .orb { width: 28px; height: 28px; }
+    .crew-member .ball { width: 28px; height: 28px; }
     .crew-role { right: auto; left: calc(100% + 4px); }
     .model { left: 52px; }
     .model-list { left: -44px; }

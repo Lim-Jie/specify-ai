@@ -36,7 +36,7 @@ const STATE_WORDS: Record<VoiceState, string> = {
   reconnecting: "Reconnecting",
   offline: "Not connected",
 };
-/** The orb shows the others. */
+/** The ball shows the others. */
 const WORDS_TO_READ = ["Connecting", "Reconnecting", "Muted"];
 /** Long enough to read the end of a sentence. */
 const CAPTION_STAYS_MS = 5000;

@@ -5,9 +5,9 @@ import { withoutToken } from "../page-url.js";
 import { createElement } from "../dom.js";
 import { SPECTATOR_BAR } from "../layout.js";
 import type { ElementRefs } from "./element-refs.js";
+import { pointOn } from "./pointer.js";
+import type { Point } from "./pointer.js";
 import { PageError } from "./rpc-reply.js";
-import { pointOn } from "./target-cursor.js";
-import type { Point } from "./target-cursor.js";
 import { createViewScroll } from "./view-scroll.js";
 
 const FIRST_LOAD_TIMEOUT_MS = 20_000;

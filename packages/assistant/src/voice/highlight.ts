@@ -1,7 +1,7 @@
 import { SPECTATOR_BAR } from "../layout.js";
 import { findInUserPage } from "./page-spot.js";
 import type { PageSpot } from "./page-spot.js";
-import { createTargetCursor, pointOn } from "./target-cursor.js";
+import { createPointer, pointOn } from "./pointer.js";
 import type { View } from "./view.js";
 
 export type Highlight = {
@@ -49,10 +49,10 @@ export function createHighlight({
   locate,
 }: HighlightInput): Highlight {
   const listening = new AbortController();
-  const ownCursor = createTargetCursor();
-  const userCursor = createTargetCursor();
-  view.layer.append(ownCursor.element);
-  container.appendChild(userCursor.element);
+  const ownPointer = createPointer();
+  const userPointer = createPointer();
+  view.layer.append(ownPointer.element);
+  container.appendChild(userPointer.element);
   let target: Target | null = null;
   let userElement: Element | null = null;
   let matchedAt = "";
@@ -83,7 +83,7 @@ export function createHighlight({
     }
     const label = target?.label ?? "";
     const userBox = boxOf(userElement);
-    userCursor.draw(
+    userPointer.draw(
       {
         at: userBox && pointOn(userBox),
         box: userBox,
@@ -99,7 +99,7 @@ export function createHighlight({
     const subject = target?.element ?? cursor.on;
     const box = boxOf(subject);
     const height = window.innerHeight - SPECTATOR_BAR;
-    ownCursor.draw(
+    ownPointer.draw(
       {
         at: box ? pointOn(box) : cursor.at,
         box,
@@ -143,8 +143,8 @@ export function createHighlight({
     destroy() {
       cancelAnimationFrame(frame);
       listening.abort();
-      ownCursor.element.remove();
-      userCursor.element.remove();
+      ownPointer.element.remove();
+      userPointer.element.remove();
     },
   };
 }

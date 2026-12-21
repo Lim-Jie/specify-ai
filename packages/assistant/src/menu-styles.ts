@@ -58,7 +58,7 @@ export const menuCss = (position: WidgetPosition) => `
   .specify .main[data-live] { border-color: var(--line); background: var(--ff-background); }
   .main > * { grid-area: 1 / 1; display: block; }
   .main-slot { width: 34px; height: 34px; }
-  .main-slot .orb, .main-slot canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+  .main-slot .ball, .main-slot canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
 
   .specify .spectate {
     position: absolute;
