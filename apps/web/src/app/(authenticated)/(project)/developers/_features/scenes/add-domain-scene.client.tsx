@@ -20,12 +20,18 @@ const CURSOR_PATH: CursorStop[] = [
   { target: "rest", at: DURATION },
 ];
 
-type AddLinkSceneProps = {
+type AddDomainSceneProps = {
   projectName: string;
   domain: string;
+  /** Where the dashboard runs, without the protocol. */
+  dashboardHost: string;
 };
 
-export function AddLinkScene({ projectName, domain }: AddLinkSceneProps) {
+export function AddDomainScene({
+  projectName,
+  domain,
+  dashboardHost,
+}: AddDomainSceneProps) {
   return (
     <SceneStage
       caption={`On the Settings page, ${domain} is typed into the Domain field and saved with Update.`}
@@ -33,7 +39,11 @@ export function AddLinkScene({ projectName, domain }: AddLinkSceneProps) {
       finishedAt={RESET - 200}
       cursorPath={CURSOR_PATH}
     >
-      <DashboardWindow page="Settings" projectName={projectName}>
+      <DashboardWindow
+        page="Settings"
+        projectName={projectName}
+        host={dashboardHost}
+      >
         <div className="mx-auto flex max-w-72 flex-col gap-4 rounded-md border p-4">
           <div className="flex flex-col gap-1.5">
             <span className="font-medium">Project name</span>

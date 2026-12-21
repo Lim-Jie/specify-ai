@@ -31,7 +31,7 @@ import { NoProjectsCard } from "./no-projects-card.client";
 
 const DEVELOPER_GUIDES = [
   { label: "Local site", href: "/developers/local" },
-  { label: "Staging site", href: "/developers/staging" },
+  { label: "Deployed site", href: "/developers/deployed" },
 ] as const;
 
 export function ProjectNavigation() {

@@ -31,11 +31,14 @@ type CreateProjectSceneProps = {
   project: GuideProject;
   /** The address the site of the example runs on. */
   domain: string;
+  /** Where the dashboard runs, without the protocol. */
+  dashboardHost: string;
 };
 
 export function CreateProjectScene({
   project,
   domain,
+  dashboardHost,
 }: CreateProjectSceneProps) {
   return (
     <SceneStage
@@ -44,61 +47,71 @@ export function CreateProjectScene({
       finishedAt={RESET - 200}
       cursorPath={CURSOR_PATH}
     >
-      <DashboardWindow page="Home" projectName="Acme">
+      <DashboardWindow
+        page="Home"
+        projectName="Acme"
+        host={dashboardHost}
+        overlay={
+          <>
+            <Shown
+              from={DIALOG_IN}
+              until={RESET}
+              className="absolute inset-0 bg-foreground/15 dark:bg-background/60"
+            />
+            <div className="absolute inset-0 grid place-items-center">
+              <Popped
+                from={DIALOG_IN}
+                until={CREATE + 160}
+                className="col-start-1 row-start-1 flex w-64 flex-col gap-3 rounded-md border bg-background p-4 shadow-lg"
+              >
+                <DialogTitle>New project</DialogTitle>
+                <MockField
+                  label="Project name"
+                  placeholder="Client Site XYZ"
+                  text={project.name}
+                  typing={NAME}
+                  focus={{ from: DIALOG_IN, until: DOMAIN.from - 160 }}
+                  clearedAt={RESET}
+                />
+                <MockField
+                  label="Project domain"
+                  placeholder="client.com"
+                  text={domain}
+                  typing={DOMAIN}
+                  focus={{ from: DOMAIN.from - 160, until: CREATE }}
+                  clearedAt={RESET}
+                />
+                <Pressed
+                  at={CREATE}
+                  target="submit"
+                  className="self-end rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground"
+                >
+                  Create project
+                </Pressed>
+              </Popped>
+              <Popped
+                from={CREATE + 260}
+                until={RESET}
+                className="col-start-1 row-start-1 flex w-64 flex-col gap-3 rounded-md border bg-background p-4 shadow-lg"
+              >
+                <DialogTitle>Project created</DialogTitle>
+                <div className="flex items-center gap-2 rounded-md border bg-muted p-2 font-mono text-[10px]">
+                  <span className="min-w-0 flex-1 truncate">
+                    {project.publicId}
+                  </span>
+                  <Copy className="size-3 shrink-0" />
+                </div>
+                <span className="rounded-md bg-primary py-1.5 text-center font-medium text-primary-foreground">
+                  Done
+                </span>
+              </Popped>
+            </div>
+          </>
+        }
+      >
         <HomeContent />
         <ProjectMenu />
       </DashboardWindow>
-      <Shown
-        from={DIALOG_IN}
-        until={RESET}
-        className="absolute inset-0 rounded-md bg-foreground/15 dark:bg-background/60"
-      />
-      <div className="absolute inset-0 grid place-items-center">
-        <Popped
-          from={DIALOG_IN}
-          until={CREATE + 160}
-          className="col-start-1 row-start-1 flex w-64 flex-col gap-3 rounded-md border bg-background p-4 shadow-lg"
-        >
-          <DialogTitle>New project</DialogTitle>
-          <MockField
-            label="Project name"
-            placeholder="Client Site XYZ"
-            text={project.name}
-            typing={NAME}
-            focus={{ from: DIALOG_IN, until: DOMAIN.from - 160 }}
-            clearedAt={RESET}
-          />
-          <MockField
-            label="Project domain"
-            placeholder="client.com"
-            text={domain}
-            typing={DOMAIN}
-            focus={{ from: DOMAIN.from - 160, until: CREATE }}
-            clearedAt={RESET}
-          />
-          <Pressed
-            at={CREATE}
-            target="submit"
-            className="self-end rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground"
-          >
-            Create project
-          </Pressed>
-        </Popped>
-        <Popped
-          from={CREATE + 260}
-          until={RESET}
-          className="col-start-1 row-start-1 flex w-64 flex-col gap-3 rounded-md border bg-background p-4 shadow-lg"
-        >
-          <DialogTitle>Project created</DialogTitle>
-          <div className="flex items-center gap-2 rounded-md border bg-muted p-2 font-mono text-[10px]">
-            <span className="min-w-0 flex-1 truncate">{project.publicId}</span>
-            <Copy className="size-3 shrink-0" />
-          </div>
-          <span className="rounded-md bg-primary py-1.5 text-center font-medium text-primary-foreground">
-            Done
-          </span>
-        </Popped>
-      </div>
       <span data-target="rest" className="absolute top-3/5 left-2/3" />
       <span data-target="aside" className="absolute top-4/5 left-1/2" />
     </SceneStage>

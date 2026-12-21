@@ -14,8 +14,8 @@ export function GuideSteps({ children }: GuideStepsProps) {
 
 type GuideStepProps = {
   title: string;
-  /** What to know about the step, in one sentence. */
-  sentence: React.ReactNode;
+  /** What to know about the step, in one sentence at most. */
+  sentence?: React.ReactNode;
   /** What the step looks like. */
   children: React.ReactNode;
 };
@@ -26,8 +26,10 @@ export function GuideStep({ title, sentence, children }: GuideStepProps) {
       <h2 className="flex items-center gap-3 text-base font-medium before:flex before:size-7 before:shrink-0 before:items-center before:justify-center before:rounded-full before:border before:text-xs before:tabular-nums before:content-[counter(step)]">
         {title}
       </h2>
-      <div className="mt-1 flex flex-col gap-3 sm:pl-10">
-        <p className="text-sm text-muted-foreground">{sentence}</p>
+      <div className="mt-2 flex flex-col gap-3 sm:pl-10">
+        {sentence && (
+          <p className="text-sm text-muted-foreground">{sentence}</p>
+        )}
         {children}
       </div>
     </li>

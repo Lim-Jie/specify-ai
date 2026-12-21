@@ -59,10 +59,10 @@ export function InstallSection({ projectId }: InstallSectionProps) {
           </Link>{" "}
           or a{" "}
           <Link
-            href="/developers/staging"
+            href="/developers/deployed"
             className="text-primary hover:underline"
           >
-            staging site
+            deployed site
           </Link>
           .
         </p>

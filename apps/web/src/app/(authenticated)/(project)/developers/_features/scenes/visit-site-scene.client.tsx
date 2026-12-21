@@ -1,6 +1,7 @@
 "use client";
 
 import { FADE, type CursorStop } from "../../_helpers/scene-timeline";
+import { BrowserWindow } from "./browser-window.client";
 import { Caret, Shown, TypedText } from "./scene-parts.client";
 import { SceneStage } from "./scene-stage.client";
 import { CommentFlag, PinBox, Widget } from "./widget-mock.client";
@@ -48,17 +49,9 @@ export function VisitSiteScene({
       finishedAt={RESET - 200}
       cursorPath={CURSOR_PATH}
     >
-      <div className="flex h-full flex-col overflow-hidden rounded-md border bg-background shadow-sm">
-        <div className="flex items-center gap-3 border-b bg-sidebar px-3 py-1.5">
-          <span className="flex gap-1.5">
-            <span className="size-2 rounded-full bg-border" />
-            <span className="size-2 rounded-full bg-border" />
-            <span className="size-2 rounded-full bg-border" />
-          </span>
-          <span
-            data-target="address"
-            className="relative flex h-6 min-w-0 flex-1 items-center rounded-md border bg-background px-2.5"
-          >
+      <BrowserWindow
+        address={
+          <>
             <Shown
               from={FOCUS_ADDRESS}
               until={ENTER}
@@ -73,21 +66,20 @@ export function VisitSiteScene({
               <TypedText text={suffix} typing={TYPING} />
               <Caret focus={{ from: FOCUS_ADDRESS, until: ENTER }} />
             </Shown>
-          </span>
-        </div>
-        <div className="relative flex-1">
-          <SitePage name={projectName} />
-          <Widget
-            from={WIDGET_IN}
-            until={RESET}
-            openedAt={OPEN_WIDGET}
-            selectedAt={SELECT}
-            commentedAt={COMMENT}
-          />
-          <PinBox {...PIN} typedAt={TYPE_PIN} />
-          <span data-target="rest" className="absolute top-3/4 left-3/5" />
-        </div>
-      </div>
+          </>
+        }
+      >
+        <SitePage name={projectName} />
+        <Widget
+          from={WIDGET_IN}
+          until={RESET}
+          openedAt={OPEN_WIDGET}
+          selectedAt={SELECT}
+          commentedAt={COMMENT}
+        />
+        <PinBox {...PIN} typedAt={TYPE_PIN} />
+        <span data-target="rest" className="absolute top-3/4 left-3/5" />
+      </BrowserWindow>
     </SceneStage>
   );
 }

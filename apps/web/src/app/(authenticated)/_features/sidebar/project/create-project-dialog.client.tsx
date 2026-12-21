@@ -33,9 +33,14 @@ import { CreateProjectSchema } from "@/app/(authenticated)/_services/create-proj
 
 type CreateProjectDialogProps = {
   children?: React.ReactNode;
+  /** Stays on the page it was opened from, instead of opening the Project. */
+  staysOnPage?: boolean;
 };
 
-export function CreateProjectDialog({ children }: CreateProjectDialogProps) {
+export function CreateProjectDialog({
+  children,
+  staysOnPage = false,
+}: CreateProjectDialogProps) {
   const trpc = useTRPC();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -91,7 +96,7 @@ export function CreateProjectDialog({ children }: CreateProjectDialogProps) {
 
   const handleCreatedDialogClose = () => {
     setCreatedProjectId(null);
-    router.push("/inbox");
+    if (!staysOnPage) router.push("/inbox");
   };
 
   const handleOpenChange = (nextOpen: boolean) => {

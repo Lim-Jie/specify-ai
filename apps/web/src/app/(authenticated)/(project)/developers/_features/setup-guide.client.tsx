@@ -1,6 +1,5 @@
 "use client";
 
-import { CreateProjectDialog } from "@/app/(authenticated)/_features/sidebar/project/create-project-dialog.client";
 import { CodeSnippet } from "@/app/_components/code-snippet";
 import { getSpecifyUrl } from "@/app/_domains/project/_helpers/specify-invite";
 import { SPECIFY_INSTALL_COMMAND } from "@/app/_domains/project/_helpers/specify-snippets";
@@ -13,8 +12,10 @@ import {
 } from "@workspace/ui/components/accordion";
 import Link from "next/link";
 import { GUIDE_LINK, GuideStep, GuideSteps } from "../_components/guide-text";
+import { ServerSetupLink } from "../_components/server-setup-link";
 import type { GuideProject } from "../_types/guide-project";
-import { AddLinkScene } from "./scenes/add-link-scene.client";
+import { ProjectPicker } from "./project-picker.client";
+import { AddDomainScene } from "./scenes/add-domain-scene.client";
 import { CreateProjectScene } from "./scenes/create-project-scene.client";
 import { VisitSiteScene } from "./scenes/visit-site-scene.client";
 
@@ -25,10 +26,11 @@ type SetupGuideProps = {
   domain: string;
   /** Where the dashboard runs, as the site reaches it. */
   origin: string;
-  /** What each step says that depends on where the site runs. */
-  server: React.ReactNode;
-  addLink: React.ReactNode;
-  usage: React.ReactNode;
+  /** What the steps say that depends on where the site runs. */
+  domainTitle: string;
+  domainSentence: React.ReactNode;
+  usage: string;
+  visitTitle: string;
   address: React.ReactNode;
   /** What to look up, folded away under the steps. */
   children: React.ReactNode;
@@ -40,57 +42,51 @@ export function SetupGuide({
   project,
   domain,
   origin,
-  server,
-  addLink,
+  domainTitle,
+  domainSentence,
   usage,
+  visitTitle,
   address,
   children,
 }: SetupGuideProps) {
   const url = new URL(getSpecifyUrl(domain));
+  const dashboardHost = new URL(origin).host;
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
       <h1 className="text-xl font-semibold">{title}</h1>
       <GuideSteps>
-        <GuideStep
-          title="Create a project"
-          sentence={
-            <>
-              Use {project.name}, or{" "}
-              <CreateProjectDialog>
-                <button
-                  type="button"
-                  className={`cursor-pointer ${GUIDE_LINK}`}
-                >
-                  create a project
-                </button>
-              </CreateProjectDialog>
-              .
-            </>
-          }
-        >
-          <CreateProjectScene project={project} domain={domain} />
-          <p className="text-xs text-muted-foreground">{server}</p>
+        <GuideStep title="Create a project or link an existing one">
+          <ProjectPicker />
+          <CreateProjectScene
+            project={project}
+            domain={domain}
+            dashboardHost={dashboardHost}
+          />
+          <p className="text-xs text-muted-foreground">
+            Self-hosting? <ServerSetupLink>See GitHub</ServerSetupLink>.
+          </p>
         </GuideStep>
-        <GuideStep title="Add your site's link" sentence={addLink}>
-          <AddLinkScene projectName={project.name} domain={domain} />
+        <GuideStep title={domainTitle} sentence={domainSentence}>
+          <AddDomainScene
+            projectName={project.name}
+            domain={domain}
+            dashboardHost={dashboardHost}
+          />
         </GuideStep>
-        <GuideStep
-          title="Install"
-          sentence="The HTML version needs no install."
-        >
+        <GuideStep title="Install the npm package">
           <CodeSnippet language="Shell" code={SPECIFY_INSTALL_COMMAND} />
         </GuideStep>
-        <GuideStep title="Example usage" sentence={usage}>
+        <GuideStep title="Use the code block" sentence={usage}>
           <InstallSnippet publicId={project.publicId} origin={origin} />
         </GuideStep>
         <GuideStep
-          title="Visit your site"
+          title={visitTitle}
           sentence={
             <>
-              Open {address} and type your{" "}
+              Open {address} and enter a PIN from{" "}
               <Link href="/users" className={GUIDE_LINK}>
-                PIN
+                Users
               </Link>
               .
             </>

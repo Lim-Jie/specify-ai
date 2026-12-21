@@ -5,10 +5,15 @@ import { buildSecurityPolicySnippet } from "../_helpers/build-security-policy-sn
 type SecurityHeadersProps = {
   /** Where the dashboard runs. */
   origin: string;
+  /** Where browsers reach the voice server, or null when there is none. */
+  voiceAddress: string | null;
 };
 
 /** What a site must allow, when it sends any of these headers. */
-export function SecurityHeaders({ origin }: SecurityHeadersProps) {
+export function SecurityHeaders({
+  origin,
+  voiceAddress,
+}: SecurityHeadersProps) {
   return (
     <div className="border-t">
       <GuideTerms
@@ -23,13 +28,11 @@ export function SecurityHeaders({ origin }: SecurityHeadersProps) {
               <div className="flex flex-col gap-2">
                 <CodeSnippet
                   language="HTTP"
-                  code={buildSecurityPolicySnippet(origin)}
+                  code={buildSecurityPolicySnippet(origin, voiceAddress)}
                 />
                 <p>
-                  <Code>wss://livekit.example.com</Code> stands in for the{" "}
-                  <Code>LIVEKIT_PUBLIC_URL</Code> of your server. For complete
-                  screenshots, <Code>connect-src</Code> also needs the hosts of
-                  your images and fonts.
+                  For complete screenshots, also add the hosts of your images
+                  and fonts to <Code>connect-src</Code>.
                 </p>
               </div>
             ),

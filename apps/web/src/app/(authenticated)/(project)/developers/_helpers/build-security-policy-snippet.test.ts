@@ -1,15 +1,32 @@
 import { describe, expect, it } from "vitest";
 import { buildSecurityPolicySnippet } from "./build-security-policy-snippet";
 
-describe("buildSecurityPolicySnippet", () => {
-  it("allows the dashboard for scripts, requests and pictures", () => {
-    const directives = buildSecurityPolicySnippet("https://specify.acme.com")
-      .split("\n")
-      .map((line) => line.replace(/;$/, "").split(" "));
+const ORIGIN = "https://specify.acme.com";
 
-    for (const name of ["script-src", "connect-src", "img-src"]) {
-      const directive = directives.find(([first]) => first === name);
-      expect(directive).toContain("https://specify.acme.com");
-    }
+function readDirective(snippet: string, name: string) {
+  return snippet
+    .split("\n")
+    .map((line) => line.replace(/;$/, "").split(" "))
+    .find(([first]) => first === name);
+}
+
+describe("buildSecurityPolicySnippet", () => {
+  it.each(["script-src", "connect-src", "img-src"])(
+    "allows the dashboard in %s",
+    (name) => {
+      expect(
+        readDirective(buildSecurityPolicySnippet(ORIGIN, null), name),
+      ).toContain(ORIGIN);
+    },
+  );
+
+  it("allows the voice server when there is one", () => {
+    const voice = "wss://voice.acme.com";
+    expect(
+      readDirective(buildSecurityPolicySnippet(ORIGIN, voice), "connect-src"),
+    ).toEqual(["connect-src", ORIGIN, voice]);
+    expect(
+      readDirective(buildSecurityPolicySnippet(ORIGIN, null), "connect-src"),
+    ).toEqual(["connect-src", ORIGIN]);
   });
 });
