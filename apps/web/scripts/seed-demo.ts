@@ -4,14 +4,18 @@
 //   pnpm --filter web seed:demo
 
 import { hashPassword, verifyPassword } from "better-auth/crypto";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { generateApiKey } from "../src/app/_domains/project/_helpers/generate-api-key";
 import { generatePublicId } from "../src/app/_domains/project/_helpers/generate-public-id";
 import { generateReviewerToken } from "../src/app/_domains/project/_helpers/generate-reviewer-token";
+import { readReviewerPin } from "../src/app/_domains/project/_helpers/reviewer-pin";
+import type * as CreateReviewerRecord from "../src/app/_domains/project/_services/create-reviewer-record";
+import type * as GetUnusedReviewerPin from "../src/app/_domains/project/_services/get-unused-reviewer-pin";
 
 const DASHBOARD_ORIGIN = "http://localhost:3100";
 const SITE_ORIGIN = "http://localhost:3101";
@@ -28,7 +32,6 @@ const SITE_ENV_FILE = pathTo("../../../examples/staging-site/.env.local");
 
 const DemoFileSchema = z.object({
   password: z.string(),
-  reviewerToken: z.string(),
 });
 
 if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
@@ -36,14 +39,21 @@ refuseUnlessLocal(process.env.DATABASE_URL);
 
 // Imported after the check, because the client reads the same variable.
 const { prisma } = await import("@workspace/db");
-const { createReviewerRecord } =
-  await import("../src/app/_domains/project/_services/create-reviewer-record");
+// Required, because Node finds no named export in @workspace/db, a CommonJS
+// package in TypeScript, when an ES module imports it by name.
+const load = createRequire(import.meta.url);
+const { createReviewerRecord } = load(
+  "../src/app/_domains/project/_services/create-reviewer-record",
+) as typeof CreateReviewerRecord;
+const { getUnusedReviewerPin } = load(
+  "../src/app/_domains/project/_services/get-unused-reviewer-pin",
+) as typeof GetUnusedReviewerPin;
 
 const previous = await readDemoFile();
 const user = await seedOwner();
 const organization = await seedOrganization(user.id);
 const project = await seedProject(organization.id);
-const reviewerToken = await seedReviewer(project.id);
+const reviewerPin = await seedReviewer(project.id);
 
 await writeFile(
   DEMO_FILE,
@@ -53,8 +63,8 @@ await writeFile(
       email: EMAIL,
       password: user.password,
       projectId: project.publicId,
-      reviewerToken,
-      reviewerLink: `${SITE_ORIGIN}/?ff_token=${reviewerToken}`,
+      reviewerLink: `${SITE_ORIGIN}/?specify`,
+      reviewerPin,
     },
     null,
     2,
@@ -197,31 +207,27 @@ async function seedProject(organizationId: string) {
 async function seedReviewer(projectId: string) {
   const existing = await prisma.reviewer.findFirst({
     where: { projectId, name: REVIEWER_NAME },
-    select: { id: true, token: true, isActive: true },
+    select: { id: true, pinEncrypted: true, isActive: true },
   });
-  if (
-    existing?.isActive &&
-    previous &&
-    createHash("sha256").update(previous.reviewerToken).digest("hex") ===
-      existing.token
-  ) {
-    return previous.reviewerToken;
-  }
+  const current = readReviewerPin(existing?.pinEncrypted ?? null);
+  if (existing?.isActive && current) return current;
 
-  const token = generateReviewerToken();
+  const pin = await getUnusedReviewerPin(projectId);
+  const stored = { pinHash: pin.hash, pinEncrypted: pin.encrypted };
   if (existing) {
     await prisma.reviewer.update({
       where: { id: existing.id },
-      data: { token: token.hash, isActive: true },
+      data: { ...stored, isActive: true },
     });
   } else {
     await createReviewerRecord({
       projectId,
       name: REVIEWER_NAME,
-      token: token.hash,
+      token: generateReviewerToken().hash,
+      ...stored,
     });
   }
-  return token.raw;
+  return pin.pin;
 }
 
 // Keeps any other line of the site's own settings.

@@ -80,6 +80,8 @@ export function subscriptionRow(overrides: Record<string, unknown> = {}) {
 export const widgetApiPrisma = {
   project: { findFirst: vi.fn() },
   reviewer: { findFirst: vi.fn() },
+  reviewerBrowser: { create: vi.fn() },
+  rateLimit: { updateMany: vi.fn() },
   subscription: { findFirst: vi.fn() },
   asset: { findMany: vi.fn(), deleteMany: vi.fn() },
   feedback: {
@@ -114,6 +116,8 @@ export function resetWidgetApiDoubles() {
 
   widgetApiPrisma.project.findFirst.mockResolvedValue(projectRow());
   widgetApiPrisma.reviewer.findFirst.mockResolvedValue(reviewerRow());
+  widgetApiPrisma.reviewerBrowser.create.mockResolvedValue({ id: "browser_1" });
+  widgetApiPrisma.rateLimit.updateMany.mockResolvedValue({ count: 1 });
   widgetApiPrisma.subscription.findFirst.mockResolvedValue(null);
   widgetApiPrisma.feedback.count.mockResolvedValue(0);
   widgetApiPrisma.feedback.findFirst.mockResolvedValue(feedbackRow());

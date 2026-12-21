@@ -3,6 +3,7 @@
  * any release. Runs the Widget against a custom `FeedbackClient`, for
  * example a localStorage backend for a demo or end-to-end tests.
  */
+export { openAccess } from "./access.js";
 export { createWidget } from "./create-widget.js";
 export type { CreateWidgetOptions } from "./create-widget.js";
 export type { HostedWidget, Widget } from "./instance.js";
@@ -18,7 +19,6 @@ export {
   spreadPins,
 } from "./pin-placement.js";
 export { hasOpenPin, numberPins, readPinBox, resolveTarget } from "./pins.js";
-export { CONTRAST_FILTER } from "./corners.js";
 export { focusPicture } from "./focus-picture.js";
 export { createPictureViewer, PICTURE_VIEWER_CSS } from "./picture-viewer.js";
 export type { PictureViewer, ViewerPicture } from "./picture-viewer.js";

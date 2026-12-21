@@ -7,9 +7,9 @@ function sha256Hex(value: string) {
 
 /**
  * The active Reviewer the token belongs to in the given Project, or null when
- * the token is absent, unknown or belongs to a deactivated Reviewer. Only a
- * hash of the token is stored, and the stored value is never accepted as a
- * token itself.
+ * the token is absent, unknown or belongs to a deactivated Reviewer. A token is
+ * the Reviewer's own, or that of a browser where they typed their PIN. Only its
+ * hash is stored, and the stored value is never accepted as a token itself.
  */
 export async function findReviewerByToken(
   token: string | null,
@@ -24,9 +24,12 @@ export async function findReviewerByToken(
   // and the links the dashboard handed out for them carry the first hash.
   return db.reviewer.findFirst({
     where: {
-      token: { in: [hash, sha256Hex(hash)] },
       projectId,
       isActive: true,
+      OR: [
+        { token: { in: [hash, sha256Hex(hash)] } },
+        { browsers: { some: { tokenHash: hash } } },
+      ],
     },
   });
 }

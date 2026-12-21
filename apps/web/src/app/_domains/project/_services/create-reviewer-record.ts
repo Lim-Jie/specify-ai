@@ -7,6 +7,8 @@ type CreateReviewerRecordInput = {
   name: string;
   /** The hash that is stored, never the raw token. */
   token: string;
+  pinHash?: string;
+  pinEncrypted?: string;
 };
 
 const MAX_ATTEMPTS = 5;

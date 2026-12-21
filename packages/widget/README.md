@@ -67,7 +67,7 @@ const widget = init({ projectId: "proj_your_project_id" });
 
 ## Visibility
 
-The Widget mounts only for Reviewers: a Reviewer token must be present (from the `ff_token` URL parameter, then local storage) and the Project must have the Widget enabled. Public visitors see nothing, and no config request is sent without a token.
+The Widget mounts only for Reviewers, on a Project that has the Widget enabled. A Reviewer opens the site with `?specify` in the address and types their PIN once: the browser keeps a Reviewer token in local storage from then on. Public visitors see nothing, and no request is sent without a token.
 
 ## Options
 

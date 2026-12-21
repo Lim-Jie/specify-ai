@@ -13,14 +13,30 @@ To read Feedback, change its Status or import Feedback from your own tools, a no
 
 ## Authentication
 
-All requests require two headers:
+All requests require two headers, except [the one that opens access](#open-access), which has no Reviewer token yet:
 
 | Header             | Description                                                                                     |
 | ------------------ | ----------------------------------------------------------------------------------------------- |
 | `x-api-key`        | The Project public ID (`proj_...`). Despite the header name, it is public and carries no secret |
-| `x-reviewer-token` | The Reviewer token of the Reviewer submitting or reading Feedback                               |
+| `x-reviewer-token` | The Reviewer token the browser was given for a [PIN](/docs/concepts/reviewer-tokens)            |
 
 Requests are also checked against the Project's allowed origins: the browser's `Origin` header must be the Project's domain, one of its subdomains, or localhost.
+
+---
+
+## Open access
+
+```
+POST /widget/access
+Content-Type: application/json
+```
+
+Trades a Reviewer's PIN, `{ "pin": "K7M2" }`, for the Reviewer token the browser keeps: `{ "reviewerToken": "..." }`. Only `x-api-key` is required.
+
+| Status | Body                                         | Meaning                                                              |
+| ------ | -------------------------------------------- | -------------------------------------------------------------------- |
+| `403`  | `code: "INVALID_PIN"`                        | No active Reviewer of the Project has this PIN                       |
+| `429`  | `code: "PIN_PAUSED"` and `retryAfterSeconds` | 20 wrong PINs within an hour. Browsers with a token are not affected |
 
 ---
 

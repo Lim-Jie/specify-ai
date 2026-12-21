@@ -1,9 +1,11 @@
 import {
+  DEFAULT_LABELS,
   DEFAULT_WIDGET_POSITION,
-  resolveReviewerToken,
+  FasterFixesClient,
   WIDGET_POSITIONS,
 } from "@fasterfixes/core";
 import type { FeedbackItem, WidgetPosition } from "@fasterfixes/core";
+import { openAccess } from "@fasterfixes/widget/internal";
 import type {
   CreateWidgetOptions,
   HostedWidget,
@@ -66,6 +68,7 @@ type StartedWidget = {
 type Dependencies = {
   startWidget: (
     options: SpecifyOptions,
+    reviewerToken: string,
     controls: WidgetControls,
   ) => StartedWidget;
   loadVoice: () => Promise<VoiceModule>;
@@ -235,14 +238,43 @@ function offerAssistant({
   };
 }
 
+/** Puts the Widget and the assistant on the page of a Reviewer. */
+function mountTools(
+  options: SpecifyOptions & { color: string },
+  reviewerToken: string,
+  { startWidget, loadVoice }: Dependencies,
+): Specify {
+  const settings = createSettingsStore();
+  const menu = createMenu({ settings, onHide: destroy });
+  const widget = startWidget(options, reviewerToken, {
+    createToolbar: menu.createToolbar,
+    isSelectionFocused: () => settings.current.focus,
+    showElsewhere: (item) => assistant.showComment(item),
+  });
+  const assistant = offerAssistant({
+    options,
+    reviewerToken,
+    loadVoice,
+    menu,
+    settings,
+    widget,
+  });
+  function destroy() {
+    assistant.destroy();
+    widget.destroy();
+  }
+  return { destroy };
+}
+
 /**
- * Starts the Faster Fixes Widget and the assistant. Both need a Reviewer token;
- * without one, or inside the assistant's own copy of the site, nothing happens.
- * Starting again replaces the previous instance.
+ * Starts the Faster Fixes Widget and the assistant for a Reviewer. For anybody
+ * else, or inside the assistant's own copy of the site, nothing happens, except
+ * that an address with `?specify` asks for a PIN. Starting again replaces the
+ * previous instance.
  */
 export function startSpecify(
   input: SpecifyOptions,
-  { startWidget, loadVoice }: Dependencies,
+  dependencies: Dependencies,
 ): Specify {
   if (typeof window === "undefined" || isAiView(window)) return INERT;
   current?.destroy();
@@ -257,29 +289,24 @@ export function startSpecify(
     apiOrigin: input.apiOrigin.replace(/\/$/, ""),
   };
 
-  // Read first: it also strips the token from the address.
-  const reviewerToken = resolveReviewerToken();
-  if (!reviewerToken) return INERT;
-
-  const settings = createSettingsStore();
-  const menu = createMenu({ settings, onHide: () => instance.destroy() });
-  const widget = startWidget(options, {
-    createToolbar: menu.createToolbar,
-    isSelectionFocused: () => settings.current.focus,
-    showElsewhere: (item) => assistant.showComment(item),
-  });
-  const assistant = offerAssistant({
-    options,
-    reviewerToken,
-    loadVoice,
-    menu,
-    settings,
-    widget,
-  });
+  let tools: Specify | null = null;
+  const closeAccess = openAccess(
+    {
+      client: new FasterFixesClient({
+        apiKey: options.projectId,
+        apiOrigin: options.apiOrigin,
+      }),
+      color: options.color,
+      labels: DEFAULT_LABELS,
+    },
+    (reviewerToken) => {
+      tools = mountTools(options, reviewerToken, dependencies);
+    },
+  );
   const instance: Specify = {
     destroy() {
-      assistant.destroy();
-      widget.destroy();
+      closeAccess();
+      tools?.destroy();
       if (current === instance) current = null;
     },
   };

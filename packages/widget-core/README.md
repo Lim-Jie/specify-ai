@@ -47,7 +47,7 @@ const { feedback } = await client.getFeedback(reviewerToken, pageUrl);
 
 | Method                                     | Description                                           |
 | ------------------------------------------ | ----------------------------------------------------- |
-| `getConfig()`                              | Fetch widget configuration (enabled status)           |
+| `getConfig(token?)`                        | Fetch widget configuration (enabled status)           |
 | `getFeedback(token, url?)`                 | Fetch feedback items, optionally filtered by page URL |
 | `createFeedback(data, token, screenshot?)` | Submit new feedback with optional screenshot          |
 | `updateFeedback(id, data, token)`          | Update an existing feedback comment                   |
@@ -72,7 +72,10 @@ Thrown by all client methods on non-OK responses. Extends `Error`.
 | `resolveElement(selector, strategies?)`     | Find an element using the primary selector, falling back through strategies in priority order |
 | `captureElementContext(element, selectors)` | Capture rich context about a DOM element (description, React component path, nearby text)     |
 | `getBrowserInfo()`                          | Detect browser name, version, OS, and viewport size                                           |
-| `resolveReviewerToken()`                    | Resolve reviewer token from URL param (`ff_token`) or localStorage                            |
+| `readReviewerToken()`                       | Read the Reviewer token this browser was given for a PIN                                      |
+| `storeReviewerToken(token)`                 | Keep a Reviewer token in this browser                                                         |
+| `isAccessRequested(href)`                   | Whether an address asks for a PIN, with `?specify`                                            |
+| `withoutAccessParam(href)`                  | The address without that parameter                                                            |
 
 ### Types
 

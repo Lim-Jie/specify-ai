@@ -24,8 +24,8 @@ import { ListReviewersSchema } from "./users/_services/list-reviewers.schema";
 import { restoreReviewer } from "./users/_services/restore-reviewer";
 import { RestoreReviewerSchema } from "./users/_services/restore-reviewer.schema";
 import { revokeReviewer } from "./users/_services/revoke-reviewer";
-import { regenerateReviewerToken } from "./users/_services/regenerate-reviewer-token";
-import { RegenerateReviewerTokenSchema } from "./users/_services/regenerate-reviewer-token.schema";
+import { replaceReviewerPin } from "./users/_services/replace-reviewer-pin";
+import { ReplaceReviewerPinSchema } from "./users/_services/replace-reviewer-pin.schema";
 import { RevokeReviewerSchema } from "./users/_services/revoke-reviewer.schema";
 import { deleteProject } from "./settings/_services/delete-project";
 import { DeleteProjectSchema } from "./settings/_services/delete-project.schema";
@@ -254,10 +254,10 @@ export const projectsRouter = router({
           userId: ctx.session.user.id,
         }),
       ),
-    regenerateToken: protectedProcedure
-      .input(RegenerateReviewerTokenSchema)
+    replacePin: protectedProcedure
+      .input(ReplaceReviewerPinSchema)
       .mutation(({ input, ctx }) =>
-        regenerateReviewerToken({
+        replaceReviewerPin({
           reviewerId: input.reviewerId,
           userId: ctx.session.user.id,
         }),

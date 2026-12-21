@@ -104,6 +104,18 @@ describe("GET /api/v1/widget/config", () => {
     );
   });
 
+  // A browser whose Reviewer was revoked, or got a new PIN.
+  it("refuses a reviewer token that no longer works", async () => {
+    widgetApiPrisma.reviewer.findFirst.mockResolvedValue(null);
+
+    const response = await GET(configRequest());
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toEqual({
+      error: "Invalid reviewer token",
+    });
+  });
+
   // The config is public to the page that embeds the widget: it is read before
   // a Reviewer has a token, so no reviewer token is required.
   it("answers without a reviewer token", async () => {

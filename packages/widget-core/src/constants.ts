@@ -124,6 +124,15 @@ export type Labels = {
   narratedUnavailableTitle: string;
   narratedUnavailable: string;
   narratedCommentInstead: string;
+  // The box where a Reviewer types their PIN.
+  accessTitle: string;
+  accessHint: string;
+  accessField: string;
+  accessRefused: string;
+  accessPaused: (minutes: number) => string;
+  // The site or the Project does not take a PIN at all.
+  accessUnavailable: string;
+  accessFailed: string;
 };
 
 function formatNarratedDuration(seconds: number) {
@@ -214,10 +223,20 @@ export const DEFAULT_LABELS: Labels = {
   narratedUnavailable:
     "This site does not allow the microphone. You can leave a written comment.",
   narratedCommentInstead: "Comment on an element",
+  accessTitle: "Enter your PIN",
+  accessHint: "The 4 characters you were sent.",
+  accessField: "PIN",
+  accessRefused: "That PIN did not work. Try again.",
+  accessPaused: (minutes) =>
+    `Too many wrong PINs. Try again in ${minutes === 1 ? "1 minute" : `${minutes} minutes`}.`,
+  accessUnavailable:
+    "Comments are not available on this site. Ask the person who sent you the PIN.",
+  accessFailed: "The PIN could not be checked. Try again.",
 };
 
 export const STORAGE_KEY_TOKEN = "ff_reviewer_token";
-export const URL_PARAM_TOKEN = "ff_token";
+/** An address that carries it, with no value, asks for a PIN. */
+export const URL_PARAM_ACCESS = "specify";
 
 // Diagnostic Trail (console + network capture) bounds and redaction denylist.
 // Independent ring per stream; oldest entries drop once full.

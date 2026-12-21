@@ -73,6 +73,12 @@ export const LABEL_OVERRIDES: TextLabels = {
   beforeChange: "Avant",
   afterChange: "Après",
   noPicture: "Aucune image",
+  accessTitle: "Saisissez votre PIN",
+  accessHint: "Les 4 caractères reçus.",
+  accessField: "Code PIN",
+  accessRefused: "Ce PIN ne fonctionne pas.",
+  accessUnavailable: "Les commentaires sont indisponibles ici.",
+  accessFailed: "Le PIN n'a pas pu être vérifié.",
 };
 
 /**
@@ -89,6 +95,7 @@ export const FUNCTION_LABEL_PREFIXES: Record<FunctionLabelKey, string> = {
   narratedSending: "Envoi : ",
   listRange: "À partir de : ",
   enlargePicture: "Agrandir l'image : ",
+  accessPaused: "Réessayez dans, en minutes : ",
 };
 const prefix = FUNCTION_LABEL_PREFIXES;
 

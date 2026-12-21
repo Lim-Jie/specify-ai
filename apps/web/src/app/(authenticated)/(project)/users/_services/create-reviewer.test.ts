@@ -1,19 +1,29 @@
+import {
+  hashReviewerPin,
+  readReviewerPin,
+} from "@/app/_domains/project/_helpers/reviewer-pin";
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
-import crypto from "crypto";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createReviewer } from "./create-reviewer";
 
 type FakeDb = NonNullable<Parameters<typeof createReviewer>[1]>;
 
 function fakeDb(
-  project: { organizationId: string; domain: string } | null,
+  project: { organizationId: string } | null,
   membership: { id: string } | null,
+  /** How many of the PINs it makes up somebody has already. */
+  takenPins = 0,
 ) {
+  const findFirst = vi.fn().mockResolvedValue(null);
+  for (let index = 0; index < takenPins; index += 1) {
+    findFirst.mockResolvedValueOnce({ id: "somebody" });
+  }
   return {
     project: { findUnique: vi.fn().mockResolvedValue(project) },
     member: { findFirst: vi.fn().mockResolvedValue(membership) },
     reviewer: {
       findMany: vi.fn().mockResolvedValue([]),
+      findFirst,
       create: vi
         .fn()
         .mockImplementation(({ data }: { data: { name: string } }) =>
@@ -24,7 +34,21 @@ function fakeDb(
 }
 
 const input = { projectId: "project_1", name: "Marie", userId: "user_1" };
-const project = { organizationId: "org_1", domain: "example.com" };
+const project = { organizationId: "org_1" };
+
+type Stored = { token: string; pinHash: string; pinEncrypted: string };
+
+function readStored(db: FakeDb) {
+  return vi.mocked(db.reviewer.create).mock.calls[0]![0].data as Stored;
+}
+
+beforeEach(() => {
+  vi.stubEnv("BETTER_AUTH_SECRET", "test-auth-secret");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("createReviewer", () => {
   it("reports an unknown project as not found", async () => {
@@ -48,27 +72,31 @@ describe("createReviewer", () => {
     });
   });
 
-  it("persists only the hash of the token it returns", async () => {
+  it("stores a PIN that can be looked up and shown, and never in clear", async () => {
     const db = fakeDb(project, { id: "member_1" });
 
-    const result = await createReviewer(input, db);
+    await expect(createReviewer(input, db)).resolves.toEqual({
+      id: "reviewer_1",
+      name: "Marie",
+    });
 
-    const persisted = vi.mocked(db.reviewer.create).mock.calls[0]![0].data
-      .token;
-    expect(persisted).toBe(
-      crypto.createHash("sha256").update(result.token).digest("hex"),
-    );
-    expect(persisted).not.toBe(result.token);
+    const stored = readStored(db);
+    const pin = readReviewerPin(stored.pinEncrypted);
+    expect(pin).toMatch(/^\w{4}$/);
+    expect(stored.pinHash).toBe(hashReviewerPin(pin!));
+    expect(Object.values(stored)).not.toContain(pin);
   });
 
-  it("returns a share URL carrying the raw token on the project domain", async () => {
-    const db = fakeDb(project, { id: "member_1" });
+  it("makes up another PIN while somebody in the project has it", async () => {
+    const db = fakeDb(project, { id: "member_1" }, 2);
 
-    const result = await createReviewer(input, db);
+    await createReviewer(input, db);
 
-    expect(result).toMatchObject({ id: "reviewer_1", name: "Marie" });
-    expect(result.shareUrl).toBe(
-      `https://example.com?ff_token=${result.token}`,
+    expect(db.reviewer.findFirst).toHaveBeenCalledTimes(3);
+    expect(db.reviewer.findFirst).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { projectId: "project_1", pinHash: readStored(db).pinHash },
+      }),
     );
   });
 });

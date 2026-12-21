@@ -6,6 +6,7 @@ import type {
 import type { Page, Request, Route } from "@playwright/test";
 
 import { routeRecorderFile } from "./recorder-file";
+import { REVIEWER_PIN, REVIEWER_TOKEN } from "./reviewer-token";
 import {
   NARRATED_RECORDING_PATH,
   readUploadedNarratedRecording,
@@ -166,6 +167,12 @@ export async function stubWidgetApi(
         return json(route, 500, { error: "Internal error" });
       }
       return json(route, 200, configResponse);
+    }
+    if (pathname === "/api/v1/widget/access" && method === "POST") {
+      const { pin } = request.postDataJSON() as { pin: string };
+      return pin === REVIEWER_PIN
+        ? json(route, 200, { reviewerToken: REVIEWER_TOKEN })
+        : json(route, 403, { error: "Invalid PIN", code: "INVALID_PIN" });
     }
     if (pathname === "/api/v1/feedback" && method === "GET") {
       return json(route, 200, { feedback: items });

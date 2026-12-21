@@ -218,6 +218,6 @@ export function buildQuickStartPrompt({
     intro.join("\n"),
     steps.map((step, index) => `${index + 1}. ${step}`).join("\n"),
     `If a step does not fit this project, read the install guide: ${SITE_URL}${framework.guidePath}`,
-    "When you're done, tell me how to see the widget: it only shows to Reviewers who open the site through their review link, which I create on the Users page of my Faster Fixes project.",
+    "When you're done, tell me how to see the widget: it only shows to Reviewers who open the site with `?specify` in the address and type their PIN, which I create on the Users page of my Faster Fixes project.",
   ].join("\n\n");
 }

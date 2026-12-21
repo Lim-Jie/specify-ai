@@ -83,7 +83,7 @@ describe("watchLocation", () => {
     vi.unstubAllGlobals();
   });
 
-  it("strips a Reviewer token a router writes back after init", () => {
+  it("strips the parameter a router writes back after init", () => {
     vi.useFakeTimers();
     const { location, history } = fakeWindow("https://example.com/");
     const changes: string[] = [];
@@ -93,7 +93,7 @@ describe("watchLocation", () => {
     history.replaceState(
       { router: "home" },
       "",
-      "https://example.com/?ff_token=rt_1&tab=2",
+      "https://example.com/?specify&tab=2",
     );
     vi.advanceTimersByTime(500);
 
@@ -103,10 +103,8 @@ describe("watchLocation", () => {
     stop();
   });
 
-  it("strips a token already in the URL when watching starts", () => {
-    const { location } = fakeWindow(
-      "https://example.com/pricing?ff_token=rt_1",
-    );
+  it("strips the parameter when it is there as watching starts", () => {
+    const { location } = fakeWindow("https://example.com/pricing?specify");
     const stop = watchLocation(() => undefined);
 
     expect(location.href).toBe("https://example.com/pricing");

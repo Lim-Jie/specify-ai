@@ -3,6 +3,7 @@ import {
   FEEDBACK_TITLE_TRANSCRIPT_SELECT,
   readTitleFirstSentence,
 } from "@/app/_domains/feedback/_helpers/get-feedback-title";
+import { readReviewerPin } from "@/app/_domains/project/_helpers/reviewer-pin";
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
 import { prisma } from "@workspace/db";
@@ -21,9 +22,10 @@ export async function getReviewer(
       name: true,
       colorSlot: true,
       isActive: true,
+      pinEncrypted: true,
       createdAt: true,
       videoId: true,
-      project: { select: { organizationId: true } },
+      project: { select: { organizationId: true, domain: true } },
       voiceConversations: {
         orderBy: { lastActivityAt: "desc" },
         take: 1,
@@ -66,8 +68,10 @@ export async function getReviewer(
     colorSlot: reviewer.colorSlot,
     isActive: reviewer.isActive,
     createdAt: reviewer.createdAt,
-    // They came through the Share link of a Video and hold no link of their own.
+    // They came through the Share link of a Video and have no PIN.
     isFromVideo: reviewer.videoId !== null,
+    pin: readReviewerPin(reviewer.pinEncrypted),
+    siteDomain: reviewer.project.domain,
     lastActiveAt: getLatestDate(
       reviewer.feedback[0]?.createdAt ?? null,
       reviewer.voiceConversations[0]?.lastActivityAt ?? null,

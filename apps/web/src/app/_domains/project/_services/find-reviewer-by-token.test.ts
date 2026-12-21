@@ -4,20 +4,33 @@ import { findReviewerByToken } from "./find-reviewer-by-token";
 
 type FakeDb = NonNullable<Parameters<typeof findReviewerByToken>[2]>;
 
-type Where = { token: { in: string[] }; projectId: string; isActive: boolean };
+type Where = {
+  projectId: string;
+  isActive: boolean;
+  OR: [
+    { token: { in: string[] } },
+    { browsers: { some: { tokenHash: string } } },
+  ];
+};
 
 function sha256Hex(value: string) {
   return crypto.createHash("sha256").update(value).digest("hex");
 }
 
-// Matches the stored token against the query, as the database would.
-function fakeDb(storedToken: string) {
+// Matches the stored tokens against the query, as the database would.
+function fakeDb(storedToken: string, browserTokens: string[] = []) {
   const row = { id: "reviewer_1", token: storedToken };
   return {
     reviewer: {
-      findFirst: vi.fn(({ where }: { where: Where }) =>
-        Promise.resolve(where.token.in.includes(row.token) ? row : null),
-      ),
+      findFirst: vi.fn(({ where }: { where: Where }) => {
+        const [own, browser] = where.OR;
+        return Promise.resolve(
+          own.token.in.includes(row.token) ||
+            browserTokens.includes(browser.browsers.some.tokenHash)
+            ? row
+            : null,
+        );
+      }),
     },
   } as unknown as FakeDb;
 }
@@ -59,6 +72,23 @@ describe("findReviewerByToken", () => {
     it("refuses the stored value", async () => {
       await expect(
         findReviewerByToken(stored, "project_1", fakeDb(stored)),
+      ).resolves.toBeNull();
+    });
+  });
+
+  describe("a token a browser was given for a PIN", () => {
+    const stored = sha256Hex(RAW);
+    const db = () => fakeDb(sha256Hex("the Reviewer's own"), [stored]);
+
+    it("accepts the raw token", async () => {
+      await expect(
+        findReviewerByToken(RAW, "project_1", db()),
+      ).resolves.toMatchObject({ id: "reviewer_1" });
+    });
+
+    it("refuses the stored value", async () => {
+      await expect(
+        findReviewerByToken(stored, "project_1", db()),
       ).resolves.toBeNull();
     });
   });

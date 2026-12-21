@@ -5,11 +5,10 @@ import { Badge } from "@workspace/ui/components/badge";
 import { format, formatDistanceToNow } from "date-fns";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import * as React from "react";
-import { NewShareUrlBanner } from "../../_features/new-share-url-banner.client";
+import { ReviewerPinInvite } from "../../_components/reviewer-pin-invite";
 import type { GetReviewerOutput } from "../_services/get-reviewer";
 import { DeleteReviewerButton } from "./delete/delete-reviewer-button.client";
-import { RegenerateReviewerTokenButton } from "./regenerate/regenerate-reviewer-token-button.client";
+import { ReplaceReviewerPinButton } from "./replace-pin/replace-reviewer-pin-button.client";
 import { RestoreReviewerButton } from "./restore/restore-reviewer-button.client";
 import { RevokeReviewerButton } from "./revoke/revoke-reviewer-button.client";
 
@@ -79,19 +78,19 @@ type AccessActionsProps = {
 
 function AccessActions({ reviewer }: AccessActionsProps) {
   const router = useRouter();
-  const [newShareUrl, setNewShareUrl] = React.useState<string | null>(null);
 
   return (
     <div className="flex flex-col gap-3 border-t pt-4">
-      {newShareUrl && <NewShareUrlBanner shareUrl={newShareUrl} />}
+      {reviewer.isActive && reviewer.pin && (
+        <ReviewerPinInvite
+          pin={reviewer.pin}
+          siteDomain={reviewer.siteDomain}
+        />
+      )}
       <div className="-mx-2 flex flex-wrap items-center gap-1">
         {reviewer.isActive ? (
           <>
-            <RegenerateReviewerTokenButton
-              reviewerId={reviewer.id}
-              reviewerName={reviewer.name}
-              onRegenerated={setNewShareUrl}
-            />
+            <ReplaceReviewerPinButton reviewer={reviewer} />
             <RevokeReviewerButton
               reviewerId={reviewer.id}
               reviewerName={reviewer.name}

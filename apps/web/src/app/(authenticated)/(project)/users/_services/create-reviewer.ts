@@ -1,5 +1,6 @@
 import { generateReviewerToken } from "@/app/_domains/project/_helpers/generate-reviewer-token";
 import { createReviewerRecord } from "@/app/_domains/project/_services/create-reviewer-record";
+import { getUnusedReviewerPin } from "@/app/_domains/project/_services/get-unused-reviewer-pin";
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 import type { CreateReviewerInput } from "./create-reviewer.schema";
@@ -28,18 +29,19 @@ export async function createReviewer(
     throw new ForbiddenError("Access denied.");
   }
 
-  const token = generateReviewerToken();
+  const pin = await getUnusedReviewerPin(projectId, db);
 
   const reviewer = await createReviewerRecord(
-    { projectId, name, token: token.hash },
+    {
+      projectId,
+      name,
+      // Handed to nobody: a browser gets a token of its own for the PIN.
+      token: generateReviewerToken().hash,
+      pinHash: pin.hash,
+      pinEncrypted: pin.encrypted,
+    },
     db,
   );
 
-  // Return raw token once — only the hash is persisted
-  return {
-    id: reviewer.id,
-    name: reviewer.name,
-    token: token.raw,
-    shareUrl: `https://${project.domain}?ff_token=${token.raw}`,
-  };
+  return { id: reviewer.id, name: reviewer.name };
 }

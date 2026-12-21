@@ -1,9 +1,12 @@
-import { DEFAULT_LABELS, FEEDBACK_ADDED_EVENT } from "@fasterfixes/core";
+import {
+  DEFAULT_LABELS,
+  FEEDBACK_ADDED_EVENT,
+  withoutAccessParam,
+} from "@fasterfixes/core";
 import { createPictureViewer } from "@fasterfixes/widget/internal";
 import { ModelSchema } from "@workspace/voice-protocol";
 import type { PastConversation } from "@workspace/voice-protocol";
 
-import { withoutToken } from "../page-url.js";
 import { clearSession, readSession, writeSession } from "../session-store.js";
 import type { StoredSession, TranscriptLine } from "../session-store.js";
 import type { AssistantInput } from "../start.js";
@@ -336,7 +339,7 @@ export function startVoice({
   function openStage(): Stage {
     if (stage) return stage;
     const spectator = openSpectator(
-      session.aiUrl ?? startAddress(withoutToken(window.location.href)),
+      session.aiUrl ?? startAddress(withoutAccessParam(window.location.href)),
     );
     const tryOut = createTryOut({
       container: shadow,
@@ -433,7 +436,7 @@ export function startVoice({
     try {
       const { data: model } = ModelSchema.safeParse(settings.current.model);
       const started = await api.start({
-        pageUrl: withoutToken(window.location.href),
+        pageUrl: withoutAccessParam(window.location.href),
         ...(model && { model }),
         ...(session.conversationId && {
           conversationId: session.conversationId,

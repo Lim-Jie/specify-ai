@@ -6,22 +6,29 @@ import { formatRinggit } from "@/app/_domains/voice/_helpers/format-usage";
 import { Badge } from "@workspace/ui/components/badge";
 import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
+import { ReviewerPinInvite } from "../_components/reviewer-pin-invite";
 import type { ListReviewersOutput } from "../_services/list-reviewers";
 
 type ReviewerCardProps = {
   reviewer: ListReviewersOutput[number];
+  siteDomain: string;
 };
 
-export function ReviewerCard({ reviewer }: ReviewerCardProps) {
+export function ReviewerCard({ reviewer, siteDomain }: ReviewerCardProps) {
   return (
-    <Link
-      href={`/users/${reviewer.id}`}
-      className="flex flex-col gap-5 rounded-xl border bg-card p-5 transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm"
-    >
+    <div className="relative flex flex-col gap-5 rounded-xl border bg-card p-5 transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm">
       <div className="flex items-center gap-3">
         <ReviewerAvatar reviewer={reviewer} size={48} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{reviewer.name}</p>
+          <p className="truncate font-medium">
+            {/* Covers the card, under the copy button. */}
+            <Link
+              href={`/users/${reviewer.id}`}
+              className="after:absolute after:inset-0 after:rounded-xl"
+            >
+              {reviewer.name}
+            </Link>
+          </p>
           <p className="truncate text-xs text-muted-foreground">
             {reviewer.lastActiveAt
               ? `Active ${formatDistanceToNow(reviewer.lastActiveAt, { addSuffix: true })}`
@@ -35,6 +42,19 @@ export function ReviewerCard({ reviewer }: ReviewerCardProps) {
         <CardMetric label="Conversations" value={reviewer.conversationCount} />
         <CardMetric label="Est. cost" value={formatRinggit(reviewer.cost)} />
       </div>
-    </Link>
+      {reviewer.isActive && (
+        <div className="border-t pt-4">
+          {reviewer.pin ? (
+            <div className="relative z-10">
+              <ReviewerPinInvite pin={reviewer.pin} siteDomain={siteDomain} />
+            </div>
+          ) : (
+            <p className="flex h-6 items-center text-xs text-muted-foreground">
+              No PIN yet. Open the user to create one.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

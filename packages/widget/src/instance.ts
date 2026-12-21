@@ -68,7 +68,9 @@ export type DeferredWidget = {
 // `init` returns synchronously but mounts only after the config request, so
 // the instance buffers `show`, `hide`, `startAnnotation` and `togglePins` and
 // forwards them once attached.
-export function createDeferredWidget(): DeferredWidget {
+export function createDeferredWidget(
+  onDestroy: () => void = () => undefined,
+): DeferredWidget {
   let mounted: Widget | null = null;
   let wantsVisible = true;
   let wantsAnnotation = false;
@@ -122,6 +124,7 @@ export function createDeferredWidget(): DeferredWidget {
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      onDestroy();
       listeners.clear();
       unsubscribeMounted?.();
       unsubscribeMounted = null;

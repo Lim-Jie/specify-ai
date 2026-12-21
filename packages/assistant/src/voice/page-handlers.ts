@@ -1,4 +1,6 @@
-import { isSamePage, withoutToken } from "../page-url.js";
+import { withoutAccessParam } from "@fasterfixes/core";
+
+import { isSamePage } from "../page-url.js";
 import { briefChanges } from "./brief-changes.js";
 import type { createDrafts } from "./drafts.js";
 import { summarize } from "./element-summary.js";
@@ -79,7 +81,7 @@ export function createPageHandlers({
     async context() {
       await view.ready;
       const { url, title } = view.info;
-      const userUrl = withoutToken(window.location.href);
+      const userUrl = withoutAccessParam(window.location.href);
       return {
         mode: view.mode,
         userUrl,
@@ -142,7 +144,7 @@ export function createPageHandlers({
 
     async goToUser(_params, timeoutMs) {
       await view.ready;
-      const userUrl = withoutToken(window.location.href);
+      const userUrl = withoutAccessParam(window.location.href);
       if (view.mode === "shared_page") return view.info;
       const info = isSamePage(userUrl, view.info.url)
         ? view.info

@@ -1,7 +1,7 @@
+import { withoutAccessParam } from "@fasterfixes/core";
 import { AI_VIEW_WINDOW_NAME } from "@workspace/voice-protocol";
 import type { ViewMode } from "@workspace/voice-protocol";
 
-import { withoutToken } from "../page-url.js";
 import { createElement } from "../dom.js";
 import { SPECTATOR_BAR } from "../layout.js";
 import type { ElementRefs } from "./element-refs.js";
@@ -137,7 +137,7 @@ function createFrame(url: string) {
  * frame over the page; it is never moved in the document, which would reload it.
  */
 export function createView({ container, url, refs, onPage }: ViewInput): View {
-  const frame = createFrame(withoutToken(url));
+  const frame = createFrame(withoutAccessParam(url));
   const layer = createElement("div", { className: "view-layer" });
   const scroll = createViewScroll({
     page: frameDocument,
@@ -199,7 +199,7 @@ export function createView({ container, url, refs, onPage }: ViewInput): View {
       refs.reset();
       silence(page);
     }
-    const address = new URL(withoutToken(page.URL));
+    const address = new URL(withoutAccessParam(page.URL));
     const shown = `${address.pathname}${address.search}`;
     if (path.textContent !== shown) {
       path.textContent = shown;
@@ -217,7 +217,7 @@ export function createView({ container, url, refs, onPage }: ViewInput): View {
 
   function describe(): PageInfo {
     const page = current();
-    return { url: withoutToken(page.URL), title: page.title };
+    return { url: withoutAccessParam(page.URL), title: page.title };
   }
 
   /** Waits for another page, or another address on the same one. */

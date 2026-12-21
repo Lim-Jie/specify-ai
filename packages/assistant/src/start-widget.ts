@@ -1,4 +1,4 @@
-import { FasterFixesClient, resolveReviewerToken } from "@fasterfixes/core";
+import { FasterFixesClient } from "@fasterfixes/core";
 import { createWidget } from "@fasterfixes/widget/internal";
 import type {
   CreateWidgetOptions,
@@ -17,19 +17,19 @@ type LoadRecorder = NonNullable<CreateWidgetOptions["loadRecorder"]>;
  */
 export function startWidget(
   options: SpecifyOptions,
+  reviewerToken: string,
   controls: WidgetControls,
   loadRecorder: LoadRecorder,
 ) {
-  const reviewerToken = resolveReviewerToken();
   const client = new FasterFixesClient({
     apiKey: options.projectId,
     apiOrigin: options.apiOrigin,
   });
   let destroyed = false;
   let widget: HostedWidget | null = null;
-  Promise.all([client.getConfig(), whenBodyReady()])
+  Promise.all([client.getConfig(reviewerToken), whenBodyReady()])
     .then(([config]) => {
-      if (destroyed || !reviewerToken) return;
+      if (destroyed) return;
       widget = createWidget({
         ...options,
         ...controls,
@@ -40,7 +40,8 @@ export function startWidget(
       });
     })
     .catch(() => {
-      // Config fetch failed: the Widget stays unmounted, like its own `init`
+      // Config fetch failed, or this browser's access ended: the Widget stays
+      // unmounted, like its own `init`
     });
   return {
     get current() {

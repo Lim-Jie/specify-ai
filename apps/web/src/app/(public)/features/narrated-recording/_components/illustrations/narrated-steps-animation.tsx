@@ -489,7 +489,7 @@ function MailView() {
       <div className="absolute inset-x-[6%] top-[118px] flex h-6 items-center gap-1.5 rounded-[4px] border border-zinc-700 bg-zinc-950 px-2">
         <Link2Icon className="size-3 shrink-0 text-[color:oklch(from_var(--color-primary)_0.78_c_h)]" />
         <span className="truncate font-mono text-[10px] text-[color:oklch(from_var(--color-primary)_0.78_c_h)] underline decoration-[color:oklch(from_var(--color-primary)_0.78_c_h)]/40 underline-offset-2">
-          yourclient.com/pricing?ff_token=8f2kq
+          yourclient.com/pricing?specify
         </span>
       </div>
 

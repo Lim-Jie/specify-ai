@@ -1,12 +1,14 @@
 /**
  * The widget API's HTTP boundary for the widget config: Project resolution, the
  * Allowed origins match and the rate limit live here, so the `_services/`
- * function below stays transport-agnostic. No Reviewer token is required: the
- * config is read by the embedding page before anyone identifies.
+ * function below stays transport-agnostic. No Reviewer token is required: a
+ * Widget from before PINs sends none. One that is sent has to work, so a browser
+ * whose access ended shows no Widget rather than one where nothing can be sent.
  */
 
 import { isAllowedOrigin } from "@/app/_domains/project/_helpers/is-allowed-origin";
 import { findProjectByPublicId } from "@/app/_domains/project/_services/find-project-by-public-id";
+import { findReviewerByToken } from "@/app/_domains/project/_services/find-reviewer-by-token";
 import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -20,6 +22,17 @@ export async function GET(req: NextRequest) {
 
   if (!isAllowedOrigin(req.headers, project.domain)) {
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
+  }
+
+  const reviewerToken = req.headers.get("x-reviewer-token");
+  if (
+    reviewerToken &&
+    !(await findReviewerByToken(reviewerToken, project.id))
+  ) {
+    return NextResponse.json(
+      { error: "Invalid reviewer token" },
+      { status: 403 },
+    );
   }
 
   const { allowed } = await checkRateLimit(project.id, "read");

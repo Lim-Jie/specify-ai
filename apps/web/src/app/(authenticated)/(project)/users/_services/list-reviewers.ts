@@ -1,3 +1,4 @@
+import { readReviewerPin } from "@/app/_domains/project/_helpers/reviewer-pin";
 import { getUsdToMyr } from "@/app/_domains/voice/_services/get-usd-to-myr";
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
@@ -66,8 +67,7 @@ export async function listReviewers(
     ),
   );
 
-  // The stored token hash stays on the server: only the raw token, shown once
-  // when it is created or regenerated, makes a link.
+  // The stored hashes stay on the server.
   return reviewers.map((r) => {
     const talks = activity.get(r.id);
     const lastFeedbackAt = r.feedback[0]?.createdAt ?? null;
@@ -77,6 +77,7 @@ export async function listReviewers(
       name: r.name,
       colorSlot: r.colorSlot,
       isActive: r.isActive,
+      pin: readReviewerPin(r.pinEncrypted),
       createdAt: r.createdAt,
       feedbackCount: r._count.feedback,
       conversationCount: talks?.conversationCount ?? 0,

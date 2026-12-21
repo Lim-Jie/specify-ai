@@ -19,12 +19,12 @@ pnpm install
 pnpm dev:all
 ```
 
-It opens on a tab with the dashboard address, a login, and a reviewer link to a demo shop. The dashboard, the voice agent and the demo shop each have their own tab for their log: press 1 to 4 to switch, and look for the red `!` that marks an error. Open the reviewer link, press the button in the corner and choose Speak with AI. Ctrl+C stops it, and `pnpm dev:all:stop` stops the Docker services too.
+It opens on a tab with the dashboard address, a login, and the address of a demo shop with a PIN for it. The dashboard, the voice agent and the demo shop each have their own tab for their log: press 1 to 4 to switch, and look for the red `!` that marks an error. Open the demo shop, type the PIN, press the button in the corner and choose Speak with AI. Ctrl+C stops it, and `pnpm dev:all:stop` stops the Docker services too.
 
 ## Set it up
 
 - **Claude.** Run `claude setup-token`, then paste the token in the dashboard under **Admin**, **Voice assistant**. On a machine where Claude Code is already signed in, local work needs no token.
-- **A site.** Create a project with the staging site's hostname, turn the voice assistant on in its settings, and copy the snippet into the site's root layout. Then add a reviewer and send them their link.
+- **A site.** Create a project with the staging site's hostname, turn the voice assistant on in its settings, and copy the snippet into the site's root layout. Then add a user and send them their invite: the site's address with `/?specify`, and a PIN.
 - **Settings.** `apps/web/.env.example` and `apps/voice-agent/.env.example` explain each one. Without a speech key, listening and speaking run on your machine.
 - **A server.** Copy `.env.docker.example` to `.env`, fill it in and run `docker compose up -d --build`. Serve ports 3000 and 7880 over HTTPS through a reverse proxy, answer 404 for `/api/internal` there, and open 7881/tcp and 7882/udp for the audio. Keep 8288 closed: it has no login.
 

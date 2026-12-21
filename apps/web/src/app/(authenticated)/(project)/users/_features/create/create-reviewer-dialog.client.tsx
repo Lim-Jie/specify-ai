@@ -26,16 +26,13 @@ import { Input } from "@workspace/ui/components/input";
 import { Plus } from "lucide-react";
 import * as React from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 
 type CreateReviewerDialogProps = {
   projectId: string;
-  onCreated: (shareUrl: string) => void;
 };
 
-export function CreateReviewerDialog({
-  projectId,
-  onCreated,
-}: CreateReviewerDialogProps) {
+export function CreateReviewerDialog({ projectId }: CreateReviewerDialogProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [open, setOpen] = React.useState(false);
@@ -47,13 +44,13 @@ export function CreateReviewerDialog({
 
   const createReviewer = useMutation(
     trpc.authenticated.projects.reviewer.create.mutationOptions({
-      onSuccess: async (result) => {
+      onSuccess: async ({ name }) => {
         await queryClient.invalidateQueries(
           trpc.authenticated.projects.reviewer.list.queryOptions({ projectId }),
         );
-        onCreated(result.shareUrl);
         setOpen(false);
         form.reset();
+        toast.success(`${name} has a PIN. Copy the invite and send it.`);
       },
       onError: (error) => {
         form.setError("root", { message: error.message });
@@ -77,8 +74,7 @@ export function CreateReviewerDialog({
         <DialogHeader>
           <DialogTitle>New user</DialogTitle>
           <DialogDescription>
-            Enter your client&apos;s name. A unique share link will be
-            generated.
+            Enter your client&apos;s name. They get a PIN of their own.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>

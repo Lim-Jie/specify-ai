@@ -3,6 +3,7 @@ export type { ClientOptions } from "./client.js";
 
 export type {
   WidgetConfig,
+  AccessResult,
   WidgetPosition,
   FeedbackStatus,
   FeedbackItem,
@@ -43,7 +44,7 @@ export {
   DEFAULT_LABELS,
   FEEDBACK_ADDED_EVENT,
   STORAGE_KEY_TOKEN,
-  URL_PARAM_TOKEN,
+  URL_PARAM_ACCESS,
   DIAGNOSTICS_MAX_ENTRIES,
   DIAGNOSTICS_MAX_MESSAGE_BYTES,
   DIAGNOSTICS_REDACT_PARAMS,
@@ -67,7 +68,12 @@ export type {
   NormalizedCustomMetadata,
 } from "./custom-metadata.js";
 
-export { resolveReviewerToken } from "./utils/token.js";
+export {
+  isAccessRequested,
+  readReviewerToken,
+  storeReviewerToken,
+  withoutAccessParam,
+} from "./utils/token.js";
 export {
   generateSelector,
   generateSelectors,

@@ -71,14 +71,40 @@ model Reviewer {
   // on a row written by a version that predates it.
   colorSlot Int?
 
+  // What the Reviewer types to switch the Widget on in a browser. Null for a
+  // Reviewer of a Video or of an import, and for one who predates PINs. Never
+  // stored in clear: a keyed hash for lookup, and the PIN under the token cipher
+  // of ADR-0003 for display.
+  pinHash      String?
+  pinEncrypted String?
+
+  browsers ReviewerBrowser[]
+
   feedback Feedback[]
 
   voiceConversations VoiceConversation[]
 
   @@unique([videoId, name])
   @@unique([projectId, colorSlot])
+  @@unique([projectId, pinHash])
   @@index([projectId])
   @@map("reviewer")
+}
+
+/// A browser where a Reviewer typed their PIN. It holds a Reviewer token of its
+/// own, which works until the PIN is replaced.
+model ReviewerBrowser {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  reviewerId String
+  reviewer   Reviewer @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  // SHA-256 hex, like `Reviewer.token`.
+  tokenHash String @unique
+
+  @@index([reviewerId])
+  @@map("reviewer_browser")
 }
 
 /// A trigger (`feedback_clear_rank_on_status_change`, see ADR-0017) deletes the

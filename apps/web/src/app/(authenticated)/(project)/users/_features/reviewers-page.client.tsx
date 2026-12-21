@@ -44,7 +44,7 @@ export function ReviewersPage() {
 
   return (
     <DashboardPageContent breadcrumbs={[{ label: "Users" }]}>
-      <ReviewersTab projectId={activeProject.id} />
+      <ReviewersTab project={activeProject} />
     </DashboardPageContent>
   );
 }

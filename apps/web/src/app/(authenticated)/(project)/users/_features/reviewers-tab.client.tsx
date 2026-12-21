@@ -13,30 +13,27 @@ import {
 } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { AlertCircle, Users } from "lucide-react";
-import * as React from "react";
 
 import { CreateReviewerDialog } from "./create/create-reviewer-dialog.client";
-import { NewShareUrlBanner } from "./new-share-url-banner.client";
 import { ReviewerCard } from "./reviewer-card.client";
 
 type ReviewersTabProps = {
-  projectId: string;
+  project: { id: string; domain: string };
 };
 
 const SKELETON_CARDS = 3;
 
-export function ReviewersTab({ projectId }: ReviewersTabProps) {
+export function ReviewersTab({ project }: ReviewersTabProps) {
   const trpc = useTRPC();
-  const [newShareUrl, setNewShareUrl] = React.useState<string | null>(null);
 
   const reviewersQuery = useQuery(
-    trpc.authenticated.projects.reviewer.list.queryOptions({ projectId }),
+    trpc.authenticated.projects.reviewer.list.queryOptions({
+      projectId: project.id,
+    }),
   );
 
   return (
     <div className="flex flex-col gap-6">
-      {newShareUrl && <NewShareUrlBanner shareUrl={newShareUrl} />}
-
       {matchQueryStatus(reviewersQuery, {
         Loading: (
           <ReviewerGrid>
@@ -70,24 +67,22 @@ export function ReviewersTab({ projectId }: ReviewersTabProps) {
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-              <CreateReviewerDialog
-                projectId={projectId}
-                onCreated={setNewShareUrl}
-              />
+              <CreateReviewerDialog projectId={project.id} />
             </EmptyContent>
           </Empty>
         ),
         Success: ({ data: reviewers }) => (
           <>
             <div className="flex justify-end">
-              <CreateReviewerDialog
-                projectId={projectId}
-                onCreated={setNewShareUrl}
-              />
+              <CreateReviewerDialog projectId={project.id} />
             </div>
             <ReviewerGrid>
               {reviewers.map((reviewer) => (
-                <ReviewerCard key={reviewer.id} reviewer={reviewer} />
+                <ReviewerCard
+                  key={reviewer.id}
+                  reviewer={reviewer}
+                  siteDomain={project.domain}
+                />
               ))}
             </ReviewerGrid>
           </>

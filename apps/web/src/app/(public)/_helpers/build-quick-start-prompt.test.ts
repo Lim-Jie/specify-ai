@@ -50,7 +50,7 @@ describe("buildQuickStartPrompt", () => {
 
         expect(prompt).toContain("ask me for my Faster Fixes Project ID");
         expect(prompt).toContain("proj_your_project_id");
-        expect(prompt).toContain("review link");
+        expect(prompt).toContain("?specify");
       }
     }
   });

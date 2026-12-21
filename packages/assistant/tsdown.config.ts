@@ -44,8 +44,9 @@ export default defineConfig([
     deps: { alwaysBundle: [/.*/] },
     onSuccess(config) {
       // Raised from 150,000 at 153,208 bytes for the menu, its settings and the
-      // widget's own growth. No conversation code got in.
-      report(config.outDir, "specify.iife.js", 160_000);
+      // widget's own growth, then from 160,000 at 164,927 bytes for the box where
+      // a Reviewer types their PIN. No conversation code got in.
+      report(config.outDir, "specify.iife.js", 170_000);
       // Served as `/specify-recorder.js`: the Faster Fixes recorder, unchanged.
       copyFileSync(
         join(

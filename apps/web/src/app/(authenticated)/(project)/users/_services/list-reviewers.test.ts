@@ -1,5 +1,6 @@
+import { generateReviewerPin } from "@/app/_domains/project/_helpers/reviewer-pin";
 import { ForbiddenError } from "@/server/errors/domain-errors";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listReviewers } from "./list-reviewers";
 
 type FakeDb = NonNullable<Parameters<typeof listReviewers>[1]>;
@@ -8,6 +9,8 @@ type FakeReviewer = {
   id: string;
   name: string;
   token: string;
+  pinHash: string | null;
+  pinEncrypted: string | null;
   isActive: boolean;
   createdAt: Date;
   videoId: string | null;
@@ -21,6 +24,8 @@ function reviewer(id: string, videoId: string | null): FakeReviewer {
     id,
     name: id,
     token: `token_${id}`,
+    pinHash: null,
+    pinEncrypted: null,
     isActive: true,
     createdAt: new Date("2026-11-01T00:00:00Z"),
     videoId,
@@ -66,6 +71,14 @@ function fakeDb(
 
 const input = { projectId: "project_1", userId: "user_1" };
 
+beforeEach(() => {
+  vi.stubEnv("BETTER_AUTH_SECRET", "test-auth-secret");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 describe("listReviewers", () => {
   it("refuses a caller who is not a member of the project's organization", async () => {
     await expect(listReviewers(input, fakeDb(null, []))).rejects.toThrow(
@@ -84,12 +97,23 @@ describe("listReviewers", () => {
     expect(result.map((r) => r.id)).toEqual(["widget_reviewer"]);
   });
 
-  it("never returns the stored token hash, on its own or in a link", async () => {
-    const db = fakeDb({ id: "member_1" }, [reviewer("widget_reviewer", null)]);
+  it("shows each PIN, and never the stored hashes", async () => {
+    const { pin, hash, encrypted } = generateReviewerPin();
+    const db = fakeDb({ id: "member_1" }, [
+      {
+        ...reviewer("with_pin", null),
+        pinHash: hash,
+        pinEncrypted: encrypted,
+      },
+      reviewer("before_pins", null),
+    ]);
 
     const result = await listReviewers(input, db);
 
-    expect(JSON.stringify(result)).not.toContain("token_widget_reviewer");
+    expect(result.map((r) => r.pin)).toEqual([pin, null]);
+    for (const stored of ["token_with_pin", hash, encrypted]) {
+      expect(JSON.stringify(result)).not.toContain(stored);
+    }
   });
 
   it("shows what each one did last and what they cost, in ringgit", async () => {

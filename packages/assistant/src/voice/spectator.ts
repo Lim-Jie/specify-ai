@@ -1,11 +1,11 @@
 import type { FeedbackItem } from "@fasterfixes/core";
-import { FEEDBACK_ADDED_EVENT } from "@fasterfixes/core";
+import { FEEDBACK_ADDED_EVENT, withoutAccessParam } from "@fasterfixes/core";
 import { resolveTarget } from "@fasterfixes/widget/internal";
 import type { HostedWidget } from "@fasterfixes/widget/internal";
 
 import { SPECTATOR_BAR } from "../layout.js";
 import type { Launcher } from "../menu.js";
-import { isSamePage, withoutToken } from "../page-url.js";
+import { isSamePage } from "../page-url.js";
 import { createCompiled } from "./compiled.js";
 import type { Compiled } from "./compiled.js";
 import { createElementRefs } from "./element-refs.js";
@@ -223,7 +223,7 @@ export function createSpectator({
   async function comeToUser() {
     await view.ready;
     if (!isFree()) return;
-    const userUrl = withoutToken(window.location.href);
+    const userUrl = withoutAccessParam(window.location.href);
     // The assistant is elsewhere for a reason, such as having been asked to.
     if (movedFrom === userUrl) return;
     if (!isSamePage(userUrl, view.info.url)) {
@@ -323,7 +323,7 @@ export function createSpectator({
     /** Opens another page in the copy, as the assistant wants it. */
     async open(target: URL, timeoutMs: number, link?: Element) {
       const info = await open(target, timeoutMs, link);
-      movedFrom = withoutToken(window.location.href);
+      movedFrom = withoutAccessParam(window.location.href);
       return info;
     },
     setDeveloperBusy(busy: boolean) {

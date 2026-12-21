@@ -17,6 +17,9 @@ const RATE_LIMITS = {
   read: { max: 1000, windowMs: 3_600_000 } satisfies RateLimitConfig,
   // Opening and ending conversations. A session reopens on every page load.
   voice: { max: 600, windowMs: 3_600_000 } satisfies RateLimitConfig,
+  // Wrong PINs, per Project. A PIN has four characters, so this is what keeps
+  // it from being guessed: a right one is given back with `refundRateLimit`.
+  pin: { max: 20, windowMs: 3_600_000 } satisfies RateLimitConfig,
   // Agent ceilings are plan-tiered (see AGENT_API_RATE_LIMITS); the `max` here
   // is only a fallback and is overridden per request via `overrideMax`.
   "agent:read": { max: 1000, windowMs: 3_600_000 } satisfies RateLimitConfig,
@@ -32,6 +35,10 @@ const RATE_LIMITS = {
 } as const;
 
 type RateLimitAction = keyof typeof RATE_LIMITS;
+
+function getRateLimitKey(bucketKey: string, action: RateLimitAction) {
+  return `v1:${action}:${bucketKey}`;
+}
 
 export type RateLimitResult = {
   allowed: boolean;
@@ -62,7 +69,7 @@ export async function checkRateLimit(
 ): Promise<RateLimitResult> {
   const { max: defaultMax, windowMs } = RATE_LIMITS[action];
   const max = overrideMax ?? defaultMax;
-  const key = `v1:${action}:${bucketKey}`;
+  const key = getRateLimitKey(bucketKey, action);
   const now = Date.now();
   const windowStart = now - windowMs;
   const id = crypto.randomUUID();
@@ -108,4 +115,18 @@ export async function checkRateLimit(
       ? 0
       : Math.max(1, Math.ceil((resetAt - now) / 1000)),
   };
+}
+
+/**
+ * Gives one request back, for a limit that counts failures only. Counting first
+ * and refunding after keeps requests sent at once from slipping past the limit.
+ */
+export async function refundRateLimit(
+  bucketKey: string,
+  action: RateLimitAction,
+) {
+  await prisma.rateLimit.updateMany({
+    where: { key: getRateLimitKey(bucketKey, action), count: { gt: 0 } },
+    data: { count: { decrement: 1 } },
+  });
 }

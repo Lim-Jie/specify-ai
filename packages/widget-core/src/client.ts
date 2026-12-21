@@ -1,4 +1,5 @@
 import type {
+  AccessResult,
   CreateFeedbackData,
   CreateFeedbackResponse,
   FeedbackClient,
@@ -15,6 +16,8 @@ import { DEFAULT_API_ORIGIN } from "./constants.js";
 
 // The code the widget API answers with when the Plan's capacity is reached.
 const RESOURCE_LIMIT_EXCEEDED = "RESOURCE_LIMIT_EXCEEDED";
+// And when nobody active in the Project has the PIN.
+const INVALID_PIN = "INVALID_PIN";
 
 export type ClientOptions = {
   apiKey: string;
@@ -54,11 +57,29 @@ export class FasterFixesClient implements FeedbackClient {
     return res.json() as Promise<T>;
   }
 
-  async getConfig(): Promise<WidgetConfig> {
+  async getConfig(reviewerToken?: string): Promise<WidgetConfig> {
     return this.request<WidgetConfig>("/api/v1/widget/config", {
       method: "GET",
-      headers: this.headers(),
+      headers: this.headers(reviewerToken),
     });
+  }
+
+  /**
+   * Trades a PIN for the Reviewer token this browser keeps. Never throws: every
+   * way it can end has something to say to the Reviewer.
+   */
+  async openAccess(pin: string): Promise<AccessResult> {
+    try {
+      const response = await fetch(`${this.apiOrigin}/api/v1/widget/access`, {
+        method: "POST",
+        headers: { ...this.headers(), "Content-Type": "application/json" },
+        body: JSON.stringify({ pin }),
+      });
+      const body: unknown = await response.json().catch(() => null);
+      return toAccessResult(response.status, body);
+    } catch {
+      return { outcome: "failed" };
+    }
   }
 
   async getFeedback(
@@ -223,6 +244,29 @@ function toNarratedRecordingResult(
     return { outcome: "plan-refused" };
   }
   return { outcome: "failed", status: xhr.status };
+}
+
+function toAccessResult(status: number, body: unknown): AccessResult {
+  if (typeof body !== "object" || body === null) return { outcome: "failed" };
+  if (
+    status === 200 &&
+    "reviewerToken" in body &&
+    typeof body.reviewerToken === "string"
+  ) {
+    return { outcome: "opened", reviewerToken: body.reviewerToken };
+  }
+  if (status === 429 && "retryAfterSeconds" in body) {
+    return {
+      outcome: "paused",
+      retryAfterSeconds: Number(body.retryAfterSeconds),
+    };
+  }
+  if (status === 403 && "code" in body && body.code === INVALID_PIN) {
+    return { outcome: "refused" };
+  }
+  return {
+    outcome: status === 401 || status === 403 ? "unavailable" : "failed",
+  };
 }
 
 // The error body comes from the network, so its shape is checked rather than trusted.

@@ -83,6 +83,11 @@ function readEnvFile(file) {
   return existsSync(path) ? parseEnv(readFileSync(path, "utf8")) : null;
 }
 
+function readDemoFile() {
+  if (!existsSync(DEMO_FILE)) return null;
+  return JSON.parse(readFileSync(DEMO_FILE, "utf8"));
+}
+
 function createEnvFile(file, values) {
   const path = join(ROOT, file);
   if (existsSync(path)) return;
@@ -263,11 +268,13 @@ run(
   "A package did not build.",
 );
 
-if (!existsSync(DEMO_FILE)) {
+let demo = readDemoFile();
+// A file written before PINs has none. The seed keeps the rest.
+if (!demo?.reviewerPin) {
   say("Creating the demo account and project.");
   run("pnpm", ["--filter", "web", "seed:demo"], "The demo seed failed.");
+  demo = readDemoFile();
 }
-const demo = JSON.parse(readFileSync(DEMO_FILE, "utf8"));
 
 createEnvFile("examples/staging-site/.env.local", {
   NEXT_PUBLIC_SPECIFY_PROJECT_ID: demo.projectId,
@@ -298,8 +305,8 @@ if (!stopping) {
 Dashboard      ${demo.dashboard}
 Login          ${demo.email}  ${demo.password}
 Mail           http://localhost:8026
-Reviewer link
-${demo.reviewerLink}
+Demo shop      ${demo.reviewerLink}
+PIN            ${demo.reviewerPin}
 
 Ctrl+C stops everything except the Docker services.
 `);

@@ -336,3 +336,65 @@ describe("FasterFixesClient.sendNarratedRecording", () => {
     ).resolves.toEqual({ outcome: "failed", status: 0 });
   });
 });
+
+describe("FasterFixesClient.getConfig", () => {
+  it("sends the Reviewer token and rejects when it no longer works", async () => {
+    const fetchDouble = stubFetch(
+      Response.json({ error: "Invalid reviewer token" }, { status: 403 }),
+    );
+
+    await expect(client.getConfig("tok_revoked")).rejects.toThrow();
+
+    const [, init] = fetchDouble.mock.calls[0]!;
+    expect(init?.headers).toMatchObject({ "X-Reviewer-Token": "tok_revoked" });
+  });
+});
+
+describe("FasterFixesClient.openAccess", () => {
+  it("sends the PIN with the Project and answers with the token", async () => {
+    const fetchDouble = stubFetch(Response.json({ reviewerToken: "tok_1" }));
+
+    await expect(client.openAccess("K7M2")).resolves.toEqual({
+      outcome: "opened",
+      reviewerToken: "tok_1",
+    });
+
+    const [url, init] = fetchDouble.mock.calls[0]!;
+    expect(url).toBe("https://api.test/api/v1/widget/access");
+    expect(init?.method).toBe("POST");
+    expect(init?.headers).toMatchObject({ "X-API-Key": "project_key" });
+    expect(init?.body).toBe('{"pin":"K7M2"}');
+  });
+
+  it("tells a wrong PIN apart from a site that takes none", async () => {
+    stubFetch(Response.json({ code: "INVALID_PIN" }, { status: 403 }));
+    await expect(client.openAccess("K7M2")).resolves.toEqual({
+      outcome: "refused",
+    });
+
+    stubFetch(Response.json({ error: "Origin not allowed" }, { status: 403 }));
+    await expect(client.openAccess("K7M2")).resolves.toEqual({
+      outcome: "unavailable",
+    });
+  });
+
+  it("passes on how long PINs are paused", async () => {
+    stubFetch(Response.json({ retryAfterSeconds: 900 }, { status: 429 }));
+    await expect(client.openAccess("K7M2")).resolves.toEqual({
+      outcome: "paused",
+      retryAfterSeconds: 900,
+    });
+  });
+
+  it("answers failed instead of throwing", async () => {
+    stubFetch(new Response("<html>", { status: 502 }));
+    await expect(client.openAccess("K7M2")).resolves.toEqual({
+      outcome: "failed",
+    });
+
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+    await expect(client.openAccess("K7M2")).resolves.toEqual({
+      outcome: "failed",
+    });
+  });
+});

@@ -40,8 +40,10 @@ function start(source: HTMLScriptElement) {
     },
     {
       // Without the recorder file there is no Recording, and all else works.
-      startWidget: (options, controls) =>
-        startWidget(options, controls, () => loadRecorder().catch(() => null)),
+      startWidget: (options, reviewerToken, controls) =>
+        startWidget(options, reviewerToken, controls, () =>
+          loadRecorder().catch(() => null),
+        ),
       loadVoice: createScriptLoader<VoiceModule>(
         `${origin}/specify-voice.js`,
         source.nonce ?? "",

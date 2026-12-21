@@ -8,10 +8,11 @@ import {
   submitInsideFocusTrap,
 } from "./host-dialog";
 import {
+  REVIEWER_PIN,
   REVIEWER_TOKEN,
   seedReviewerToken,
   STORAGE_KEY_TOKEN,
-  URL_PARAM_TOKEN,
+  URL_PARAM_ACCESS,
 } from "./reviewer-token";
 import { stubWidgetApi } from "./widget-api-stub";
 import { WIDGET_FIXTURES } from "./widget-fixtures";
@@ -78,14 +79,22 @@ for (const fixture of WIDGET_FIXTURES) {
       expect(api.requestsTo("GET", "/api/v1/widget/config")).toHaveLength(0);
     });
 
-    test("stores the token from the URL and strips the parameter", async ({
+    test("trades a PIN for a token it stores, and strips the parameter", async ({
       page,
     }) => {
-      await stubWidgetApi(page);
+      const api = await stubWidgetApi(page);
 
-      await page.goto(`${fixture.path}?${URL_PARAM_TOKEN}=${REVIEWER_TOKEN}`);
+      await page.goto(`${fixture.path}?${URL_PARAM_ACCESS}`);
+      await page.getByRole("dialog", { name: "Enter your PIN" }).waitFor();
+      await page.keyboard.type("aaaa");
+      await expect(page.getByText("That PIN did not work.")).toBeVisible();
+      await page.keyboard.type(REVIEWER_PIN);
 
-      await expect(page).not.toHaveURL(new RegExp(URL_PARAM_TOKEN));
+      await expect(
+        page.getByRole("button", { name: "Start feedback" }),
+      ).toBeVisible();
+      await expect(page).not.toHaveURL(new RegExp(URL_PARAM_ACCESS));
+      expect(api.requestsTo("POST", "/api/v1/widget/access")).toHaveLength(2);
       await expect
         .poll(() =>
           page.evaluate(

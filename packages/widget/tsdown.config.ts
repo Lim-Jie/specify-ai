@@ -27,7 +27,8 @@ import packageJson from "./package.json" with { type: "json" };
 // Raised to 130,000 for the timeline of Feedback with its Screenshots.
 // Raised to 144,000 at 138,983 bytes for the before and after of each Feedback,
 // the enlarged Screenshot, the dark theme and the shade around a Selection.
-const IIFE_MAX_BYTES = 144_000;
+// Raised to 152,000 at 147,271 bytes for the box where a Reviewer types their PIN.
+const IIFE_MAX_BYTES = 152_000;
 
 // The same rule for the recorder file the script loads for Reviewers only. Set
 // from its first measured build, 74,581 bytes, plus a margin of about 10%.

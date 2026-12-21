@@ -20,6 +20,16 @@ export type WidgetConfig = {
   narratedRecordingMaxDurationSeconds?: number;
 };
 
+/** What came of a PIN. */
+export type AccessResult =
+  | { outcome: "opened"; reviewerToken: string }
+  | { outcome: "refused" }
+  /** Too many wrong PINs in the Project. */
+  | { outcome: "paused"; retryAfterSeconds: number }
+  /** The Project takes no PIN from this site. */
+  | { outcome: "unavailable" }
+  | { outcome: "failed" };
+
 export type FeedbackReviewer = {
   id: string;
   name: string;
@@ -262,7 +272,8 @@ export type ApiErrorResponse = {
  * or a mock for tests.
  */
 export type FeedbackClient = {
-  getConfig(): Promise<WidgetConfig>;
+  /** With a Reviewer token, throws when it no longer works. */
+  getConfig(reviewerToken?: string): Promise<WidgetConfig>;
   getFeedback(
     reviewerToken: string,
     url?: string,

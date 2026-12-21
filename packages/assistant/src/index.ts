@@ -7,14 +7,14 @@ import { startSpecify } from "./start.js";
 export type { Specify, SpecifyOptions } from "./options.js";
 
 /**
- * Adds the Faster Fixes Widget and the voice assistant to the page. Nothing
- * appears without a Reviewer token. Calling `init` again replaces the previous
- * instance.
+ * Adds click-to-comment and the voice assistant to the page. Nothing appears
+ * until somebody opens the page with `?specify` and types their PIN.
+ * Calling `init` again replaces the previous instance.
  */
 export function init(options: SpecifyOptions): Specify {
   return startSpecify(options, {
-    startWidget: (resolved, controls) =>
-      startWidget(resolved, controls, importRecorder),
+    startWidget: (resolved, reviewerToken, controls) =>
+      startWidget(resolved, reviewerToken, controls, importRecorder),
     loadVoice: () => import("./voice/assistant.js"),
   });
 }
