@@ -58,7 +58,7 @@ export function JiraProjectPicker({
       issueTypeId: "",
       issueTypeName: "",
       autoCreateIssues: true,
-      defaultLabels: ["faster-fixes"],
+      defaultLabels: ["specify"],
     },
   });
 

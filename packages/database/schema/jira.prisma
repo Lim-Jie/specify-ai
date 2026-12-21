@@ -60,7 +60,7 @@ model ProjectJiraLink {
   jiraInstallationId String
   jiraInstallation   JiraInstallation @relation(fields: [jiraInstallationId], references: [id], onDelete: Cascade)
 
-  // Jira project the Faster Fixes Project mirrors into. `key` and `name` are
+  // Jira project the Specify Project mirrors into. `key` and `name` are
   // denormalized so the settings UI can render the link without a Jira round-trip;
   // they are refreshed whenever the link is re-picked.
   jiraProjectId   String
@@ -71,7 +71,7 @@ model ProjectJiraLink {
   issueTypeName String
 
   autoCreateIssues Boolean  @default(true)
-  defaultLabels    String[] @default(["faster-fixes"])
+  defaultLabels    String[] @default(["specify"])
 
   // Atlassian expires dynamic webhooks 30 days after registration unless refreshed.
   // The weekly refresh cron reads `webhookExpiresAt` to report how much runway is

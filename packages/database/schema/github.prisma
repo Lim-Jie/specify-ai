@@ -37,7 +37,7 @@ model ProjectGitHubLink {
   repoFullName String
 
   autoCreateIssues Boolean  @default(true)
-  defaultLabels    String[] @default(["faster-fixes"])
+  defaultLabels    String[] @default(["specify"])
 
   feedbackIssueLinks FeedbackIssueLink[]
 

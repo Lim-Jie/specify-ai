@@ -56,7 +56,7 @@ export function DefaultLabelsEditor({
         id="jira-default-labels"
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        placeholder="faster-fixes, triage"
+        placeholder="specify, triage"
       />
       <p className="text-xs text-muted-foreground">
         Comma-separated. Labels cannot contain spaces.

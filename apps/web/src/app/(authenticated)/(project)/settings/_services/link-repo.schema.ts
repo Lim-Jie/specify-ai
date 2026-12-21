@@ -7,7 +7,7 @@ export const LinkRepoSchema = z.object({
   repoName: z.string(),
   repoFullName: z.string(),
   autoCreateIssues: z.boolean().default(true),
-  defaultLabels: z.array(z.string()).default(["faster-fixes"]),
+  defaultLabels: z.array(z.string()).default(["specify"]),
 });
 
 export type LinkRepoInput = z.infer<typeof LinkRepoSchema>;

@@ -32,7 +32,7 @@ const input = {
   repoName: "widget",
   repoFullName: "acme/widget",
   autoCreateIssues: true,
-  defaultLabels: ["faster-fixes"],
+  defaultLabels: ["specify"],
   userId: "user_1",
 };
 
