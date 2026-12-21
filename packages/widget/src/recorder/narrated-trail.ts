@@ -8,7 +8,7 @@ import type {
   DiagnosticEntry,
   DiagnosticTrail,
   NetworkEntry,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 
 // The same on every Plan, measured before compression.
 const NARRATED_TRAIL_DURING_MAX_BYTES = 256 * 1024;

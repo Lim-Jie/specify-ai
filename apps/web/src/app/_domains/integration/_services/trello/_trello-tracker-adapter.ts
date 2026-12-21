@@ -45,7 +45,7 @@ export function trelloTrackerAdapter(
         return rethrowDomainErrorsAsNonRetriable(error);
       });
 
-      // Faster Fixes never follows a card outside the linked board.
+      // Specify never follows a card outside the linked board.
       if (!card || card.idBoard !== boardId) return "missing";
 
       return { state: { listId: card.idList, archived: card.closed } };

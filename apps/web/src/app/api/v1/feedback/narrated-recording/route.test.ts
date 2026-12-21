@@ -440,7 +440,7 @@ describe("POST /api/v1/feedback/narrated-recording", () => {
       {
         type: CUSTOM,
         timestamp: at,
-        data: { tag: "fasterfixes/page-session", payload: marker },
+        data: { tag: "specify/page-session", payload: marker },
       },
       { type: INCREMENTAL, timestamp: at + 1_000, data: { source: 2 } },
     ]);

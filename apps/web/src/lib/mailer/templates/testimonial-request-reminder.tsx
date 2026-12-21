@@ -34,12 +34,12 @@ export function TestimonialRequestReminderEmail({
             </Text>
 
             <Text className={paragraph}>
-              A quick follow-up on my note from last week.
+              A quick follow-up on our note from last week.
             </Text>
 
             <Text className={paragraph}>
-              If you have two minutes, I&apos;d really value your take on Faster
-              Fixes. Even one sentence makes a difference.
+              If you have two minutes, we&apos;d really value your take on
+              Specify. Even one sentence makes a difference.
             </Text>
 
             <Text className={paragraph}>
@@ -47,7 +47,7 @@ export function TestimonialRequestReminderEmail({
             </Text>
 
             <Text className="mt-0 mb-[32px] text-[15px] leading-[22px] text-foreground">
-              Manuel
+              Specify
             </Text>
 
             <Text className="mt-0 mb-0 text-[12px] leading-[18px] text-muted-foreground">

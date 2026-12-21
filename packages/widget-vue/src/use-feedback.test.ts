@@ -1,15 +1,15 @@
 import { defineComponent, h, nextTick } from "vue";
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { init } from "@fasterfixes/widget";
-import type { Widget } from "@fasterfixes/widget";
-import { createFakeWidget } from "@fasterfixes/widget/testing";
-import type { FakeWidget } from "@fasterfixes/widget/testing";
-import { createFasterFixes } from "./create-faster-fixes.js";
+import { init } from "@workspace/widget";
+import type { Widget } from "@workspace/widget";
+import { createFakeWidget } from "@workspace/widget/testing";
+import type { FakeWidget } from "@workspace/widget/testing";
+import { createSpecify } from "./create-specify.js";
 import { useFeedback } from "./use-feedback.js";
 import type { UseFeedbackReturn } from "./use-feedback.js";
 
-vi.mock("@fasterfixes/widget", () => ({ init: vi.fn() }));
+vi.mock("@workspace/widget", () => ({ init: vi.fn() }));
 
 const initMock = vi.mocked(init);
 let widget: FakeWidget;
@@ -37,7 +37,14 @@ const Probe = defineComponent(() => {
 
 function mountWithPlugin() {
   return mount(Probe, {
-    global: { plugins: [createFasterFixes({ projectId: "proj_1" })] },
+    global: {
+      plugins: [
+        createSpecify({
+          projectId: "proj_1",
+          apiOrigin: "https://specify.example.com",
+        }),
+      ],
+    },
   });
 }
 
@@ -72,7 +79,16 @@ describe("useFeedback", () => {
         feedback = useFeedback();
         return () => null;
       }),
-      { global: { plugins: [createFasterFixes({ projectId: "proj_1" })] } },
+      {
+        global: {
+          plugins: [
+            createSpecify({
+              projectId: "proj_1",
+              apiOrigin: "https://specify.example.com",
+            }),
+          ],
+        },
+      },
     );
 
     feedback?.show();
@@ -90,14 +106,23 @@ describe("useFeedback", () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
     expect(() => mount(Probe)).toThrow(
-      /useFeedback must be used in an app that installed createFasterFixes/,
+      /useFeedback must be used in an app that installed createSpecify/,
     );
   });
 
   it("shares one subscription across components and updates them all", async () => {
     const wrapper = mount(
       defineComponent(() => () => [h(Probe), h(Probe), h(Probe)]),
-      { global: { plugins: [createFasterFixes({ projectId: "proj_1" })] } },
+      {
+        global: {
+          plugins: [
+            createSpecify({
+              projectId: "proj_1",
+              apiOrigin: "https://specify.example.com",
+            }),
+          ],
+        },
+      },
     );
     expect(widget.listenerCount).toBe(1);
 

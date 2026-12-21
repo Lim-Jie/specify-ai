@@ -1,4 +1,4 @@
-import { resolveElement } from "@fasterfixes/core";
+import { resolveElement } from "@workspace/widget-core";
 
 import { isSamePage } from "../page-url.js";
 import { generateSelectors } from "./selectors.js";

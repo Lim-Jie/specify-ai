@@ -3,7 +3,7 @@ import { deleteWebhook } from "./trello-client";
 import { TrelloRequestError } from "./trello-request-error";
 
 /**
- * Removes webhooks Faster Fixes registered, before their links are deleted.
+ * Removes webhooks Specify registered, before their links are deleted.
  * Best effort by design: unlinking and disconnecting must still work while
  * Trello is down or the grant is dead. A webhook left behind converges anyway,
  * since the route answers a delivery for a deleted link with the 410 that makes

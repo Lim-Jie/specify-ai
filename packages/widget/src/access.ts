@@ -4,15 +4,15 @@ import {
   readReviewerToken,
   storeReviewerToken,
   withoutAccessParam,
-} from "@fasterfixes/core";
-import type { FasterFixesClient } from "@fasterfixes/core";
+} from "@workspace/widget-core";
+import type { SpecifyClient } from "@workspace/widget-core";
 
 import { openAccessBox } from "./access-box.js";
 import type { AccessBoxInput } from "./access-box.js";
 import { whenBodyReady } from "./script-options.js";
 
 type AccessInput = Pick<AccessBoxInput, "color" | "labels"> & {
-  client: Pick<FasterFixesClient, "getFeedback" | "openAccess">;
+  client: Pick<SpecifyClient, "getFeedback" | "openAccess">;
 };
 
 function clearAccessRequest() {

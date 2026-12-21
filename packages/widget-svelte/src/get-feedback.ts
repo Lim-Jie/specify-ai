@@ -14,14 +14,14 @@ export type GetFeedbackReturn = {
 
 /**
  * Programmatic control of the feedback widget. Must be called during the
- * initialisation of a component under the one that called `initFasterFixes`.
+ * initialisation of a component under the one that called `initSpecify`.
  * Read the state as properties: destructuring them loses reactivity.
  */
 export function getFeedback(): GetFeedbackReturn {
   const slot = getContext<FeedbackSlot | undefined>(FEEDBACK_SLOT_KEY);
   if (!slot) {
     throw new Error(
-      "getFeedback must be called under a component that called initFasterFixes: call initFasterFixes({ projectId }) in the root component",
+      "getFeedback must be called under a component that called initSpecify: call initSpecify({ projectId }) in the root component",
     );
   }
 

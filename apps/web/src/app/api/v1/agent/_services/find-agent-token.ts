@@ -1,7 +1,7 @@
 import { prisma } from "@workspace/db";
 import crypto from "crypto";
 
-const TOKEN_PREFIX = "ff_agent_";
+const TOKEN_PREFIX = "specify_agent_";
 
 /**
  * The agent token carried by an `Authorization: Bearer` header with the
@@ -11,7 +11,7 @@ const TOKEN_PREFIX = "ff_agent_";
 export async function findAgentToken(authHeader: string | null) {
   if (!authHeader) return null;
 
-  const match = authHeader.match(/^Bearer\s+(ff_agent_.+)$/);
+  const match = authHeader.match(/^Bearer\s+(specify_agent_.+)$/);
   if (!match?.[1]) return null;
 
   const rawToken = match[1];

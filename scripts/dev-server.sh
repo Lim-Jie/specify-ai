@@ -13,7 +13,7 @@ set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WEB="$ROOT/apps/web"
 LOCK="$WEB/.next/dev/lock"
-OUT="${TMPDIR:-/tmp}/faster-fixes-dev-server.log"
+OUT="${TMPDIR:-/tmp}/specify-dev-server.log"
 NEXT_LOG="$WEB/.next/dev/logs/next-development.log"
 
 lock_field() {

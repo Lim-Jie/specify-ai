@@ -1,4 +1,4 @@
-import type { FeedbackClient, WidgetConfig } from "@fasterfixes/core";
+import type { FeedbackClient, WidgetConfig } from "@workspace/widget-core";
 import { describe, expect, it } from "vitest";
 
 import {

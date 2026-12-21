@@ -89,7 +89,7 @@ export function AgentTokenItem({ token }: AgentTokenItemProps) {
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate font-medium">{token.name}</span>
         <code className="text-xs text-muted-foreground">
-          ff_agent_••••{token.tokenLastFour}
+          specify_agent_••••{token.tokenLastFour}
         </code>
         <div className="text-xs text-muted-foreground">
           {formatScopes(token.scopes)} · Last used{" "}

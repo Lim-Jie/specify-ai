@@ -170,7 +170,7 @@ describe("POST /api/webhooks/trello", () => {
     expect(trelloWebhookPrisma.rateLimit.create).not.toHaveBeenCalled();
   });
 
-  // Every callback URL Faster Fixes registers names a link, so one without it
+  // Every callback URL Specify registers names a link, so one without it
   // cannot carry a valid signature.
   it("rejects a callback URL that names no link", async () => {
     const response = await POST(webhookRequest({ linkId: null }));

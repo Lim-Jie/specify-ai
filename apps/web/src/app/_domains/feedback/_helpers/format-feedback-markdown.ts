@@ -4,7 +4,7 @@
  */
 
 import { describeVideoSelection } from "@/app/_domains/video";
-import type { CustomMetadata, DiagnosticTrail } from "@fasterfixes/core";
+import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
 import {
   collapseWhitespace,
   formatConsoleEntry,

@@ -1,4 +1,7 @@
-import type { AreaSelectionGeometry, FeedbackItem } from "@fasterfixes/core";
+import type {
+  AreaSelectionGeometry,
+  FeedbackItem,
+} from "@workspace/widget-core";
 import { expect, test } from "@playwright/test";
 import type { Locator } from "@playwright/test";
 
@@ -14,7 +17,7 @@ import {
   STORAGE_KEY_TOKEN,
   URL_PARAM_ACCESS,
 } from "./reviewer-token";
-import { stubWidgetApi } from "./widget-api-stub";
+import { stubWidgetApi, WIDGET_API_ORIGIN } from "./widget-api-stub";
 import { WIDGET_FIXTURES } from "./widget-fixtures";
 
 function stubbedItem(
@@ -75,7 +78,7 @@ for (const fixture of WIDGET_FIXTURES) {
       await page.goto(fixture.path);
       await page.waitForLoadState("networkidle");
 
-      await expect(page.locator("[data-ff-widget]")).toHaveCount(0);
+      await expect(page.locator("[data-specify-widget]")).toHaveCount(0);
       expect(api.requestsTo("GET", "/api/v1/widget/config")).toHaveLength(0);
     });
 
@@ -351,7 +354,7 @@ for (const fixture of WIDGET_FIXTURES) {
       // A hit test through the hint reaches the page, not the Widget.
       const hit = await page.evaluate(
         ({ x, y }) =>
-          document.elementFromPoint(x, y)?.hasAttribute("data-ff-widget"),
+          document.elementFromPoint(x, y)?.hasAttribute("data-specify-widget"),
         { x: hintBox.x + hintBox.width / 2, y: hintBox.y + hintBox.height / 2 },
       );
       expect(hit).toBe(false);
@@ -531,7 +534,7 @@ for (const fixture of WIDGET_FIXTURES) {
       expect(body).toContain("\x89PNG");
       // The capture sandbox is gone once the image is uploaded.
       await expect(
-        page.locator('iframe[data-ff-widget], iframe[id^="__SANDBOX__"]'),
+        page.locator('iframe[data-specify-widget], iframe[id^="__SANDBOX__"]'),
       ).toHaveCount(0);
     });
 
@@ -908,7 +911,7 @@ for (const fixture of WIDGET_FIXTURES) {
       await expect(page.locator("h1")).toBeInViewport();
       expect(
         await page.evaluate(() =>
-          window.sessionStorage.getItem("ff_pending_feedback"),
+          window.sessionStorage.getItem("specify_pending_feedback"),
         ),
       ).toBeNull();
     });
@@ -923,12 +926,9 @@ for (const fixture of WIDGET_FIXTURES) {
       await page.getByRole("button", { name: "Start feedback" }).click();
       await page.getByRole("button", { name: "Show feedback list" }).click();
 
-      const link = page.getByRole("link", { name: "Powered by FasterFixes" });
+      const link = page.getByRole("link", { name: "Powered by Specify" });
       await expect(link).toBeVisible();
-      await expect(link).toHaveAttribute(
-        "href",
-        "https://faster-fixes.com?ref=widget",
-      );
+      await expect(link).toHaveAttribute("href", WIDGET_API_ORIGIN);
     });
 
     test("shows no branding link without branding in the config", async ({
@@ -943,7 +943,7 @@ for (const fixture of WIDGET_FIXTURES) {
 
       await expect(page.getByText("No feedback on this page")).toBeVisible();
       await expect(
-        page.getByRole("link", { name: "Powered by FasterFixes" }),
+        page.getByRole("link", { name: "Powered by Specify" }),
       ).toHaveCount(0);
     });
 

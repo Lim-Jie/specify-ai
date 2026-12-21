@@ -1,12 +1,12 @@
 import {
   captureElementContext,
-  FasterFixesClient,
+  SpecifyClient,
   getBrowserInfo,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 import type {
   CreateFeedbackData,
   ElementSelectionGeometry,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 import type { ElementSummary } from "@workspace/voice-protocol";
 
 import type { Band } from "./capture.js";
@@ -147,7 +147,7 @@ export function createCommentSender({
   reviewerToken,
   conversationId,
 }: Sender) {
-  const client = new FasterFixesClient({ apiKey: projectId, apiOrigin });
+  const client = new SpecifyClient({ apiKey: projectId, apiOrigin });
   return async (
     { data, said, screenshot, suggestion }: CommentSubject,
     { title, comment, requestType }: DraftContent,

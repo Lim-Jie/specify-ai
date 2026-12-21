@@ -1,6 +1,6 @@
 import { hasContext, onDestroy, setContext } from "svelte";
-import { init } from "@fasterfixes/widget";
-import type { WidgetOptions } from "@fasterfixes/widget";
+import { init } from "@workspace/widget";
+import type { WidgetOptions } from "@workspace/widget";
 import { isDevelopment } from "./environment.js";
 import { FEEDBACK_SLOT_KEY, createFeedbackSlot } from "./feedback-slot.js";
 
@@ -9,11 +9,11 @@ import { FEEDBACK_SLOT_KEY, createFeedbackSlot } from "./feedback-slot.js";
  * it in the script of the root component. The options are the Widget's own,
  * forwarded unchanged to `init`, and read once.
  */
-export function initFasterFixes(options: WidgetOptions): void {
+export function initSpecify(options: WidgetOptions): void {
   if (hasContext(FEEDBACK_SLOT_KEY)) {
     if (isDevelopment()) {
       console.warn(
-        "[faster-fixes] `initFasterFixes` is already called under this root. The second call is ignored.",
+        "[specify] `initSpecify` is already called under this root. The second call is ignored.",
       );
     }
     return;

@@ -1,5 +1,5 @@
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
-import type { DiagnosticTrail } from "@fasterfixes/core";
+import type { DiagnosticTrail } from "@workspace/widget-core";
 import { prisma } from "@workspace/db";
 import type { CountFeedbackDiagnosticsInput } from "./count-feedback-diagnostics.schema";
 

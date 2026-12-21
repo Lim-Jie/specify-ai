@@ -29,4 +29,4 @@ export type {
   ToolbarActions,
 } from "./toolbar.js";
 
-export type { FeedbackClient } from "@fasterfixes/core";
+export type { FeedbackClient } from "@workspace/widget-core";

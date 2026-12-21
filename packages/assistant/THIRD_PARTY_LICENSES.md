@@ -2,9 +2,9 @@
 
 `specify-ai` is [MIT](LICENSE). Its build contains code from the projects below, under their own licences.
 
-## Faster Fixes
+## Comment button
 
-`@fasterfixes/core` and `@fasterfixes/widget`: the comment widget. <https://github.com/manucoffin/faster-fixes>
+The part that selects an element and saves the comment.
 
 ```text
 MIT License

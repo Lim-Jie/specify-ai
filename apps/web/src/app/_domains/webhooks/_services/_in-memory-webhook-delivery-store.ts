@@ -137,7 +137,7 @@ export function inMemoryWebhookDeliveryStore({
       if (endpoint && disabledAt) {
         Object.assign(endpoint, {
           disabledAt,
-          disabledCause: "faster_fixes",
+          disabledCause: "specify",
           disabledById: null,
         });
         for (const other of state.deliveries) {

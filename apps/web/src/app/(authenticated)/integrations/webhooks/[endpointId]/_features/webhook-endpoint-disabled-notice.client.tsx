@@ -24,7 +24,7 @@ export function WebhookEndpointDisabledNotice({
   canEnable,
 }: WebhookEndpointDisabledNoticeProps) {
   const { enable, isPending } = useToggleWebhookEndpoint(endpointId);
-  const by = disabled.cause === "member" ? "a member" : "Faster Fixes";
+  const by = disabled.cause === "member" ? "a member" : "Specify";
   const on = new Date(disabled.at).toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",

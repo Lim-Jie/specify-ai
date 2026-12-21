@@ -1,4 +1,4 @@
-import { STORAGE_KEY_TOKEN } from "@fasterfixes/core";
+import { STORAGE_KEY_TOKEN } from "@workspace/widget-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Specify } from "./options.js";
@@ -31,7 +31,7 @@ function start(path: string) {
 }
 
 function findBox() {
-  for (const host of document.querySelectorAll("[data-ff-widget]")) {
+  for (const host of document.querySelectorAll("[data-specify-widget]")) {
     const dialog = host.shadowRoot?.querySelector("dialog");
     if (dialog) return dialog;
   }

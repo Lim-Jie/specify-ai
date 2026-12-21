@@ -11,7 +11,7 @@ function getShareLinkKey() {
       "sha256",
       requireEnv("BETTER_AUTH_SECRET", process.env.BETTER_AUTH_SECRET),
       "",
-      "fasterfixes:video-share-link",
+      "specify:video-share-link",
       32,
     ),
   );

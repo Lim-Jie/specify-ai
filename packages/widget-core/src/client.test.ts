@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { FasterFixesClient } from "./client.js";
+import { SpecifyClient } from "./client.js";
 
-const client = new FasterFixesClient({
+const client = new SpecifyClient({
   apiKey: "project_key",
   apiOrigin: "https://api.test/",
 });
@@ -17,7 +17,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("FasterFixesClient.attachRecording", () => {
+describe("SpecifyClient.attachRecording", () => {
   it("puts the gzip file, its duration and its format version on the feedback", async () => {
     const fetchDouble = stubFetch(new Response(null, { status: 204 }));
     const recording = new Blob([new Uint8Array([0x1f, 0x8b, 8])], {
@@ -71,7 +71,7 @@ describe("FasterFixesClient.attachRecording", () => {
   });
 });
 
-describe("FasterFixesClient.createFeedback", () => {
+describe("SpecifyClient.createFeedback", () => {
   it("sends the Recording declaration in the data field", async () => {
     const fetchDouble = stubFetch(Response.json({ id: "feedback_1" }));
 
@@ -228,7 +228,7 @@ function narratedUpload() {
   };
 }
 
-describe("FasterFixesClient.sendNarratedRecording", () => {
+describe("SpecifyClient.sendNarratedRecording", () => {
   it("posts the data, the events and each audio part with the identifier in the query", async () => {
     const sent = stubXhr({ status: 201, body: { id: "feedback_1" } });
     const upload = narratedUpload();
@@ -337,7 +337,7 @@ describe("FasterFixesClient.sendNarratedRecording", () => {
   });
 });
 
-describe("FasterFixesClient.getConfig", () => {
+describe("SpecifyClient.getConfig", () => {
   it("sends the Reviewer token and rejects when it no longer works", async () => {
     const fetchDouble = stubFetch(
       Response.json({ error: "Invalid reviewer token" }, { status: 403 }),
@@ -350,7 +350,7 @@ describe("FasterFixesClient.getConfig", () => {
   });
 });
 
-describe("FasterFixesClient.openAccess", () => {
+describe("SpecifyClient.openAccess", () => {
   it("sends the PIN with the Project and answers with the token", async () => {
     const fetchDouble = stubFetch(Response.json({ reviewerToken: "tok_1" }));
 

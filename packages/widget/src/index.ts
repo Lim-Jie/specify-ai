@@ -20,4 +20,4 @@ export type {
   CustomMetadataValue,
   Labels,
   WidgetPosition,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";

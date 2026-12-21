@@ -1,5 +1,5 @@
-import { DEFAULT_LABELS } from "@fasterfixes/core";
-import type { Labels } from "@fasterfixes/core";
+import { DEFAULT_LABELS } from "@workspace/widget-core";
+import type { Labels } from "@workspace/widget-core";
 import { describe, expect, it } from "vitest";
 
 import { resolveLabels } from "./labels.js";

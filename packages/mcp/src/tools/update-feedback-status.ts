@@ -1,11 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { FasterFixesClient } from "../api-client";
+import type { SpecifyClient } from "../api-client";
 import { FeedbackStatusEnum } from "../schemas";
 
 export function registerUpdateFeedbackStatus(
   server: McpServer,
-  client: FasterFixesClient,
+  client: SpecifyClient,
 ) {
   server.registerTool(
     "update_feedback_status",

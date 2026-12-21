@@ -3,7 +3,7 @@ import type {
   ConsoleLevel,
   DiagnosticEntry,
   NetworkEntry,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 import { describe, expect, it } from "vitest";
 
 import { createNarratedTrail } from "./narrated-trail.js";

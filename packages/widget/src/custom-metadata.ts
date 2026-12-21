@@ -1,13 +1,13 @@
-import { normalizeCustomMetadata } from "@fasterfixes/core";
-import type { CustomMetadata } from "@fasterfixes/core";
+import { normalizeCustomMetadata } from "@workspace/widget-core";
+import type { CustomMetadata } from "@workspace/widget-core";
 
 import { isDevelopment } from "./environment.js";
 import type { WidgetOptions } from "./options.js";
 
 function warn(message: string, err?: unknown) {
   if (!isDevelopment()) return;
-  if (err === undefined) console.warn(`[faster-fixes] ${message}`);
-  else console.warn(`[faster-fixes] ${message}`, err);
+  if (err === undefined) console.warn(`[specify] ${message}`);
+  else console.warn(`[specify] ${message}`, err);
 }
 
 /**

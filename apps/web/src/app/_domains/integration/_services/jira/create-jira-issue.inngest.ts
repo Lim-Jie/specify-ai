@@ -20,7 +20,7 @@ import {
   FeedbackStatusEnum,
   readTitleFirstSentence,
 } from "@/app/_domains/feedback";
-import type { CustomMetadata, DiagnosticTrail } from "@fasterfixes/core";
+import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
 import { prisma } from "@workspace/db";
 import { inngest } from "@/server/inngest";
 import {

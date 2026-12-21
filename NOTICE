@@ -1,0 +1,16 @@
+Specify is a modified version of a program whose copyright notice is in LICENSE.
+It has been changed since 19 December 2026.
+
+It is free software under the GNU Affero General Public License, version 3 or
+later. See LICENSE.
+
+These folders are under the MIT License instead. Each has its own LICENSE file:
+
+  packages/assistant (with the part of packages/voice-protocol in its build)
+  packages/mcp
+  packages/widget
+  packages/widget-angular
+  packages/widget-core
+  packages/widget-react
+  packages/widget-svelte
+  packages/widget-vue

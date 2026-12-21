@@ -33,9 +33,9 @@ function setup() {
         disabledBy: { id: "owner_1", name: "Olivia Owner" },
       }),
       buildStoredWebhookEndpoint({
-        id: "endpoint_by_faster_fixes",
+        id: "endpoint_by_specify",
         disabledAt: DISABLED_AT,
-        disabledCause: "faster_fixes",
+        disabledCause: "specify",
         failingSince: FAILING_SINCE,
         failureEmailSent: true,
       }),
@@ -44,7 +44,7 @@ function setup() {
     signingSecrets: [
       {
         id: "secret_1",
-        endpointId: "endpoint_by_faster_fixes",
+        endpointId: "endpoint_by_specify",
         secretEncrypted: "encrypted:secret_1",
         createdAt: FAILING_SINCE,
         expiresAt: null,
@@ -82,17 +82,17 @@ describe("enableWebhookEndpoint", () => {
     },
   );
 
-  it("resets the health fields of an endpoint Faster Fixes disabled, and keeps its Signing secret", async () => {
+  it("resets the health fields of an endpoint Specify disabled, and keeps its Signing secret", async () => {
     const { store, signingSecrets } = setup();
     const before = structuredClone(signingSecrets);
 
     await enableWebhookEndpoint(
-      { endpointId: "endpoint_by_faster_fixes", userId: "owner_1" },
+      { endpointId: "endpoint_by_specify", userId: "owner_1" },
       { store, ...allowed },
     );
 
     await expect(
-      store.findEndpoint("endpoint_by_faster_fixes"),
+      store.findEndpoint("endpoint_by_specify"),
     ).resolves.toMatchObject(ACTIVE);
     expect(signingSecrets).toEqual(before);
   });

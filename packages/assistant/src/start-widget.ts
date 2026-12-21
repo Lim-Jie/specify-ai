@@ -1,9 +1,9 @@
-import { FasterFixesClient } from "@fasterfixes/core";
-import { createWidget } from "@fasterfixes/widget/internal";
+import { SpecifyClient } from "@workspace/widget-core";
+import { createWidget } from "@workspace/widget/internal";
 import type {
   CreateWidgetOptions,
   HostedWidget,
-} from "@fasterfixes/widget/internal";
+} from "@workspace/widget/internal";
 
 import type { SpecifyOptions } from "./options.js";
 import { whenBodyReady } from "./start.js";
@@ -21,7 +21,7 @@ export function startWidget(
   controls: WidgetControls,
   loadRecorder: LoadRecorder,
 ) {
-  const client = new FasterFixesClient({
+  const client = new SpecifyClient({
     apiKey: options.projectId,
     apiOrigin: options.apiOrigin,
   });

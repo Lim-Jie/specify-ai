@@ -18,8 +18,8 @@ export function TrelloNotConnected({
         </p>
       ) : null}
       <p className="text-sm text-muted-foreground">
-        No Trello account connected. Authorize Faster Fixes to mirror feedback
-        into Trello as cards that move with each status change.
+        No Trello account connected. Authorize Specify to mirror feedback into
+        Trello as cards that move with each status change.
       </p>
       <p className="text-sm text-muted-foreground">
         Authorize with a service account rather than a personal one. The

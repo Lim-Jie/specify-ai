@@ -1,14 +1,14 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { init } from "@fasterfixes/widget";
-import type { Widget } from "@fasterfixes/widget";
-import { createFakeWidget } from "@fasterfixes/widget/testing";
-import type { FakeWidget } from "@fasterfixes/widget/testing";
+import { init } from "@workspace/widget";
+import type { Widget } from "@workspace/widget";
+import { createFakeWidget } from "@workspace/widget/testing";
+import type { FakeWidget } from "@workspace/widget/testing";
 import type { GetFeedbackReturn } from "./get-feedback.js";
 import Probe from "./test-components/Probe.svelte";
 import Root from "./test-components/Root.svelte";
 
-vi.mock("@fasterfixes/widget", () => ({ init: vi.fn() }));
+vi.mock("@workspace/widget", () => ({ init: vi.fn() }));
 
 const initMock = vi.mocked(init);
 let widget: FakeWidget;
@@ -37,7 +37,13 @@ type RootProps = {
 function mountRoot(props: RootProps = {}) {
   component = mount(Root, {
     target: document.body,
-    props: { options: { projectId: "proj_1" }, ...props },
+    props: {
+      options: {
+        projectId: "proj_1",
+        apiOrigin: "https://specify.example.com",
+      },
+      ...props,
+    },
   });
   flushSync();
 }
@@ -86,9 +92,9 @@ describe("getFeedback", () => {
     expect(widget.calls.togglePins).toHaveLength(1);
   });
 
-  it("throws outside an install, naming initFasterFixes", () => {
+  it("throws outside an install, naming initSpecify", () => {
     expect(() => mount(Probe, { target: document.body })).toThrow(
-      /getFeedback must be called under a component that called initFasterFixes: call initFasterFixes\(\{ projectId \}\)/,
+      /getFeedback must be called under a component that called initSpecify: call initSpecify\(\{ projectId \}\)/,
     );
   });
 

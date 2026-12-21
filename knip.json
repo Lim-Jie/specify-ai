@@ -8,7 +8,7 @@
     ".": {
       "entry": [".sandcastle/main.mts"],
       "ignoreBinaries": ["caffeinate"],
-      "ignoreDependencies": ["prettier-plugin-tailwindcss", "tsx"]
+      "ignoreDependencies": ["prettier-plugin-tailwindcss", "publint"]
     },
     "apps/web": {
       "ignoreFiles": ["src/app/_domains/*/index.ts"],
@@ -16,7 +16,7 @@
       "ignoreDependencies": [
         "@tailwindcss/postcss",
         "specify-ai",
-        "@fasterfixes/widget"
+        "@workspace/widget"
       ]
     },
     "apps/voice-agent": {

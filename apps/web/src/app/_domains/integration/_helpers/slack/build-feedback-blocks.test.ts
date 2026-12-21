@@ -168,11 +168,11 @@ describe("buildFeedbackBlocks", () => {
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `<${dashboardUrl}|Open in Faster Fixes>`,
+          text: `<${dashboardUrl}|Open in Specify>`,
         },
         accessory: {
           type: "button",
-          text: { type: "plain_text", text: "Open in Faster Fixes" },
+          text: { type: "plain_text", text: "Open in Specify" },
           url: dashboardUrl,
         },
       });
@@ -230,11 +230,11 @@ describe("buildFeedbackBlocks", () => {
         type: "section",
         text: {
           type: "mrkdwn",
-          text: "<https://app.example.com/inbox?feedbackId=fb_1|Open in Faster Fixes>",
+          text: "<https://app.example.com/inbox?feedbackId=fb_1|Open in Specify>",
         },
         accessory: {
           type: "button",
-          text: { type: "plain_text", text: "Open in Faster Fixes" },
+          text: { type: "plain_text", text: "Open in Specify" },
           url: "https://app.example.com/inbox?feedbackId=fb_1",
         },
       },
@@ -264,13 +264,13 @@ describe("buildFeedbackBlocks", () => {
       });
     }
 
-    it("puts Play recording beside Open in Faster Fixes", () => {
+    it("puts Play recording beside Open in Specify", () => {
       expect(build(playerUrl).blocks.at(-1)).toEqual({
         type: "actions",
         elements: [
           {
             type: "button",
-            text: { type: "plain_text", text: "Open in Faster Fixes" },
+            text: { type: "plain_text", text: "Open in Specify" },
             url: dashboardUrl,
           },
           {
@@ -301,11 +301,11 @@ describe("buildFeedbackBlocks", () => {
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `<${dashboardUrl}|Open in Faster Fixes>`,
+          text: `<${dashboardUrl}|Open in Specify>`,
         },
         accessory: {
           type: "button",
-          text: { type: "plain_text", text: "Open in Faster Fixes" },
+          text: { type: "plain_text", text: "Open in Specify" },
           url: dashboardUrl,
         },
       });
@@ -390,7 +390,7 @@ describe("buildFeedbackBlocks", () => {
         elements: [
           {
             type: "button",
-            text: { type: "plain_text", text: "Open in Faster Fixes" },
+            text: { type: "plain_text", text: "Open in Specify" },
             url: dashboardUrl,
           },
           {

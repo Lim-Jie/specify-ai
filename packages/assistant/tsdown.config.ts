@@ -40,8 +40,8 @@ export default defineConfig([
     clean: true,
     platform: "browser",
     deps: {
-      // Private, or on npm in a version of somebody else without our code.
-      alwaysBundle: [/^@fasterfixes\//, /^@workspace\//],
+      // Private: nothing on npm answers to these names.
+      alwaysBundle: [/^@workspace\//],
       // One file, where its npm package would install 9 MB. Bundling anything
       // else fails the build: add its notice to THIRD_PARTY_LICENSES.md.
       onlyBundle: ["@rrweb/record"],
@@ -58,12 +58,9 @@ export default defineConfig([
       // widget's own growth, then from 160,000 at 164,927 bytes for the box where
       // a Reviewer types their PIN. No conversation code got in.
       report(config.outDir, "specify.iife.js", 170_000);
-      // Served as `/specify-recorder.js`: the Faster Fixes recorder, unchanged.
+      // Served as `/specify-recorder.js`: the Specify recorder, unchanged.
       copyFileSync(
-        join(
-          dirname(require.resolve("@fasterfixes/widget")),
-          "recorder.iife.js",
-        ),
+        join(dirname(require.resolve("@workspace/widget")), "recorder.iife.js"),
         join(config.outDir, "specify-recorder.iife.js"),
       );
     },

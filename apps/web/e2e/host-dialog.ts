@@ -115,7 +115,7 @@ export async function submitInsideFocusTrap(
   await expect(start).toBeVisible();
 
   await openFocusTrappingDialog(page, phase);
-  const host = page.locator("[data-ff-widget]").first();
+  const host = page.locator("[data-specify-widget]").first();
   await expect(host).not.toHaveAttribute("inert");
   await expect(host).not.toHaveAttribute("aria-hidden");
 

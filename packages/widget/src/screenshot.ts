@@ -1,4 +1,4 @@
-import type { PictureBox } from "@fasterfixes/core";
+import type { PictureBox } from "@workspace/widget-core";
 import {
   createContext,
   destroyContext,
@@ -147,7 +147,7 @@ export async function captureViewportScreenshot(
     });
     return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
   } catch (err) {
-    console.warn("[faster-fixes] screenshot capture failed:", err);
+    console.warn("[specify] screenshot capture failed:", err);
     return null;
   } finally {
     // destroyContext removes the sandbox too; the explicit remove covers a

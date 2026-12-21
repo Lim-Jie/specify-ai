@@ -16,7 +16,7 @@ const LINK_HEALTH_MESSAGES: Record<string, string> = {
   stale_issue_type:
     "Jira rejected the issue type for this link, usually because a required field was added. Unlink and pick the issue type again.",
   webhook_refresh_failed:
-    "Faster Fixes could not renew this link's Jira webhook, so status changes made in Jira are not syncing back. It is retried weekly; unlink and relink to fix it now.",
+    "Specify could not renew this link's Jira webhook, so status changes made in Jira are not syncing back. It is retried weekly; unlink and relink to fix it now.",
 };
 
 const FALLBACK_LINK_HEALTH_MESSAGE =

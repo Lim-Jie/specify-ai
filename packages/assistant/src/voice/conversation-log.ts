@@ -1,4 +1,4 @@
-import type { WidgetPosition } from "@fasterfixes/core";
+import type { WidgetPosition } from "@workspace/widget-core";
 import type { PastConversation } from "@workspace/voice-protocol";
 
 import { createElement, createIconButton, setIcon } from "../dom.js";

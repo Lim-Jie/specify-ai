@@ -61,7 +61,7 @@ model ProjectTrelloLink {
   autoCreateIssues Boolean  @default(true)
   defaultLabelIds  String[] @default([])
 
-  // The id of the webhook Faster Fixes registered on the board, so unlinking
+  // The id of the webhook Specify registered on the board, so unlinking
   // and disconnecting can remove it.
   webhookId String?
 

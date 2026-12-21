@@ -1,5 +1,5 @@
 {
-  "name": "faster-fixes",
+  "name": "specify",
   "version": "0.0.1",
   "private": true,
   "scripts": {
@@ -20,9 +20,9 @@
     "knip": "knip",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,md}\"",
-    "build:packages": "turbo run build --filter='@fasterfixes/*' --filter=specify-ai",
-    "check:packages": "pnpm build:packages && turbo run typecheck lint --filter='@fasterfixes/*' --filter=specify-ai && pnpm publint",
-    "publint": "pnpm -r --filter \"@fasterfixes/*\" --filter specify-ai exec publint --strict",
+    "build:packages": "turbo run build --filter='@workspace/widget*' --filter=@workspace/mcp --filter=specify-ai",
+    "check:packages": "pnpm build:packages && turbo run typecheck lint --filter='@workspace/widget*' --filter=@workspace/mcp --filter=specify-ai && pnpm publint",
+    "publint": "pnpm --filter specify-ai exec publint --strict",
     "prepare": "husky",
     "sandcastle": "caffeinate -di npx tsx .sandcastle/main.mts"
   },

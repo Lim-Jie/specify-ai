@@ -1,5 +1,5 @@
 import { createContext } from "react";
-import type { Widget } from "@fasterfixes/widget";
+import type { Widget } from "@workspace/widget";
 
 /**
  * Holds the instance the provider mounted, if any. `subscribe` fires when the

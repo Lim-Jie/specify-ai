@@ -1,10 +1,10 @@
-import type { SelectionGeometry } from "@fasterfixes/core";
+import type { SelectionGeometry } from "@workspace/widget-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildFeedbackPayload } from "./feedback-payload.js";
 
 // The core helpers read a real DOM and navigator, which the node environment lacks.
-vi.mock("@fasterfixes/core", () => ({
+vi.mock("@workspace/widget-core", () => ({
   generateSelectors: () => ({ best: "#target", strategies: {} }),
   captureElementContext: () => ({
     elementDescription: "<h1>",

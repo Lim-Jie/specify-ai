@@ -1,9 +1,9 @@
-import type { WidgetPosition } from "@fasterfixes/core";
+import type { WidgetPosition } from "@workspace/widget-core";
 import {
   COMPARE_CARD_CSS,
   FLAG_CSS,
   PICTURE_VIEWER_CSS,
-} from "@fasterfixes/widget/internal";
+} from "@workspace/widget/internal";
 
 import {
   CREW_WIDTH,
@@ -185,7 +185,7 @@ export function voiceCss(position: WidgetPosition) {
   .change-about { color: var(--muted); font-size: 13px; }
   .change-about[data-error] { color: var(--danger); white-space: normal; line-height: 17px; }
 
-  /* Over the Faster Fixes button too, which stands where the text box is. */
+  /* Over the Specify button too, which stands where the text box is. */
   .sheet-backdrop, .sheet { z-index: 2147483647; }
   .sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.24); animation: sheet-fade 0.2s ease-out; }
   .sheet-backdrop.closing { animation: sheet-fade 0.2s ease-in reverse forwards; }
@@ -218,10 +218,10 @@ export function voiceCss(position: WidgetPosition) {
 
   /* As wide as the list of sent changes, whose cards it shows. */
   .change-sheet {
-    --ff-background: var(--surface);
-    --ff-foreground: var(--text);
-    --ff-font-family: var(--font);
-    --ff-radius: 0px;
+    --specify-background: var(--surface);
+    --specify-foreground: var(--text);
+    --specify-font-family: var(--font);
+    --specify-radius: 0px;
     width: min(760px, 100vw);
   }
   .change-body { flex: 1; min-height: 0; padding: 20px; overflow-y: auto; overscroll-behavior: contain; }

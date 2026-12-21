@@ -19,7 +19,7 @@ export function TestimonialDecline({ token }: TestimonialDeclineProps) {
   return (
     <PublicMessage
       title="Stop testimonial requests"
-      description="Confirm and you will not be asked for a testimonial again. Other emails from Faster Fixes are not affected."
+      description="Confirm and you will not be asked for a testimonial again. Other emails from Specify are not affected."
     >
       <div className="flex justify-center">
         <ActionButton

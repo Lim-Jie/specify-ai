@@ -1,12 +1,12 @@
 import { EnvironmentInjector, createEnvironmentInjector } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { init } from "@fasterfixes/widget";
-import { createFakeWidget } from "@fasterfixes/widget/testing";
-import type { FakeWidget } from "@fasterfixes/widget/testing";
-import { provideFasterFixes } from "./provide-faster-fixes.js";
+import { init } from "@workspace/widget";
+import { createFakeWidget } from "@workspace/widget/testing";
+import type { FakeWidget } from "@workspace/widget/testing";
+import { provideSpecify } from "./provide-specify.js";
 
-vi.mock("@fasterfixes/widget", () => ({ init: vi.fn() }));
+vi.mock("@workspace/widget", () => ({ init: vi.fn() }));
 
 const initMock = vi.mocked(init);
 let widgets: FakeWidget[];
@@ -28,14 +28,14 @@ afterEach(() => {
 });
 
 // Creating the injector runs the environment initializers.
-function bootstrap(providers: Parameters<typeof provideFasterFixes>[0][]) {
+function bootstrap(providers: Parameters<typeof provideSpecify>[0][]) {
   TestBed.configureTestingModule({
-    providers: providers.map(provideFasterFixes),
+    providers: providers.map(provideSpecify),
   });
   TestBed.inject(EnvironmentInjector);
 }
 
-describe("provideFasterFixes", () => {
+describe("provideSpecify", () => {
   it("initialises the Widget with the option object unchanged", () => {
     const options = {
       projectId: "proj_1",
@@ -58,7 +58,9 @@ describe("provideFasterFixes", () => {
   });
 
   it("destroys the instance and leaves no listener when the application is destroyed", () => {
-    bootstrap([{ projectId: "proj_1" }]);
+    bootstrap([
+      { projectId: "proj_1", apiOrigin: "https://specify.example.com" },
+    ]);
     TestBed.resetTestingModule();
 
     expect(widgets).toHaveLength(1);
@@ -67,7 +69,10 @@ describe("provideFasterFixes", () => {
   });
 
   it("ignores a second provider and warns once", () => {
-    bootstrap([{ projectId: "proj_1" }, { projectId: "proj_1" }]);
+    bootstrap([
+      { projectId: "proj_1", apiOrigin: "https://specify.example.com" },
+      { projectId: "proj_1", apiOrigin: "https://specify.example.com" },
+    ]);
 
     expect(initMock).toHaveBeenCalledTimes(1);
     expect(console.warn).toHaveBeenCalledTimes(1);
@@ -77,10 +82,17 @@ describe("provideFasterFixes", () => {
   });
 
   it("ignores a second provider in a child environment injector", () => {
-    bootstrap([{ projectId: "proj_1" }]);
+    bootstrap([
+      { projectId: "proj_1", apiOrigin: "https://specify.example.com" },
+    ]);
     // What a lazy route with its own providers creates.
     createEnvironmentInjector(
-      [provideFasterFixes({ projectId: "proj_1" })],
+      [
+        provideSpecify({
+          projectId: "proj_1",
+          apiOrigin: "https://specify.example.com",
+        }),
+      ],
       TestBed.inject(EnvironmentInjector),
     );
 
@@ -90,7 +102,10 @@ describe("provideFasterFixes", () => {
 
   it("ignores a second provider silently in a production build", () => {
     vi.stubEnv("NODE_ENV", "production");
-    bootstrap([{ projectId: "proj_1" }, { projectId: "proj_1" }]);
+    bootstrap([
+      { projectId: "proj_1", apiOrigin: "https://specify.example.com" },
+      { projectId: "proj_1", apiOrigin: "https://specify.example.com" },
+    ]);
 
     expect(initMock).toHaveBeenCalledTimes(1);
     expect(console.warn).not.toHaveBeenCalled();

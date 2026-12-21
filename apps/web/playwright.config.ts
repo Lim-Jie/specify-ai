@@ -82,10 +82,10 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 180_000,
       env: {
-        NEXT_PUBLIC_FF_API_KEY: WIDGET_PROJECT_ID,
+        NEXT_PUBLIC_SPECIFY_API_KEY: WIDGET_PROJECT_ID,
         // Unresolvable on purpose: every widget request is answered by the route stub,
         // and one the stub misses fails instead of reaching a real backend.
-        NEXT_PUBLIC_FF_API_ORIGIN: WIDGET_API_ORIGIN,
+        NEXT_PUBLIC_SPECIFY_API_ORIGIN: WIDGET_API_ORIGIN,
         // The cookie banner, which the React Embed specs close, shows in cloud mode only.
         NEXT_PUBLIC_IS_CLOUD: "true",
         // Placeholders for the modules the auth pages evaluate at import. No database
@@ -96,15 +96,15 @@ export default defineConfig({
       },
     },
     {
-      // Resolves `@fasterfixes/vue` from its build, like the web app resolves the
+      // Resolves `@workspace/widget-vue` from its build, like the web app resolves the
       // other Embeds, so `pnpm build:packages` runs before the suite.
       command: "pnpm --filter @workspace/example-vue exec vite",
       url: VUE_EXAMPLE_ORIGIN,
       reuseExistingServer: false,
       timeout: 60_000,
       env: {
-        NEXT_PUBLIC_FF_API_KEY: WIDGET_PROJECT_ID,
-        NEXT_PUBLIC_FF_API_ORIGIN: WIDGET_API_ORIGIN,
+        NEXT_PUBLIC_SPECIFY_API_KEY: WIDGET_PROJECT_ID,
+        NEXT_PUBLIC_SPECIFY_API_ORIGIN: WIDGET_API_ORIGIN,
       },
     },
     {
@@ -116,8 +116,8 @@ export default defineConfig({
       // The first `ng serve` builds the app and prebundles Angular.
       timeout: 120_000,
       env: {
-        NEXT_PUBLIC_FF_API_KEY: WIDGET_PROJECT_ID,
-        NEXT_PUBLIC_FF_API_ORIGIN: WIDGET_API_ORIGIN,
+        NEXT_PUBLIC_SPECIFY_API_KEY: WIDGET_PROJECT_ID,
+        NEXT_PUBLIC_SPECIFY_API_ORIGIN: WIDGET_API_ORIGIN,
       },
     },
     {
@@ -129,8 +129,8 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 60_000,
       env: {
-        NEXT_PUBLIC_FF_API_KEY: WIDGET_PROJECT_ID,
-        NEXT_PUBLIC_FF_API_ORIGIN: WIDGET_API_ORIGIN,
+        NEXT_PUBLIC_SPECIFY_API_KEY: WIDGET_PROJECT_ID,
+        NEXT_PUBLIC_SPECIFY_API_ORIGIN: WIDGET_API_ORIGIN,
       },
     },
   ],

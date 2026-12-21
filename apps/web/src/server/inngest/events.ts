@@ -164,8 +164,8 @@ export const webhookEndpointDeliveryFailedEvent = eventType(
 );
 
 // Asks for the "endpoint Disabled" email to the owners and admins of the
-// endpoint's Organization, once Faster Fixes disabled it after 5 days of
-// failed Attempts. The handler checks it is still Disabled by Faster Fixes.
+// endpoint's Organization, once Specify disabled it after 5 days of
+// failed Attempts. The handler checks it is still Disabled by Specify.
 export const webhookEndpointDisabledEvent = eventType(
   "webhook/endpoint.disabled",
   { schema: z.object({ endpointId: z.string() }) },

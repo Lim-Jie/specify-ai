@@ -1,9 +1,9 @@
-import { resolveElement, STATUS_COLORS } from "@fasterfixes/core";
+import { resolveElement, STATUS_COLORS } from "@workspace/widget-core";
 import type {
   FeedbackItem,
   Labels,
   SelectorStrategies,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 
 import type { AreaRect } from "./area-gesture.js";
 import type { AreaFrame } from "./area-frame.js";
@@ -167,8 +167,8 @@ export function createPinLayer(
       if (!element) return;
       element.hidden = position === null;
       if (!position) return;
-      element.dataset.ffPinMode = position.mode;
-      element.dataset.ffPinSide = position.side;
+      element.dataset.specifyPinMode = position.mode;
+      element.dataset.specifyPinSide = position.side;
       element.style.position =
         position.mode === "document" ? "absolute" : "fixed";
       element.style.top = `${position.top}px`;
@@ -219,7 +219,7 @@ export function createPinLayer(
 
   function fillPin(flag: Flag, item: FeedbackItem, number = 0) {
     const { element } = flag;
-    element.dataset.ffPinId = item.id;
+    element.dataset.specifyPinId = item.id;
     flag.setNumber(number);
     element.setAttribute(
       "aria-label",

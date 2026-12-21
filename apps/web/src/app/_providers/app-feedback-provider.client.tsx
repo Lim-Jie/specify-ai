@@ -1,6 +1,6 @@
 "use client";
 
-import { FeedbackProvider } from "@fasterfixes/react";
+import { FeedbackProvider } from "@workspace/widget-react";
 import type { ReactNode } from "react";
 
 type AppFeedbackProviderProps = {
@@ -19,14 +19,15 @@ function readCustomMetadata() {
 }
 
 export function AppFeedbackProvider({ children }: AppFeedbackProviderProps) {
-  const projectId = process.env.NEXT_PUBLIC_FF_API_KEY;
-  // The widget logs an error on every page when it has no Project.
-  if (!projectId) return children;
+  const projectId = process.env.NEXT_PUBLIC_SPECIFY_API_KEY;
+  const apiOrigin = process.env.NEXT_PUBLIC_SPECIFY_API_ORIGIN;
+  // The widget logs an error on every page without either.
+  if (!projectId || !apiOrigin) return children;
 
   return (
     <FeedbackProvider
       projectId={projectId}
-      apiOrigin={process.env.NEXT_PUBLIC_FF_API_ORIGIN}
+      apiOrigin={apiOrigin}
       position="bottom-right"
       captureDiagnostics={true}
       customMetadata={readCustomMetadata}

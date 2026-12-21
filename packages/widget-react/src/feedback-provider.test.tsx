@@ -3,12 +3,12 @@ import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { init } from "@fasterfixes/widget";
-import { createFakeWidget } from "@fasterfixes/widget/testing";
-import type { FakeWidget } from "@fasterfixes/widget/testing";
+import { init } from "@workspace/widget";
+import { createFakeWidget } from "@workspace/widget/testing";
+import type { FakeWidget } from "@workspace/widget/testing";
 import { FeedbackProvider } from "./feedback-provider.js";
 
-vi.mock("@fasterfixes/widget", () => ({ init: vi.fn() }));
+vi.mock("@workspace/widget", () => ({ init: vi.fn() }));
 
 const initMock = vi.mocked(init);
 let widgets: FakeWidget[] = [];
@@ -66,7 +66,10 @@ describe("FeedbackProvider", () => {
 
   it("renders only its children on the server and does not initialise", () => {
     const html = renderToString(
-      <FeedbackProvider projectId="proj_1">
+      <FeedbackProvider
+        apiOrigin="https://specify.example.com"
+        projectId="proj_1"
+      >
         <p>child</p>
       </FeedbackProvider>,
     );
@@ -77,14 +80,24 @@ describe("FeedbackProvider", () => {
 
   it("maps apiKey to projectId and warns once when projectId is absent", () => {
     const { rerender } = render(
-      <FeedbackProvider apiKey="ff_legacy">child</FeedbackProvider>,
+      <FeedbackProvider
+        apiOrigin="https://specify.example.com"
+        apiKey="old_key"
+      >
+        child
+      </FeedbackProvider>,
     );
     rerender(
-      <FeedbackProvider apiKey="ff_legacy">child again</FeedbackProvider>,
+      <FeedbackProvider
+        apiOrigin="https://specify.example.com"
+        apiKey="old_key"
+      >
+        child again
+      </FeedbackProvider>,
     );
 
     expect(initMock).toHaveBeenCalledWith(
-      expect.objectContaining({ projectId: "ff_legacy" }),
+      expect.objectContaining({ projectId: "old_key" }),
     );
     expect(console.warn).toHaveBeenCalledTimes(1);
     expect(console.warn).toHaveBeenCalledWith(
@@ -94,7 +107,11 @@ describe("FeedbackProvider", () => {
 
   it("prefers projectId over apiKey without warning", () => {
     render(
-      <FeedbackProvider projectId="proj_1" apiKey="ff_legacy">
+      <FeedbackProvider
+        apiOrigin="https://specify.example.com"
+        projectId="proj_1"
+        apiKey="old_key"
+      >
         child
       </FeedbackProvider>,
     );
@@ -108,7 +125,11 @@ describe("FeedbackProvider", () => {
   it("ignores classNames and warns once, naming CSS custom properties", () => {
     render(
       <StrictMode>
-        <FeedbackProvider projectId="proj_1" classNames={{ button: "btn" }}>
+        <FeedbackProvider
+          apiOrigin="https://specify.example.com"
+          projectId="proj_1"
+          classNames={{ button: "btn" }}
+        >
           child
         </FeedbackProvider>
       </StrictMode>,
@@ -126,7 +147,11 @@ describe("FeedbackProvider", () => {
   it("logs nothing in a production build", () => {
     vi.stubEnv("NODE_ENV", "production");
     render(
-      <FeedbackProvider apiKey="ff_legacy" classNames={{ button: "btn" }}>
+      <FeedbackProvider
+        apiOrigin="https://specify.example.com"
+        apiKey="old_key"
+        classNames={{ button: "btn" }}
+      >
         child
       </FeedbackProvider>,
     );
@@ -136,7 +161,12 @@ describe("FeedbackProvider", () => {
 
   it("destroys the instance on unmount", () => {
     const { unmount } = render(
-      <FeedbackProvider projectId="proj_1">child</FeedbackProvider>,
+      <FeedbackProvider
+        apiOrigin="https://specify.example.com"
+        projectId="proj_1"
+      >
+        child
+      </FeedbackProvider>,
     );
     unmount();
 
@@ -147,7 +177,12 @@ describe("FeedbackProvider", () => {
   it("leaves exactly one live instance under Strict Mode", () => {
     render(
       <StrictMode>
-        <FeedbackProvider projectId="proj_1">child</FeedbackProvider>
+        <FeedbackProvider
+          apiOrigin="https://specify.example.com"
+          projectId="proj_1"
+        >
+          child
+        </FeedbackProvider>
       </StrictMode>,
     );
 
@@ -194,12 +229,20 @@ describe("FeedbackProvider", () => {
 
   it("keeps the instance when customMetadata is a new function on each render", () => {
     const { rerender } = render(
-      <FeedbackProvider projectId="proj_1" customMetadata={() => ({ a: 1 })}>
+      <FeedbackProvider
+        apiOrigin="https://specify.example.com"
+        projectId="proj_1"
+        customMetadata={() => ({ a: 1 })}
+      >
         child
       </FeedbackProvider>,
     );
     rerender(
-      <FeedbackProvider projectId="proj_1" customMetadata={() => ({ a: 2 })}>
+      <FeedbackProvider
+        apiOrigin="https://specify.example.com"
+        projectId="proj_1"
+        customMetadata={() => ({ a: 2 })}
+      >
         new child
       </FeedbackProvider>,
     );
@@ -211,6 +254,7 @@ describe("FeedbackProvider", () => {
   it("hands the Widget a customMetadata function returning the latest render's value", () => {
     const { rerender } = render(
       <FeedbackProvider
+        apiOrigin="https://specify.example.com"
         projectId="proj_1"
         customMetadata={() => ({ userId: null })}
       >
@@ -219,6 +263,7 @@ describe("FeedbackProvider", () => {
     );
     rerender(
       <FeedbackProvider
+        apiOrigin="https://specify.example.com"
         projectId="proj_1"
         customMetadata={() => ({ userId: "user_42" })}
       >
@@ -235,12 +280,20 @@ describe("FeedbackProvider", () => {
 
   it("keeps the instance when customMetadata is an equal object", () => {
     const { rerender } = render(
-      <FeedbackProvider projectId="proj_1" customMetadata={{ release: "1.0" }}>
+      <FeedbackProvider
+        apiOrigin="https://specify.example.com"
+        projectId="proj_1"
+        customMetadata={{ release: "1.0" }}
+      >
         child
       </FeedbackProvider>,
     );
     rerender(
-      <FeedbackProvider projectId="proj_1" customMetadata={{ release: "1.0" }}>
+      <FeedbackProvider
+        apiOrigin="https://specify.example.com"
+        projectId="proj_1"
+        customMetadata={{ release: "1.0" }}
+      >
         new child
       </FeedbackProvider>,
     );
@@ -253,12 +306,20 @@ describe("FeedbackProvider", () => {
 
   it("re-initialises when a customMetadata object changes", () => {
     const { rerender } = render(
-      <FeedbackProvider projectId="proj_1" customMetadata={{ release: "1.0" }}>
+      <FeedbackProvider
+        apiOrigin="https://specify.example.com"
+        projectId="proj_1"
+        customMetadata={{ release: "1.0" }}
+      >
         child
       </FeedbackProvider>,
     );
     rerender(
-      <FeedbackProvider projectId="proj_1" customMetadata={{ release: "1.1" }}>
+      <FeedbackProvider
+        apiOrigin="https://specify.example.com"
+        projectId="proj_1"
+        customMetadata={{ release: "1.1" }}
+      >
         child
       </FeedbackProvider>,
     );
@@ -272,12 +333,20 @@ describe("FeedbackProvider", () => {
 
   it("keeps the instance when a re-render passes equal props", () => {
     const { rerender } = render(
-      <FeedbackProvider projectId="proj_1" labels={{ submitButton: "Send" }}>
+      <FeedbackProvider
+        apiOrigin="https://specify.example.com"
+        projectId="proj_1"
+        labels={{ submitButton: "Send" }}
+      >
         child
       </FeedbackProvider>,
     );
     rerender(
-      <FeedbackProvider projectId="proj_1" labels={{ submitButton: "Send" }}>
+      <FeedbackProvider
+        apiOrigin="https://specify.example.com"
+        projectId="proj_1"
+        labels={{ submitButton: "Send" }}
+      >
         new child
       </FeedbackProvider>,
     );

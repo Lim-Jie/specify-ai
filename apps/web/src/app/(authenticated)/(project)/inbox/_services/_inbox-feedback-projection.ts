@@ -5,7 +5,7 @@ import {
 } from "@/app/_domains/feedback";
 import { summarizeFeedbackRecording } from "@/app/_domains/feedback/_helpers/read-cached-recording-steps";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
-import type { CustomMetadata } from "@fasterfixes/core";
+import type { CustomMetadata } from "@workspace/widget-core";
 import type { Prisma } from "@workspace/db/types";
 
 // The inbox projection of a Feedback, shared by every read that feeds the

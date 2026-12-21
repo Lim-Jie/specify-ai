@@ -1,4 +1,7 @@
-import type { PictureBox as Box, PictureSize as Size } from "@fasterfixes/core";
+import type {
+  PictureBox as Box,
+  PictureSize as Size,
+} from "@workspace/widget-core";
 
 import { createElement, createPointerArrow } from "../dom.js";
 

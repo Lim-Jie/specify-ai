@@ -1,4 +1,4 @@
-import type { CustomMetadata } from "@fasterfixes/core";
+import type { CustomMetadata } from "@workspace/widget-core";
 import { readPageSelection } from "@/app/_domains/feedback/_helpers/read-page-selection";
 import { NEXT_INTERNALS } from "./next-internals";
 

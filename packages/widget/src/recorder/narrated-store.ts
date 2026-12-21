@@ -5,12 +5,12 @@
 // without both. The events an aborted write carried, and the Diagnostic Trail
 // handed over as the page goes away, pass through `localStorage` instead, and
 // join the store at the next open.
-import type { DiagnosticTrail } from "@fasterfixes/core";
+import type { DiagnosticTrail } from "@workspace/widget-core";
 
 import { markNarratedRecordingWaiting } from "../narrated-marker.js";
 import { narratedLiveness } from "./narrated-liveness.js";
 
-const DATABASE_NAME = "fasterfixes-narrated-recording";
+const DATABASE_NAME = "specify-narrated-recording";
 const DATABASE_VERSION = 1;
 const RECORDING_STORE = "recording";
 const EVENTS_STORE = "events";
@@ -18,11 +18,11 @@ const AUDIO_STORE = "audio";
 const ALL_STORES = [RECORDING_STORE, EVENTS_STORE, AUDIO_STORE];
 // At most one Recording per origin, so its row has a fixed key.
 const CURRENT_KEY = "current";
-const TAIL_KEY = "fasterfixes-narrated-recording-tail";
-const TRAIL_TAIL_KEY = "fasterfixes-narrated-recording-trail";
+const TAIL_KEY = "specify-narrated-recording-tail";
+const TRAIL_TAIL_KEY = "specify-narrated-recording-trail";
 // In session storage: it lives with the tab, through loads, reloads, back and
 // forward, and dies with it. It names the Recording this tab was making.
-const TAB_KEY = "fasterfixes-narrated-recording-tab";
+const TAB_KEY = "specify-narrated-recording-tab";
 
 export const NARRATED_STORE_LIFETIME_MS = 24 * 60 * 60 * 1000;
 

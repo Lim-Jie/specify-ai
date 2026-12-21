@@ -8,7 +8,7 @@ import type { AdfDocument } from "../../_helpers/jira/format-issue-adf";
 
 const JIRA_API_GATEWAY = "https://api.atlassian.com/ex/jira";
 
-// Fields Faster Fixes populates when mirroring a Feedback. A required field
+// Fields Specify populates when mirroring a Feedback. A required field
 // outside this set cannot be filled from Feedback data, so the link is blocked
 // rather than allowed to fail at issue-creation time.
 const FULFILLABLE_FIELD_IDS = new Set([
@@ -18,7 +18,7 @@ const FULFILLABLE_FIELD_IDS = new Set([
   "description",
 ]);
 
-// Fields Faster Fixes itself fills in the create payload. A 400 that names only
+// Fields Specify itself fills in the create payload. A 400 that names only
 // these is a bug in what we send, not drift in the customer's Jira configuration,
 // so it must surface as a failed run instead of silently flagging the link.
 const PAYLOAD_OWNED_FIELD_IDS = new Set(["summary", "description", "labels"]);
@@ -202,7 +202,7 @@ export async function listJiraIssueTypes(
 }
 
 /**
- * Returns the names of required fields that Faster Fixes cannot populate for the
+ * Returns the names of required fields that Specify cannot populate for the
  * given Jira project + issue type. A required field with a default value is
  * fulfillable — Jira fills it itself — so it is not reported.
  */

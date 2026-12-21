@@ -39,7 +39,7 @@ import {
   prepareIssueShortDiagnostics,
   prepareIssueTimeline,
 } from "../github/format-issue-body";
-import type { CustomMetadata, DiagnosticTrail } from "@fasterfixes/core";
+import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
 
 // Jira's limit on a description, counted here on the serialized document,
 // which is never shorter than the text Jira may count instead.
@@ -241,7 +241,7 @@ function formatVideoIssueAdf(feedback: FeedbackForJiraIssue): AdfDocument {
 }
 
 // The reviewer's words lead, quoted, so they read as a citation rather than as
-// Faster Fixes speaking.
+// Specify speaking.
 function quoteComment(comment: string): AdfNode {
   return {
     type: "blockquote",
@@ -350,7 +350,7 @@ function recordingParagraph({
     text(narrated ? "Narrated recording: " : "Recording: ", [
       { type: "strong" },
     ]),
-    link("Play in Faster Fixes", playerUrl),
+    link("Play in Specify", playerUrl),
     text(
       `${SEPARATOR}${narrated ? formatNarratedRecordingDuration(durationMs) : formatRecordingDuration(durationMs)}`,
     ),
@@ -359,8 +359,7 @@ function recordingParagraph({
 
 function dashboardFooter(dashboardUrl: string): AdfNode {
   return paragraph([
-    link("Faster Fixes", "https://faster-fixes.com"),
-    text(SEPARATOR, [{ type: "em" }]),
+    text(`Specify${SEPARATOR}`),
     link("View in dashboard", dashboardUrl),
   ]);
 }

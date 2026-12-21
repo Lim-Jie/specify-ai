@@ -1,4 +1,4 @@
-import type { WidgetPosition } from "@fasterfixes/core";
+import type { WidgetPosition } from "@workspace/widget-core";
 
 export type PositionStyle = {
   top?: string;

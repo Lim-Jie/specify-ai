@@ -1,5 +1,5 @@
-import { framePicture } from "@fasterfixes/core";
-import type { PictureBox, PictureSize } from "@fasterfixes/core";
+import { framePicture } from "@workspace/widget-core";
+import type { PictureBox, PictureSize } from "@workspace/widget-core";
 
 import { createElement } from "../dom.js";
 

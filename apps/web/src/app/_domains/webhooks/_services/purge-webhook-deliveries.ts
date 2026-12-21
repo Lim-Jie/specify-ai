@@ -3,7 +3,7 @@ import { prismaWebhookSnapshotStore } from "./_prisma-webhook-snapshot-store";
 import type { WebhookSnapshotStore } from "./_webhook-snapshot-store";
 
 /**
- * Deletes what Faster Fixes keeps about what it sent once its 30 days are
+ * Deletes what Specify keeps about what it sent once its 30 days are
  * over: the Deliveries created before then, test ones included, with their
  * Attempts, then every Webhook event left with no Delivery. A run whose
  * Delivery went ends by itself at its next Attempt.

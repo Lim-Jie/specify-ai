@@ -12,7 +12,7 @@ import {
 } from "@/app/_domains/feedback/_helpers/get-transcript-sentences";
 import type { RecordingStep } from "@/app/_domains/feedback/_helpers/read-recording-steps";
 import { isTranscriptionEnabled } from "@/server/transcription/config";
-import type { DiagnosticTrail } from "@fasterfixes/core";
+import type { DiagnosticTrail } from "@workspace/widget-core";
 import { prisma } from "@workspace/db";
 import { readDiagnosticTrailLeftOut } from "../_helpers/diagnostic-trail-lines";
 import type { RecordingForm } from "../_helpers/recording-stage";

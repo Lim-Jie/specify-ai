@@ -2,7 +2,7 @@ import type {
   AreaSelectionGeometry,
   ElementSelectionGeometry,
   SelectionGeometry,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 
 type PageSelectionSource = {
   selector: string | null;

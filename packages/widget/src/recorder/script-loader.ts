@@ -4,14 +4,11 @@ import type { LoadRecorder, RecorderModule } from "./contract.js";
 export const RECORDER_FILE_NAME = "recorder.iife.js";
 
 /** Where the recorder file puts its module once evaluated. */
-export const RECORDER_GLOBAL = "FasterFixesRecorder";
+export const RECORDER_GLOBAL = "SpecifyRecorder";
 
-/**
- * The recorder file on the CDN, at the exact version of the script that loads
- * it, so the two can never be out of step while the script follows the major.
- */
-export function recorderFileUrl(version: string) {
-  return `https://cdn.jsdelivr.net/npm/@fasterfixes/widget@${version}/dist/${RECORDER_FILE_NAME}`;
+/** The recorder file sits next to the script that loads it. */
+export function recorderFileUrl(scriptUrl: string) {
+  return new URL(RECORDER_FILE_NAME, scriptUrl).href;
 }
 
 function readRecorder(document: Document): RecorderModule | null {

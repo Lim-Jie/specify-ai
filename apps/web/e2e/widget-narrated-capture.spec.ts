@@ -59,7 +59,7 @@ type StoredRecording = {
 // that opened it first would leave the Widget's upgrade undone.
 function readNarratedStore(page: Page) {
   return page.evaluate(async (): Promise<StoredRecording> => {
-    const name = "fasterfixes-narrated-recording";
+    const name = "specify-narrated-recording";
     const databases = await indexedDB.databases();
     if (!databases.some((database) => database.name === name)) return null;
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -145,7 +145,7 @@ async function reportUploadProgress(page: Page, fraction: number) {
 function readNarratedStoreNote(page: Page) {
   return page.evaluate(async () => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("fasterfixes-narrated-recording");
+      const request = indexedDB.open("specify-narrated-recording");
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
@@ -258,8 +258,8 @@ for (const embed of EMBEDS) {
           <input id="e2e-input" />
           <textarea id="e2e-textarea"></textarea>
           <div id="e2e-editable" contenteditable="true"></div>
-          <section data-ff-mask>Masked secret <strong>nested secret</strong></section>
-          <div data-ff-block style="width: 120px; height: 48px">Blocked secret</div>
+          <section data-specify-mask>Masked secret <strong>nested secret</strong></section>
+          <div data-specify-block style="width: 120px; height: 48px">Blocked secret</div>
           <canvas id="e2e-canvas" width="80" height="40"></canvas>
           <video id="e2e-video" width="80" height="40"></video>
           <iframe src="https://third-party.e2e.test/" width="80" height="40"></iframe>
@@ -339,7 +339,7 @@ for (const embed of EMBEDS) {
       expect(json).not.toContain("Third-party secret");
 
       // No node of the Widget's interface.
-      expect(json).not.toContain("data-ff-widget");
+      expect(json).not.toContain("data-specify-widget");
       expect(json).not.toContain("Recording the page and your voice");
       expect(json).not.toContain("Stop recording");
       expect(json).not.toContain("Discard?");
@@ -599,7 +599,7 @@ for (const embed of EMBEDS) {
         page.getByRole("listitem").filter({ has: row }),
       ).toContainText(new URL(startedOn).pathname);
       // No pin and no Selection frame for a Feedback without a Selection.
-      await expect(page.locator("[data-ff-pin-id]")).toHaveCount(0);
+      await expect(page.locator("[data-specify-pin-id]")).toHaveCount(0);
       await expect(page.locator(".pin-area:visible")).toHaveCount(0);
 
       await page.reload();
@@ -609,7 +609,7 @@ for (const embed of EMBEDS) {
       await page.getByRole("button", { name: "Start feedback" }).click();
       await page.getByRole("button", { name: "Show feedback list" }).click();
       await expect(row).toBeVisible();
-      await expect(page.locator("[data-ff-pin-id]")).toHaveCount(0);
+      await expect(page.locator("[data-specify-pin-id]")).toHaveCount(0);
       expect(api.createdIds()).toHaveLength(1);
     });
 
@@ -640,7 +640,7 @@ for (const embed of EMBEDS) {
           name: new RegExp(`^Recording, ${seconds} s`),
         }),
       ).toBeVisible();
-      await expect(page.locator("[data-ff-pin-id]")).toHaveCount(0);
+      await expect(page.locator("[data-specify-pin-id]")).toHaveCount(0);
     });
 
     test("shows the upload's progress while sending, with every control disabled, and starts no second send", async ({

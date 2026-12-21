@@ -15,7 +15,7 @@ export type PageSessionMarker = {
 };
 
 /** The tag of the rrweb custom event that carries the marker in the file. */
-export const PAGE_SESSION_TAG = "fasterfixes/page-session";
+export const PAGE_SESSION_TAG = "specify/page-session";
 
 // rrweb's EventType values; `@rrweb/types` is a types-only dependency here.
 const FULL_SNAPSHOT = 2;

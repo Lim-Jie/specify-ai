@@ -1,4 +1,4 @@
-import type { WidgetPosition } from "@fasterfixes/core";
+import type { WidgetPosition } from "@workspace/widget-core";
 
 export const MENU_BUTTON = 56;
 export const MENU_GAP = 12;
@@ -37,7 +37,7 @@ function nameSpectate(position: WidgetPosition) {
 
 /** Added to the Widget's own rules, and drawn from its variables. */
 export const menuCss = (position: WidgetPosition) => `
-  .specify { position: relative; font: 14px/20px var(--ff-font-family); }
+  .specify { position: relative; font: 14px/20px var(--specify-font-family); }
   .specify button { all: initial; box-sizing: border-box; font: inherit; color: inherit; cursor: pointer; }
 
   .specify .main {
@@ -46,16 +46,16 @@ export const menuCss = (position: WidgetPosition) => `
     width: ${MENU_BUTTON}px;
     height: ${MENU_BUTTON}px;
     border: 1px solid transparent;
-    border-radius: var(--ff-radius);
-    background: var(--ff-accent);
-    color: var(--ff-on-accent);
+    border-radius: var(--specify-radius);
+    background: var(--specify-accent);
+    color: var(--specify-on-accent);
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
     transition: filter 0.15s ease;
   }
   .specify .main:hover { filter: brightness(0.94); }
   .specify .main:focus-visible { filter: brightness(0.84); }
   /* The ball of a conversation that goes on behind the closed panel. */
-  .specify .main[data-live] { border-color: var(--line); background: var(--ff-background); }
+  .specify .main[data-live] { border-color: var(--line); background: var(--specify-background); }
   .main > * { grid-area: 1 / 1; display: block; }
   .main-slot { width: 34px; height: 34px; }
   .main-slot .ball, .main-slot canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
@@ -69,9 +69,9 @@ export const menuCss = (position: WidgetPosition) => `
     height: ${SPECTATE_HEIGHT}px;
     padding: 0 14px 0 12px;
     border: 1px solid var(--line);
-    border-radius: var(--ff-radius);
-    background: var(--ff-background);
-    color: var(--ff-foreground);
+    border-radius: var(--specify-radius);
+    background: var(--specify-background);
+    color: var(--specify-foreground);
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
     font-size: 14px;
     font-weight: 600;
@@ -80,7 +80,7 @@ export const menuCss = (position: WidgetPosition) => `
   }
   .specify .spectate[hidden] { display: none; }
   .specify .spectate:hover, .specify .spectate:focus-visible { border-color: var(--line-strong); }
-  .specify .spectate[data-state="on"], .specify .spectate[data-state="away"] { border-color: transparent; background: var(--ff-accent); color: var(--ff-on-accent); }
+  .specify .spectate[data-state="on"], .specify .spectate[data-state="away"] { border-color: transparent; background: var(--specify-accent); color: var(--specify-on-accent); }
   .specify .spectate[data-state="on"]:hover, .specify .spectate[data-state="away"]:hover { filter: brightness(0.94); }
   .specify .spectate[data-state="on"]:focus-visible, .specify .spectate[data-state="away"]:focus-visible { filter: brightness(0.84); }
   .specify .spectate[aria-busy="true"] { cursor: progress; }
@@ -92,9 +92,9 @@ export const menuCss = (position: WidgetPosition) => `
     ${placeDialog(position)}
     width: 288px;
     border: 1px solid var(--line);
-    border-radius: var(--ff-radius);
-    background: var(--ff-background);
-    color: var(--ff-foreground);
+    border-radius: var(--specify-radius);
+    background: var(--specify-background);
+    color: var(--specify-foreground);
     box-shadow: var(--shadow);
     animation: menu-in 0.16s ease-out;
   }
@@ -110,7 +110,7 @@ export const menuCss = (position: WidgetPosition) => `
     aspect-ratio: 1;
     padding: 8px;
     border: 1px solid var(--line);
-    border-radius: var(--ff-radius);
+    border-radius: var(--specify-radius);
     font-size: 13px;
     font-weight: 500;
     line-height: 18px;
@@ -134,7 +134,7 @@ export const menuCss = (position: WidgetPosition) => `
 
   .settings-head { display: flex; align-items: center; gap: 4px; padding: 6px 12px 6px 6px; border-bottom: 1px solid var(--line); font-weight: 600; }
   .specify .back { display: flex; padding: 9px; color: var(--muted); }
-  .specify .back:hover, .specify .back:focus-visible { background: var(--fill); color: var(--ff-foreground); }
+  .specify .back:hover, .specify .back:focus-visible { background: var(--fill); color: var(--specify-foreground); }
   .setting { display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 10px 14px; }
   .setting + .setting { border-top: 1px solid var(--line); }
   .setting-name { flex: 1; font-size: 13px; font-weight: 500; line-height: 18px; }
@@ -142,14 +142,14 @@ export const menuCss = (position: WidgetPosition) => `
 
   .choice { display: flex; border: 1px solid var(--line); }
   .specify .choice button { padding: 5px 10px; color: var(--muted); font-size: 13px; line-height: 18px; }
-  .specify .choice button:hover, .specify .choice button:focus-visible { color: var(--ff-foreground); background: var(--fill); }
-  .specify .choice button[aria-checked="true"] { background: var(--ff-accent); color: var(--ff-on-accent); }
+  .specify .choice button:hover, .specify .choice button:focus-visible { color: var(--specify-foreground); background: var(--fill); }
+  .specify .choice button[aria-checked="true"] { background: var(--specify-accent); color: var(--specify-on-accent); }
 
   .specify .switch { position: relative; flex: none; width: 38px; height: 22px; border: 1px solid var(--line-strong); background: transparent; transition: background-color 0.15s ease; }
   .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; background: var(--line-strong); transition: transform 0.15s ease, background-color 0.15s ease; }
-  .specify .switch:hover, .specify .switch:focus-visible { border-color: var(--ff-foreground); }
-  .specify .switch[aria-checked="true"] { background: var(--ff-accent); }
-  .switch[aria-checked="true"]::after { transform: translateX(16px); background: var(--ff-on-accent); }
+  .specify .switch:hover, .specify .switch:focus-visible { border-color: var(--specify-foreground); }
+  .specify .switch[aria-checked="true"] { background: var(--specify-accent); }
+  .switch[aria-checked="true"]::after { transform: translateX(16px); background: var(--specify-on-accent); }
 
   .specify .plain { padding: 5px 12px; border: 1px solid var(--line); font-size: 13px; line-height: 18px; }
   .specify .plain:hover, .specify .plain:focus-visible { border-color: var(--line-strong); background: var(--fill); }

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import type { FeedbackItem } from "@fasterfixes/core";
+import type { FeedbackItem } from "@workspace/widget-core";
 
 import { seedReviewerToken } from "./reviewer-token";
 import { stubWidgetApi } from "./widget-api-stub";
@@ -73,7 +73,7 @@ for (const embed of EMBEDS) {
       await page.getByRole("button", { name: /^The total is wrong\./ }).click();
       await expect(page.getByText("E2E Reviewer")).toBeVisible();
       expect(page.url()).toBe(startedOn);
-      await expect(page.locator("[data-ff-pin-id]")).toHaveCount(0);
+      await expect(page.locator("[data-specify-pin-id]")).toHaveCount(0);
 
       await page.getByRole("button", { name: "Edit" }).click();
       const note = page.getByRole("textbox", { name: "Add a note (optional)" });

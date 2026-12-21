@@ -1,5 +1,5 @@
 import { mergeRecordingTimeline } from "@/app/_domains/feedback";
-import type { DiagnosticTrail } from "@fasterfixes/core";
+import type { DiagnosticTrail } from "@workspace/widget-core";
 import { describe, expect, it } from "vitest";
 import {
   formatIssueBody,
@@ -265,14 +265,7 @@ describe("formatIssueAdf for a video Feedback", () => {
       {
         type: "paragraph",
         content: [
-          {
-            type: "text",
-            text: "Faster Fixes",
-            marks: [
-              { type: "link", attrs: { href: "https://faster-fixes.com" } },
-            ],
-          },
-          { type: "text", text: " · ", marks: [{ type: "em" }] },
+          { type: "text", text: "Specify · " },
           {
             type: "text",
             text: "View in dashboard",
@@ -411,7 +404,7 @@ describe("formatIssueAdf with a Recording", () => {
       { type: "text", text: "Recording: ", marks: [{ type: "strong" }] },
       {
         type: "text",
-        text: "Play in Faster Fixes",
+        text: "Play in Specify",
         marks: [{ type: "link", attrs: { href: playerUrl } }],
       },
       { type: "text", text: ` · ${duration}` },
@@ -443,7 +436,7 @@ describe("formatIssueAdf with a Recording", () => {
       "Screenshot",
       "Environment",
       "Timeline",
-      "Faster Fixes",
+      "Specify · ",
     ]);
     expect(doc.content[3]).toEqual(recordingParagraph("48 s"));
     expect(doc.content[6]).toEqual({
@@ -566,7 +559,7 @@ describe("formatIssueAdf with a Recording", () => {
       content: [
         {
           type: "text",
-          text: "3 entries left out. The full log is in Faster Fixes.",
+          text: "3 entries left out. The full log is in Specify.",
         },
       ],
     });
@@ -672,9 +665,7 @@ describe("formatIssueAdf with a Recording", () => {
     expect(expandTitles(doc)).toContain(
       "Timeline (2 steps, 14 console, 0 network)",
     );
-    expect(json).toContain(
-      "26 entries left out. The full log is in Faster Fixes.",
-    );
+    expect(json).toContain("26 entries left out. The full log is in Specify.");
     expect(json.match(/"text":"error"/g)).toHaveLength(4);
     expect(json).toContain(", the element the comment is about");
   });
@@ -717,7 +708,7 @@ describe("formatIssueAdf with a Recording", () => {
     expect(json.length).toBeLessThanOrEqual(32_767);
     expect(json).not.toContain("api/ok");
     expect(json).toMatch(
-      /\d+ entries left out\. The full log is in Faster Fixes\. The Widget left out 30 console and 12 network entries\./,
+      /\d+ entries left out\. The full log is in Specify\. The Widget left out 30 console and 12 network entries\./,
     );
     expect(json).not.toContain(` 0 ${message}`);
     expect(json).toContain(` 29 ${message}`);
@@ -917,7 +908,7 @@ describe("formatIssueAdf with a narrated Recording", () => {
         },
         {
           type: "text",
-          text: "Play in Faster Fixes",
+          text: "Play in Specify",
           marks: [{ type: "link", attrs: { href: playerUrl } }],
         },
         { type: "text", text: " · 1 min 48 s" },
@@ -967,7 +958,7 @@ describe("formatIssueAdf with a narrated Recording", () => {
           content: [
             {
               type: "text",
-              text: "Steps, errors, warnings and failed requests. The full log is in Faster Fixes.",
+              text: "Steps, errors, warnings and failed requests. The full log is in Specify.",
             },
           ],
         },
@@ -1052,7 +1043,7 @@ describe("formatIssueAdf with a narrated Recording", () => {
 
     expect(json.length).toBeLessThanOrEqual(32_767);
     expect(json).toMatch(
-      /\d+ entries left out\. The full log is in Faster Fixes\. The Widget left out 30 console and 12 network entries\./,
+      /\d+ entries left out\. The full log is in Specify\. The Widget left out 30 console and 12 network entries\./,
     );
     expect(json).not.toContain("api/");
     expect(json).not.toContain(`"text":"log"`);
@@ -1122,7 +1113,7 @@ describe("formatIssueAdf with a narrated Recording", () => {
         content: [
           {
             type: "text",
-            text: "Errors, warnings and failed requests. The full log is in Faster Fixes.",
+            text: "Errors, warnings and failed requests. The full log is in Specify.",
           },
         ],
       },
@@ -1174,7 +1165,7 @@ describe("formatIssueAdf with a narrated Recording", () => {
 
     expect(json.length).toBeLessThanOrEqual(32_767);
     expect(json).toMatch(
-      /\d+ entries left out\. The full log is in Faster Fixes\. The Widget left out 30 console and 12 network entries\./,
+      /\d+ entries left out\. The full log is in Specify\. The Widget left out 30 console and 12 network entries\./,
     );
     expect(json).not.toContain(`"text":"log"`);
     expect(json).toContain(` 297 ${message}`);
@@ -1294,7 +1285,7 @@ describe("formatIssueAdf for a Suggestion", () => {
     const serialized = JSON.stringify(doc);
     expect(serialized.length).toBeLessThan(32_767);
     expect(serialized).not.toContain('"text":""');
-    expect(serialized).toContain("more changes are in Faster Fixes.");
+    expect(serialized).toContain("more changes are in Specify.");
   });
 
   it("stays as it was without a suggested change", () => {

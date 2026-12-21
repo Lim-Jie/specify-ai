@@ -1,4 +1,4 @@
-import type { FeedbackItem, Labels } from "@fasterfixes/core";
+import type { FeedbackItem, Labels } from "@workspace/widget-core";
 
 import { isWidgetEvent } from "./annotation.js";
 import { rowLabel } from "./feedback-list.js";
@@ -52,7 +52,7 @@ export function createPinPopover(
   const popover = document.createElement("div");
   popover.className = "popover";
   popover.setAttribute("part", "popover");
-  popover.dataset.ffPinPopover = "";
+  popover.dataset.specifyPinPopover = "";
 
   const header = document.createElement("div");
   header.className = "popover-header";

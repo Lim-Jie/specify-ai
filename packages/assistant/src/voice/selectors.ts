@@ -1,6 +1,6 @@
-import type { SelectorStrategies } from "@fasterfixes/core";
+import type { SelectorStrategies } from "@workspace/widget-core";
 
-// `generateSelectors` of `@fasterfixes/core` tests a selector against the global
+// `generateSelectors` of `@workspace/widget-core` tests a selector against the global
 // document, which is the User's page and not the assistant's copy. This is the
 // same list of strategies, in the same order, for the element's own document.
 

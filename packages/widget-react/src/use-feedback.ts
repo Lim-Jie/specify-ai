@@ -1,5 +1,5 @@
 import { useCallback, useContext, useSyncExternalStore } from "react";
-import type { Widget } from "@fasterfixes/widget";
+import type { Widget } from "@workspace/widget";
 import { WidgetSlotContext } from "./widget-slot.js";
 
 type FeedbackItem = Widget["feedbackItems"][number];

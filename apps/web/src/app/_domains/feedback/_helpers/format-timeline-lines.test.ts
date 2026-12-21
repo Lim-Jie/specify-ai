@@ -15,7 +15,7 @@ const SELECTED_AT = 1_794_400_060_000;
 const renderLines = (
   timeline: RecordingTimeline,
   leftOut: TimelineLeftOut = {
-    fullLog: "The full log is in Faster Fixes.",
+    fullLog: "The full log is in Specify.",
     diagnosticTrail: null,
   },
 ) => formatTimelineLines(timeline, leftOut);
@@ -177,7 +177,7 @@ describe("formatTimelineLines", () => {
     const lines = renderLines(
       { entries: [selection], droppedCount: 1, afterSelectionCount: 2 },
       {
-        fullLog: "The full log is in Faster Fixes.",
+        fullLog: "The full log is in Specify.",
         diagnosticTrail: {
           console: [],
           network: [],
@@ -187,7 +187,7 @@ describe("formatTimelineLines", () => {
     );
 
     expect(lines.slice(0, 2)).toEqual([
-      "1 entry left out. The full log is in Faster Fixes. The Widget left out 1 network entry.",
+      "1 entry left out. The full log is in Specify. The Widget left out 1 network entry.",
       "2 entries after the Selection omitted.",
     ]);
   });
@@ -196,7 +196,7 @@ describe("formatTimelineLines", () => {
     const lines = renderLines(
       { entries: [selection], droppedCount: 0, afterSelectionCount: 0 },
       {
-        fullLog: "The full log is in Faster Fixes.",
+        fullLog: "The full log is in Specify.",
         diagnosticTrail: {
           console: [],
           network: [],
@@ -277,7 +277,7 @@ describe("formatTimelineLines of a repeated console entry", () => {
   it("renders the count on the narrated clock too", () => {
     const lines = formatTimelineLines(
       { entries: [repeated(3)], droppedCount: 0, afterSelectionCount: 0 },
-      { fullLog: "The full log is in Faster Fixes.", diagnosticTrail: null },
+      { fullLog: "The full log is in Specify.", diagnosticTrail: null },
       { startedAt: SELECTED_AT - 10_000 },
     );
 
@@ -320,7 +320,7 @@ describe("formatTimelineLines on the narrated clock", () => {
         droppedCount: 0,
         afterSelectionCount: 0,
       },
-      { fullLog: "The full log is in Faster Fixes.", diagnosticTrail: null },
+      { fullLog: "The full log is in Specify.", diagnosticTrail: null },
       { startedAt: STARTED_AT },
     );
 
@@ -338,7 +338,7 @@ describe("formatTimelineLines on the narrated clock", () => {
         droppedCount: 0,
         afterSelectionCount: 0,
       },
-      { fullLog: "The full log is in Faster Fixes.", diagnosticTrail: null },
+      { fullLog: "The full log is in Specify.", diagnosticTrail: null },
       { startedAt: STARTED_AT },
     );
 

@@ -1,6 +1,6 @@
 import { InjectionToken, signal } from "@angular/core";
 import type { Signal } from "@angular/core";
-import type { Widget } from "@fasterfixes/widget";
+import type { Widget } from "@workspace/widget";
 
 export type FeedbackItem = Widget["feedbackItems"][number];
 
@@ -54,7 +54,7 @@ function createFeedbackSlot(): FeedbackSlot {
 }
 
 // Provided in root, so lazy route injectors inherit it rather than getting a second slot.
-export const FEEDBACK_SLOT = new InjectionToken<FeedbackSlot>(
-  "fasterfixes.slot",
-  { providedIn: "root", factory: createFeedbackSlot },
-);
+export const FEEDBACK_SLOT = new InjectionToken<FeedbackSlot>("specify.slot", {
+  providedIn: "root",
+  factory: createFeedbackSlot,
+});

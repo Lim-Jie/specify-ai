@@ -58,7 +58,7 @@ describe("listWebhookEndpoints", () => {
 
   it("returns what a row shows, and no secret", async () => {
     const endpoint = buildStoredWebhookEndpoint({
-      url: "https://hooks.example.com/ff",
+      url: "https://hooks.example.com/specify",
       description: "Support desk",
       eventTypes: ["feedback.created", "feedback.status_changed"],
       coversAllProjects: false,
@@ -70,7 +70,7 @@ describe("listWebhookEndpoints", () => {
     expect(result.endpoints).toEqual([
       {
         id: endpoint.id,
-        url: "https://hooks.example.com/ff",
+        url: "https://hooks.example.com/specify",
         description: "Support desk",
         eventTypes: ["feedback.created", "feedback.status_changed"],
         coverage: {
@@ -131,7 +131,7 @@ describe("listWebhookEndpoints", () => {
     const result = await list("owner_1", [
       buildStoredWebhookEndpoint({
         disabledAt: NOW,
-        disabledCause: "faster_fixes",
+        disabledCause: "specify",
         failingSince: new Date("2026-11-28T08:00:00Z"),
       }),
     ]);

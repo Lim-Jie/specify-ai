@@ -1,32 +1,10 @@
 {
-  "name": "@fasterfixes/react",
+  "name": "@workspace/widget-react",
   "version": "1.2.1",
-  "description": "React feedback widget for FasterFixes. Drop-in component for collecting visual feedback with screenshots, element annotations, and inline comments.",
+  "private": true,
+  "description": "React feedback widget for Specify. Drop-in component for collecting visual feedback with screenshots, element annotations, and inline comments.",
   "type": "module",
   "license": "MIT",
-  "author": "FasterFixes <support@faster-fixes.com> (https://faster-fixes.com)",
-  "homepage": "https://faster-fixes.com",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/manucoffin/faster-fixes.git",
-    "directory": "packages/widget-react"
-  },
-  "bugs": {
-    "url": "https://github.com/manucoffin/faster-fixes/issues"
-  },
-  "keywords": [
-    "react",
-    "feedback",
-    "widget",
-    "bug-reporting",
-    "visual-feedback",
-    "annotation",
-    "screenshot",
-    "user-feedback",
-    "qa",
-    "testing",
-    "react-component"
-  ],
   "sideEffects": false,
   "engines": {
     "node": ">=18"
@@ -54,14 +32,10 @@
   "files": [
     "dist",
     "!dist/**/*.map",
-    "LICENSE",
-    "README.md"
+    "LICENSE"
   ],
-  "publishConfig": {
-    "access": "public"
-  },
   "dependencies": {
-    "@fasterfixes/widget": "workspace:*"
+    "@workspace/widget": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=18",

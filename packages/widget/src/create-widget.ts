@@ -2,7 +2,7 @@ import type {
   FeedbackClient,
   FeedbackItem,
   WidgetConfig,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 
 import { createInertWidget } from "./instance.js";
 import type { HostedWidget } from "./instance.js";

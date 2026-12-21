@@ -48,7 +48,7 @@ export function WebhookEndpointFields({
             <FormLabel>Endpoint URL</FormLabel>
             <FormControl>
               <Input
-                placeholder="https://example.com/webhooks/faster-fixes"
+                placeholder="https://example.com/webhooks/specify"
                 autoComplete="off"
                 spellCheck={false}
                 disabled={disabled}

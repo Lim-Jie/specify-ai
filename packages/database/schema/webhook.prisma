@@ -3,7 +3,7 @@
 // no competing one. States and types are strings validated by the webhook
 // domain, never database enums.
 
-// A URL a customer registers so Faster Fixes calls it. Owned by the
+// A URL a customer registers so Specify calls it. Owned by the
 // Organization, not by a Project nor by its creator (ADR-0030).
 model WebhookEndpoint {
   id        String   @id @default(uuid())
@@ -26,7 +26,7 @@ model WebhookEndpoint {
   projects          WebhookEndpointProject[]
 
   // Disabled when `disabledAt` is set. `disabledCause` is "member" or
-  // "faster_fixes"; the User is kept for information only.
+  // "specify"; the User is kept for information only.
   disabledAt    DateTime?
   disabledCause String?
   disabledById  String?

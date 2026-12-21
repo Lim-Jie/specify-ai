@@ -1,7 +1,10 @@
-import type { FeedbackItem } from "@fasterfixes/core";
-import { FEEDBACK_ADDED_EVENT, withoutAccessParam } from "@fasterfixes/core";
-import { resolveTarget } from "@fasterfixes/widget/internal";
-import type { HostedWidget } from "@fasterfixes/widget/internal";
+import type { FeedbackItem } from "@workspace/widget-core";
+import {
+  FEEDBACK_ADDED_EVENT,
+  withoutAccessParam,
+} from "@workspace/widget-core";
+import { resolveTarget } from "@workspace/widget/internal";
+import type { HostedWidget } from "@workspace/widget/internal";
 
 import { SPECTATOR_BAR } from "../layout.js";
 import type { Launcher } from "../menu.js";

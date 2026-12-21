@@ -1,9 +1,9 @@
 // The only place page text is read, so the masking rules hold everywhere.
 
 /** Set by the site: nothing inside is ever read or captured. */
-export const BLOCK_ATTRIBUTE = "data-ff-block";
+export const BLOCK_ATTRIBUTE = "data-specify-block";
 /** Set by the site: the text inside is private. */
-export const MASK_ATTRIBUTE = "data-ff-mask";
+export const MASK_ATTRIBUTE = "data-specify-mask";
 export const MASKED = "[masked]";
 
 const SKIPPED = [
@@ -15,7 +15,7 @@ const SKIPPED = [
   "meta",
   // The development overlay of Next.js.
   "nextjs-portal",
-  "[data-ff-widget]",
+  "[data-specify-widget]",
   `[${BLOCK_ATTRIBUTE}]`,
 ].join(",");
 

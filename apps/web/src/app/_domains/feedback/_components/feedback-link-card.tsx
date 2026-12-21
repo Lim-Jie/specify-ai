@@ -1,4 +1,4 @@
-import { splitComment } from "@fasterfixes/core";
+import { splitComment } from "@workspace/widget-core";
 import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
 import type { RequestType } from "../_helpers/request-type";

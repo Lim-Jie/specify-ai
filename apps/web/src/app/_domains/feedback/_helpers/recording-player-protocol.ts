@@ -7,7 +7,7 @@ import { z } from "zod";
  */
 
 // Tags every message, so one posted by another script on the page never parses.
-const CHANNEL = "fasterfixes/recording-player";
+const CHANNEL = "specify/recording-player";
 
 const RecordingPlayerEventSchema = z.looseObject({
   type: z.number(),

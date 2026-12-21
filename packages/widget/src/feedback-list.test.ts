@@ -1,5 +1,5 @@
-import { DEFAULT_LABELS } from "@fasterfixes/core";
-import type { FeedbackItem, FeedbackStatus } from "@fasterfixes/core";
+import { DEFAULT_LABELS } from "@workspace/widget-core";
+import type { FeedbackItem, FeedbackStatus } from "@workspace/widget-core";
 import { describe, expect, it } from "vitest";
 
 import { listedFeedback, pageOf, pagePath, rowLabel } from "./feedback-list.js";

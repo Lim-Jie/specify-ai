@@ -44,8 +44,8 @@ describe("buildFeedbackDashboardUrl", () => {
     expect(
       buildFeedbackDashboardUrl(
         { id: "feedback-1", videoId: null },
-        { baseUrl: "https://faster-fixes.example.org" },
+        { baseUrl: "https://specify.example.org" },
       ),
-    ).toBe("https://faster-fixes.example.org/inbox?feedbackId=feedback-1");
+    ).toBe("https://specify.example.org/inbox?feedbackId=feedback-1");
   });
 });

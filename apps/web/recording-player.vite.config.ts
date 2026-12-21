@@ -11,7 +11,7 @@ export default defineConfig({
     lib: {
       entry: "src/app/recording-player/_features/play-recording.ts",
       formats: ["iife"],
-      name: "FasterFixesRecordingPlayer",
+      name: "SpecifyRecordingPlayer",
       fileName: () => "player.js",
       cssFileName: "player",
     },

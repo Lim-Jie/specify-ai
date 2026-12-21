@@ -284,7 +284,7 @@ async function expectFocusOnPage(page: Page) {
   expect(
     await page.evaluate(
       (host) => document.activeElement?.closest(host) ?? null,
-      "[data-ff-widget]",
+      "[data-specify-widget]",
     ),
   ).toBeNull();
 }
@@ -480,7 +480,7 @@ for (const embed of [
       await context.grantPermissions(["microphone"]);
       const api = await stubWidgetApi(page);
       await open(page);
-      const status = page.locator("[data-ff-widget]").getByRole("status");
+      const status = page.locator("[data-specify-widget]").getByRole("status");
 
       // Escape closes the card before the start.
       const { trigger, card } = await openStartCardByKeyboard(page);

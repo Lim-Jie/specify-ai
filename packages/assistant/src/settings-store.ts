@@ -1,4 +1,4 @@
-import type { Theme } from "@fasterfixes/widget/internal";
+import type { Theme } from "@workspace/widget/internal";
 
 /** What a Reviewer chose for the tool itself, kept in their browser. */
 export type Settings = {

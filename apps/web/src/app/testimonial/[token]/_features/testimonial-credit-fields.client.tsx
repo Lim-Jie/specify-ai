@@ -157,7 +157,7 @@ export function TestimonialCreditFields({
                 />
               </FormControl>
               <FormLabel className="text-base leading-snug font-normal">
-                Publish my name, photo and this testimonial on the Faster Fixes
+                Publish my name, photo and this testimonial on the Specify
                 website.
               </FormLabel>
             </div>

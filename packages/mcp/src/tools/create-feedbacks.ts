@@ -1,18 +1,18 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { FasterFixesClient } from "../api-client";
+import type { SpecifyClient } from "../api-client";
 import { FeedbackItemSchema } from "../schemas";
 
 export function registerCreateFeedbacks(
   server: McpServer,
-  client: FasterFixesClient,
+  client: SpecifyClient,
 ) {
   server.registerTool(
     "create_feedbacks",
     {
       title: "Create Feedbacks",
       description:
-        'Create one or many feedback items in Faster Fixes. Use this to migrate existing feedback from another tool (BugHerd, Marker.io, Userback, Usersnap, etc.) by feeding parsed CSV/JSON exports. The batch is atomic and skips integration fan-out (no GitHub issues are auto-opened). Pass `source` (e.g. "bugherd") to tag the origin in metadata, and `reviewer_name` to group all imported items under a labelled reviewer.',
+        'Create one or many feedback items in Specify. Use this to migrate existing feedback from another tool (BugHerd, Marker.io, Userback, Usersnap, etc.) by feeding parsed CSV/JSON exports. The batch is atomic and skips integration fan-out (no GitHub issues are auto-opened). Pass `source` (e.g. "bugherd") to tag the origin in metadata, and `reviewer_name` to group all imported items under a labelled reviewer.',
       inputSchema: {
         feedbacks: z
           .array(FeedbackItemSchema)

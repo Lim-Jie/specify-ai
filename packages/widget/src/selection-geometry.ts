@@ -1,7 +1,7 @@
 import type {
   AreaSelectionGeometry,
   ElementSelectionGeometry,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 
 import type { AreaRect } from "./area-gesture.js";
 import type { PinPoint } from "./pin-placement.js";

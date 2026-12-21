@@ -1,4 +1,4 @@
-import type { DiagnosticTrail } from "@fasterfixes/core";
+import type { DiagnosticTrail } from "@workspace/widget-core";
 
 import {
   formatConsoleEntry,

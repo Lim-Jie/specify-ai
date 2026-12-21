@@ -1,4 +1,4 @@
-import { resolveElement } from "@fasterfixes/core";
+import { resolveElement } from "@workspace/widget-core";
 import {
   MOVED_FROM_ATTRIBUTE,
   TRIAL_STYLE_PROPERTIES,

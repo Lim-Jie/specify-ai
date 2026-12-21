@@ -258,7 +258,7 @@ describe("openNarratedStore", () => {
     ]);
     expect(
       clock.environment.localStorage?.getItem(
-        "fasterfixes-narrated-recording-tail",
+        "specify-narrated-recording-tail",
       ),
     ).toBeNull();
   });
@@ -266,7 +266,7 @@ describe("openNarratedStore", () => {
   it("drops events left in localStorage by a Recording no longer held", async () => {
     const clock = setup();
     clock.environment.localStorage?.setItem(
-      "fasterfixes-narrated-recording-tail",
+      "specify-narrated-recording-tail",
       JSON.stringify({ recordingId: "gone", events: [{ type: 3 }] }),
     );
 
@@ -278,7 +278,7 @@ describe("openNarratedStore", () => {
   });
 
   describe("the marker that tells the Widget a Recording waits", () => {
-    const MARKER = "fasterfixes-narrated-recording-waiting";
+    const MARKER = "specify-narrated-recording-waiting";
 
     it("is set when a Recording begins and cleared when it is erased", async () => {
       const clock = setup();
@@ -349,7 +349,7 @@ describe("openNarratedStore", () => {
     it("is cleared when no Recording stands behind it", async () => {
       const clock = setup();
       clock.environment.sessionStorage?.setItem(
-        "fasterfixes-narrated-recording-tab",
+        "specify-narrated-recording-tab",
         "gone",
       );
 
@@ -422,13 +422,13 @@ describe("openNarratedStore", () => {
     expect(recording?.audio.map(({ segment }) => segment)).toEqual([0, 1]);
     expect(
       clock.environment.localStorage?.getItem(
-        "fasterfixes-narrated-recording-tail",
+        "specify-narrated-recording-tail",
       ),
     ).toBeNull();
   });
 
   describe("the Diagnostic Trail saved at an unload", () => {
-    const TRAIL_TAIL_KEY = "fasterfixes-narrated-recording-trail";
+    const TRAIL_TAIL_KEY = "specify-narrated-recording-trail";
 
     function trailOf(...messages: string[]) {
       return {

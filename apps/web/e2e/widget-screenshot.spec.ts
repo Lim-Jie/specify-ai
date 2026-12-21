@@ -1,7 +1,7 @@
 import type {
   AreaSelectionGeometry,
   ElementSelectionGeometry,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 import { expect, test } from "@playwright/test";
 import { PNG } from "pngjs";
 
@@ -202,7 +202,7 @@ test.describe("screenshot capture", () => {
     await page.goto(TALL_PAGE_PATH);
     await page.addStyleTag({
       content:
-        "[data-ff-widget]::part(hint) { background: rgb(255, 0, 255); box-shadow: none; }",
+        "[data-specify-widget]::part(hint) { background: rgb(255, 0, 255); box-shadow: none; }",
     });
 
     await page.getByRole("button", { name: "Start feedback" }).click();
@@ -228,14 +228,14 @@ test.describe("screenshot capture", () => {
     expect(countPixels(image, [255, 0, 255])).toBe(0);
   });
 
-  test("leaves out an element under data-ff-block", async ({ page }) => {
+  test("leaves out an element under data-specify-block", async ({ page }) => {
     const api = await stubWidgetApi(page);
     await seedReviewerToken(page);
     await page.goto(TALL_PAGE_PATH);
     await page.evaluate(() => {
       const box = (colour: string, left: number, blocked: boolean) => {
         const element = document.createElement("div");
-        if (blocked) element.setAttribute("data-ff-block", "");
+        if (blocked) element.setAttribute("data-specify-block", "");
         element.style.cssText = `position: fixed; top: 100px; left: ${String(left)}px; width: 80px; height: 80px; z-index: 1; background: ${colour};`;
         document.body.appendChild(element);
       };

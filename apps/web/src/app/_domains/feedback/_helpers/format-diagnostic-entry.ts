@@ -1,4 +1,4 @@
-import type { ConsoleEntry, NetworkEntry } from "@fasterfixes/core";
+import type { ConsoleEntry, NetworkEntry } from "@workspace/widget-core";
 
 // One Diagnostic Trail entry, as the Diagnostics section and the timeline show it.
 export function formatConsoleEntry(entry: ConsoleEntry): string {

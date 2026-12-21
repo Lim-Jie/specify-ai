@@ -1,14 +1,14 @@
 import type { ApplicationConfig } from "@angular/core";
 import { provideRouter } from "@angular/router";
-import { provideFasterFixes } from "@fasterfixes/angular";
+import { provideSpecify } from "@workspace/widget-angular";
 import { routes } from "./app.routes";
 
-const projectId = process.env.NEXT_PUBLIC_FF_API_KEY;
-const apiOrigin = process.env.NEXT_PUBLIC_FF_API_ORIGIN;
+const projectId = process.env.NEXT_PUBLIC_SPECIFY_API_KEY;
+const apiOrigin = process.env.NEXT_PUBLIC_SPECIFY_API_ORIGIN;
 
-if (projectId === "") {
+if (projectId === "" || apiOrigin === "") {
   throw new Error(
-    "Set NEXT_PUBLIC_FF_API_KEY to a Project ID, in examples/angular/.env.local or the environment.",
+    "Set NEXT_PUBLIC_SPECIFY_API_KEY to a Project ID and NEXT_PUBLIC_SPECIFY_API_ORIGIN to the dashboard, in examples/angular/.env.local or the environment.",
   );
 }
 
@@ -26,9 +26,9 @@ function readCustomMetadata() {
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes),
-    provideFasterFixes({
+    provideSpecify({
       projectId,
-      apiOrigin: apiOrigin === "" ? undefined : apiOrigin,
+      apiOrigin,
       customMetadata: readCustomMetadata,
     }),
   ],

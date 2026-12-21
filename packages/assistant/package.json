@@ -31,6 +31,13 @@
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "react": [
+        "./dist/react.d.ts"
+      ]
+    }
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -66,8 +73,8 @@
     }
   },
   "devDependencies": {
-    "@fasterfixes/core": "workspace:*",
-    "@fasterfixes/widget": "workspace:*",
+    "@workspace/widget-core": "workspace:*",
+    "@workspace/widget": "workspace:*",
     "@types/react": "19.3.0",
     "@workspace/eslint-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",

@@ -50,7 +50,7 @@ test.describe("Vue Embed", () => {
     await expect(count).toHaveText("Feedback: 1");
 
     await page.getByRole("button", { name: "Hide widget" }).click();
-    await expect(page.locator("[data-ff-widget]")).toHaveCount(0);
+    await expect(page.locator("[data-specify-widget]")).toHaveCount(0);
     await expect(visible).toHaveText("Visible: no");
 
     await page.getByRole("button", { name: "Show widget" }).click();

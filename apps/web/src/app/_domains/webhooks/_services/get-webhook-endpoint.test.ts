@@ -106,7 +106,7 @@ describe("getWebhookEndpoint", () => {
   it("returns what the header shows, and no secret value", async () => {
     const endpoint = buildStoredWebhookEndpoint({
       id: "endpoint_read",
-      url: "https://hooks.example.com/ff",
+      url: "https://hooks.example.com/specify",
       description: "Support desk",
       eventTypes: ["feedback.created"],
       coversAllProjects: false,
@@ -117,7 +117,7 @@ describe("getWebhookEndpoint", () => {
 
     expect(result).toEqual({
       id: "endpoint_read",
-      url: "https://hooks.example.com/ff",
+      url: "https://hooks.example.com/specify",
       description: "Support desk",
       eventTypes: ["feedback.created"],
       coverage: {
@@ -164,17 +164,17 @@ describe("getWebhookEndpoint", () => {
     });
   });
 
-  it("reads a Faster Fixes cause, with no User", async () => {
+  it("reads a Specify cause, with no User", async () => {
     const result = await read("owner_1", {
       endpoint: buildStoredWebhookEndpoint({
         id: "endpoint_read",
         disabledAt: NOW,
-        disabledCause: "faster_fixes",
+        disabledCause: "specify",
       }),
     });
 
     expect(result.disabled).toMatchObject({
-      cause: "faster_fixes",
+      cause: "specify",
       byUserName: null,
     });
   });
@@ -220,7 +220,7 @@ describe("getWebhookEndpoint", () => {
       endpoint: buildStoredWebhookEndpoint({
         id: "endpoint_read",
         disabledAt: NOW,
-        disabledCause: "faster_fixes",
+        disabledCause: "specify",
         failingSince: new Date(NOW.getTime() - 6 * 24 * HOUR),
       }),
     });

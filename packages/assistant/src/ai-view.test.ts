@@ -1,4 +1,4 @@
-import { STORAGE_KEY_TOKEN } from "@fasterfixes/core";
+import { STORAGE_KEY_TOKEN } from "@workspace/widget-core";
 import { AI_VIEW_WINDOW_NAME } from "@workspace/voice-protocol";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -22,7 +22,7 @@ describe("isAiView", () => {
     window.name = AI_VIEW_WINDOW_NAME;
     window.localStorage.setItem(STORAGE_KEY_TOKEN, "tok_1");
     const specify = init({ projectId: "proj_1", apiOrigin: "https://h.test" });
-    expect(document.querySelector("[data-ff-widget]")).toBeNull();
+    expect(document.querySelector("[data-specify-widget]")).toBeNull();
     specify.destroy();
   });
 });

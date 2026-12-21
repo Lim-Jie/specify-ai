@@ -1,15 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { FasterFixesClient } from "../api-client";
+import type { SpecifyClient } from "../api-client";
 
 // Kept well under the 5 MB per image that model APIs accept once base64-encoded.
 export const MAX_SCREENSHOT_BYTES = 3 * 1024 * 1024;
 const SCREENSHOT_TIMEOUT_MS = 10_000;
 
-export function registerGetFeedback(
-  server: McpServer,
-  client: FasterFixesClient,
-) {
+export function registerGetFeedback(server: McpServer, client: SpecifyClient) {
   server.registerTool(
     "get_feedback",
     {

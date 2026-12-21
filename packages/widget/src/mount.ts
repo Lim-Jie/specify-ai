@@ -1,14 +1,14 @@
 import {
   createDiagnosticsRecorder,
   FEEDBACK_ADDED_EVENT,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 import type {
   DiagnosticsRecorder,
   FeedbackClient,
   FeedbackItem,
   SelectionGeometry,
   WidgetPosition,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 
 import { createAnnotationMode } from "./annotation.js";
 import { resolveAreaContainer } from "./area-container.js";
@@ -384,7 +384,7 @@ export function mountWidget({
       await client.attachScreenshot(feedbackId, screenshot, reviewerToken);
       if (!destroyed) void loadFeedback();
     } catch (err) {
-      console.warn("[faster-fixes] screenshot upload failed:", err);
+      console.warn("[specify] screenshot upload failed:", err);
     }
   }
 
@@ -514,7 +514,11 @@ export function mountWidget({
 
   const list = createFeedbackList(
     document,
-    { labels: options.labels, position: options.position, branding },
+    {
+      labels: options.labels,
+      position: options.position,
+      brandingUrl: branding ? options.apiOrigin : null,
+    },
     {
       onSelect(item) {
         // No pin to reach on its page: the popover opens from the list, wherever it started.

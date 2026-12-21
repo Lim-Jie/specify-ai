@@ -6,7 +6,7 @@ import crypto from "crypto";
  * widget config, or null when no Project matches.
  *
  * New installs send the Project public ID (`proj_...`), resolved directly by
- * publicId (indexed). Legacy installs send a `ff_...` API key, resolved by
+ * publicId (indexed). Older installs send an API key, resolved by
  * SHA-256 hash; legacy resolutions are logged so the fallback — and the
  * apiKeyHash/apiKeyLastFour columns — can be retired once legacy usage reaches
  * zero. See docs/adr/0005-widget-identity-public-id-origin-auth.md.
@@ -21,7 +21,7 @@ export async function findProjectByPublicId(token: string | null) {
     });
   }
 
-  // Legacy ff_ API key path — remove once legacy usage reaches zero.
+  // Older API key path: remove once nothing sends one.
   const hash = crypto.createHash("sha256").update(token).digest("hex");
   const project = await prisma.project.findFirst({
     where: { apiKeyHash: hash },
@@ -29,7 +29,7 @@ export async function findProjectByPublicId(token: string | null) {
   });
   if (project) {
     console.warn(
-      `[find-project-by-public-id] legacy ff_ API key resolved for project ${project.id}. Migrate to publicId`,
+      `[find-project-by-public-id] older API key resolved for project ${project.id}. Migrate to publicId`,
     );
   }
   return project;

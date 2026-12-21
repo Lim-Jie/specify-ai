@@ -6,7 +6,7 @@ import {
   shift,
 } from "@floating-ui/dom";
 
-// Matches the `ff-popover-fadeout` animation on `.popover.fading`.
+// Matches the `specify-popover-fadeout` animation on `.popover.fading`.
 export const POPOVER_FADEOUT_MS = 200;
 
 /**

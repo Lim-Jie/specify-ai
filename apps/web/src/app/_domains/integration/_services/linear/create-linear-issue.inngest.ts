@@ -2,7 +2,7 @@ import {
   formatIssueBody,
   formatIssueTitle,
 } from "../../_helpers/github/format-issue-body";
-import type { CustomMetadata, DiagnosticTrail } from "@fasterfixes/core";
+import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
 import { decryptToken } from "./token-crypto";
 import { getLinearClient } from "./linear-client";
 import { getFeedbackStateId } from "./get-feedback-state-id";

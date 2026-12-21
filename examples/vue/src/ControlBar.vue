@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useFeedback } from "@fasterfixes/vue";
+import { useFeedback } from "@workspace/widget-vue";
 
 const { show, hide, isVisible, startAnnotation, feedbackItems, togglePins } =
   useFeedback();

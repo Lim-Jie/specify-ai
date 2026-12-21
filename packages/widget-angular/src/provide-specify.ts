@@ -8,13 +8,13 @@ import {
   provideEnvironmentInitializer,
 } from "@angular/core";
 import type { EnvironmentProviders } from "@angular/core";
-import { init } from "@fasterfixes/widget";
-import type { WidgetOptions } from "@fasterfixes/widget";
+import { init } from "@workspace/widget";
+import type { WidgetOptions } from "@workspace/widget";
 import { isDevelopment } from "./environment.js";
 import { FEEDBACK_SLOT } from "./feedback-slot.js";
 
-export const FASTER_FIXES_OPTIONS = new InjectionToken<WidgetOptions>(
-  "fasterfixes.options",
+export const SPECIFY_OPTIONS = new InjectionToken<WidgetOptions>(
+  "specify.options",
 );
 
 /**
@@ -22,11 +22,9 @@ export const FASTER_FIXES_OPTIONS = new InjectionToken<WidgetOptions>(
  * own, forwarded unchanged to `init`, and read once for the lifetime of the
  * application.
  */
-export function provideFasterFixes(
-  options: WidgetOptions,
-): EnvironmentProviders {
+export function provideSpecify(options: WidgetOptions): EnvironmentProviders {
   return makeEnvironmentProviders([
-    { provide: FASTER_FIXES_OPTIONS, useValue: options },
+    { provide: SPECIFY_OPTIONS, useValue: options },
     provideEnvironmentInitializer(() => {
       // On the server the slot keeps its unmounted values.
       if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
@@ -37,7 +35,7 @@ export function provideFasterFixes(
       if (slot.instance) {
         if (isDevelopment()) {
           console.warn(
-            "[faster-fixes] `provideFasterFixes` is already provided in this application. The second provider is ignored.",
+            "[specify] `provideSpecify` is already provided in this application. The second provider is ignored.",
           );
         }
         return;

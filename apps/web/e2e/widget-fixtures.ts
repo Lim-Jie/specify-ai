@@ -32,7 +32,7 @@ export const WIDGET_FIXTURES: WidgetFixture[] = [
     customMetadataApp: "web",
   },
   // A static page served by the app outside production, loading the built IIFE
-  // under a hostile stylesheet. It calls `window.FasterFixes.init` itself, since
+  // under a hostile stylesheet. It calls `window.Specify.init` itself, since
   // `customMetadata` has no `data-*` attribute; `script-embed.spec.ts` covers auto-init.
   {
     name: "static page (script embed)",
@@ -53,7 +53,7 @@ export const WIDGET_FIXTURES: WidgetFixture[] = [
     },
     customMetadataApp: "vue",
   },
-  // The Angular example app, installing the Widget with `provideFasterFixes`.
+  // The Angular example app, installing the Widget with `provideSpecify`.
   {
     name: "example app (Angular Embed)",
     path: `${ANGULAR_EXAMPLE_ORIGIN}/`,
@@ -64,7 +64,7 @@ export const WIDGET_FIXTURES: WidgetFixture[] = [
     customMetadataApp: "angular",
   },
   // The SvelteKit example app, server rendered, installing the Widget with
-  // `initFasterFixes` in its root layout.
+  // `initSpecify` in its root layout.
   {
     name: "example app (Svelte Embed)",
     path: `${SVELTE_EXAMPLE_ORIGIN}/`,

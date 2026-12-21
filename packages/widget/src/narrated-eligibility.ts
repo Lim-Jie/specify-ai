@@ -1,4 +1,4 @@
-import type { FeedbackClient, WidgetConfig } from "@fasterfixes/core";
+import type { FeedbackClient, WidgetConfig } from "@workspace/widget-core";
 
 import { isExcludedDevice } from "./narrated-device.js";
 

@@ -3,7 +3,7 @@ import {
   type FeedbackWithRecording,
   refreshFeedbackRecordingSteps,
 } from "@/server/recording/refresh-feedback-recording-steps";
-import type { DiagnosticTrail } from "@fasterfixes/core";
+import type { DiagnosticTrail } from "@workspace/widget-core";
 import { prisma } from "@workspace/db";
 import { buildFeedbackDashboardUrl } from "../_helpers/build-feedback-dashboard-url";
 import {
@@ -18,7 +18,7 @@ import {
  * otherwise. `null` for a Feedback without a Recording or on a Video.
  *
  * Never reads the transcript: of the voice, only the first sentence leaves
- * Faster Fixes, as a title (ADR-0028).
+ * Specify, as a title (ADR-0028).
  */
 export async function refreshIssueRecording(
   feedback: FeedbackWithRecording & {

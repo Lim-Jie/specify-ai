@@ -1,12 +1,12 @@
 import { createApp, defineComponent, h } from "vue";
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { init } from "@fasterfixes/widget";
-import { createFakeWidget } from "@fasterfixes/widget/testing";
-import type { FakeWidget } from "@fasterfixes/widget/testing";
-import { createFasterFixes } from "./create-faster-fixes.js";
+import { init } from "@workspace/widget";
+import { createFakeWidget } from "@workspace/widget/testing";
+import type { FakeWidget } from "@workspace/widget/testing";
+import { createSpecify } from "./create-specify.js";
 
-vi.mock("@fasterfixes/widget", () => ({ init: vi.fn() }));
+vi.mock("@workspace/widget", () => ({ init: vi.fn() }));
 
 const initMock = vi.mocked(init);
 let widgets: FakeWidget[];
@@ -29,7 +29,7 @@ afterEach(() => {
 
 const Child = defineComponent(() => () => h("p", "child"));
 
-describe("createFasterFixes", () => {
+describe("createSpecify", () => {
   it("initialises the Widget with the option object unchanged", () => {
     const options = {
       projectId: "proj_1",
@@ -45,7 +45,7 @@ describe("createFasterFixes", () => {
     } as const;
 
     const wrapper = mount(Child, {
-      global: { plugins: [createFasterFixes(options)] },
+      global: { plugins: [createSpecify(options)] },
     });
 
     expect(initMock).toHaveBeenCalledTimes(1);
@@ -56,7 +56,14 @@ describe("createFasterFixes", () => {
 
   it("destroys the instance and leaves no listener when the app unmounts", () => {
     const wrapper = mount(Child, {
-      global: { plugins: [createFasterFixes({ projectId: "proj_1" })] },
+      global: {
+        plugins: [
+          createSpecify({
+            projectId: "proj_1",
+            apiOrigin: "https://specify.example.com",
+          }),
+        ],
+      },
     });
     wrapper.unmount();
 
@@ -67,8 +74,18 @@ describe("createFasterFixes", () => {
 
   it("ignores a second install on the same app and warns once", () => {
     const app = createApp(Child);
-    app.use(createFasterFixes({ projectId: "proj_1" }));
-    app.use(createFasterFixes({ projectId: "proj_1" }));
+    app.use(
+      createSpecify({
+        projectId: "proj_1",
+        apiOrigin: "https://specify.example.com",
+      }),
+    );
+    app.use(
+      createSpecify({
+        projectId: "proj_1",
+        apiOrigin: "https://specify.example.com",
+      }),
+    );
 
     expect(initMock).toHaveBeenCalledTimes(1);
     expect(console.warn).toHaveBeenCalledTimes(1);
@@ -80,16 +97,36 @@ describe("createFasterFixes", () => {
   it("ignores a second install silently in a production build", () => {
     vi.stubEnv("NODE_ENV", "production");
     const app = createApp(Child);
-    app.use(createFasterFixes({ projectId: "proj_1" }));
-    app.use(createFasterFixes({ projectId: "proj_1" }));
+    app.use(
+      createSpecify({
+        projectId: "proj_1",
+        apiOrigin: "https://specify.example.com",
+      }),
+    );
+    app.use(
+      createSpecify({
+        projectId: "proj_1",
+        apiOrigin: "https://specify.example.com",
+      }),
+    );
 
     expect(initMock).toHaveBeenCalledTimes(1);
     expect(console.warn).not.toHaveBeenCalled();
   });
 
   it("initialises one Widget per app", () => {
-    createApp(Child).use(createFasterFixes({ projectId: "proj_1" }));
-    createApp(Child).use(createFasterFixes({ projectId: "proj_1" }));
+    createApp(Child).use(
+      createSpecify({
+        projectId: "proj_1",
+        apiOrigin: "https://specify.example.com",
+      }),
+    );
+    createApp(Child).use(
+      createSpecify({
+        projectId: "proj_1",
+        apiOrigin: "https://specify.example.com",
+      }),
+    );
 
     expect(initMock).toHaveBeenCalledTimes(2);
   });

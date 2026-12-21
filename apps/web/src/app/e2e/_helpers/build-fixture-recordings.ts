@@ -120,8 +120,8 @@ export function buildAttackRecording() {
 
 /**
  * A page with an image from another host and the content the Widget's
- * recorder masks, recorded as it stores it: a typed value and `data-ff-mask`
- * text as `*`, a `data-ff-block` element as an empty box of its size. With
+ * recorder masks, recorded as it stores it: a typed value and `data-specify-mask`
+ * text as `*`, a `data-specify-block` element as an empty box of its size. With
  * `missing`, an image or a font of the page no longer loads.
  */
 export function buildPageRecording({
@@ -141,7 +141,9 @@ export function buildPageRecording({
       text("Name "),
       element("input", { id: "name", type: "text", value: "*******" }),
     ]),
-    element("p", { id: "masked", "data-ff-mask": "" }, [text("**** *****")]),
+    element("p", { id: "masked", "data-specify-mask": "" }, [
+      text("**** *****"),
+    ]),
     // rrweb keeps only the class and the recorded size of a blocked element.
     element("div", { class: "blocked", rr_width: "320px", rr_height: "180px" }),
   ];

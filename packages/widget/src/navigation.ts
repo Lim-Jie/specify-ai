@@ -1,7 +1,7 @@
-import { withoutAccessParam } from "@fasterfixes/core";
+import { withoutAccessParam } from "@workspace/widget-core";
 
 // Same key as the React Embed, so a pending item survives a switch between Embeds.
-export const PENDING_FEEDBACK_KEY = "ff_pending_feedback";
+export const PENDING_FEEDBACK_KEY = "specify_pending_feedback";
 
 // Matches the React Embed: history API routers do not all emit popstate on push.
 const LOCATION_POLL_MS = 500;

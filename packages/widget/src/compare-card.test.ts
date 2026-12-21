@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SuggestedChange } from "@fasterfixes/core";
+import type { SuggestedChange } from "@workspace/widget-core";
 
 import { valueLines } from "./compare-card.js";
 

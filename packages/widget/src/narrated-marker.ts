@@ -2,7 +2,7 @@
 // without fetching the recorder file that owns the store: ordinary visitors
 // never download it for this. The store sets and clears it; the Widget only
 // reads it.
-const NARRATED_WAITING_KEY = "fasterfixes-narrated-recording-waiting";
+const NARRATED_WAITING_KEY = "specify-narrated-recording-waiting";
 
 function readLocalStorage(window: Window) {
   try {

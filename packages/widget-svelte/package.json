@@ -1,31 +1,10 @@
 {
-  "name": "@fasterfixes/svelte",
+  "name": "@workspace/widget-svelte",
   "version": "1.0.3",
-  "description": "Svelte integration for the FasterFixes feedback widget. Reviewers annotate elements and submit visual feedback on your Svelte or SvelteKit app.",
+  "private": true,
+  "description": "Svelte integration for the Specify feedback widget. Reviewers annotate elements and submit visual feedback on your Svelte or SvelteKit app.",
   "type": "module",
   "license": "MIT",
-  "author": "FasterFixes <support@faster-fixes.com> (https://faster-fixes.com)",
-  "homepage": "https://faster-fixes.com",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/manucoffin/faster-fixes.git",
-    "directory": "packages/widget-svelte"
-  },
-  "bugs": {
-    "url": "https://github.com/manucoffin/faster-fixes/issues"
-  },
-  "keywords": [
-    "svelte",
-    "sveltekit",
-    "feedback",
-    "widget",
-    "bug-reporting",
-    "visual-feedback",
-    "annotation",
-    "screenshot",
-    "user-feedback",
-    "qa"
-  ],
   "sideEffects": false,
   "engines": {
     "node": ">=18"
@@ -53,14 +32,10 @@
   "files": [
     "dist",
     "!dist/**/*.map",
-    "LICENSE",
-    "README.md"
+    "LICENSE"
   ],
-  "publishConfig": {
-    "access": "public"
-  },
   "dependencies": {
-    "@fasterfixes/widget": "workspace:^"
+    "@workspace/widget": "workspace:^"
   },
   "peerDependencies": {
     "svelte": "^5.7.0"

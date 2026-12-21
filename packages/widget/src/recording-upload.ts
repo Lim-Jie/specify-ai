@@ -1,4 +1,4 @@
-import { ApiError } from "@fasterfixes/core";
+import { ApiError } from "@workspace/widget-core";
 
 /**
  * Sends a Recording once, and once more after a network error. A refusal is

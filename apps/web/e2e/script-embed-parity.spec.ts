@@ -10,7 +10,7 @@ import { expectLabelsEverywhere, seedLabelOverrides } from "./widget-labels";
 import { stubWidgetApi } from "./widget-api-stub";
 
 const FIXTURE_PATH = "/e2e/script-embed";
-const HOST = "[data-ff-widget]";
+const HOST = "[data-specify-widget]";
 
 // Every callback the IIFE hands to a timer or an event target is counted, so a
 // test can tell whether any of them still runs.
@@ -25,7 +25,7 @@ function countWidgetCallbacks(page: Page) {
       xhrSend: XMLHttpRequest.prototype.send,
     };
     const counter = { calls: 0, native };
-    Object.assign(window, { __ffCallbacks: counter });
+    Object.assign(window, { __specifyCallbacks: counter });
 
     const fromWidget = () =>
       new Error().stack?.includes("widget.iife.js") ?? false;
@@ -122,11 +122,11 @@ test.describe("script embed style and labels", () => {
     await page.goto(FIXTURE_PATH);
     await page.addStyleTag({
       content: `${HOST} {
-        --ff-accent: rgb(22, 163, 74);
-        --ff-background: rgb(250, 250, 249);
-        --ff-foreground: rgb(28, 25, 23);
-        --ff-radius: 3px;
-        --ff-font-family: Georgia, serif;
+        --specify-accent: rgb(22, 163, 74);
+        --specify-background: rgb(250, 250, 249);
+        --specify-foreground: rgb(28, 25, 23);
+        --specify-radius: 3px;
+        --specify-font-family: Georgia, serif;
       }`,
     });
 
@@ -168,11 +168,11 @@ test.describe("script embed style and labels", () => {
     await page.goto(`${FIXTURE_PATH}?captureRecording=false`);
     await page.addStyleTag({
       content: `
-        @font-face { font-family: "FF Golden"; src: url("/e2e-golden-font.ttf"); }
-        ${HOST} { --ff-font-family: "FF Golden"; }
+        @font-face { font-family: "Specify Golden"; src: url("/e2e-golden-font.ttf"); }
+        ${HOST} { --specify-font-family: "Specify Golden"; }
       `,
     });
-    await page.evaluate(() => document.fonts.load('14px "FF Golden"'));
+    await page.evaluate(() => document.fonts.load('14px "Specify Golden"'));
 
     const start = page.getByRole("button", { name: "Start feedback" });
     await expect(start).toBeVisible();
@@ -203,19 +203,19 @@ test.describe("script embed style and labels", () => {
     await expect(page.getByPlaceholder("Describe the issue...")).toBeFocused();
     expect(
       await page.evaluate(
-        () => window.fetch !== window.__ffCallbacks.native.fetch,
+        () => window.fetch !== window.__specifyCallbacks.native.fetch,
       ),
       "the recorder patches fetch while mounted",
     ).toBe(true);
 
-    await page.evaluate(() => window.FasterFixes?.instance?.destroy());
+    await page.evaluate(() => window.Specify?.instance?.destroy());
     // Work already running at destroy, like the screenshot capture, may finish once.
     await page.waitForTimeout(1_000);
 
     await expect(page.locator(HOST)).toHaveCount(0);
     expect(
       await page.evaluate(() => {
-        const { native } = window.__ffCallbacks;
+        const { native } = window.__specifyCallbacks;
         return {
           log: console.log === native.log,
           warn: console.warn === native.warn,
@@ -235,14 +235,14 @@ test.describe("script embed style and labels", () => {
     });
 
     const callsAtDestroy = await page.evaluate(
-      () => window.__ffCallbacks.calls,
+      () => window.__specifyCallbacks.calls,
     );
     expect(
       callsAtDestroy,
       "the counter sees the Widget's callbacks",
     ).toBeGreaterThan(0);
     await exerciseThePage(page);
-    expect(await page.evaluate(() => window.__ffCallbacks.calls)).toBe(
+    expect(await page.evaluate(() => window.__specifyCallbacks.calls)).toBe(
       callsAtDestroy,
     );
   });
@@ -250,7 +250,7 @@ test.describe("script embed style and labels", () => {
 
 declare global {
   interface Window {
-    __ffCallbacks: {
+    __specifyCallbacks: {
       calls: number;
       native: {
         log: typeof console.log;

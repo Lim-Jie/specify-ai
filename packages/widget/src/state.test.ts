@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { FeedbackItem } from "@fasterfixes/core";
+import type { FeedbackItem } from "@workspace/widget-core";
 
 import { createWidgetState } from "./state.js";
 

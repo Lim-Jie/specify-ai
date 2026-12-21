@@ -59,7 +59,7 @@ export function TrelloConnected({ installation }: TrelloConnectedProps) {
             day: "numeric",
             year: "numeric",
           })}
-          . Faster Fixes reaches the boards this Trello member can reach.
+          . Specify reaches the boards this Trello member can reach.
         </span>
       </div>
 

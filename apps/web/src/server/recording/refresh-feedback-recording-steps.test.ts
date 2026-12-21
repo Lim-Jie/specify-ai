@@ -42,7 +42,7 @@ const fullSnapshot = (timestamp: number) => ({
 const pageSession = (timestamp: number, navigationType: string) => ({
   type: 5,
   timestamp,
-  data: { tag: "fasterfixes/page-session", payload: { navigationType } },
+  data: { tag: "specify/page-session", payload: { navigationType } },
 });
 const events = [
   fullSnapshot(startedAt),

@@ -1,4 +1,4 @@
-import type { AccessResult, Labels } from "@fasterfixes/core";
+import type { AccessResult, Labels } from "@workspace/widget-core";
 
 import { WIDGET_ATTRIBUTE } from "./capture-attributes.js";
 import { guardHost } from "./host-guard.js";
@@ -16,11 +16,11 @@ const ACCESS_BOX_CSS = `
     max-width: calc(100vw - 32px);
     padding: 24px;
     border: 1px solid var(--line);
-    border-radius: var(--ff-radius);
-    background-color: var(--ff-background);
-    color: var(--ff-foreground);
+    border-radius: var(--specify-radius);
+    background-color: var(--specify-background);
+    color: var(--specify-foreground);
     box-shadow: var(--shadow);
-    font: 14px/1.4 var(--ff-font-family);
+    font: 14px/1.4 var(--specify-font-family);
   }
   .access::backdrop { background-color: rgba(9, 9, 11, 0.4); }
   .access-close { position: absolute; top: 12px; right: 12px; }
@@ -52,14 +52,14 @@ const ACCESS_BOX_CSS = `
     place-items: center;
     height: 56px;
     border: 1px solid var(--line-strong);
-    border-radius: var(--ff-radius);
+    border-radius: var(--specify-radius);
     font-size: 22px;
     font-weight: 600;
     line-height: 1;
   }
   .access-field:focus ~ .access-cell[data-active] {
-    border-color: var(--ff-accent);
-    box-shadow: inset 0 0 0 1px var(--ff-accent);
+    border-color: var(--specify-accent);
+    box-shadow: inset 0 0 0 1px var(--specify-accent);
   }
   .access[data-state="wrong"] .access-cell { border-color: var(--access-error); }
   .access[data-state="busy"] .access-cells,

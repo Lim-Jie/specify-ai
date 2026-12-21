@@ -7,9 +7,9 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-fasterfixes}
+      POSTGRES_USER: ${POSTGRES_USER:-specify}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: ${POSTGRES_DB:-fasterfixes}
+      POSTGRES_DB: ${POSTGRES_DB:-specify}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -41,7 +41,7 @@ services:
       context: .
       args:
         BASE_URL: ${BASE_URL:?Set BASE_URL in .env}
-        NEXT_PUBLIC_FF_API_ORIGIN: ${NEXT_PUBLIC_FF_API_ORIGIN:-${BASE_URL}}
+        NEXT_PUBLIC_SPECIFY_API_ORIGIN: ${NEXT_PUBLIC_SPECIFY_API_ORIGIN:-${BASE_URL}}
         NEXT_PUBLIC_STORAGE_BASE_URL: ${NEXT_PUBLIC_STORAGE_BASE_URL:-}
         NEXT_PUBLIC_GITHUB_APP_NAME: ${NEXT_PUBLIC_GITHUB_APP_NAME:-}
         STORAGE_BUCKET_NAME: ${STORAGE_BUCKET_NAME:-}
@@ -57,7 +57,7 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-fasterfixes}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-fasterfixes}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-specify}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-specify}
       BASE_URL: ${BASE_URL}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-${BASE_URL}}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}

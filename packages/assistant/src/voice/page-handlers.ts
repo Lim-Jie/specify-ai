@@ -1,4 +1,4 @@
-import { withoutAccessParam } from "@fasterfixes/core";
+import { withoutAccessParam } from "@workspace/widget-core";
 
 import { isSamePage } from "../page-url.js";
 import { briefChanges } from "./brief-changes.js";

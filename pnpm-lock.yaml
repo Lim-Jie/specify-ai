@@ -135,15 +135,6 @@ importers:
       "@dnd-kit/sortable":
         specifier: ^10.0.0
         version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
-      "@fasterfixes/core":
-        specifier: workspace:*
-        version: link:../../packages/widget-core
-      "@fasterfixes/react":
-        specifier: workspace:*
-        version: link:../../packages/widget-react
-      "@fasterfixes/widget":
-        specifier: workspace:*
-        version: link:../../packages/widget
       "@hookform/resolvers":
         specifier: ^5.2.2
         version: 5.2.2(react-hook-form@7.71.1(react@19.3.0))
@@ -195,6 +186,15 @@ importers:
       "@workspace/voice-protocol":
         specifier: workspace:*
         version: link:../../packages/voice-protocol
+      "@workspace/widget":
+        specifier: workspace:*
+        version: link:../../packages/widget
+      "@workspace/widget-core":
+        specifier: workspace:*
+        version: link:../../packages/widget-core
+      "@workspace/widget-react":
+        specifier: workspace:*
+        version: link:../../packages/widget-react
       better-auth:
         specifier: ^1.7.18
         version: 1.7.18(67e4c8cdf0b1b94f57cb5531dc99b4f8)
@@ -349,7 +349,7 @@ importers:
       "@angular/router":
         specifier: ^22.2.0
         version: 22.2.0(@angular/common@22.2.0(@angular/core@22.2.0(@angular/compiler@22.2.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.0(@angular/compiler@22.2.0)(rxjs@7.8.2))(@angular/platform-browser@22.2.0(@angular/common@22.2.0(@angular/core@22.2.0(@angular/compiler@22.2.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.0(@angular/compiler@22.2.0)(rxjs@7.8.2)))(rxjs@7.8.2)
-      "@fasterfixes/angular":
+      "@workspace/widget-angular":
         specifier: workspace:*
         version: link:../../packages/widget-angular
       rxjs:
@@ -411,7 +411,7 @@ importers:
 
   examples/svelte:
     dependencies:
-      "@fasterfixes/svelte":
+      "@workspace/widget-svelte":
         specifier: workspace:*
         version: link:../../packages/widget-svelte
     devDependencies:
@@ -442,7 +442,7 @@ importers:
 
   examples/vue:
     dependencies:
-      "@fasterfixes/vue":
+      "@workspace/widget-vue":
         specifier: workspace:*
         version: link:../../packages/widget-vue
       vue:
@@ -489,12 +489,6 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
-      "@fasterfixes/core":
-        specifier: workspace:*
-        version: link:../widget-core
-      "@fasterfixes/widget":
-        specifier: workspace:*
-        version: link:../widget
       "@types/react":
         specifier: 19.3.0
         version: 19.3.0
@@ -507,6 +501,12 @@ importers:
       "@workspace/voice-protocol":
         specifier: workspace:*
         version: link:../voice-protocol
+      "@workspace/widget":
+        specifier: workspace:*
+        version: link:../widget
+      "@workspace/widget-core":
+        specifier: workspace:*
+        version: link:../widget-core
       eslint:
         specifier: ^9.39.1
         version: 9.39.2(jiti@2.7.0)
@@ -837,15 +837,15 @@ importers:
 
   packages/widget:
     dependencies:
-      "@fasterfixes/core":
-        specifier: workspace:*
-        version: link:../widget-core
       "@floating-ui/dom":
         specifier: ^1.7.4
         version: 1.7.6
       "@rrweb/record":
         specifier: ^2.2.2
         version: 2.2.2
+      "@workspace/widget-core":
+        specifier: workspace:*
+        version: link:../widget-core
       modern-screenshot:
         specifier: ^4.6.8
         version: 4.6.8
@@ -880,7 +880,7 @@ importers:
 
   packages/widget-angular:
     dependencies:
-      "@fasterfixes/widget":
+      "@workspace/widget":
         specifier: workspace:^
         version: link:../widget
     devDependencies:
@@ -950,7 +950,7 @@ importers:
 
   packages/widget-react:
     dependencies:
-      "@fasterfixes/widget":
+      "@workspace/widget":
         specifier: workspace:*
         version: link:../widget
       react:
@@ -999,7 +999,7 @@ importers:
 
   packages/widget-svelte:
     dependencies:
-      "@fasterfixes/widget":
+      "@workspace/widget":
         specifier: workspace:^
         version: link:../widget
     devDependencies:
@@ -1036,7 +1036,7 @@ importers:
 
   packages/widget-vue:
     dependencies:
-      "@fasterfixes/widget":
+      "@workspace/widget":
         specifier: workspace:^
         version: link:../widget
     devDependencies:

@@ -1,7 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { FasterFixesClient } from "../api-client";
+import { SpecifyClient } from "../api-client";
 
 export const BASE_URL = "https://api.test";
 export const PROJECT_ID = "project-1";
@@ -11,10 +11,10 @@ export const PROJECT_ID = "project-1";
  * talking to the API at `BASE_URL`. Stub `fetch` to answer the API.
  */
 export async function connectTools(
-  ...register: Array<(server: McpServer, client: FasterFixesClient) => void>
+  ...register: Array<(server: McpServer, client: SpecifyClient) => void>
 ) {
-  const server = new McpServer({ name: "faster-fixes", version: "0.0.0" });
-  const api = new FasterFixesClient(BASE_URL, "test-token", PROJECT_ID);
+  const server = new McpServer({ name: "specify", version: "0.0.0" });
+  const api = new SpecifyClient(BASE_URL, "test-token", PROJECT_ID);
   for (const r of register) r(server, api);
 
   const [clientTransport, serverTransport] =

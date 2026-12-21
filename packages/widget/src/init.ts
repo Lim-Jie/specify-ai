@@ -1,8 +1,8 @@
 import {
-  FasterFixesClient,
+  SpecifyClient,
   isAccessRequested,
   readReviewerToken,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 
 import { openAccess } from "./access.js";
 import { createWidget } from "./create-widget.js";
@@ -26,7 +26,7 @@ function start(input: unknown, loadRecorder: LoadRecorder): Widget {
   }
 
   const { projectId, ...options } = result.options;
-  const client = new FasterFixesClient({
+  const client = new SpecifyClient({
     apiKey: projectId,
     apiOrigin: options.apiOrigin,
   });

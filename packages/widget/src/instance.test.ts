@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { FeedbackItem } from "@fasterfixes/core";
+import type { FeedbackItem } from "@workspace/widget-core";
 
 import { createDeferredWidget, createInertWidget } from "./instance.js";
 import type { Widget } from "./instance.js";

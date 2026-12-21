@@ -1,4 +1,4 @@
-import type { ConsoleEntry, NetworkEntry } from "@fasterfixes/core";
+import type { ConsoleEntry, NetworkEntry } from "@workspace/widget-core";
 import { describe, expect, it } from "vitest";
 
 import { cutTimeline } from "./cut-timeline";

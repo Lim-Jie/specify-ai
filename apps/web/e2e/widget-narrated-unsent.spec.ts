@@ -15,7 +15,7 @@ const SCREENSHOT_PATH = /^\/api\/v1\/feedback\/[^/]+\/screenshot$/;
 // database: a test that opened it first would leave the Widget's upgrade undone.
 function holdsNarratedRecording(page: Page) {
   return page.evaluate(async () => {
-    const name = "fasterfixes-narrated-recording";
+    const name = "specify-narrated-recording";
     const databases = await indexedDB.databases();
     if (!databases.some((database) => database.name === name)) return false;
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -53,7 +53,7 @@ async function stopWithNote(page: Page, note: string) {
     .poll(() =>
       page.evaluate(async () => {
         const database = await new Promise<IDBDatabase>((resolve, reject) => {
-          const request = indexedDB.open("fasterfixes-narrated-recording");
+          const request = indexedDB.open("specify-narrated-recording");
           request.onsuccess = () => resolve(request.result);
           request.onerror = () => reject(request.error);
         });
@@ -161,7 +161,7 @@ test.describe("an unsent narrated Recording at the next load", () => {
 });
 
 const UNSENT_TITLE = "A recording was not sent";
-const WAITING_MARKER = "fasterfixes-narrated-recording-waiting";
+const WAITING_MARKER = "specify-narrated-recording-waiting";
 
 test.describe("an unsent narrated Recording, settled or kept", () => {
   test.beforeEach(async ({ page, context, browserName }) => {

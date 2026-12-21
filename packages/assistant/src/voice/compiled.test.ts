@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { FeedbackItem } from "@fasterfixes/core";
+import type { FeedbackItem } from "@workspace/widget-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createCompiled } from "./compiled.js";

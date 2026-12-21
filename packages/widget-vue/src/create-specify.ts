@@ -1,5 +1,5 @@
-import { init } from "@fasterfixes/widget";
-import type { WidgetOptions } from "@fasterfixes/widget";
+import { init } from "@workspace/widget";
+import type { WidgetOptions } from "@workspace/widget";
 import type { App, Plugin } from "vue";
 import { isDevelopment } from "./environment.js";
 import { FEEDBACK_SLOT_KEY, createFeedbackSlot } from "./feedback-slot.js";
@@ -10,14 +10,14 @@ const installedApps = new WeakSet<App>();
  * Vue plugin that mounts the Widget. The options are the Widget's own,
  * forwarded unchanged to `init`, and read once for the lifetime of the app.
  */
-export function createFasterFixes(options: WidgetOptions): Plugin {
+export function createSpecify(options: WidgetOptions): Plugin {
   return {
     install(app) {
       // Each call returns a new plugin object, so Vue's own dedupe misses it.
       if (installedApps.has(app)) {
         if (isDevelopment()) {
           console.warn(
-            "[faster-fixes] `createFasterFixes` is already installed on this app. The second install is ignored.",
+            "[specify] `createSpecify` is already installed on this app. The second install is ignored.",
           );
         }
         return;

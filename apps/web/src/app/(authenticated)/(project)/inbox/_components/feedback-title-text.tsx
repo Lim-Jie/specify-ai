@@ -1,5 +1,5 @@
 import type { FeedbackTitleOrigin } from "@/app/_domains/feedback";
-import { splitComment } from "@fasterfixes/core";
+import { splitComment } from "@workspace/widget-core";
 import { cn } from "@workspace/ui/lib/utils";
 
 type FeedbackTitleTextProps = {

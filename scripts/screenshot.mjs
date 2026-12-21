@@ -13,7 +13,7 @@ import { parseArgs } from "node:util";
 const USAGE =
   "Usage: pnpm screenshot <path-or-url> [--selector <css>] [--width <px>]... [--mobile] [--height <px>] [--full] [--out <file>]";
 const MOBILE_WIDTH = 390;
-const OUT_DIR = "/tmp/ff-screenshots";
+const OUT_DIR = "/tmp/specify-screenshots";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const WEB = join(ROOT, "apps/web");

@@ -2,7 +2,7 @@ import { readSuggestedChanges } from "@/app/_domains/feedback";
 import { inngest } from "@/server/inngest";
 import { buildEvent, feedbackCreatedEvent } from "@/server/inngest/events";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
-import { normalizeCustomMetadata } from "@fasterfixes/core";
+import { normalizeCustomMetadata } from "@workspace/widget-core";
 import { prisma } from "@workspace/db";
 import type { CreateFeedbackInput } from "./create-feedback.schema";
 

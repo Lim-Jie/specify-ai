@@ -23,8 +23,6 @@ export const STATUS_COLORS: Record<FeedbackStatus, string> = {
   closed: "#6b7280",
 };
 
-export const DEFAULT_API_ORIGIN = "https://www.faster-fixes.com";
-
 export const DEFAULT_WIDGET_COLOR = "#02527E";
 export const DEFAULT_WIDGET_POSITION: WidgetPosition = "bottom-right";
 
@@ -32,7 +30,7 @@ export const DEFAULT_WIDGET_POSITION: WidgetPosition = "bottom-right";
  * Dispatched on `window` by whatever else adds Feedback to the Project from this
  * page. The Widget then loads its list and pins again.
  */
-export const FEEDBACK_ADDED_EVENT = "faster-fixes:feedback-added";
+export const FEEDBACK_ADDED_EVENT = "specify:feedback-added";
 
 export type Labels = {
   submitButton: string;
@@ -70,7 +68,7 @@ export type Labels = {
   hideMarkers: string;
   // Follows the cursor in feedback mode, naming both ways to make a Selection.
   annotationHint: string;
-  // Text of the link to the product site shown when the Project has branding.
+  // Text of the link to the dashboard shown when the Project has branding.
   brandingLink: string;
   // Receives the excerpt of the Feedback comment the pin stands for.
   pinAriaLabel: (commentExcerpt: string) => string;
@@ -173,7 +171,7 @@ export const DEFAULT_LABELS: Labels = {
   showMarkers: "Show markers",
   hideMarkers: "Hide markers",
   annotationHint: "Click an element, or drag to select an area.",
-  brandingLink: "Powered by FasterFixes",
+  brandingLink: "Powered by Specify",
   pinAriaLabel: (commentExcerpt) => `Feedback: ${commentExcerpt}`,
   // A warm buffer holds 30 to 60 seconds; a shorter one states its real length.
   recordingIncluded: (seconds) =>
@@ -234,7 +232,7 @@ export const DEFAULT_LABELS: Labels = {
   accessFailed: "The PIN could not be checked. Try again.",
 };
 
-export const STORAGE_KEY_TOKEN = "ff_reviewer_token";
+export const STORAGE_KEY_TOKEN = "specify_reviewer_token";
 /** An address that carries it, with no value, asks for a PIN. */
 export const URL_PARAM_ACCESS = "specify";
 

@@ -17,7 +17,7 @@ export function fakeWebhookEndpointEmailWorld(endpoint: EndpointState | null) {
   const findUnique = vi.fn().mockResolvedValue(
     endpoint && {
       id: "endpoint_1",
-      url: "https://hooks.acme.test/faster-fixes",
+      url: "https://hooks.acme.test/specify",
       description: "Support desk",
       disabledAt: null,
       disabledCause: null,

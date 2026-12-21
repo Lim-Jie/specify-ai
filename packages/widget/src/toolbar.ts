@@ -1,4 +1,4 @@
-import type { WidgetPosition } from "@fasterfixes/core";
+import type { WidgetPosition } from "@workspace/widget-core";
 
 import { createIcon } from "./icons.js";
 import type { IconName } from "./icons.js";

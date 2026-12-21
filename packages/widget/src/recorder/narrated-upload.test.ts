@@ -1,4 +1,4 @@
-import type { FeedbackClient } from "@fasterfixes/core";
+import type { FeedbackClient } from "@workspace/widget-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { NarratedTake } from "./contract.js";

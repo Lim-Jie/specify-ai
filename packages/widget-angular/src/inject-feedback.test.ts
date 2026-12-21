@@ -1,13 +1,13 @@
 import { TestBed } from "@angular/core/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { init } from "@fasterfixes/widget";
-import type { Widget } from "@fasterfixes/widget";
-import { createFakeWidget } from "@fasterfixes/widget/testing";
-import type { FakeWidget } from "@fasterfixes/widget/testing";
+import { init } from "@workspace/widget";
+import type { Widget } from "@workspace/widget";
+import { createFakeWidget } from "@workspace/widget/testing";
+import type { FakeWidget } from "@workspace/widget/testing";
 import { injectFeedback } from "./inject-feedback.js";
-import { provideFasterFixes } from "./provide-faster-fixes.js";
+import { provideSpecify } from "./provide-specify.js";
 
-vi.mock("@fasterfixes/widget", () => ({ init: vi.fn() }));
+vi.mock("@workspace/widget", () => ({ init: vi.fn() }));
 
 const initMock = vi.mocked(init);
 let widget: FakeWidget;
@@ -25,7 +25,12 @@ afterEach(() => {
 
 function injectWithProvider() {
   TestBed.configureTestingModule({
-    providers: [provideFasterFixes({ projectId: "proj_1" })],
+    providers: [
+      provideSpecify({
+        projectId: "proj_1",
+        apiOrigin: "https://specify.example.com",
+      }),
+    ],
   });
   return TestBed.runInInjectionContext(() => injectFeedback());
 }
@@ -79,14 +84,19 @@ describe("injectFeedback", () => {
 
   it("throws without the provider, naming it", () => {
     expect(() => TestBed.runInInjectionContext(() => injectFeedback())).toThrow(
-      /injectFeedback must be used in an application that provides provideFasterFixes/,
+      /injectFeedback must be used in an application that provides provideSpecify/,
     );
     expect(initMock).not.toHaveBeenCalled();
   });
 
   it("shares one subscription across calls and updates them all", () => {
     TestBed.configureTestingModule({
-      providers: [provideFasterFixes({ projectId: "proj_1" })],
+      providers: [
+        provideSpecify({
+          projectId: "proj_1",
+          apiOrigin: "https://specify.example.com",
+        }),
+      ],
     });
     const calls = TestBed.runInInjectionContext(() => [
       injectFeedback(),

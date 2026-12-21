@@ -1,15 +1,15 @@
 import {
   DEFAULT_LABELS,
   DEFAULT_WIDGET_POSITION,
-  FasterFixesClient,
+  SpecifyClient,
   WIDGET_POSITIONS,
-} from "@fasterfixes/core";
-import type { FeedbackItem, WidgetPosition } from "@fasterfixes/core";
-import { openAccess } from "@fasterfixes/widget/internal";
+} from "@workspace/widget-core";
+import type { FeedbackItem, WidgetPosition } from "@workspace/widget-core";
+import { openAccess } from "@workspace/widget/internal";
 import type {
   CreateWidgetOptions,
   HostedWidget,
-} from "@fasterfixes/widget/internal";
+} from "@workspace/widget/internal";
 
 import { isAiView } from "./ai-view.js";
 import { endConversation } from "./end-conversation.js";
@@ -278,7 +278,7 @@ function readPosition(position: SpecifyOptions["position"]) {
 }
 
 /**
- * Starts the Faster Fixes Widget and the assistant for a Reviewer. For anybody
+ * Starts the Specify Widget and the assistant for a Reviewer. For anybody
  * else, or inside the assistant's own copy of the site, nothing happens, except
  * that an address with `?specify` asks for a PIN. Starting again replaces the
  * previous instance.
@@ -304,7 +304,7 @@ export function startSpecify(
   let tools: Specify | null = null;
   const closeAccess = openAccess(
     {
-      client: new FasterFixesClient({
+      client: new SpecifyClient({
         apiKey: options.projectId,
         apiOrigin: options.apiOrigin,
       }),

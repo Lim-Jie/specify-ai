@@ -27,8 +27,7 @@ export function WelcomeEmail({ userName }: WelcomeEmailProps) {
             </Text>
 
             <Text className="mt-0 mb-[16px] text-[15px] leading-[22px] text-foreground">
-              Thanks for signing up. I&apos;m Manuel, I build Faster Fixes on my
-              own.
+              Thanks for signing up to Specify.
             </Text>
 
             <Text className="mt-0 mb-[16px] text-[15px] leading-[22px] text-foreground">
@@ -38,11 +37,11 @@ export function WelcomeEmail({ userName }: WelcomeEmailProps) {
 
             <Text className="mt-0 mb-[16px] text-[15px] leading-[22px] text-foreground">
               A one-word reply is enough. If anything blocks you while
-              installing the widget, reply here and I&apos;ll help directly.
+              installing Specify, reply here and we&apos;ll help.
             </Text>
 
             <Text className="mt-0 mb-0 text-[15px] leading-[22px] text-foreground">
-              Manuel
+              Specify
             </Text>
           </Container>
         </Body>

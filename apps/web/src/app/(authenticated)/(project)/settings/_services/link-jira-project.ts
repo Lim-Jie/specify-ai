@@ -43,7 +43,7 @@ export async function linkJiraProject(
 
   if (blockingFields.length > 0) {
     throw new BadRequestError(
-      `This issue type requires fields Faster Fixes cannot fill: ${blockingFields.join(", ")}. Make them optional in Jira, or choose another issue type.`,
+      `This issue type requires fields Specify cannot fill: ${blockingFields.join(", ")}. Make them optional in Jira, or choose another issue type.`,
     );
   }
 

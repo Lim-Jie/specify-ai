@@ -49,7 +49,7 @@ export async function getWebhookEndpoint(
           cause:
             endpoint.disabledCause === "member"
               ? ("member" as const)
-              : ("faster_fixes" as const),
+              : ("specify" as const),
           byUserName: endpoint.disabledBy?.name ?? null,
         }
       : null,

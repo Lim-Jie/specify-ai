@@ -11,7 +11,7 @@
  * so the player announces it is ready before anyone hears it.
  */
 
-const CHANNEL = "fasterfixes/recording-player";
+const CHANNEL = "specify/recording-player";
 
 // Keeps the events from closing the inline script they are embedded in.
 function embedJson(value: unknown) {

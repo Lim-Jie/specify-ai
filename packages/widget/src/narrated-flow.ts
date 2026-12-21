@@ -1,9 +1,9 @@
-import { getBrowserInfo } from "@fasterfixes/core";
+import { getBrowserInfo } from "@workspace/widget-core";
 import type {
   DiagnosticsRecorder,
   FeedbackClient,
   FeedbackItem,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 
 import { resolveCustomMetadata } from "./custom-metadata.js";
 import { createNarratedCard, isHeld } from "./narrated-card.js";

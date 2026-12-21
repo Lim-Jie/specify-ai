@@ -39,7 +39,7 @@ export function JiraReconnectRequired({
 
               <Text className="mt-0 mb-[24px] text-[16px] leading-[24px] text-foreground">
                 The Jira authorization for <strong>{organizationName}</strong>{" "}
-                is no longer valid, so Faster Fixes has stopped syncing with{" "}
+                is no longer valid, so Specify has stopped syncing with{" "}
                 <strong>{siteName}</strong>. This usually happens when the
                 person who connected Jira loses access to the site or revokes
                 the authorization.

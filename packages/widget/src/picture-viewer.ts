@@ -1,4 +1,4 @@
-import type { Labels } from "@fasterfixes/core";
+import type { Labels } from "@workspace/widget-core";
 
 import { createIcon } from "./icons.js";
 
@@ -32,7 +32,7 @@ export const PICTURE_VIEWER_CSS = `
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
     font: 500 14px/20px var(--viewer-font);
-    animation: ff-viewer-in 0.18s ease-out;
+    animation: specify-viewer-in 0.18s ease-out;
   }
   .viewer-bar { display: flex; align-items: center; justify-content: center; min-height: 40px; }
   .viewer-tab, .viewer-close {
@@ -50,7 +50,7 @@ export const PICTURE_VIEWER_CSS = `
   .viewer-close { position: absolute; top: 12px; right: 24px; display: flex; padding: 10px; }
   .viewer-stage { display: grid; place-items: center; min-height: 0; }
   .viewer-image { display: block; max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; object-fit: contain; background: #fff; }
-  @keyframes ff-viewer-in { from { opacity: 0; } }
+  @keyframes specify-viewer-in { from { opacity: 0; } }
   @media (max-width: 600px) { .viewer { padding: 12px; } .viewer-close { right: 12px; } }
   @media (prefers-reduced-motion: reduce) { .viewer { animation: none; } }
 `;

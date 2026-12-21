@@ -1,5 +1,5 @@
-import { DEFAULT_LABELS } from "@fasterfixes/core";
-import type { FeedbackItem } from "@fasterfixes/core";
+import { DEFAULT_LABELS } from "@workspace/widget-core";
+import type { FeedbackItem } from "@workspace/widget-core";
 import {
   createFlag,
   getViewportAnchoringKind,
@@ -7,8 +7,8 @@ import {
   placePin,
   readPinBox,
   spreadPins,
-} from "@fasterfixes/widget/internal";
-import type { Flag } from "@fasterfixes/widget/internal";
+} from "@workspace/widget/internal";
+import type { Flag } from "@workspace/widget/internal";
 
 import { createElement } from "../dom.js";
 import type { FlaggedComment } from "./compiled.js";
@@ -166,7 +166,7 @@ export function createFlags({
           "aria-label",
           DEFAULT_LABELS.pinAriaLabel(item.comment.slice(0, NAME_LENGTH)),
         );
-        flag.element.dataset.ffPinSide = place.side;
+        flag.element.dataset.specifyPinSide = place.side;
         flag.element.classList.toggle("pin-active", opened?.id === item.id);
         const isInPage = place.mode === "document";
         flag.element.style.left = `${place.left - (isInPage ? size.scrollX : 0)}px`;

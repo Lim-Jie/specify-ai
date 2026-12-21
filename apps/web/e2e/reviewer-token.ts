@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 // Frozen literals rather than core's constants: a rename in core would silently
 // log out every Reviewer, and this suite is where that must fail.
-export const STORAGE_KEY_TOKEN = "ff_reviewer_token";
+export const STORAGE_KEY_TOKEN = "specify_reviewer_token";
 export const URL_PARAM_ACCESS = "specify";
 export const REVIEWER_TOKEN = "rt_e2e_reviewer";
 /** The one PIN the stubbed API takes, in exchange for that token. */

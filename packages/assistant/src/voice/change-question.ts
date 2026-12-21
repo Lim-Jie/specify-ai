@@ -1,5 +1,5 @@
-import type { WidgetPosition } from "@fasterfixes/core";
-import type { ViewerPicture } from "@fasterfixes/widget/internal";
+import type { WidgetPosition } from "@workspace/widget-core";
+import type { ViewerPicture } from "@workspace/widget/internal";
 
 import { createChangeRow } from "./change-row.js";
 import { createChangeSheet } from "./change-sheet.js";

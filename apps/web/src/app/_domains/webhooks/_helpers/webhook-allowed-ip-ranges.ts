@@ -76,7 +76,7 @@ export function isWebhookDestinationAllowed(
     return true;
   }
   // The cloud ignores the operator's ranges, so a misconfiguration cannot
-  // open Faster Fixes' own network.
+  // open Specify' own network.
   if (isCloud) return false;
 
   return allowedRanges.some(([network, prefix]) =>

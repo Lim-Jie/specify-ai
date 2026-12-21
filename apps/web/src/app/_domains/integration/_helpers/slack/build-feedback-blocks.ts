@@ -160,7 +160,7 @@ export function buildFeedbackBlocks({
 
   const openButton = {
     type: "button",
-    text: { type: "plain_text", text: "Open in Faster Fixes" },
+    text: { type: "plain_text", text: "Open in Specify" },
     url: dashboardUrl,
   };
 
@@ -185,7 +185,7 @@ export function buildFeedbackBlocks({
       type: "section",
       text: {
         type: "mrkdwn",
-        text: `<${dashboardUrl}|Open in Faster Fixes>`,
+        text: `<${dashboardUrl}|Open in Specify>`,
       },
       accessory: openButton,
     });

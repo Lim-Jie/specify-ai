@@ -7,7 +7,7 @@ import type {
   ConsoleEntry,
   DiagnosticTrail,
   NetworkEntry,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 import { Button } from "@workspace/ui/components/button";
 import {
   Dialog,

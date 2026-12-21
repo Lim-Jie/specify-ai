@@ -1,5 +1,5 @@
-import type { PictureBox as Box } from "@fasterfixes/core";
-import { focusPicture } from "@fasterfixes/widget/internal";
+import type { PictureBox as Box } from "@workspace/widget-core";
+import { focusPicture } from "@workspace/widget/internal";
 import { createContext, destroyContext, domToCanvas } from "modern-screenshot";
 import type { Context } from "modern-screenshot";
 
@@ -8,7 +8,7 @@ import { WIDGET_ATTRIBUTE } from "../host.js";
 import { BLOCK_ATTRIBUTE } from "./element-text.js";
 import { embedFonts } from "./fonts.js";
 
-// The capture follows `captureViewportScreenshot` of `@fasterfixes/widget`,
+// The capture follows `captureViewportScreenshot` of `@workspace/widget`,
 // which only knows the User's own document and cannot be given another.
 
 const MEDIA_WAIT_TIMEOUT = 2000;

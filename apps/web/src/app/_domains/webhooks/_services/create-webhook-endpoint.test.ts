@@ -40,7 +40,7 @@ const cipher = {
 
 const validInput: CreateWebhookEndpointInput = {
   organizationId: "org_1",
-  url: "https://hooks.example.com/ff",
+  url: "https://hooks.example.com/specify",
   description: "",
   eventTypes: ["feedback.created"],
   coversAllProjects: true,
@@ -80,7 +80,7 @@ describe("createWebhookEndpoint", () => {
 
       const result = await create(userId);
 
-      expect(result.endpoint.url).toBe("https://hooks.example.com/ff");
+      expect(result.endpoint.url).toBe("https://hooks.example.com/specify");
       expect(endpoints).toHaveLength(1);
     },
   );
@@ -108,7 +108,7 @@ describe("createWebhookEndpoint", () => {
 
     expect(endpoints[0]).toMatchObject({
       organizationId: "org_1",
-      url: "https://hooks.example.com/ff",
+      url: "https://hooks.example.com/specify",
       description: "Support desk",
       eventTypes: ["feedback.created", "feedback.status_changed"],
       coversAllProjects: false,
@@ -285,7 +285,7 @@ describe("createWebhookEndpoint", () => {
       await create();
 
       expect(getUrlRefusal).toHaveBeenCalledWith(
-        "https://hooks.example.com/ff",
+        "https://hooks.example.com/specify",
       );
     });
 

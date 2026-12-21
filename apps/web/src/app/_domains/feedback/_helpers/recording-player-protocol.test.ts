@@ -34,38 +34,35 @@ describe("parseDashboardMessage", () => {
   it.each([
     ["no channel", { type: "play" }],
     ["another channel", { channel: "other", type: "play" }],
-    [
-      "an unknown type",
-      { channel: "fasterfixes/recording-player", type: "stop" },
-    ],
+    ["an unknown type", { channel: "specify/recording-player", type: "stop" }],
     ["a player message", buildPlayerMessage({ type: "ready" })],
     [
       "load without events",
-      { channel: "fasterfixes/recording-player", type: "load" },
+      { channel: "specify/recording-player", type: "load" },
     ],
     [
       "load with an event lacking a timestamp",
       {
-        channel: "fasterfixes/recording-player",
+        channel: "specify/recording-player",
         type: "load",
         events: [{ type: 2 }],
       },
     ],
     [
       "seek without a time",
-      { channel: "fasterfixes/recording-player", type: "seek" },
+      { channel: "specify/recording-player", type: "seek" },
     ],
     [
       "seek to a negative time",
-      { channel: "fasterfixes/recording-player", type: "seek", time: -1 },
+      { channel: "specify/recording-player", type: "seek", time: -1 },
     ],
     [
       "a zero speed",
-      { channel: "fasterfixes/recording-player", type: "speed", speed: 0 },
+      { channel: "specify/recording-player", type: "speed", speed: 0 },
     ],
     [
       "a speed that is not a number",
-      { channel: "fasterfixes/recording-player", type: "speed", speed: "2x" },
+      { channel: "specify/recording-player", type: "speed", speed: "2x" },
     ],
     ["a string", "play"],
     ["null", null],
@@ -97,20 +94,20 @@ describe("parsePlayerMessage", () => {
     ["no channel", { type: "ready" }],
     [
       "a negative time",
-      { channel: "fasterfixes/recording-player", type: "time", time: -1 },
+      { channel: "specify/recording-player", type: "time", time: -1 },
     ],
     [
       "a time that is not a number",
-      { channel: "fasterfixes/recording-player", type: "time", time: "1" },
+      { channel: "specify/recording-player", type: "time", time: "1" },
     ],
     [
       "loaded without a viewport",
-      { channel: "fasterfixes/recording-player", type: "loaded", duration: 1 },
+      { channel: "specify/recording-player", type: "loaded", duration: 1 },
     ],
     [
       "loaded with an empty viewport",
       {
-        channel: "fasterfixes/recording-player",
+        channel: "specify/recording-player",
         type: "loaded",
         duration: 1,
         viewport: { width: 0, height: 720 },
@@ -119,7 +116,7 @@ describe("parsePlayerMessage", () => {
     [
       "an unknown state",
       {
-        channel: "fasterfixes/recording-player",
+        channel: "specify/recording-player",
         type: "state",
         state: "stopped",
       },

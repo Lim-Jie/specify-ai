@@ -1,14 +1,14 @@
 import { flushSync, mount, unmount } from "svelte";
 import type { Component } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { init } from "@fasterfixes/widget";
-import { createFakeWidget } from "@fasterfixes/widget/testing";
-import type { FakeWidget } from "@fasterfixes/widget/testing";
+import { init } from "@workspace/widget";
+import { createFakeWidget } from "@workspace/widget/testing";
+import type { FakeWidget } from "@workspace/widget/testing";
 import Reinstall from "./test-components/Reinstall.svelte";
 import Root from "./test-components/Root.svelte";
 import ShowOnMount from "./test-components/ShowOnMount.svelte";
 
-vi.mock("@fasterfixes/widget", () => ({ init: vi.fn() }));
+vi.mock("@workspace/widget", () => ({ init: vi.fn() }));
 
 const initMock = vi.mocked(init);
 let widgets: FakeWidget[];
@@ -39,13 +39,19 @@ type RootProps = { child?: Component };
 function mountRoot(props: RootProps = {}) {
   const mounted = mount(Root, {
     target: document.body,
-    props: { options: { projectId: "proj_1" }, ...props },
+    props: {
+      options: {
+        projectId: "proj_1",
+        apiOrigin: "https://specify.example.com",
+      },
+      ...props,
+    },
   });
   flushSync();
   return mounted;
 }
 
-describe("initFasterFixes", () => {
+describe("initSpecify", () => {
   it("initialises the Widget with the option object unchanged", () => {
     const options = {
       projectId: "proj_1",
@@ -83,7 +89,7 @@ describe("initFasterFixes", () => {
     expect(initMock).toHaveBeenCalledTimes(1);
     expect(console.warn).toHaveBeenCalledTimes(1);
     expect(console.warn).toHaveBeenCalledWith(
-      expect.stringContaining("[faster-fixes]"),
+      expect.stringContaining("[specify]"),
     );
   });
 

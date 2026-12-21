@@ -118,7 +118,7 @@ describe("deleteWebhookEndpoint", () => {
       createWebhookEndpoint(
         {
           organizationId: "org_1",
-          url: "https://hooks.example.com/ff",
+          url: "https://hooks.example.com/specify",
           description: "",
           eventTypes: ["feedback.created"],
           coversAllProjects: true,
@@ -144,7 +144,7 @@ describe("deleteWebhookEndpoint", () => {
     );
 
     await expect(create()).resolves.toMatchObject({
-      endpoint: { url: "https://hooks.example.com/ff" },
+      endpoint: { url: "https://hooks.example.com/specify" },
     });
   });
 });

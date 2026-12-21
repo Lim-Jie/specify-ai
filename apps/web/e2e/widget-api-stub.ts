@@ -2,7 +2,7 @@ import type {
   CreateFeedbackData,
   FeedbackItem,
   WidgetConfig,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 import type { Page, Request, Route } from "@playwright/test";
 
 import { routeRecorderFile } from "./recorder-file";

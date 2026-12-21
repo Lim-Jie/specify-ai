@@ -101,7 +101,7 @@ export default async function IntegrationsPage({
               API tokens
             </span>
           }
-          description="Tokens that authenticate the Faster Fixes MCP server and the REST API."
+          description="Tokens that authenticate the Specify MCP server and the REST API."
           cardTitle="API tokens"
           cardClassName="lg:max-w-lg"
         >

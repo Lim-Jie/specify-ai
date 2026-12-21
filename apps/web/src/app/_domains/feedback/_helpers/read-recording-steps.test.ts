@@ -139,7 +139,7 @@ const pageSession = (
 ) => ({
   type: 5,
   timestamp: START + at,
-  data: { tag: "fasterfixes/page-session", payload },
+  data: { tag: "specify/page-session", payload },
 });
 const mutation = (
   at: number,
@@ -667,7 +667,7 @@ describe("readRecordingSteps of a narrated Recording", () => {
     // dropped at capture. Nothing of the Widget reaches a step.
     const snapshot = fullSnapshot(0);
     const host = element(
-      "fasterfixes-widget",
+      "specify-widget",
       { rr_width: "320px", rr_height: "48px" },
       [],
       90,
@@ -682,7 +682,7 @@ describe("readRecordingSteps of a narrated Recording", () => {
       mutation(2_000, {}),
     ]);
     expect(result.map(({ type }) => type)).toEqual(["load", "click"]);
-    expect(JSON.stringify(result)).not.toContain("fasterfixes");
+    expect(JSON.stringify(result)).not.toContain("specify");
   });
 
   it("leaves an automatic Recording's later page sessions out", () => {

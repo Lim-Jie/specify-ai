@@ -1,4 +1,4 @@
-import type { WidgetConfig } from "@fasterfixes/core";
+import type { WidgetConfig } from "@workspace/widget-core";
 
 // Public visitors carry no Reviewer token, and a Project can switch the Widget
 // off from the dashboard: either way the page shows nothing.

@@ -1,5 +1,5 @@
 import { CreateVideoFeedbackSchema } from "@/app/_domains/feedback/_services/create-video-feedback.schema";
-import { getBrowserInfo } from "@fasterfixes/core";
+import { getBrowserInfo } from "@workspace/widget-core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type RefObject } from "react";
 import { toast } from "sonner";

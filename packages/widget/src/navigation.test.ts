@@ -24,7 +24,7 @@ function blockedStorage(): Storage {
 
 describe("pending Feedback", () => {
   it("uses the key the React Embed reads", () => {
-    expect(PENDING_FEEDBACK_KEY).toBe("ff_pending_feedback");
+    expect(PENDING_FEEDBACK_KEY).toBe("specify_pending_feedback");
   });
 
   it("returns the stored id once, then nothing", () => {

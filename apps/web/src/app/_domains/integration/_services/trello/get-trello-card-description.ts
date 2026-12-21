@@ -1,4 +1,4 @@
-import type { CustomMetadata, DiagnosticTrail } from "@fasterfixes/core";
+import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
 import { buildFeedbackDashboardUrl } from "../../_helpers/build-feedback-dashboard-url";
 import { formatTrelloCardDescription } from "../../_helpers/trello/format-card-description";
 import { isNarratedRecordingRemoved } from "../../_helpers/is-narrated-recording-removed";

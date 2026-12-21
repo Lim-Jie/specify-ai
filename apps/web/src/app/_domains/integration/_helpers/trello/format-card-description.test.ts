@@ -106,7 +106,7 @@ describe("formatTrelloCardDescription", () => {
     });
 
     expect(description).toContain(
-      "**Recording:** [Play in Faster Fixes](https://app.example.com/inbox?feedback=fb_1&player=1) · 12 s",
+      "**Recording:** [Play in Specify](https://app.example.com/inbox?feedback=fb_1&player=1) · 12 s",
     );
   });
 
@@ -210,11 +210,11 @@ describe("formatTrelloCardDescription", () => {
       );
       expect(description).not.toContain("Truncated");
       expect(description).toMatch(
-        /\n\d+ entries left out\. The full log is in Faster Fixes\.\n/,
+        /\n\d+ entries left out\. The full log is in Specify\.\n/,
       );
       expect(description.match(/`error`/g)).toHaveLength(4);
       expect(description).toContain('click button "Save changes"');
-      expect(description).toContain("</details>\n\n[Faster Fixes]");
+      expect(description).toContain("</details>\n\nSpecify · ");
       expect(description.endsWith(`[View in dashboard](${dashboardUrl})`)).toBe(
         true,
       );
@@ -229,7 +229,7 @@ describe("formatTrelloCardDescription", () => {
       });
 
       expect(formatTrelloCardDescription(small)).toBe(
-        `${formatIssueBodyContent({ ...small, screenshotUrl: null })}\n\n[Faster Fixes](https://faster-fixes.com) · [View in dashboard](${dashboardUrl})`,
+        `${formatIssueBodyContent({ ...small, screenshotUrl: null })}\n\nSpecify · [View in dashboard](${dashboardUrl})`,
       );
     });
 
@@ -357,7 +357,7 @@ describe("formatTrelloCardDescription with a narrated Recording", () => {
     const description = formatTrelloCardDescription(card);
 
     expect(description).toContain(
-      "**Narrated recording:** [Play in Faster Fixes](https://app.example.com/inbox?feedback=fb_1&player=1) · 5 min",
+      "**Narrated recording:** [Play in Specify](https://app.example.com/inbox?feedback=fb_1&player=1) · 5 min",
     );
     expect(description).not.toContain("**Element:**");
     expect(
@@ -386,10 +386,10 @@ describe("formatTrelloCardDescription with a narrated Recording", () => {
     expect(description).not.toContain("Truncated");
     expect(description).not.toContain("`log`");
     expect(description).toMatch(
-      /\n\d+ entries left out\. The full log is in Faster Fixes\.\n/,
+      /\n\d+ entries left out\. The full log is in Specify\.\n/,
     );
     expect(description).toContain(
-      "Steps, errors, warnings and failed requests. The full log is in Faster Fixes.\n\n</details>",
+      "Steps, errors, warnings and failed requests. The full log is in Specify.\n\n</details>",
     );
     expect(description).toContain("Page load");
   });
@@ -416,10 +416,10 @@ describe("formatTrelloCardDescription with a narrated Recording", () => {
     expect(description).not.toContain("**Narrated recording:**");
     expect(description).not.toContain("`log`");
     expect(description).toMatch(
-      /<summary>Diagnostics \(\d+ console, 0 network\)<\/summary>\n\n\d+ entries left out\. The full log is in Faster Fixes\.\n/,
+      /<summary>Diagnostics \(\d+ console, 0 network\)<\/summary>\n\n\d+ entries left out\. The full log is in Specify\.\n/,
     );
     expect(description).toContain(
-      "Errors, warnings and failed requests. The full log is in Faster Fixes.\n\n</details>",
+      "Errors, warnings and failed requests. The full log is in Specify.\n\n</details>",
     );
   });
 });
@@ -458,7 +458,7 @@ describe("formatTrelloCardDescription for a Suggestion", () => {
     expect(description.length).toBeLessThanOrEqual(
       TRELLO_DESCRIPTION_MAX_CHARACTERS,
     );
-    expect(description).toContain("more changes are in Faster Fixes.");
+    expect(description).toContain("more changes are in Specify.");
     expect(description).toContain(`[View in dashboard](${dashboardUrl})`);
   });
 });

@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-// The build output of the workspace package, so the fixture needs no CDN.
+// The build output of the workspace package.
 const IIFE_FILE = join(
   process.cwd(),
-  "node_modules/@fasterfixes/widget/dist/widget.iife.js",
+  "node_modules/@workspace/widget/dist/widget.iife.js",
 );
 
 export async function GET() {

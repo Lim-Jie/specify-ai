@@ -54,7 +54,7 @@ const todaysOutput = [
   "",
   "</details>",
   "",
-  '<sub><a href="https://faster-fixes.com">Faster Fixes</a> · <a href="https://app.example.com/inbox?feedback=fb_1">View in dashboard</a></sub>',
+  '<sub>Specify · <a href="https://app.example.com/inbox?feedback=fb_1">View in dashboard</a></sub>',
 ].join("\n");
 
 describe("formatIssueTitle", () => {
@@ -222,7 +222,7 @@ describe("formatIssueBody for a video Feedback", () => {
       "",
       "**Environment:** Chrome 130 · macOS",
       "",
-      '<sub><a href="https://faster-fixes.com">Faster Fixes</a> · <a href="https://app.example.com/videos/vid_1?feedbackId=fb_1">View in dashboard</a></sub>',
+      '<sub>Specify · <a href="https://app.example.com/videos/vid_1?feedbackId=fb_1">View in dashboard</a></sub>',
     ].join("\n");
 
   it("renders the Video line with the instant and the point, and no page sections", () => {
@@ -343,7 +343,7 @@ describe("formatIssueBody with a Recording", () => {
         "",
         "**Page:** [example.com/settings](https://example.com/settings)",
         "**Element:** `#save`",
-        `**Recording:** [Play in Faster Fixes](${playerUrl}) · 48 s`,
+        `**Recording:** [Play in Specify](${playerUrl}) · 48 s`,
         "",
         "![Screenshot](https://cdn.example.com/shot.png)",
         "",
@@ -365,7 +365,7 @@ describe("formatIssueBody with a Recording", () => {
         "",
         "</details>",
         "",
-        '<sub><a href="https://faster-fixes.com">Faster Fixes</a> · <a href="https://app.example.com/inbox?feedback=fb_1">View in dashboard</a></sub>',
+        '<sub>Specify · <a href="https://app.example.com/inbox?feedback=fb_1">View in dashboard</a></sub>',
       ].join("\n"),
     );
   });
@@ -382,7 +382,7 @@ describe("formatIssueBody with a Recording", () => {
         ...feedback,
         recording: { ...recording, durationMs: 300 },
       }),
-    ).toContain(`**Recording:** [Play in Faster Fixes](${playerUrl}) · 1 s`);
+    ).toContain(`**Recording:** [Play in Specify](${playerUrl}) · 1 s`);
   });
 
   it("keeps the line and Diagnostics as today when the Recording cannot be read", () => {
@@ -400,7 +400,7 @@ describe("formatIssueBody with a Recording", () => {
     ).toBe(
       todaysOutput.replace(
         "**Element:** `#save`\n",
-        `**Element:** \`#save\`\n**Recording:** [Play in Faster Fixes](${playerUrl}) · 48 s\n`,
+        `**Element:** \`#save\`\n**Recording:** [Play in Specify](${playerUrl}) · 48 s\n`,
       ),
     );
   });
@@ -428,7 +428,7 @@ describe("formatIssueBody with a Recording", () => {
 
     expect(body.length).toBeLessThan(65_536);
     expect(body).toContain(
-      "<summary>Timeline (2 steps, 24 console, 0 network)</summary>\n\n16 entries left out. The full log is in Faster Fixes.\n",
+      "<summary>Timeline (2 steps, 24 console, 0 network)</summary>\n\n16 entries left out. The full log is in Specify.\n",
     );
     expect(body.match(/`error`/g)).toHaveLength(4);
     expect(body).toContain('click button "Save changes"');
@@ -495,7 +495,7 @@ describe("formatIssueBody with a Recording", () => {
     });
 
     expect(body).toContain(
-      "16 entries left out. The full log is in Faster Fixes. The Widget left out 30 console and 12 network entries.\n",
+      "16 entries left out. The full log is in Specify. The Widget left out 30 console and 12 network entries.\n",
     );
   });
 
@@ -616,7 +616,7 @@ describe("formatIssueBody with a narrated Recording", () => {
     expect(formatIssueBody(narrated)).toBe(
       [
         "**Page:** [example.com/settings](https://example.com/settings)",
-        `**Narrated recording:** [Play in Faster Fixes](${playerUrl}) · 1 min 48 s`,
+        `**Narrated recording:** [Play in Specify](${playerUrl}) · 1 min 48 s`,
         "",
         "<details>",
         "<summary>Environment</summary>",
@@ -636,11 +636,11 @@ describe("formatIssueBody with a narrated Recording", () => {
         "- 6.5 s  `POST` https://example.com/api/settings → 500 (120ms)",
         "- 120.0 s  `GET` https://example.com/api/late → ERR (0ms)",
         "",
-        "Steps, errors, warnings and failed requests. The full log is in Faster Fixes.",
+        "Steps, errors, warnings and failed requests. The full log is in Specify.",
         "",
         "</details>",
         "",
-        '<sub><a href="https://faster-fixes.com">Faster Fixes</a> · <a href="https://app.example.com/inbox?feedback=fb_1">View in dashboard</a></sub>',
+        '<sub>Specify · <a href="https://app.example.com/inbox?feedback=fb_1">View in dashboard</a></sub>',
       ].join("\n"),
     );
   });
@@ -717,7 +717,7 @@ describe("formatIssueBody with a narrated Recording", () => {
 
     expect(body.length).toBeLessThan(65_536);
     expect(body).toContain(
-      "<summary>Timeline (2 steps, 24 console, 0 network)</summary>\n\n16 entries left out. The full log is in Faster Fixes.\n",
+      "<summary>Timeline (2 steps, 24 console, 0 network)</summary>\n\n16 entries left out. The full log is in Specify.\n",
     );
     expect(body).not.toContain("`error` 15 x");
     expect(body).toContain("`error` 16 x");
@@ -752,7 +752,7 @@ describe("formatIssueBody with a narrated Recording", () => {
     "- `POST` https://example.com/api/settings → 500 (120ms)",
     "- `GET` https://example.com/api/late → ERR (0ms)",
     "",
-    "Errors, warnings and failed requests. The full log is in Faster Fixes.",
+    "Errors, warnings and failed requests. The full log is in Specify.",
     "",
     "</details>",
   ].join("\n");
@@ -764,7 +764,7 @@ describe("formatIssueBody with a narrated Recording", () => {
     });
 
     expect(body).toContain(
-      `**Narrated recording:** [Play in Faster Fixes](${playerUrl}) · 1 min 48 s`,
+      `**Narrated recording:** [Play in Specify](${playerUrl}) · 1 min 48 s`,
     );
     expect(body).toContain(shortDiagnostics);
     expect(body).not.toContain("api/ok");
@@ -807,7 +807,7 @@ describe("formatIssueBody with a narrated Recording", () => {
 
     expect(body.length).toBeLessThan(65_536);
     expect(body).toContain(
-      "<summary>Diagnostics (24 console, 0 network)</summary>\n\n16 entries left out. The full log is in Faster Fixes. The Widget left out 30 console and 12 network entries.\n",
+      "<summary>Diagnostics (24 console, 0 network)</summary>\n\n16 entries left out. The full log is in Specify. The Widget left out 30 console and 12 network entries.\n",
     );
     expect(body).not.toContain("`error` 15 x");
     expect(body).toContain("`error` 16 x");
@@ -962,7 +962,7 @@ describe("formatIssueBody for a Suggestion", () => {
     });
 
     expect(body.length).toBeLessThan(15_000);
-    expect(body).toContain("38 more changes are in Faster Fixes.");
+    expect(body).toContain("38 more changes are in Specify.");
   });
 
   it("stays as it was without a suggested change", () => {

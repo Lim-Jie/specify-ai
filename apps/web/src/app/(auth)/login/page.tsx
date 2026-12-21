@@ -1,5 +1,5 @@
 import { signupUrl } from "@/app/_constants/routes";
-import { SourceCredit } from "@/app/_components/source-credit";
+import { SourceLink } from "@/app/_components/source-link";
 import { APP_NAME } from "@/app/_constants/app";
 import { auth } from "@/server/auth";
 import type { Metadata } from "next";
@@ -46,7 +46,7 @@ export default async function LoginPage() {
             </Link>
           </div>
 
-          <SourceCredit className="text-center" />
+          <SourceLink className="text-center" />
         </div>
       </div>
     </div>

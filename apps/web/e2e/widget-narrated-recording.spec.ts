@@ -166,7 +166,7 @@ test.describe("narrated Recording control, absent", () => {
     await page.goto(`${SCRIPT_EMBED_PATH}?manual`);
     await page.evaluate(
       ([projectId, apiOrigin]) => {
-        window.FasterFixes?.init({
+        window.Specify?.init({
           projectId,
           apiOrigin,
           narratedRecording: false,

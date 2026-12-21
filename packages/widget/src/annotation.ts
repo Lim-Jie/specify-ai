@@ -31,7 +31,7 @@ export type AnnotationMode = {
 export function isWidgetEvent(event: Event) {
   return (
     event.target instanceof Element &&
-    event.target.closest("[data-ff-widget]") !== null
+    event.target.closest("[data-specify-widget]") !== null
   );
 }
 

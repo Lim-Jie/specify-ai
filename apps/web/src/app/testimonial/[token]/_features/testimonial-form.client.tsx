@@ -76,7 +76,7 @@ export function TestimonialForm({
             render={({ field }) => (
               <FormItem className="justify-items-center gap-6 text-center">
                 <FormLabel className={STEP_QUESTION_CLASS_NAME}>
-                  How would you rate Faster Fixes?
+                  How would you rate Specify?
                 </FormLabel>
                 <FormControl>
                   <StarRating
@@ -102,8 +102,7 @@ export function TestimonialForm({
                 <FormLabel
                   className={`${STEP_QUESTION_CLASS_NAME} justify-center text-center`}
                 >
-                  What would you tell someone who is hesitating to try Faster
-                  Fixes?
+                  What would you tell someone who is hesitating to try Specify?
                 </FormLabel>
                 <FormControl>
                   <Textarea

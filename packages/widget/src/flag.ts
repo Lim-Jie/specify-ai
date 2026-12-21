@@ -23,7 +23,7 @@ export const FLAG_CSS = `
     transform: translate(-${FOOT.x}px, -${FOOT.y}px);
   }
   .pin[hidden] { display: none; }
-  .pin[data-ff-pin-side="left"] { transform: translate(-${FLAG_WIDTH - FOOT.x}px, -${FOOT.y}px); }
+  .pin[data-specify-pin-side="left"] { transform: translate(-${FLAG_WIDTH - FOOT.x}px, -${FOOT.y}px); }
   /* A finger needs more than the flag. */
   .pin::before { content: ""; position: absolute; inset: -6px; }
 
@@ -42,9 +42,9 @@ export const FLAG_CSS = `
     transform-origin: ${FOOT.x}px ${FOOT.y}px;
     transition: transform 0.14s ease-out;
   }
-  .pin[data-ff-pin-side="left"] .pin-flag { transform-origin: ${FLAG_WIDTH / 2}px ${FOOT.y}px; transform: scaleX(-1); }
+  .pin[data-specify-pin-side="left"] .pin-flag { transform-origin: ${FLAG_WIDTH / 2}px ${FOOT.y}px; transform: scaleX(-1); }
   .pin:is(:hover, :focus-visible, .pin-active) .pin-flag { transform: scale(1.15); }
-  .pin[data-ff-pin-side="left"]:is(:hover, :focus-visible, .pin-active) .pin-flag { transform: scale(-1.15, 1.15); }
+  .pin[data-specify-pin-side="left"]:is(:hover, :focus-visible, .pin-active) .pin-flag { transform: scale(-1.15, 1.15); }
 
   .pin-number {
     position: absolute;
@@ -58,7 +58,7 @@ export const FLAG_CSS = `
     visibility: hidden;
   }
   .pin-number span { color: #fff; }
-  .pin[data-ff-pin-side="left"] .pin-number { right: calc(100% + 4px); left: auto; }
+  .pin[data-specify-pin-side="left"] .pin-number { right: calc(100% + 4px); left: auto; }
   .pin:is(:hover, :focus-visible, .pin-active) .pin-number { visibility: visible; }
 
   @media (prefers-reduced-motion: reduce) {

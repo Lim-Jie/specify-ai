@@ -1,14 +1,15 @@
 <script lang="ts">
   import { env } from "$env/dynamic/public";
-  import { initFasterFixes } from "@fasterfixes/svelte";
+  import { initSpecify } from "@workspace/widget-svelte";
   import ControlBar from "$lib/ControlBar.svelte";
 
   let { children } = $props();
 
-  const projectId = env.NEXT_PUBLIC_FF_API_KEY;
-  if (projectId === undefined || projectId === "") {
+  const projectId = env.NEXT_PUBLIC_SPECIFY_API_KEY;
+  const apiOrigin = env.NEXT_PUBLIC_SPECIFY_API_ORIGIN;
+  if (!projectId || !apiOrigin) {
     throw new Error(
-      "Set NEXT_PUBLIC_FF_API_KEY to a Project ID, in examples/svelte/.env.local or the environment.",
+      "Set NEXT_PUBLIC_SPECIFY_API_KEY to a Project ID and NEXT_PUBLIC_SPECIFY_API_ORIGIN to the dashboard, in examples/svelte/.env.local or the environment.",
     );
   }
 
@@ -23,9 +24,9 @@
     };
   }
 
-  initFasterFixes({
+  initSpecify({
     projectId,
-    apiOrigin: env.NEXT_PUBLIC_FF_API_ORIGIN || undefined,
+    apiOrigin,
     customMetadata: readCustomMetadata,
   });
 </script>

@@ -1,6 +1,6 @@
 "use client";
 
-import type { CustomMetadata } from "@fasterfixes/core";
+import type { CustomMetadata } from "@workspace/widget-core";
 import { CopyButton } from "@workspace/ui/components/copy-button";
 import { getCustomMetadataRows } from "../../_helpers/feedback-detail";
 

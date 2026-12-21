@@ -1,152 +1,47 @@
-# @fasterfixes/mcp
+# @workspace/mcp
 
-> **[Documentation](https://faster-fixes.com/docs)** · [Website](https://faster-fixes.com)
-
-MCP server for [Faster Fixes](https://faster-fixes.com) — connect AI coding agents to your client feedback.
-
-Clients leave feedback on your site via the widget. This MCP server lets your AI coding agent fetch that feedback and update its status, so you never leave your terminal.
+Lets an AI coding agent read the comments people leave on a site, and mark them as done.
 
 ## Prerequisites
 
 1. **API token** — Integrations → API tokens → Create token
 2. **Project ID** — Project Settings > the `proj_...` identifier
 
-## Installation
+## Set it up
 
-No global install needed. Run a single command to configure your editor.
-
-### Claude Code
+Build it once, from the root of this repository:
 
 ```bash
-claude mcp add faster-fixes -s project \
-  --env FASTER_FIXES_TOKEN=ff_agent_xxx \
-  --env FASTER_FIXES_PROJECT=proj_xxx \
-  -- npx -y @fasterfixes/mcp
+pnpm turbo run build --filter=@workspace/mcp
 ```
 
-Or add to `.mcp.json` at your project root:
-
-```json
-{
-  "mcpServers": {
-    "faster-fixes": {
-      "command": "npx",
-      "args": ["-y", "@fasterfixes/mcp"],
-      "env": {
-        "FASTER_FIXES_TOKEN": "ff_agent_your_token_here",
-        "FASTER_FIXES_PROJECT": "proj_your_project_id"
-      }
-    }
-  }
-}
-```
-
-### Cursor
-
-Add to `.cursor/mcp.json` in your project (or `~/.cursor/mcp.json` for global):
-
-```json
-{
-  "mcpServers": {
-    "faster-fixes": {
-      "command": "npx",
-      "args": ["-y", "@fasterfixes/mcp"],
-      "env": {
-        "FASTER_FIXES_TOKEN": "ff_agent_your_token_here",
-        "FASTER_FIXES_PROJECT": "proj_your_project_id"
-      }
-    }
-  }
-}
-```
-
-### VS Code (GitHub Copilot)
-
-Add to `.vscode/mcp.json` in your project:
-
-```json
-{
-  "servers": {
-    "faster-fixes": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@fasterfixes/mcp"],
-      "env": {
-        "FASTER_FIXES_TOKEN": "ff_agent_your_token_here",
-        "FASTER_FIXES_PROJECT": "proj_your_project_id"
-      }
-    }
-  }
-}
-```
-
-Note: VS Code uses `"servers"` (not `"mcpServers"`) and requires `"type": "stdio"`.
-
-### Windsurf
-
-Add to `~/.codeium/windsurf/mcp_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "faster-fixes": {
-      "command": "npx",
-      "args": ["-y", "@fasterfixes/mcp"],
-      "env": {
-        "FASTER_FIXES_TOKEN": "ff_agent_your_token_here",
-        "FASTER_FIXES_PROJECT": "proj_your_project_id"
-      }
-    }
-  }
-}
-```
-
-### Codex
-
-Add to `.codex/config.toml` in your project (or `~/.codex/config.toml` for global):
-
-```toml
-[mcp_servers.faster-fixes]
-command = "npx"
-args = ["-y", "@fasterfixes/mcp"]
-
-[mcp_servers.faster-fixes.env]
-FASTER_FIXES_TOKEN = "ff_agent_your_token_here"
-FASTER_FIXES_PROJECT = "proj_your_project_id"
-```
-
-Note: Codex uses TOML, not JSON.
-
-### Zed
-
-Add to `~/.config/zed/settings.json`:
-
-```json
-{
-  "context_servers": {
-    "faster-fixes": {
-      "command": "npx",
-      "args": ["-y", "@fasterfixes/mcp"],
-      "env": {
-        "FASTER_FIXES_TOKEN": "ff_agent_your_token_here",
-        "FASTER_FIXES_PROJECT": "proj_your_project_id"
-      }
-    }
-  }
-}
-```
-
-Note: Zed uses `"context_servers"` as the key, and the config goes directly in your main settings file.
-
-## Agent Skill (optional)
-
-For a one-command workflow, install the **fix-feedback** skill. It teaches your agent the full loop: fetch → fix → resolve.
+Then add it to your coding agent. In Claude Code:
 
 ```bash
-npx skills add manucoffin/faster-fixes --skill fix-feedback
+claude mcp add specify -s project \
+  --env SPECIFY_URL=https://your-dashboard.example.com \
+  --env SPECIFY_TOKEN=specify_agent_xxx \
+  --env SPECIFY_PROJECT=proj_xxx \
+  -- node /path/to/this/repository/packages/mcp/dist/index.mjs
 ```
 
-Then just say `fix feedback` and your agent handles the rest. Works with Claude Code, Cursor, Windsurf, and 40+ other agents via [skills.sh](https://skills.sh).
+In an editor that reads a JSON file, such as Cursor (`.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "specify": {
+      "command": "node",
+      "args": ["/path/to/this/repository/packages/mcp/dist/index.mjs"],
+      "env": {
+        "SPECIFY_URL": "https://your-dashboard.example.com",
+        "SPECIFY_TOKEN": "specify_agent_your_token_here",
+        "SPECIFY_PROJECT": "proj_your_project_id"
+      }
+    }
+  }
+}
+```
 
 ## Usage
 
@@ -183,7 +78,7 @@ With `video_id` and `format: json`, the response opens with a `video` block (`id
 
 A feedback item with suggested changes lists their exact values and links the page before and after them. They are what the reviewer liked when it was tried on a copy of the page: a recommendation, not finished code.
 
-A feedback item with a [Recording](https://faster-fixes.com/docs/widget/recording) carries one Recording line with its duration and, once `get_feedback` has read it, its number of steps. The listing never carries the timeline.
+A feedback item with a Recording carries one Recording line with its duration and, once `get_feedback` has read it, its number of steps. The listing never carries the timeline.
 
 ### `get_feedback`
 
@@ -199,7 +94,7 @@ An item with suggested changes returns two images, the page before and after the
 
 ### `list_videos`
 
-List the project's videos that are ready for review, newest first. Takes no parameters: the project comes from `FASTER_FIXES_PROJECT`. Returns JSON:
+List the project's videos that are ready for review, newest first. Takes no parameters: the project comes from `SPECIFY_PROJECT`. Returns JSON:
 
 ```json
 {
@@ -233,7 +128,7 @@ Update the status of a feedback item.
 
 ### `create_feedbacks`
 
-Create one or many feedback items. Designed for migrating from BugHerd, Marker.io, Userback, Usersnap, and similar tools — feed the agent a CSV or JSON export and it will populate Faster Fixes. The batch is atomic, and integrations (e.g. GitHub issue creation) are intentionally skipped so an import does not fan out into hundreds of issues.
+Create one or many feedback items. Designed for migrating from BugHerd, Marker.io, Userback, Usersnap, and similar tools — feed the agent a CSV or JSON export and it will populate Specify. The batch is atomic, and integrations (e.g. GitHub issue creation) are intentionally skipped so an import does not fan out into hundreds of issues.
 
 | Parameter       | Type   | Required | Description                                                                                         |
 | --------------- | ------ | -------- | --------------------------------------------------------------------------------------------------- |
@@ -264,11 +159,11 @@ Each feedback item:
 
 ## Environment variables
 
-| Variable               | Required | Description                                               |
-| ---------------------- | -------- | --------------------------------------------------------- |
-| `FASTER_FIXES_TOKEN`   | Yes      | API token from Integrations → API tokens                  |
-| `FASTER_FIXES_PROJECT` | Yes      | Project ID (`proj_...`) from Project Settings             |
-| `FASTER_FIXES_URL`     | No       | API base URL (defaults to `https://www.faster-fixes.com`) |
+| Variable          | Required | Description                                   |
+| ----------------- | -------- | --------------------------------------------- |
+| `SPECIFY_TOKEN`   | Yes      | API token from Integrations → API tokens      |
+| `SPECIFY_PROJECT` | Yes      | Project ID (`proj_...`) from Project Settings |
+| `SPECIFY_URL`     | Yes      | Where your dashboard runs                     |
 
 ## Security
 

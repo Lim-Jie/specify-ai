@@ -1,10 +1,10 @@
 import { createSubscriber } from "svelte/reactivity";
-import type { Widget } from "@fasterfixes/widget";
+import type { Widget } from "@workspace/widget";
 
 export type FeedbackItem = Widget["feedbackItems"][number];
 
 /**
- * Holds the instance `initFasterFixes` mounted, if any, and exposes its state
+ * Holds the instance `initSpecify` mounted, if any, and exposes its state
  * as reactive getters. One slot per install, so one subscription however many
  * components read it.
  */
@@ -59,4 +59,4 @@ export function createFeedbackSlot(): FeedbackSlot {
   };
 }
 
-export const FEEDBACK_SLOT_KEY = Symbol("fasterfixes");
+export const FEEDBACK_SLOT_KEY = Symbol("specify");

@@ -1,4 +1,4 @@
-import type { Labels } from "@fasterfixes/core";
+import type { Labels } from "@workspace/widget-core";
 
 import { createIcon } from "./icons.js";
 import { confirmOnSecondPress } from "./narrated-confirm.js";

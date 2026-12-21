@@ -78,7 +78,7 @@ export const WEBHOOK_ATTEMPT_MAX_COUNT =
 
 /**
  * How long an endpoint's Attempts may all fail, from the first failure of the
- * streak, before Faster Fixes disables it.
+ * streak, before Specify disables it.
  */
 export const WEBHOOK_ENDPOINT_HEALTH_WINDOW_MS = 5 * DAY_MS;
 

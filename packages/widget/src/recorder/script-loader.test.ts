@@ -37,14 +37,12 @@ function createFakeDocument() {
   return { document: document as unknown as Document, view, appended };
 }
 
-const SRC = recorderFileUrl("1.4.0");
+const SRC = recorderFileUrl("https://specify.test/embed/widget.iife.js?v=2");
 const startRecording = () => ({ stop() {} });
 
 describe("recorderFileUrl", () => {
-  it("addresses the recorder file at the exact package version on jsDelivr", () => {
-    expect(SRC).toBe(
-      "https://cdn.jsdelivr.net/npm/@fasterfixes/widget@1.4.0/dist/recorder.iife.js",
-    );
+  it("addresses the recorder file beside the script", () => {
+    expect(SRC).toBe("https://specify.test/embed/recorder.iife.js");
   });
 });
 

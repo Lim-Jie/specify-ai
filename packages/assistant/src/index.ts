@@ -1,4 +1,4 @@
-import { importRecorder } from "@fasterfixes/widget/internal";
+import { importRecorder } from "@workspace/widget/internal";
 
 import type { Specify, SpecifyOptions } from "./options.js";
 import { startWidget } from "./start-widget.js";

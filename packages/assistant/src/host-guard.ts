@@ -1,4 +1,4 @@
-// The same protection `@fasterfixes/widget` gives its own host, which it does
+// The same protection `@workspace/widget` gives its own host, which it does
 // not export.
 
 function stripBlockingAttributes(host: HTMLElement) {

@@ -11,8 +11,8 @@ export async function GET(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
   const html = buildScriptEmbedPage({
     pathname,
-    projectId: process.env.NEXT_PUBLIC_FF_API_KEY ?? "",
-    apiOrigin: process.env.NEXT_PUBLIC_FF_API_ORIGIN,
+    projectId: process.env.NEXT_PUBLIC_SPECIFY_API_KEY ?? "",
+    apiOrigin: process.env.NEXT_PUBLIC_SPECIFY_API_ORIGIN,
     autoInit: !searchParams.has("manual"),
     color: searchParams.get("color"),
     position: searchParams.get("position"),

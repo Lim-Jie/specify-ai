@@ -23,7 +23,7 @@ describe("getTestimonialRequestEmail", () => {
     expect(email.subject).toBe("a small favor");
     expect(email.body).toContain("Hi Ada,");
     expect(email.body).toContain("42");
-    expect(email.body).toContain("reports through Faster");
+    expect(email.body).toContain("reports through Specify");
     expect(email.body).toContain("Acme Studio");
     expect(email.body).toContain(`href="${formUrl}"`);
     expect(email.body).toContain(`href="${declineUrl}"`);
@@ -38,7 +38,7 @@ describe("getTestimonialRequestEmail", () => {
 
     expect(email.subject).toBe("re: a small favor");
     expect(email.body).toContain("Hi Ada,");
-    expect(email.body).toContain("A quick follow-up on my note");
+    expect(email.body).toContain("A quick follow-up on our note");
     expect(email.body).toContain(`href="${formUrl}"`);
     expect(email.body).toContain(`href="${declineUrl}"`);
   });

@@ -5,21 +5,27 @@ type Config = {
 };
 
 export function loadConfig(): Config {
-  const token = process.env.FASTER_FIXES_TOKEN;
-  const project = process.env.FASTER_FIXES_PROJECT;
-  const baseUrl =
-    process.env.FASTER_FIXES_URL ?? "https://www.faster-fixes.com";
+  const token = process.env.SPECIFY_TOKEN;
+  const project = process.env.SPECIFY_PROJECT;
+  const baseUrl = process.env.SPECIFY_URL;
 
   if (!token) {
     process.stderr.write(
-      "Error: FASTER_FIXES_TOKEN environment variable is required.\n",
+      "Error: SPECIFY_TOKEN environment variable is required.\n",
     );
     process.exit(1);
   }
 
   if (!project) {
     process.stderr.write(
-      "Error: FASTER_FIXES_PROJECT environment variable is required.\n",
+      "Error: SPECIFY_PROJECT environment variable is required.\n",
+    );
+    process.exit(1);
+  }
+
+  if (!baseUrl) {
+    process.stderr.write(
+      "Error: SPECIFY_URL environment variable is required.\n",
     );
     process.exit(1);
   }

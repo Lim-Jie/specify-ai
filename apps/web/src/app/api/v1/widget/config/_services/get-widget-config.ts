@@ -13,7 +13,7 @@ type GetWidgetConfigInput = {
 
 /**
  * What an embedding page needs to render the widget: whether the Project left
- * it on, whether its Plan still carries the Faster Fixes branding, and what its
+ * it on, whether its Plan still carries the Specify branding, and what its
  * Plan allows of a narrated Recording. A Project with no widget config row
  * counts as enabled, so a widget installed before the setting existed keeps
  * working. The narrated Recording fields serve display only: the refusal at

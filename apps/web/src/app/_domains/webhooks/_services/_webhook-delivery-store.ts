@@ -81,7 +81,7 @@ export type WebhookDeliveryStore = {
    * Stores the Attempt, the Delivery's progress and the endpoint's health
    * together, or none of them; a null `progress` or `endpointHealth` leaves
    * those fields as they are. With `disabledAt`, the endpoint also becomes
-   * Disabled by Faster Fixes, and every other Delivery under way to it fails
+   * Disabled by Specify, and every other Delivery under way to it fails
    * with the "endpoint Disabled" stop reason.
    */
   recordAttempt(input: {

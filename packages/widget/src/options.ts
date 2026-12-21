@@ -1,10 +1,13 @@
 import {
-  DEFAULT_API_ORIGIN,
   DEFAULT_WIDGET_COLOR,
   DEFAULT_WIDGET_POSITION,
   WIDGET_POSITIONS,
-} from "@fasterfixes/core";
-import type { CustomMetadata, Labels, WidgetPosition } from "@fasterfixes/core";
+} from "@workspace/widget-core";
+import type {
+  CustomMetadata,
+  Labels,
+  WidgetPosition,
+} from "@workspace/widget-core";
 
 import { isDevelopment } from "./environment.js";
 import { resolveLabels } from "./labels.js";
@@ -12,7 +15,8 @@ import { resolveLabels } from "./labels.js";
 export type WidgetOptions = {
   /** The Project public ID, `proj_...`. */
   projectId: string;
-  apiOrigin?: string;
+  /** Where the dashboard runs, such as `https://specify.example.com`. */
+  apiOrigin: string;
   color?: string;
   position?: WidgetPosition;
   labels?: Partial<Labels>;
@@ -83,7 +87,13 @@ function checkProjectId(input: Record<string, unknown>) {
 }
 
 function checkDisplayOptions(input: Record<string, unknown>) {
-  const { position, labels, customMetadata } = input;
+  const { apiOrigin, position, labels, customMetadata } = input;
+  if (typeof apiOrigin !== "string" || apiOrigin.trim() === "") {
+    return {
+      option: "apiOrigin",
+      message: "`apiOrigin` must be a non-empty string.",
+    } as const;
+  }
   if (position !== undefined && !isPosition(position)) {
     return {
       option: "position",
@@ -122,7 +132,7 @@ function toFields(input: unknown) {
 
 function reportFailure(failure: { message: string }) {
   if (isDevelopment()) {
-    console.error(`[faster-fixes] Invalid option ${failure.message}`);
+    console.error(`[specify] Invalid option ${failure.message}`);
   }
 }
 
@@ -130,7 +140,7 @@ function resolveDisplayOptions(
   options: DisplayOptions,
 ): ResolvedDisplayOptions {
   return {
-    apiOrigin: options.apiOrigin ?? DEFAULT_API_ORIGIN,
+    apiOrigin: options.apiOrigin,
     color: options.color ?? DEFAULT_WIDGET_COLOR,
     position: options.position ?? DEFAULT_WIDGET_POSITION,
     labels: resolveLabels(options.labels),
@@ -171,5 +181,8 @@ export function validateDisplayOptions(
     reportFailure(failure);
     return { valid: false, ...failure };
   }
-  return { valid: true, options: resolveDisplayOptions(fields) };
+  return {
+    valid: true,
+    options: resolveDisplayOptions(fields as DisplayOptions),
+  };
 }

@@ -9,7 +9,7 @@ import type {
   UpdateStatusResponse,
 } from "./api-types";
 
-export class FasterFixesClient {
+export class SpecifyClient {
   constructor(
     private baseUrl: string,
     private token: string,

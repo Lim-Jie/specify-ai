@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { RECORDER_FILE_PATTERN, widgetVersion } from "./recorder-file";
+import { RECORDER_FILE_PATTERN } from "./recorder-file";
 import { seedReviewerToken } from "./reviewer-token";
 import {
   stubWidgetApi,
@@ -41,9 +41,7 @@ function collectAppChunks(page: Page) {
 }
 
 test.describe("recorder file (script embed)", () => {
-  const RECORDER_FILE_URL = `https://cdn.jsdelivr.net/npm/@fasterfixes/widget@${widgetVersion()}/dist/recorder.iife.js`;
-
-  test("is requested at the exact package version alongside the config request, with the script's nonce", async ({
+  test("is requested beside the script, alongside the config request, with the script's nonce", async ({
     page,
   }) => {
     const stub = await stubWidgetApi(page);
@@ -53,7 +51,9 @@ test.describe("recorder file (script embed)", () => {
 
     await page.goto(`${SCRIPT_EMBED_PATH}?nonce=e2e-nonce`);
 
-    await expect.poll(() => stub.recorderRequests).toEqual([RECORDER_FILE_URL]);
+    await expect
+      .poll(() => stub.recorderRequests)
+      .toEqual([new URL("/e2e/recorder.iife.js", page.url()).href]);
     expect(
       await page.evaluate(
         () =>
@@ -62,7 +62,7 @@ test.describe("recorder file (script embed)", () => {
           )?.nonce,
       ),
     ).toBe("e2e-nonce");
-    await expect(page.locator("[data-ff-widget]")).toHaveCount(0);
+    await expect(page.locator("[data-specify-widget]")).toHaveCount(0);
   });
 
   test("is not requested without a Reviewer token", async ({ page }) => {
@@ -97,7 +97,7 @@ test.describe("recorder file (script embed)", () => {
     await page.goto(`${SCRIPT_EMBED_PATH}?manual`);
     await page.evaluate(
       ([projectId, apiOrigin]) => {
-        window.FasterFixes?.init({
+        window.Specify?.init({
           projectId,
           apiOrigin,
           captureRecording: false,
@@ -120,8 +120,8 @@ test.describe("recorder file (script embed)", () => {
     await page.goto(`${SCRIPT_EMBED_PATH}?manual`);
     await page.evaluate(
       ([projectId, apiOrigin]) => {
-        window.FasterFixes?.init({ projectId, apiOrigin });
-        window.FasterFixes?.init({ projectId, apiOrigin });
+        window.Specify?.init({ projectId, apiOrigin });
+        window.Specify?.init({ projectId, apiOrigin });
       },
       [WIDGET_PROJECT_ID, WIDGET_API_ORIGIN] as const,
     );
@@ -130,7 +130,9 @@ test.describe("recorder file (script embed)", () => {
     ).toBeVisible();
     await page.waitForLoadState("networkidle");
 
-    expect(stub.recorderRequests).toEqual([RECORDER_FILE_URL]);
+    expect(stub.recorderRequests).toEqual([
+      new URL("/e2e/recorder.iife.js", page.url()).href,
+    ]);
   });
 
   test("leaves the Widget working with no console output when blocked", async ({

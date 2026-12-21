@@ -26,7 +26,7 @@ RUN pnpm install --frozen-lockfile --offline --filter "web..."
 # Inlined into the build: changing any of them requires a rebuild.
 ARG BASE_URL
 ARG NEXT_PUBLIC_IS_CLOUD=false
-ARG NEXT_PUBLIC_FF_API_ORIGIN
+ARG NEXT_PUBLIC_SPECIFY_API_ORIGIN
 ARG NEXT_PUBLIC_STORAGE_BASE_URL
 ARG NEXT_PUBLIC_GITHUB_APP_NAME
 ARG STORAGE_BUCKET_NAME

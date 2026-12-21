@@ -170,8 +170,8 @@ export function CreateWebhookEndpointDialog({
             <DialogHeader>
               <DialogTitle>Add webhook endpoint</DialogTitle>
               <DialogDescription>
-                Faster Fixes sends a signed request to this URL for each event
-                you choose.
+                Specify sends a signed request to this URL for each event you
+                choose.
               </DialogDescription>
             </DialogHeader>
 

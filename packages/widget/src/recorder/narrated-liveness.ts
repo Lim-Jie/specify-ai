@@ -2,7 +2,7 @@
 // recording it, offering it or uploading it. A Web Lock, which the browser
 // releases when the page goes away, a crashed or killed one included, so
 // liveness never relies on a clean unload.
-const LOCK_NAME = "fasterfixes-narrated-recording";
+const LOCK_NAME = "specify-narrated-recording";
 
 export type NarratedLiveness = {
   /**

@@ -1,12 +1,13 @@
 import {
-  DEFAULT_API_ORIGIN,
   DEFAULT_LABELS,
   DEFAULT_WIDGET_COLOR,
   DEFAULT_WIDGET_POSITION,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { validateDisplayOptions, validateOptions } from "./options.js";
+
+const API_ORIGIN = "https://specify.test";
 
 describe("validateOptions", () => {
   afterEach(() => {
@@ -15,11 +16,13 @@ describe("validateOptions", () => {
   });
 
   it("fills every omitted option with the default from core", () => {
-    expect(validateOptions({ projectId: "proj_abc" })).toEqual({
+    expect(
+      validateOptions({ projectId: "proj_abc", apiOrigin: API_ORIGIN }),
+    ).toEqual({
       valid: true,
       options: {
         projectId: "proj_abc",
-        apiOrigin: DEFAULT_API_ORIGIN,
+        apiOrigin: API_ORIGIN,
         color: DEFAULT_WIDGET_COLOR,
         position: DEFAULT_WIDGET_POSITION,
         labels: DEFAULT_LABELS,
@@ -80,7 +83,11 @@ describe("validateOptions", () => {
       { captureScreenshot: true },
     ],
   ])("keeps the four capture switches independent: %j", (input, expected) => {
-    const result = validateOptions({ projectId: "proj_abc", ...input });
+    const result = validateOptions({
+      projectId: "proj_abc",
+      apiOrigin: API_ORIGIN,
+      ...input,
+    });
 
     expect(result.valid && result.options).toMatchObject(expected);
   });
@@ -88,6 +95,7 @@ describe("validateOptions", () => {
   it("handles an invalid captureRecording like captureDiagnostics", () => {
     const result = validateOptions({
       projectId: "proj_abc",
+      apiOrigin: API_ORIGIN,
       captureDiagnostics: "no",
       captureRecording: "no",
     });
@@ -101,25 +109,37 @@ describe("validateOptions", () => {
   it.each([
     ["projectId", { projectId: 42 }],
     ["projectId", { projectId: "  " }],
-    ["projectId", {}],
-    ["position", { projectId: "proj_abc", position: "center" }],
-    ["labels", { projectId: "proj_abc", labels: "Send" }],
-    ["labels", { projectId: "proj_abc", labels: null }],
-    ["labels", { projectId: "proj_abc", labels: ["Send"] }],
-    ["customMetadata", { projectId: "proj_abc", customMetadata: "user_42" }],
-    ["customMetadata", { projectId: "proj_abc", customMetadata: 42 }],
-    ["customMetadata", { projectId: "proj_abc", customMetadata: null }],
+    ["projectId", { projectId: undefined }],
+    ["apiOrigin", { apiOrigin: undefined }],
+    ["apiOrigin", { apiOrigin: "  " }],
+    ["position", { position: "center" }],
+    ["labels", { labels: "Send" }],
+    ["labels", { labels: null }],
+    ["labels", { labels: ["Send"] }],
+    ["customMetadata", { customMetadata: "user_42" }],
+    ["customMetadata", { customMetadata: 42 }],
+    ["customMetadata", { customMetadata: null }],
   ])("rejects an invalid %s", (option, input) => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    expect(validateOptions(input)).toMatchObject({ valid: false, option });
+    expect(
+      validateOptions({
+        projectId: "proj_abc",
+        apiOrigin: API_ORIGIN,
+        ...input,
+      }),
+    ).toMatchObject({ valid: false, option });
   });
 
   it.each([
     ["an object", { release: "1.4.0" }],
     ["a function", () => ({ userId: "user_42" })],
   ])("accepts customMetadata as %s", (_, customMetadata) => {
-    const result = validateOptions({ projectId: "proj_abc", customMetadata });
+    const result = validateOptions({
+      projectId: "proj_abc",
+      apiOrigin: API_ORIGIN,
+      customMetadata,
+    });
 
     expect(result.valid && result.options.customMetadata).toBe(customMetadata);
   });
@@ -129,7 +149,11 @@ describe("validateOptions", () => {
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
 
-    validateOptions({ projectId: "proj_abc", customMetadata: "user_42" });
+    validateOptions({
+      projectId: "proj_abc",
+      apiOrigin: API_ORIGIN,
+      customMetadata: "user_42",
+    });
 
     expect(error).toHaveBeenCalledOnce();
     expect(error.mock.calls[0]?.[0]).toContain("`customMetadata`");
@@ -149,7 +173,11 @@ describe("validateOptions", () => {
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
 
-    validateOptions({ projectId: "proj_abc", position: "center" });
+    validateOptions({
+      projectId: "proj_abc",
+      apiOrigin: API_ORIGIN,
+      position: "center",
+    });
 
     expect(error).toHaveBeenCalledOnce();
     expect(error.mock.calls[0]?.[0]).toContain("`position`");
@@ -161,7 +189,9 @@ describe("validateOptions", () => {
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
 
-    expect(validateOptions({ projectId: 42 })).toMatchObject({ valid: false });
+    expect(
+      validateOptions({ projectId: 42, apiOrigin: API_ORIGIN }),
+    ).toMatchObject({ valid: false });
     expect(error).not.toHaveBeenCalled();
   });
 });
@@ -172,10 +202,10 @@ describe("validateDisplayOptions", () => {
   });
 
   it("needs no projectId and fills the defaults", () => {
-    expect(validateDisplayOptions({})).toEqual({
+    expect(validateDisplayOptions({ apiOrigin: API_ORIGIN })).toEqual({
       valid: true,
       options: {
-        apiOrigin: DEFAULT_API_ORIGIN,
+        apiOrigin: API_ORIGIN,
         color: DEFAULT_WIDGET_COLOR,
         position: DEFAULT_WIDGET_POSITION,
         labels: DEFAULT_LABELS,
@@ -187,8 +217,21 @@ describe("validateDisplayOptions", () => {
     });
   });
 
+  it("rejects a missing dashboard address rather than guess one", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    expect(validateDisplayOptions({})).toMatchObject({
+      valid: false,
+      option: "apiOrigin",
+    });
+  });
+
   it("ignores keys outside the option object", () => {
-    const result = validateDisplayOptions({ client: {}, position: "top-left" });
+    const result = validateDisplayOptions({
+      client: {},
+      apiOrigin: API_ORIGIN,
+      position: "top-left",
+    });
 
     expect(result.valid && result.options).not.toHaveProperty("client");
   });
@@ -196,7 +239,9 @@ describe("validateDisplayOptions", () => {
   it("rejects an invalid position", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    expect(validateDisplayOptions({ position: "center" })).toMatchObject({
+    expect(
+      validateDisplayOptions({ apiOrigin: API_ORIGIN, position: "center" }),
+    ).toMatchObject({
       valid: false,
       option: "position",
     });

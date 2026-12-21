@@ -1,9 +1,9 @@
-import { DEFAULT_LABELS } from "@fasterfixes/core";
-import type { Labels } from "@fasterfixes/core";
+import { DEFAULT_LABELS } from "@workspace/widget-core";
+import type { Labels } from "@workspace/widget-core";
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-const HOST = "[data-ff-widget]";
+const HOST = "[data-specify-widget]";
 
 type FunctionLabelKey = {
   [K in keyof Labels]: Labels[K] extends (...args: never[]) => string
@@ -38,7 +38,7 @@ export const LABEL_OVERRIDES: TextLabels = {
   showMarkers: "Afficher les repères",
   hideMarkers: "Masquer les repères",
   annotationHint: "Cliquez sur un élément, ou glissez pour choisir une zone.",
-  brandingLink: "Propulsé par FasterFixes",
+  brandingLink: "Propulsé par Specify",
   narratedStart: "Enregistrer avec votre voix",
   narratedConsent: "La page affichée et votre voix sont enregistrées.",
   narratedStartButton: "Démarrer l'enregistrement",
@@ -100,7 +100,7 @@ export const FUNCTION_LABEL_PREFIXES: Record<FunctionLabelKey, string> = {
 const prefix = FUNCTION_LABEL_PREFIXES;
 
 /**
- * Sets `window.__ffE2eOptions` to `{ labels }` with every override above, before
+ * Sets `window.__specifyE2eOptions` to `{ labels }` with every override above, before
  * any script of the page runs: each Embed merges it into its own options.
  */
 export function seedLabelOverrides(page: Page) {
@@ -110,7 +110,7 @@ export function seedLabelOverrides(page: Page) {
       for (const [key, start] of Object.entries(prefixes)) {
         labels[key] = (value: unknown) => `${start}${String(value)}`;
       }
-      Object.assign(window, { __ffE2eOptions: { labels } });
+      Object.assign(window, { __specifyE2eOptions: { labels } });
     },
     [LABEL_OVERRIDES, FUNCTION_LABEL_PREFIXES] as const,
   );

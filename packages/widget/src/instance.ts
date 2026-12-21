@@ -1,4 +1,4 @@
-import type { FeedbackItem } from "@fasterfixes/core";
+import type { FeedbackItem } from "@workspace/widget-core";
 
 import { createListeners, isSameState } from "./state.js";
 import type { WidgetState } from "./state.js";

@@ -9,7 +9,7 @@ import type { WidgetApiStub } from "./widget-api-stub";
 // A narrated Recording goes on across a full page load: a real navigation
 // between pages of one origin, with no interaction on the new page.
 
-const PAGE_SESSION_TAG = "fasterfixes/page-session";
+const PAGE_SESSION_TAG = "specify/page-session";
 
 type Event = {
   type: number;
@@ -223,7 +223,7 @@ function liveMicrophoneTracks(page: Page) {
 
 function holdsNarratedRecording(page: Page) {
   return page.evaluate(async () => {
-    const name = "fasterfixes-narrated-recording";
+    const name = "specify-narrated-recording";
     const databases = await indexedDB.databases();
     if (!databases.some((database) => database.name === name)) return false;
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -623,8 +623,8 @@ test.describe("a narrated Recording across several page loads", () => {
       const fixture = document.createElement("div");
       fixture.innerHTML = `
         <input id="e2e-input" />
-        <section data-ff-mask>Masked secret</section>
-        <div data-ff-block style="width: 120px; height: 48px">Blocked secret</div>
+        <section data-specify-mask>Masked secret</section>
+        <div data-specify-block style="width: 120px; height: 48px">Blocked secret</div>
         <button id="e2e-page-button" type="button">Page button</button>
       `;
       document.body.prepend(fixture);
@@ -638,7 +638,7 @@ test.describe("a narrated Recording across several page loads", () => {
     expect(json).not.toContain("Masked secret");
     expect(json).not.toContain("Blocked secret");
     expect(json).toContain('"rr_width":"120px","rr_height":"48px"');
-    expect(json).not.toContain("data-ff-widget");
+    expect(json).not.toContain("data-specify-widget");
     expect(json).not.toContain(PILL_NAME);
     expect(json).not.toContain("Recording resumed.");
     expect(json).not.toContain("Stop recording");

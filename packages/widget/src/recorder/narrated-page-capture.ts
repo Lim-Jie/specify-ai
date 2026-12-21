@@ -1,7 +1,7 @@
 // The page side of a narrated Recording: the events, the Diagnostic Trail and
 // the limits, written to the origin's local store as they are produced. It
 // needs no microphone: the voice is attached to it, one segment at a time.
-import type { DiagnosticsRecorder } from "@fasterfixes/core";
+import type { DiagnosticsRecorder } from "@workspace/widget-core";
 
 import type { NarratedKept, NarratedTake, PageRecording } from "./contract.js";
 import {

@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { FasterFixesClient } from "./api-client";
+import { SpecifyClient } from "./api-client";
 import { loadConfig } from "./config";
 import { registerCreateFeedbacks } from "./tools/create-feedbacks";
 import { registerGetFeedback } from "./tools/get-feedback";
@@ -10,9 +10,9 @@ import { registerUpdateFeedbackStatus } from "./tools/update-feedback-status";
 
 const { token, project, baseUrl } = loadConfig();
 
-const client = new FasterFixesClient(baseUrl, token, project);
+const client = new SpecifyClient(baseUrl, token, project);
 const server = new McpServer({
-  name: "faster-fixes",
+  name: "specify",
   version: "0.0.1",
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FeedbackItem } from "@fasterfixes/core";
+import type { FeedbackItem } from "@workspace/widget-core";
 
 import { createFakeWidget } from "./testing.js";
 

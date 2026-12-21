@@ -1,6 +1,6 @@
 import { shallowReadonly, shallowRef } from "vue";
 import type { InjectionKey, Ref } from "vue";
-import type { Widget } from "@fasterfixes/widget";
+import type { Widget } from "@workspace/widget";
 
 export type FeedbackItem = Widget["feedbackItems"][number];
 
@@ -52,5 +52,4 @@ export function createFeedbackSlot(): FeedbackSlot {
   };
 }
 
-export const FEEDBACK_SLOT_KEY: InjectionKey<FeedbackSlot> =
-  Symbol("fasterfixes");
+export const FEEDBACK_SLOT_KEY: InjectionKey<FeedbackSlot> = Symbol("specify");

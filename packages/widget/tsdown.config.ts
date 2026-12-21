@@ -4,8 +4,6 @@ import { gzipSync } from "node:zlib";
 
 import { defineConfig } from "tsdown";
 
-import packageJson from "./package.json" with { type: "json" };
-
 // Footprint ceiling for the minified IIFE, checked on every build (CI builds
 // the packages in each job, so going over fails the pull request). Set from
 // the first green 1.0.0 build, 86,764 bytes, plus a margin of about 10% so
@@ -65,8 +63,7 @@ export default defineConfig([
     platform: "browser",
   },
   {
-    // The script embed: one self-contained file served from the CDN as
-    // `dist/widget.iife.js`. A dependency left out here becomes an undefined
+    // The script embed: one self-contained file, `dist/widget.iife.js`. A dependency left out here becomes an undefined
     // global and the script throws on load.
     entry: { widget: "./src/script.ts" },
     format: "iife",
@@ -74,11 +71,9 @@ export default defineConfig([
     clean: false,
     minify: true,
     platform: "browser",
-    // The script loads the recorder file at this exact version from the CDN.
-    define: { __WIDGET_VERSION__: JSON.stringify(packageJson.version) },
     deps: {
       alwaysBundle: [
-        "@fasterfixes/core",
+        "@workspace/widget-core",
         "@floating-ui/dom",
         "modern-screenshot",
       ],

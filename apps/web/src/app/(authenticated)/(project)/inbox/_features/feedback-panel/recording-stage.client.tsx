@@ -33,8 +33,8 @@ import { SelectionFrameSwitch } from "./selection-frame-switch.client";
 import { useRecordingStage } from "./use-recording-stage";
 import { useStoredSwitch } from "./use-stored-switch";
 
-const CAPTIONS_STORAGE_KEY = "faster-fixes:recording-captions";
-const SKIP_SILENCE_STORAGE_KEY = "faster-fixes:recording-skip-silence";
+const CAPTIONS_STORAGE_KEY = "specify:recording-captions";
+const SKIP_SILENCE_STORAGE_KEY = "specify:recording-skip-silence";
 
 type RecordingStageProps = {
   feedbackId: string;

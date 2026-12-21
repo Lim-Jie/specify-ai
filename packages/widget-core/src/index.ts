@@ -1,4 +1,4 @@
-export { FasterFixesClient, ApiError } from "./client.js";
+export { SpecifyClient, ApiError } from "./client.js";
 export type { ClientOptions } from "./client.js";
 
 export type {
@@ -38,7 +38,6 @@ export {
   FEEDBACK_STATUSES,
   WIDGET_POSITIONS,
   STATUS_COLORS,
-  DEFAULT_API_ORIGIN,
   DEFAULT_WIDGET_COLOR,
   DEFAULT_WIDGET_POSITION,
   DEFAULT_LABELS,

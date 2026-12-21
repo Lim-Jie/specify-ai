@@ -6,26 +6,25 @@ import {
 } from "./recorder/script-loader.js";
 import { findOwnScript, readScriptOptions } from "./script-options.js";
 
-// Replaced at build time with the package version, see `tsdown.config.ts`.
-declare const __WIDGET_VERSION__: string;
-
-type FasterFixesGlobal = {
+type SpecifyGlobal = {
   init: (options: unknown) => Widget;
   instance?: Widget;
 };
 
-const host = window as Window & { FasterFixes?: FasterFixesGlobal };
-const previous = host.FasterFixes;
+const host = window as Window & { Specify?: SpecifyGlobal };
+const previous = host.Specify;
 
 // Read during evaluation: `currentScript` is null once the script has run.
 const script = findOwnScript(document);
 const loadRecorder = createScriptRecorderLoader(
   document,
-  recorderFileUrl(__WIDGET_VERSION__),
+  recorderFileUrl(
+    (script instanceof HTMLScriptElement && script.src) || document.baseURI,
+  ),
   (script instanceof HTMLScriptElement ? script.nonce : undefined) ?? "",
 );
 
-const global: FasterFixesGlobal = {
+const global: SpecifyGlobal = {
   init(options) {
     // A second copy of the script has its own `init`, so tear down any
     // instance on the global, not only this copy's.
@@ -39,7 +38,7 @@ const global: FasterFixesGlobal = {
     return global.instance;
   },
 };
-host.FasterFixes = global;
+host.Specify = global;
 
 const options = script ? readScriptOptions(script) : null;
 if (options) global.init(options);

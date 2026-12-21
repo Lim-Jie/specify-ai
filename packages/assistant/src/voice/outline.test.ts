@@ -52,7 +52,7 @@ describe("readOutline", () => {
   it("leaves out hidden elements and our own interface", () => {
     const { outline } = read(`
       <p>Seen</p><p style="display:none">Hidden words</p>
-      <div data-ff-widget><button>Start feedback</button></div>
+      <div data-specify-widget><button>Start feedback</button></div>
       <script>secretScript()</script>`);
     expect(outline).toContain("Seen");
     expect(outline).not.toMatch(/Hidden words|Start feedback|secretScript/);
@@ -79,16 +79,16 @@ describe("what stays private", () => {
     /Siti|private@|hunter2|4111|typed note|rich secret|blocked words|masked alt|siti-nurhaliza|Private choice/;
   const PAGE = `
     <section id="all">
-      <p data-ff-mask>Account of Siti</p>
-      <a data-ff-mask href="/users/siti-nurhaliza">Siti</a>
-      <div data-ff-mask><img alt="masked alt" src="/siti.jpg"></div>
-      <button>Open <span data-ff-mask>Siti</span></button>
-      <div data-ff-block><p>blocked words</p></div>
+      <p data-specify-mask>Account of Siti</p>
+      <a data-specify-mask href="/users/siti-nurhaliza">Siti</a>
+      <div data-specify-mask><img alt="masked alt" src="/siti.jpg"></div>
+      <button>Open <span data-specify-mask>Siti</span></button>
+      <div data-specify-block><p>blocked words</p></div>
       <label>Email <input type="email" value="private@person.com"></label>
       <input type="password" name="pw" value="hunter2">
       <input name="card" autocomplete="cc-number" value="4111111111111111">
       <textarea name="note">typed note</textarea>
-      <select data-ff-mask name="choice"><option>Private choice</option></select>
+      <select data-specify-mask name="choice"><option>Private choice</option></select>
       <div contenteditable="true">rich secret</div>
       <div contenteditable="plaintext-only">rich secret</div>
     </section>`;

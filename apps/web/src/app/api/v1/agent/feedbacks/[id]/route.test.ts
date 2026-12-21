@@ -262,7 +262,7 @@ describe("GET /api/v1/agent/feedbacks/[id]", () => {
     agentApiPrisma.agentToken.findFirst.mockResolvedValue(null);
 
     const response = await GET(
-      agentRequest(FEEDBACK_URL, { token: "ff_agent_unknown" }),
+      agentRequest(FEEDBACK_URL, { token: "specify_agent_unknown" }),
       routeContext(),
     );
 

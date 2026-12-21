@@ -3,7 +3,7 @@ import {
   framePicture,
   isColour,
   splitComment,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 import type {
   ChangeWords,
   FeedbackItem,
@@ -11,7 +11,7 @@ import type {
   PictureBox,
   SelectionGeometry,
   SuggestedChange,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 
 import type { ViewerPicture } from "./picture-viewer.js";
 
@@ -26,12 +26,12 @@ export const COMPARE_CARD_CSS = `
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1px;
     border: 1px solid var(--line);
-    border-radius: var(--ff-radius);
+    border-radius: var(--specify-radius);
     background-color: var(--line);
   }
 
   .compare-head {
-    background-color: var(--ff-background);
+    background-color: var(--specify-background);
     padding: 8px 14px;
     color: var(--muted);
     font-size: 12px;
@@ -67,7 +67,7 @@ export const COMPARE_CARD_CSS = `
     display: grid;
     place-items: center;
     color: var(--line-strong);
-    font: 13px/18px var(--ff-font-family);
+    font: 13px/18px var(--specify-font-family);
   }
 
   .compare[data-bare] .compare-none {
@@ -80,9 +80,9 @@ export const COMPARE_CARD_CSS = `
     box-sizing: border-box;
     display: block;
     padding: 12px 14px 14px;
-    background-color: var(--ff-background);
-    color: var(--ff-foreground);
-    font: 14px/20px var(--ff-font-family);
+    background-color: var(--specify-background);
+    color: var(--specify-foreground);
+    font: 14px/20px var(--specify-font-family);
     overflow-wrap: anywhere;
   }
 
@@ -301,7 +301,7 @@ export function createCompareCard(
   textAfter.type = "button";
   textAfter.className = "compare-text list-item";
   textAfter.setAttribute("part", "list-item");
-  textAfter.dataset.ffFeedbackId = item.id;
+  textAfter.dataset.specifyFeedbackId = item.id;
   textAfter.append(createNode("span", "list-item-title", title));
   if (description) {
     // The space keeps the two apart when the card is read out as one name.

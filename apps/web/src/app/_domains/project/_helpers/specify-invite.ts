@@ -1,4 +1,4 @@
-import { URL_PARAM_ACCESS } from "@fasterfixes/core";
+import { URL_PARAM_ACCESS } from "@workspace/widget-core";
 
 /** The address that asks for a PIN on the site of a Project. */
 export function getSpecifyUrl(domain: string) {

@@ -1,4 +1,4 @@
-import type { WidgetPosition } from "@fasterfixes/core";
+import type { WidgetPosition } from "@workspace/widget-core";
 
 export type SpecifyOptions = {
   /** The Project public ID, `proj_...`. */

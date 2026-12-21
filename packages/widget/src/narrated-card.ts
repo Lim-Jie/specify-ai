@@ -1,4 +1,4 @@
-import type { Labels } from "@fasterfixes/core";
+import type { Labels } from "@workspace/widget-core";
 
 import { confirmOnSecondPress } from "./narrated-confirm.js";
 import { createActionButton } from "./popover-shell.js";
@@ -124,7 +124,7 @@ export function createNarratedCard(
   const card = document.createElement("div");
   card.className = "card";
   card.setAttribute("role", "dialog");
-  const titleId = "ff-narrated-card-title";
+  const titleId = "specify-narrated-card-title";
   card.setAttribute("aria-labelledby", titleId);
   card.hidden = true;
   // Holds the focus while every control is disabled, during a send.

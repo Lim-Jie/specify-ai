@@ -7,7 +7,7 @@ describe("sendWebhookEndpointDisabledEmail", () => {
   it("emails every owner and admin, with the endpoint and its page", async () => {
     const world = fakeWebhookEndpointEmailWorld({
       disabledAt: new Date(),
-      disabledCause: "faster_fixes",
+      disabledCause: "specify",
       failingSince: new Date("2026-12-01T10:00:00.000Z"),
     });
 
@@ -19,7 +19,7 @@ describe("sendWebhookEndpointDisabledEmail", () => {
 
     expect(result).toEqual({ sent: true, delivered: 2, failed: 0 });
     const body = world.sent[0]?.body ?? "";
-    expect(body).toContain("https://hooks.acme.test/faster-fixes");
+    expect(body).toContain("https://hooks.acme.test/specify");
     expect(body).toContain("Support desk");
     expect(body).toContain("/integrations/webhooks/endpoint_1");
   });
@@ -54,7 +54,7 @@ describe("sendWebhookEndpointDisabledEmail", () => {
 
     expect(result).toEqual({
       sent: false,
-      reason: "not_disabled_by_faster_fixes",
+      reason: "not_disabled_by_specify",
     });
     expect(world.sent).toEqual([]);
   });

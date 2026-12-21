@@ -1,5 +1,5 @@
 import { AppLogoMark } from "@/app/_components/app-logo";
-import { SourceCredit } from "@/app/_components/source-credit";
+import { SourceLink } from "@/app/_components/source-link";
 import {
   Sidebar,
   SidebarContent,
@@ -33,7 +33,7 @@ export async function AuthenticatedSidebar({
 
       <SidebarFooter>
         <SidebarUserDropdown />
-        <SourceCredit className="px-2 pb-1" />
+        <SourceLink className="px-2 pb-1" />
       </SidebarFooter>
     </Sidebar>
   );

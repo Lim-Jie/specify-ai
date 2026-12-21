@@ -28,7 +28,7 @@ export async function sendWebhookEndpointDeliveryFailedEmail(
 ) {
   const endpoint = await findWebhookEndpointForEmail(endpointId, db);
   if (!endpoint) return { sent: false, reason: "endpoint_deleted" } as const;
-  // A success ended the streak, or Faster Fixes or a Member disabled it: the
+  // A success ended the streak, or Specify or a Member disabled it: the
   // date the email gives no longer holds.
   if (!endpoint.failingSince || endpoint.disabledAt) {
     return { sent: false, reason: "not_failing" } as const;

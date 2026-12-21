@@ -6,7 +6,7 @@ import type {
   FeedbackClient,
   NarratedRecordingData,
   NarratedRecordingUploadResult,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 
 /** A Recording's file, ready to upload, with what travels beside it. */
 export type RecordingFile = {

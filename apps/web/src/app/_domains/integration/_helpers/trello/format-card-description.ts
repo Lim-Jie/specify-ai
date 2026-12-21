@@ -39,7 +39,7 @@ export function formatTrelloCardDescription(
   feedback: FeedbackForTrelloCard,
 ): string {
   const issueFeedback = { ...feedback, screenshotUrl: null };
-  const footer = `[Faster Fixes](https://faster-fixes.com) · [View in dashboard](${feedback.dashboardUrl})`;
+  const footer = `Specify · [View in dashboard](${feedback.dashboardUrl})`;
   const describe = (content: string) => `${content}\n\n${footer}`;
 
   const uncut = describe(formatIssueBodyContent(issueFeedback, Infinity));

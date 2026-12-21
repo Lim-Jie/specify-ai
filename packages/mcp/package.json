@@ -1,35 +1,16 @@
 {
-  "name": "@fasterfixes/mcp",
+  "name": "@workspace/mcp",
   "version": "0.3.1",
-  "description": "MCP server for Faster Fixes — lets AI agents list and manage client feedback",
+  "private": true,
+  "description": "MCP server for Specify: lets AI agents list and manage client feedback",
   "type": "module",
   "license": "MIT",
-  "author": "FasterFixes <support@faster-fixes.com> (https://faster-fixes.com)",
-  "homepage": "https://faster-fixes.com",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/manucoffin/faster-fixes.git",
-    "directory": "packages/mcp"
-  },
-  "bugs": {
-    "url": "https://github.com/manucoffin/faster-fixes/issues"
-  },
-  "keywords": [
-    "mcp",
-    "model-context-protocol",
-    "ai-agent",
-    "feedback",
-    "claude",
-    "claude-code",
-    "developer-tools",
-    "faster-fixes"
-  ],
   "sideEffects": false,
   "engines": {
     "node": ">=18"
   },
   "bin": {
-    "fasterfixes-mcp": "./dist/index.mjs"
+    "specify-mcp": "./dist/index.mjs"
   },
   "main": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
@@ -49,9 +30,6 @@
     "LICENSE",
     "README.md"
   ],
-  "publishConfig": {
-    "access": "public"
-  },
   "scripts": {
     "build": "tsdown",
     "dev": "tsx src/index.ts",

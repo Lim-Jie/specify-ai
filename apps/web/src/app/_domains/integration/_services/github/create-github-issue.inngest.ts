@@ -9,7 +9,7 @@ import {
   FeedbackStatusEnum,
   readTitleFirstSentence,
 } from "@/app/_domains/feedback";
-import type { CustomMetadata, DiagnosticTrail } from "@fasterfixes/core";
+import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
 import { buildFeedbackDashboardUrl } from "../../_helpers/build-feedback-dashboard-url";
 import { findAwaitedFeedback } from "../../_helpers/find-awaited-feedback";

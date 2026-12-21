@@ -1,10 +1,10 @@
-import { splitComment } from "@fasterfixes/core";
-import type { FeedbackItem } from "@fasterfixes/core";
+import { splitComment } from "@workspace/widget-core";
+import type { FeedbackItem } from "@workspace/widget-core";
 import {
   hasOpenPin,
   numberPins,
   resolveTarget,
-} from "@fasterfixes/widget/internal";
+} from "@workspace/widget/internal";
 import { SuggestedChangeSchema } from "@workspace/voice-protocol";
 
 import { isSamePage } from "../page-url.js";

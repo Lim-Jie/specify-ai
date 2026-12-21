@@ -9,5 +9,4 @@ export const APP_DESCRIPTION =
 export const SOURCE_URL = "https://github.com/Lim-Jie/specify.ai";
 /** @public Placeholder to set before launch. */
 export const SUPPORT_EMAIL = "support@domain.com";
-export const GITHUB_REPO_URL = "https://github.com/manucoffin/faster-fixes";
 export const ANONYMOUS_USER_NAME = "Utilisateur anonyme";

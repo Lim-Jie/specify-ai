@@ -24,7 +24,7 @@ const projects = [
   { id: "project_other", organizationId: "org_2", name: "Elsewhere" },
 ];
 
-const URL = "https://hooks.example.com/ff";
+const URL = "https://hooks.example.com/specify";
 const DISABLED_AT = new Date(Date.UTC(2026, 11, 3));
 const FAILING_SINCE = new Date(Date.UTC(2026, 10, 28));
 
@@ -52,7 +52,7 @@ function setup({
         url: URL,
         description: "Support desk",
         disabledAt: DISABLED_AT,
-        disabledCause: "faster_fixes",
+        disabledCause: "specify",
         failingSince: FAILING_SINCE,
         failureEmailSent: true,
       }),
@@ -222,7 +222,7 @@ describe("updateWebhookEndpoint", () => {
 
     expect(endpoints[0]).toMatchObject({
       disabledAt: DISABLED_AT,
-      disabledCause: "faster_fixes",
+      disabledCause: "specify",
       failingSince: FAILING_SINCE,
       failureEmailSent: true,
     });

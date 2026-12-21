@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiError } from "@fasterfixes/core";
+import { ApiError } from "@workspace/widget-core";
 
 import { uploadRecording } from "./recording-upload.js";
 

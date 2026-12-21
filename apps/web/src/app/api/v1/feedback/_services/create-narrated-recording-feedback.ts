@@ -5,7 +5,7 @@ import {
   narratedRecordingLimitReachedEvent,
 } from "@/server/inngest/events";
 import { isTranscriptionEnabled } from "@/server/transcription/config";
-import { normalizeCustomMetadata } from "@fasterfixes/core";
+import { normalizeCustomMetadata } from "@workspace/widget-core";
 import { prisma } from "@workspace/db";
 import { formatCreatedFeedback } from "../_helpers/format-created-feedback";
 import type { CreateNarratedRecordingFeedbackInput } from "./create-narrated-recording-feedback.schema";

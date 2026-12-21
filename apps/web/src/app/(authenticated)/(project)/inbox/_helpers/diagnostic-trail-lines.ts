@@ -1,4 +1,4 @@
-import type { DiagnosticTrail } from "@fasterfixes/core";
+import type { DiagnosticTrail } from "@workspace/widget-core";
 
 // Lines the log and the diagnostics view add to the Diagnostic Trail's own
 // entries: what was left out at capture, and how often an entry repeated.

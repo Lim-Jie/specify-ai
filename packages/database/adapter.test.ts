@@ -4,9 +4,9 @@ import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { createDatabaseAdapter } from "./adapter";
 
-const DATABASE_URL = "postgresql://user:password@localhost:5432/fasterfixes";
+const DATABASE_URL = "postgresql://user:password@localhost:5432/specify";
 const NEON_DATABASE_URL =
-  "postgresql://user:password@ep-example.eu-central-1.aws.neon.tech/fasterfixes";
+  "postgresql://user:password@ep-example.eu-central-1.aws.neon.tech/specify";
 
 test("production defaults to standard PostgreSQL", () => {
   assert.ok(

@@ -18,7 +18,7 @@ type IdentityStorage = Pick<Storage, "getItem" | "setItem">;
 const SECRET_BYTES = 24;
 
 export function getReviewerIdentityKey(videoId: string) {
-  return `fasterfixes:video-reviewer:${videoId}`;
+  return `specify:video-reviewer:${videoId}`;
 }
 
 /** The identity stored for the Video, or null when absent or unreadable. */

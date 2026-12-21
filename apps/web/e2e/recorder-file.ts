@@ -6,25 +6,16 @@ import type { Page } from "@playwright/test";
 // Read on use, never at import: Knip loads this module from the repo root.
 function readWidgetFile(path: string) {
   return readFileSync(
-    join(process.cwd(), "node_modules/@fasterfixes/widget", path),
+    join(process.cwd(), "node_modules/@workspace/widget", path),
   );
 }
 
-/** The version the built script addresses the recorder file at. */
-export function widgetVersion() {
-  const packageJson = JSON.parse(readWidgetFile("package.json").toString()) as {
-    version: string;
-  };
-  return packageJson.version;
-}
-
-/** Any version, so a script built at another version still reaches the stub. */
-export const RECORDER_FILE_PATTERN =
-  "https://cdn.jsdelivr.net/npm/@fasterfixes/widget@*/dist/recorder.iife.js";
+/** Beside the script embed, whatever page loads it. */
+export const RECORDER_FILE_PATTERN = "**/e2e/recorder.iife.js";
 
 /**
- * Serves the recorder file from the workspace build in place of the CDN, so
- * the suite never reaches jsDelivr. Returns the URL of every request for it.
+ * Serves the recorder file from the workspace build. Returns the URL of every
+ * request for it.
  */
 export async function routeRecorderFile(page: Page) {
   const requested: string[] = [];

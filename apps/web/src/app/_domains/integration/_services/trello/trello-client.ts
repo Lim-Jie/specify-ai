@@ -376,7 +376,7 @@ export function createWebhook(
   return postTrelloResource(accessToken, "/webhooks", {
     callbackURL: input.callbackUrl,
     idModel: input.boardId,
-    description: "Faster Fixes",
+    description: "Specify",
   });
 }
 

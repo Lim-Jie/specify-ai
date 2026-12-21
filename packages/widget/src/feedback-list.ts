@@ -1,19 +1,23 @@
-import type { FeedbackItem, Labels, WidgetPosition } from "@fasterfixes/core";
+import type {
+  FeedbackItem,
+  Labels,
+  WidgetPosition,
+} from "@workspace/widget-core";
 
 import { createCompareCard } from "./compare-card.js";
 import { createIcon } from "./icons.js";
 import type { ViewerPicture } from "./picture-viewer.js";
 import { statusColor } from "./pins.js";
 
-// Matches the `ff-list-exit-*` animations on `.list.closing`.
+// Matches the `specify-list-exit-*` animations on `.list.closing`.
 const LIST_EXIT_MS = 200;
 const PAGE_SIZE = 10;
-const BRANDING_URL = "https://faster-fixes.com?ref=widget";
 
 type FeedbackListOptions = {
   labels: Labels;
   position: WidgetPosition;
-  branding: boolean;
+  /** Where the branding links to, or null without it. */
+  brandingUrl: string | null;
 };
 
 type FeedbackListActions = {
@@ -99,7 +103,7 @@ const timeFormat = new Intl.DateTimeFormat(undefined, {
  */
 export function createFeedbackList(
   document: Document,
-  { labels, position, branding }: FeedbackListOptions,
+  { labels, position, brandingUrl }: FeedbackListOptions,
   { onSelect, onEnlarge, onClose }: FeedbackListActions,
 ): FeedbackList {
   function createNode(tag: string, className: string, text = "") {
@@ -168,10 +172,10 @@ export function createFeedbackList(
 
   panel.append(header, entries, empty, pager);
 
-  if (branding) {
+  if (brandingUrl) {
     const footer = createNode("div", "list-footer");
     const link = document.createElement("a");
-    link.href = BRANDING_URL;
+    link.href = brandingUrl;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.textContent = labels.brandingLink;
@@ -232,7 +236,7 @@ export function createFeedbackList(
   function findCard(id: string | undefined) {
     return Array.from(
       entries.querySelectorAll<HTMLButtonElement>("button.list-item"),
-    ).find((button) => button.dataset.ffFeedbackId === id);
+    ).find((button) => button.dataset.specifyFeedbackId === id);
   }
 
   function update() {
@@ -244,7 +248,7 @@ export function createFeedbackList(
     const focused = root.activeElement;
     const focusedId =
       focused instanceof HTMLElement && entries.contains(focused)
-        ? focused.dataset.ffFeedbackId
+        ? focused.dataset.specifyFeedbackId
         : undefined;
 
     const listed = listedFeedback(items, showResolved);

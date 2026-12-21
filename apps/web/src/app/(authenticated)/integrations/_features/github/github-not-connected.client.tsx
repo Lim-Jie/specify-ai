@@ -7,8 +7,8 @@ export function GitHubNotConnected() {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        No GitHub account connected. Install the Faster Fixes GitHub App to
-        enable automatic issue creation from feedback.
+        No GitHub account connected. Install the Specify GitHub App to enable
+        automatic issue creation from feedback.
       </p>
       <Button asChild>
         <a

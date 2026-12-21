@@ -1,4 +1,4 @@
-import { withoutAccessParam } from "@fasterfixes/core";
+import { withoutAccessParam } from "@workspace/widget-core";
 
 /** Same path and query, whatever the fragment. */
 export function isSamePage(a: string, b: string) {

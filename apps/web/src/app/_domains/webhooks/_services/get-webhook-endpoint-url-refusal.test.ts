@@ -26,7 +26,7 @@ describe("getWebhookEndpointUrlRefusal", () => {
     it("accepts a public HTTPS URL", async () => {
       expect(
         await getWebhookEndpointUrlRefusal(
-          "https://hooks.example.com/faster-fixes",
+          "https://hooks.example.com/specify",
           deployment,
         ),
       ).toBeNull();

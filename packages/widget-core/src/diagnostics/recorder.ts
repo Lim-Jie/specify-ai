@@ -40,7 +40,7 @@ export type DiagnosticsRecorder = {
 
 export type DiagnosticsRecorderOptions = {
   /**
-   * Effective Faster Fixes API origin. Requests to this host are excluded so a
+   * Effective Specify API origin. Requests to this host are excluded so a
    * Trail reflects the host page's own traffic, not the widget's polling.
    */
   apiOrigin: string;

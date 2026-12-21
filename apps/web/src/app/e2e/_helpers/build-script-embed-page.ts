@@ -2,7 +2,7 @@
  * The end-to-end fixture for the script embed: a static page that installs the
  * Widget with one script tag, the way a WordPress or plain HTML customer would.
  * Its stylesheet is hostile on purpose, so style bleed into the Widget shows up.
- * Under `/inline-init` the page calls `window.FasterFixes.init` itself instead,
+ * Under `/inline-init` the page calls `window.Specify.init` itself instead,
  * the way a customer passes options with no `data-*` attribute, like `customMetadata`.
  * With `tall`, the page grows far below the fold, so a scenario can scroll before selecting.
  * With `nonce`, the script tag carries that nonce, as under a nonce-only policy.
@@ -89,7 +89,7 @@ function buildRouterScript(basePath: string) {
 function buildInlineInitScript(input: ScriptEmbedPageInput) {
   const options = { projectId: input.projectId, apiOrigin: input.apiOrigin };
   return `
-  window.FasterFixes.init({
+  window.Specify.init({
     ...${JSON.stringify(options)},
     // Read at each submission: the end-to-end suite flips the \`dark\` class after init.
     customMetadata: () => ({

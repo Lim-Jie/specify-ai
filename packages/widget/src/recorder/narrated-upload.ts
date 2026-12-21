@@ -2,7 +2,7 @@ import type {
   LanguageHint,
   NarratedRecordingUpload,
   NarratedRecordingUploadResult,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 
 import type {
   NarratedFeedbackDetails,

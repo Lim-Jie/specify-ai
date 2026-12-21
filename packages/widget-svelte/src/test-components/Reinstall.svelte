@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { initFasterFixes } from "../init-faster-fixes.js";
+  import { initSpecify } from "../init-specify.js";
 
-  initFasterFixes({ projectId: "proj_2" });
+  initSpecify({ projectId: "proj_2" });
 </script>

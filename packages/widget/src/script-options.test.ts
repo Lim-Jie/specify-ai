@@ -151,7 +151,7 @@ describe("findOwnScript", () => {
   it("falls back to the tag whose src is the IIFE", () => {
     const document = fakeDocument(null, [
       "/app.js",
-      "https://cdn.jsdelivr.net/npm/@fasterfixes/widget@1/dist/widget.iife.js?v=2",
+      "https://specify.test/embed/widget.iife.js?v=2",
     ]);
 
     expect(findOwnScript(document)?.getAttribute("src")).toContain(

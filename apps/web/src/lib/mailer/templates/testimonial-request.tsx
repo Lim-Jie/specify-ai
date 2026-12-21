@@ -40,12 +40,12 @@ export function TestimonialRequestEmail({
             </Text>
 
             <Text className={paragraph}>
-              Your team has handled {feedbackCount} reports through Faster Fixes
-              so far. Thanks for trusting it with real work.
+              Your team has handled {feedbackCount} reports through Specify so
+              far. Thanks for trusting it with real work.
             </Text>
 
             <Text className={paragraph}>
-              I have a favor to ask: would you take two minutes to share your
+              We have a favor to ask: would you take two minutes to share your
               experience?
             </Text>
 
@@ -64,7 +64,7 @@ export function TestimonialRequestEmail({
             </Text>
 
             <Text className="mt-0 mb-[32px] text-[15px] leading-[22px] text-foreground">
-              Manuel
+              Specify
             </Text>
 
             <Text className="mt-0 mb-0 text-[12px] leading-[18px] text-muted-foreground">

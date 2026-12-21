@@ -2,7 +2,7 @@ import type {
   ElementSelectionGeometry,
   PictureBox as Box,
   PictureSize,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 import type { SuggestedChange } from "@workspace/voice-protocol";
 
 import { captureWholePage, cutBand, wholeHeight } from "./capture.js";

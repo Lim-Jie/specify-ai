@@ -1,4 +1,4 @@
-import { withoutAccessParam } from "@fasterfixes/core";
+import { withoutAccessParam } from "@workspace/widget-core";
 import { AI_VIEW_WINDOW_NAME } from "@workspace/voice-protocol";
 import type { ViewMode } from "@workspace/voice-protocol";
 

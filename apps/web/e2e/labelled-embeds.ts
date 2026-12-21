@@ -9,7 +9,7 @@ import {
 
 /**
  * Serves `url` with each `from` replaced by `to`, so a page free of test hooks
- * merges `window.__ffE2eOptions` into its Embed's options.
+ * merges `window.__specifyE2eOptions` into its Embed's options.
  */
 function patchSource(page: Page, url: string, from: string, to: string) {
   return page.route(url, async (route) => {
@@ -22,7 +22,7 @@ function patchSource(page: Page, url: string, from: string, to: string) {
 export type LabelledEmbed = {
   name: string;
   /**
-   * Opens the Embed's page with `window.__ffE2eOptions` merged into its
+   * Opens the Embed's page with `window.__specifyE2eOptions` merged into its
    * options. `seedLabelOverrides` sets them first.
    */
   open: (page: Page) => Promise<void>;
@@ -38,10 +38,10 @@ async function reloadPage(page: Page) {
 function initScriptEmbed(page: Page) {
   return page.evaluate(
     ([projectId, apiOrigin]) => {
-      const { __ffE2eOptions } = window as unknown as {
-        __ffE2eOptions: object;
+      const { __specifyE2eOptions } = window as unknown as {
+        __specifyE2eOptions: object;
       };
-      window.FasterFixes?.init({ projectId, apiOrigin, ...__ffE2eOptions });
+      window.Specify?.init({ projectId, apiOrigin, ...__specifyE2eOptions });
     },
     [WIDGET_PROJECT_ID, WIDGET_API_ORIGIN] as const,
   );
@@ -74,7 +74,7 @@ export const REACT_EMBED: LabelledEmbed = {
         response,
         body: source.replace(
           /customMetadata: readCustomMetadata/g,
-          "customMetadata: readCustomMetadata, ...window.__ffE2eOptions",
+          "customMetadata: readCustomMetadata, ...window.__specifyE2eOptions",
         ),
       });
     });
@@ -90,8 +90,8 @@ export const VUE_EMBED: LabelledEmbed = {
     await patchSource(
       page,
       `${VUE_EXAMPLE_ORIGIN}/src/main.ts*`,
-      "createFasterFixes({",
-      "createFasterFixes({ ...window.__ffE2eOptions,",
+      "createSpecify({",
+      "createSpecify({ ...window.__specifyE2eOptions,",
     );
     await page.goto(`${VUE_EXAMPLE_ORIGIN}/`);
   },
@@ -108,8 +108,8 @@ export const ANGULAR_EMBED: LabelledEmbed = {
     await patchSource(
       page,
       `${ANGULAR_EXAMPLE_ORIGIN}/main.js*`,
-      "provideFasterFixes({",
-      "provideFasterFixes({ ...window.__ffE2eOptions,",
+      "provideSpecify({",
+      "provideSpecify({ ...window.__specifyE2eOptions,",
     );
     await page.goto(`${ANGULAR_EXAMPLE_ORIGIN}/`);
   },
@@ -124,8 +124,8 @@ export const SVELTE_EMBED: LabelledEmbed = {
     await patchSource(
       page,
       `${SVELTE_EXAMPLE_ORIGIN}/src/routes/+layout.svelte*`,
-      "initFasterFixes({",
-      "initFasterFixes({ ...window.__ffE2eOptions,",
+      "initSpecify({",
+      "initSpecify({ ...window.__specifyE2eOptions,",
     );
     await page.goto(`${SVELTE_EXAMPLE_ORIGIN}/`);
   },

@@ -1,21 +1,21 @@
-import { DEFAULT_WIDGET_COLOR, inkOn } from "@fasterfixes/core";
+import { DEFAULT_WIDGET_COLOR, inkOn } from "@workspace/widget-core";
 
 import { COMPARE_CARD_CSS } from "./compare-card.js";
 import { CONTRAST_FILTER } from "./corners.js";
 import { PICTURE_VIEWER_CSS } from "./picture-viewer.js";
 import { FLAG_CSS } from "./flag.js";
 
-// Theming surface: a customer overrides any of these on the `[data-ff-widget]`
+// Theming surface: a customer overrides any of these on the `[data-specify-widget]`
 // host. Rules in the page's stylesheet win over `:host`, so these are defaults.
 export const THEME_DEFAULTS = {
-  "--ff-accent": DEFAULT_WIDGET_COLOR,
-  "--ff-on-accent": inkOn(DEFAULT_WIDGET_COLOR),
-  "--ff-background": "#ffffff",
-  "--ff-foreground": "#18181b",
-  "--ff-radius": "0px",
-  "--ff-font-family":
+  "--specify-accent": DEFAULT_WIDGET_COLOR,
+  "--specify-on-accent": inkOn(DEFAULT_WIDGET_COLOR),
+  "--specify-background": "#ffffff",
+  "--specify-foreground": "#18181b",
+  "--specify-radius": "0px",
+  "--specify-font-family":
     '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-  "--ff-z-index": "2147483647",
+  "--specify-z-index": "2147483647",
 };
 
 const themeDeclarations = Object.entries(THEME_DEFAULTS)
@@ -30,17 +30,17 @@ export const WIDGET_CSS = `
     display: contents;
     ${themeDeclarations}
     /* From the two theme colours, so a dark theme needs nothing more. */
-    --line: color-mix(in srgb, var(--ff-foreground) 12%, var(--ff-background));
-    --line-strong: color-mix(in srgb, var(--ff-foreground) 40%, var(--ff-background));
-    --muted: color-mix(in srgb, var(--ff-foreground) 64%, var(--ff-background));
-    --fill: color-mix(in srgb, var(--ff-foreground) 5%, var(--ff-background));
+    --line: color-mix(in srgb, var(--specify-foreground) 12%, var(--specify-background));
+    --line-strong: color-mix(in srgb, var(--specify-foreground) 40%, var(--specify-background));
+    --muted: color-mix(in srgb, var(--specify-foreground) 64%, var(--specify-background));
+    --fill: color-mix(in srgb, var(--specify-foreground) 5%, var(--specify-background));
     --shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-    --viewer-font: var(--ff-font-family);
+    --viewer-font: var(--specify-font-family);
   }
 
   :host([data-theme="dark"]) {
-    --ff-background: #18181b;
-    --ff-foreground: #f4f4f5;
+    --specify-background: #18181b;
+    --specify-foreground: #f4f4f5;
     --shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
     color-scheme: dark;
   }
@@ -57,11 +57,11 @@ export const WIDGET_CSS = `
 
   .stack {
     position: fixed;
-    z-index: var(--ff-z-index);
+    z-index: var(--specify-z-index);
     display: flex;
     gap: 8px;
-    font-family: var(--ff-font-family);
-    color: var(--ff-foreground);
+    font-family: var(--specify-font-family);
+    color: var(--specify-foreground);
     pointer-events: auto;
   }
 
@@ -70,10 +70,10 @@ export const WIDGET_CSS = `
     display: flex;
     width: 40px;
     height: 40px;
-    border-radius: var(--ff-radius);
-    background-color: var(--ff-accent);
+    border-radius: var(--specify-radius);
+    background-color: var(--specify-accent);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-    animation: ff-button-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: specify-button-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     transition:
       height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
       transform 0.16s ease;
@@ -103,8 +103,8 @@ export const WIDGET_CSS = `
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--ff-radius);
-    color: var(--ff-on-accent);
+    border-radius: var(--specify-radius);
+    color: var(--specify-on-accent);
     cursor: pointer;
     transition:
       opacity 150ms ease,
@@ -153,9 +153,9 @@ export const WIDGET_CSS = `
     justify-content: center;
     width: 32px;
     height: 32px;
-    border-radius: var(--ff-radius);
+    border-radius: var(--specify-radius);
     background-color: rgba(255, 255, 255, 0.15);
-    color: var(--ff-on-accent);
+    color: var(--specify-on-accent);
     cursor: pointer;
     transition: background-color 0.15s ease;
   }
@@ -176,11 +176,11 @@ export const WIDGET_CSS = `
   .shade {
     position: fixed;
     inset: 0;
-    z-index: calc(var(--ff-z-index) - 1);
+    z-index: calc(var(--specify-z-index) - 1);
     background-color: rgba(9, 9, 11, 0.55);
     pointer-events: none;
     /* Held back a moment, so a pointer on its way past a pin flashes nothing. */
-    animation: ff-fade-in 0.16s ease-out 0.07s backwards;
+    animation: specify-fade-in 0.16s ease-out 0.07s backwards;
   }
   .shade-blurred {
     -webkit-backdrop-filter: blur(5px);
@@ -189,10 +189,10 @@ export const WIDGET_CSS = `
 
   .overlay, .shade-frame {
     position: fixed;
-    z-index: calc(var(--ff-z-index) - 2);
+    z-index: calc(var(--specify-z-index) - 2);
     pointer-events: none;
   }
-  .shade-frame { z-index: calc(var(--ff-z-index) - 1); }
+  .shade-frame { z-index: calc(var(--specify-z-index) - 1); }
   /* The corners move over to the next element under the pointer. */
   .overlay {
     transition: all 0.18s cubic-bezier(0.2, 1.3, 0.4, 1);
@@ -211,15 +211,15 @@ export const WIDGET_CSS = `
   .corner:nth-child(n + 3) { top: auto; bottom: -9px; transform: scaleY(-1); }
   .corner:nth-child(4) { transform: scale(-1); }
   @supports not ((backdrop-filter: invert(1)) or (-webkit-backdrop-filter: invert(1))) {
-    .corner { background-color: var(--ff-accent); }
+    .corner { background-color: var(--specify-accent); }
   }
 
   /* No transition: the rectangle tracks the pointer while dragging. */
   .area {
     position: fixed;
-    z-index: calc(var(--ff-z-index) - 2);
+    z-index: calc(var(--specify-z-index) - 2);
     box-sizing: border-box;
-    border-radius: var(--ff-radius);
+    border-radius: var(--specify-radius);
     pointer-events: none;
   }
   .area::before {
@@ -234,39 +234,39 @@ export const WIDGET_CSS = `
   /* Above the rectangles, below the toolbar and popovers. Placed by script. */
   .hint {
     position: fixed;
-    z-index: calc(var(--ff-z-index) - 1);
+    z-index: calc(var(--specify-z-index) - 1);
     max-width: 240px;
     padding: 6px 8px;
-    border-radius: var(--ff-radius);
-    background: var(--ff-background);
-    color: var(--ff-foreground);
+    border-radius: var(--specify-radius);
+    background: var(--specify-background);
+    color: var(--specify-foreground);
     border: 1px solid var(--line);
     box-shadow: var(--shadow);
-    font: 500 12px/1.3 var(--ff-font-family);
+    font: 500 12px/1.3 var(--specify-font-family);
     pointer-events: none;
   }
 
   ${FLAG_CSS}
-  .pins .pin { --pin-font: var(--ff-font-family); z-index: calc(var(--ff-z-index) - 1); }
+  .pins .pin { --pin-font: var(--specify-font-family); z-index: calc(var(--specify-z-index) - 1); }
 
   .popover {
     position: fixed;
     top: 0;
     left: 0;
-    z-index: var(--ff-z-index);
+    z-index: var(--specify-z-index);
     width: 320px;
     padding: 16px;
-    border-radius: var(--ff-radius);
-    background-color: var(--ff-background);
-    color: var(--ff-foreground);
+    border-radius: var(--specify-radius);
+    background-color: var(--specify-background);
+    color: var(--specify-foreground);
     border: 1px solid var(--line);
     box-shadow: var(--shadow);
-    font: 14px/1.4 var(--ff-font-family);
+    font: 14px/1.4 var(--specify-font-family);
     pointer-events: auto;
   }
 
   .popover.fading {
-    animation: ff-popover-fadeout 200ms ease-in forwards;
+    animation: specify-popover-fadeout 200ms ease-in forwards;
   }
 
   .popover-header {
@@ -302,7 +302,7 @@ export const WIDGET_CSS = `
     all: initial;
     display: flex;
     padding: 4px;
-    border-radius: var(--ff-radius);
+    border-radius: var(--specify-radius);
     color: var(--muted);
     cursor: pointer;
   }
@@ -310,7 +310,7 @@ export const WIDGET_CSS = `
   .icon-action:hover,
   .icon-action:focus-visible {
     background-color: var(--fill);
-    color: var(--ff-foreground);
+    color: var(--specify-foreground);
   }
 
   .comment {
@@ -326,11 +326,11 @@ export const WIDGET_CSS = `
     width: 100%;
     min-height: 80px;
     padding: 8px;
-    border: 1px solid color-mix(in srgb, var(--ff-foreground) 18%, var(--ff-background));
-    border-radius: var(--ff-radius);
-    background-color: var(--ff-background);
-    color: var(--ff-foreground);
-    font: 14px/1.4 var(--ff-font-family);
+    border: 1px solid color-mix(in srgb, var(--specify-foreground) 18%, var(--specify-background));
+    border-radius: var(--specify-radius);
+    background-color: var(--specify-background);
+    color: var(--specify-foreground);
+    font: 14px/1.4 var(--specify-font-family);
     resize: vertical;
     white-space: pre-wrap;
   }
@@ -363,8 +363,8 @@ export const WIDGET_CSS = `
   .action {
     all: initial;
     padding: 6px 14px;
-    border-radius: var(--ff-radius);
-    font: 500 13px/1.4 var(--ff-font-family);
+    border-radius: var(--specify-radius);
+    font: 500 13px/1.4 var(--specify-font-family);
     cursor: pointer;
     transition: opacity 0.15s ease;
   }
@@ -379,8 +379,8 @@ export const WIDGET_CSS = `
   }
 
   .action-primary {
-    background-color: var(--ff-accent);
-    color: var(--ff-on-accent);
+    background-color: var(--specify-accent);
+    color: var(--specify-on-accent);
   }
 
   .action-secondary {
@@ -407,12 +407,12 @@ export const WIDGET_CSS = `
   .card {
     width: 300px;
     padding: 14px;
-    border-radius: var(--ff-radius);
-    background-color: var(--ff-background);
-    color: var(--ff-foreground);
+    border-radius: var(--specify-radius);
+    background-color: var(--specify-background);
+    color: var(--specify-foreground);
     border: 1px solid var(--line);
     box-shadow: var(--shadow);
-    font: 14px/1.4 var(--ff-font-family);
+    font: 14px/1.4 var(--specify-font-family);
     pointer-events: auto;
   }
 
@@ -426,11 +426,11 @@ export const WIDGET_CSS = `
     padding: 10px 4px 4px;
     box-sizing: border-box;
     border: 1px solid var(--line);
-    border-radius: var(--ff-radius);
-    background-color: var(--ff-background);
-    color: var(--ff-foreground);
+    border-radius: var(--specify-radius);
+    background-color: var(--specify-background);
+    color: var(--specify-foreground);
     box-shadow: var(--shadow);
-    font: 500 11px/1 var(--ff-font-family);
+    font: 500 11px/1 var(--specify-font-family);
     font-variant-numeric: tabular-nums;
   }
 
@@ -439,30 +439,30 @@ export const WIDGET_CSS = `
     height: 10px;
     border-radius: 50%;
     background-color: #ef4444;
-    animation: ff-recording-pulse 1.4s ease-in-out infinite;
+    animation: specify-recording-pulse 1.4s ease-in-out infinite;
   }
 
   /* Beside the pill in the last seconds, in a warning colour. */
   .pill-time-left {
     padding: 6px 8px;
-    border-radius: var(--ff-radius);
-    background-color: var(--ff-background);
+    border-radius: var(--specify-radius);
+    background-color: var(--specify-background);
     color: #b45309;
     border: 1px solid var(--line);
     box-shadow: var(--shadow);
-    font: 500 12px/1.3 var(--ff-font-family);
+    font: 500 12px/1.3 var(--specify-font-family);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
   /* A passing line, such as the voice recorded again after a page load. */
   .pill-time-left.is-notice {
-    color: var(--ff-foreground);
+    color: var(--specify-foreground);
   }
 
   .pill-stop {
     margin-left: 0;
-    color: var(--ff-foreground);
+    color: var(--specify-foreground);
     cursor: pointer;
   }
 
@@ -471,8 +471,8 @@ export const WIDGET_CSS = `
     margin-left: 0;
     width: auto;
     min-width: 32px;
-    color: var(--ff-foreground);
-    font: 500 11px/1 var(--ff-font-family);
+    color: var(--specify-foreground);
+    font: 500 11px/1 var(--specify-font-family);
     white-space: nowrap;
     cursor: pointer;
   }
@@ -491,7 +491,7 @@ export const WIDGET_CSS = `
     clip-path: inset(50%);
   }
 
-  @keyframes ff-recording-pulse {
+  @keyframes specify-recording-pulse {
     50% { opacity: 0.35; }
   }
 
@@ -536,7 +536,7 @@ export const WIDGET_CSS = `
   .card-progress-fill {
     width: 0;
     height: 100%;
-    background-color: var(--ff-accent);
+    background-color: var(--specify-accent);
     transition: width 0.2s ease-out;
   }
 
@@ -553,26 +553,26 @@ export const WIDGET_CSS = `
   .list-backdrop {
     position: fixed;
     inset: 0;
-    z-index: var(--ff-z-index);
+    z-index: var(--specify-z-index);
     background-color: rgba(0, 0, 0, 0.24);
-    animation: ff-fade-in 0.2s ease-out;
+    animation: specify-fade-in 0.2s ease-out;
   }
 
   .list-backdrop.closing {
-    animation: ff-fade-out 200ms ease-in forwards;
+    animation: specify-fade-out 200ms ease-in forwards;
   }
 
   .list {
     position: fixed;
     top: 0;
     bottom: 0;
-    z-index: var(--ff-z-index);
+    z-index: var(--specify-z-index);
     display: flex;
     flex-direction: column;
     width: min(760px, 100vw);
-    background-color: var(--ff-background);
-    color: var(--ff-foreground);
-    font: 14px/20px var(--ff-font-family);
+    background-color: var(--specify-background);
+    color: var(--specify-foreground);
+    font: 14px/20px var(--specify-font-family);
     outline: none;
     animation: 0.26s cubic-bezier(0.32, 0.72, 0, 1);
   }
@@ -580,13 +580,13 @@ export const WIDGET_CSS = `
   .list[data-from="right"] {
     right: 0;
     border-left: 1px solid var(--line);
-    animation-name: ff-list-enter-right;
+    animation-name: specify-list-enter-right;
   }
 
   .list[data-from="left"] {
     left: 0;
     border-right: 1px solid var(--line);
-    animation-name: ff-list-enter-left;
+    animation-name: specify-list-enter-left;
   }
 
   .list.closing {
@@ -594,11 +594,11 @@ export const WIDGET_CSS = `
   }
 
   .list.closing[data-from="right"] {
-    animation-name: ff-list-exit-right;
+    animation-name: specify-list-exit-right;
   }
 
   .list.closing[data-from="left"] {
-    animation-name: ff-list-exit-left;
+    animation-name: specify-list-exit-left;
   }
 
   .list-header {
@@ -620,9 +620,9 @@ export const WIDGET_CSS = `
     box-sizing: border-box;
     padding: 5px 10px;
     border: 1px solid var(--line);
-    border-radius: var(--ff-radius);
-    color: var(--ff-foreground);
-    font: 500 13px/18px var(--ff-font-family);
+    border-radius: var(--specify-radius);
+    color: var(--specify-foreground);
+    font: 500 13px/18px var(--specify-font-family);
     cursor: pointer;
   }
 
@@ -748,12 +748,12 @@ export const WIDGET_CSS = `
     width: max-content;
     max-width: 180px;
     padding: 6px 8px;
-    border-radius: var(--ff-radius);
-    background: var(--ff-background);
-    color: var(--ff-foreground);
+    border-radius: var(--specify-radius);
+    background: var(--specify-background);
+    color: var(--specify-foreground);
     border: 1px solid var(--line);
     box-shadow: var(--shadow);
-    font: 500 12px/1.2 var(--ff-font-family);
+    font: 500 12px/1.2 var(--specify-font-family);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -783,36 +783,36 @@ export const WIDGET_CSS = `
     transform: translate(0, -50%) scale(1);
   }
 
-  @keyframes ff-button-pop {
+  @keyframes specify-button-pop {
     from { transform: scale(0.6); opacity: 0; }
     to { transform: scale(1); opacity: 1; }
   }
 
-  @keyframes ff-fade-in {
+  @keyframes specify-fade-in {
     from { opacity: 0; }
   }
 
-  @keyframes ff-fade-out {
+  @keyframes specify-fade-out {
     to { opacity: 0; }
   }
 
-  @keyframes ff-list-enter-right {
+  @keyframes specify-list-enter-right {
     from { transform: translateX(100%); }
   }
 
-  @keyframes ff-list-enter-left {
+  @keyframes specify-list-enter-left {
     from { transform: translateX(-100%); }
   }
 
-  @keyframes ff-list-exit-right {
+  @keyframes specify-list-exit-right {
     to { transform: translateX(100%); }
   }
 
-  @keyframes ff-list-exit-left {
+  @keyframes specify-list-exit-left {
     to { transform: translateX(-100%); }
   }
 
-  @keyframes ff-popover-fadeout {
+  @keyframes specify-popover-fadeout {
     from { transform: translateY(0); opacity: 1; }
     to { transform: translateY(8px); opacity: 0; }
   }
@@ -841,11 +841,11 @@ export const WIDGET_CSS = `
 
 /**
  * The `color` option as a `:host` rule rather than an inline style, so a page
- * stylesheet that sets `--ff-accent` on the host still wins over it.
+ * stylesheet that sets `--specify-accent` on the host still wins over it.
  */
 export function accentRule(color: string) {
   // The value lands in a stylesheet: a `;` or a brace would escape the declaration.
   return /[;{}]/.test(color)
     ? ""
-    : `:host { --ff-accent: ${color}; --ff-on-accent: ${inkOn(color)}; }`;
+    : `:host { --specify-accent: ${color}; --specify-on-accent: ${inkOn(color)}; }`;
 }

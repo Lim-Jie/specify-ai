@@ -67,7 +67,7 @@ function readMarker(recording: UploadedRecording | undefined) {
     data?: { tag?: string; payload?: unknown };
   }[];
   const markers = events.filter(
-    ({ type, data }) => type === 5 && data?.tag === "fasterfixes/page-session",
+    ({ type, data }) => type === 5 && data?.tag === "specify/page-session",
   );
   expect(markers.length).toBeLessThanOrEqual(1);
   return markers[0]?.data?.payload;
@@ -264,8 +264,8 @@ for (const embed of EMBEDS) {
             <option value="picked-option">Picked option</option>
           </select>
           <div id="e2e-editable" contenteditable="true"></div>
-          <section data-ff-mask>Masked secret <strong>nested secret</strong></section>
-          <div data-ff-block style="width: 120px; height: 48px">Blocked secret</div>
+          <section data-specify-mask>Masked secret <strong>nested secret</strong></section>
+          <div data-specify-block style="width: 120px; height: 48px">Blocked secret</div>
         `;
         document.body.prepend(fixture);
       });
@@ -306,17 +306,17 @@ for (const embed of EMBEDS) {
       expect(json).not.toContain("Blocked secret");
       expect(json).toContain('"rr_width":"120px","rr_height":"48px"');
 
-      expect(json).not.toContain("data-ff-widget");
+      expect(json).not.toContain("data-specify-widget");
       expect(json).not.toContain("Start feedback");
       expect(json).not.toContain("Private content");
     });
 
-    test("masks all page text under data-ff-mask on the body", async ({
+    test("masks all page text under data-specify-mask on the body", async ({
       page,
     }) => {
       await page.addInitScript(() => {
         document.addEventListener("DOMContentLoaded", () => {
-          document.body.setAttribute("data-ff-mask", "");
+          document.body.setAttribute("data-specify-mask", "");
         });
       });
       const api = await stubWidgetApi(page);
@@ -548,7 +548,7 @@ for (const embed of EMBEDS) {
         await page.waitForTimeout(500);
         expect(api.requestsTo("PUT", RECORDING_PATH)).toHaveLength(attempts);
         await expect(
-          page.locator("[data-ff-widget]").getByRole("alert"),
+          page.locator("[data-specify-widget]").getByRole("alert"),
         ).toHaveCount(0);
         expect(output).toEqual([]);
       });
@@ -583,7 +583,7 @@ test.describe("Recording line (labels)", () => {
     await page.goto("/e2e/script-embed?manual");
     await page.evaluate(
       ([projectId, apiOrigin]) => {
-        window.FasterFixes?.init({
+        window.Specify?.init({
           projectId,
           apiOrigin,
           labels: {

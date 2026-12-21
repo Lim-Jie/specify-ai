@@ -37,7 +37,7 @@ function setup() {
       buildStoredWebhookEndpoint({
         id: "endpoint_disabled",
         disabledAt: FAILING_SINCE,
-        disabledCause: "faster_fixes",
+        disabledCause: "specify",
       }),
     ],
     signingSecrets: [
@@ -110,7 +110,7 @@ describe("disableWebhookEndpoint", () => {
     ).rejects.toThrow(ConflictError);
     await expect(
       store.findEndpoint("endpoint_disabled"),
-    ).resolves.toMatchObject({ disabledCause: "faster_fixes" });
+    ).resolves.toMatchObject({ disabledCause: "specify" });
   });
 
   it("refuses on a Plan without webhooks", async () => {

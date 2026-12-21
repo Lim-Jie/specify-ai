@@ -1,4 +1,4 @@
-import type { FeedbackItem } from "@fasterfixes/core";
+import type { FeedbackItem } from "@workspace/widget-core";
 
 export type WidgetState = {
   isVisible: boolean;

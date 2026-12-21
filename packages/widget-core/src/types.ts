@@ -267,7 +267,7 @@ export type ApiErrorResponse = {
 
 /**
  * Common shape implemented by any feedback backend. The default
- * implementation is `FasterFixesClient` (HTTP against the hosted API);
+ * implementation is `SpecifyClient` (HTTP against the hosted API);
  * alternative implementations can target localStorage, in-memory state,
  * or a mock for tests.
  */

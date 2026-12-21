@@ -1,11 +1,11 @@
-import { inkOn } from "@fasterfixes/core";
-import type { Theme } from "@fasterfixes/widget/internal";
+import { inkOn } from "@workspace/widget-core";
+import type { Theme } from "@workspace/widget/internal";
 
 import { guardHost } from "./host-guard.js";
 import { THEME_COLOR } from "./theme.js";
 
-/** Also set by the Faster Fixes Widget: an element no capture ever includes. */
-export const WIDGET_ATTRIBUTE = "data-ff-widget";
+/** Also set by the Specify Widget: an element no capture ever includes. */
+export const WIDGET_ATTRIBUTE = "data-specify-widget";
 
 export type Host = {
   shadow: ShadowRoot;
@@ -14,7 +14,7 @@ export type Host = {
   remove: () => void;
 };
 
-// One step under the Faster Fixes Widget, so its list and forms open over the
+// One step under the Specify Widget, so its list and forms open over the
 // panel rather than under it.
 const BASE_CSS = `
   :host {

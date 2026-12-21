@@ -52,7 +52,7 @@ export function DeleteWebhookEndpointDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Delete endpoint?</AlertDialogTitle>
           <AlertDialogDescription>
-            Faster Fixes stops sending requests to{" "}
+            Specify stops sending requests to{" "}
             <span className="font-mono break-all">{url}</span>. Its Signing
             secret and delivery history are removed. This cannot be undone.
           </AlertDialogDescription>

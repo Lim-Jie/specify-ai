@@ -23,7 +23,7 @@ import { signingSecretCipher } from "./signing-secret-crypto";
 import { WebhookAttemptSigningError } from "./webhook-attempt-signing-error";
 
 /** Sent with every Attempt, so a receiver can tell where a request came from. */
-const WEBHOOK_USER_AGENT = "FasterFixes-Webhooks/1.0";
+const WEBHOOK_USER_AGENT = "Specify-Webhooks/1.0";
 
 type RunWebhookAttemptInput = {
   deliveryId: string;

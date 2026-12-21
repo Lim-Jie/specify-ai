@@ -130,7 +130,7 @@
                         "type": 2,
                         "tagName": "span",
                         "attributes": {
-                          "data-ff-mask": "",
+                          "data-specify-mask": "",
                           "class": "account-id"
                         },
                         "childNodes": [
@@ -237,7 +237,7 @@
     "type": 5,
     "timestamp": 1794408189224,
     "data": {
-      "tag": "fasterfixes/page-session",
+      "tag": "specify/page-session",
       "payload": { "navigationType": "load" }
     }
   },

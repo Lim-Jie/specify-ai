@@ -25,7 +25,7 @@ import {
   describeVideoSelection,
   readVideoSelection,
 } from "@/app/_domains/video";
-import type { CustomMetadata, DiagnosticTrail } from "@fasterfixes/core";
+import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
 
 // GitHub's limit on an Issue body is 65,536 characters; this leaves room for
 // the rest of the body. Linear's is higher.
@@ -35,15 +35,15 @@ const ISSUE_TIMELINE_MAX_CHARACTERS = 50_000;
 const ISSUE_SUGGESTED_CHANGES_MAX_CHARACTERS = 10_000;
 
 /** Where the changes an Issue has no room for are. */
-export const ISSUE_SUGGESTED_CHANGES_LEFT_OUT = "in Faster Fixes";
+export const ISSUE_SUGGESTED_CHANGES_LEFT_OUT = "in Specify";
 
-const ISSUE_FULL_LOG_SENTENCE = "The full log is in Faster Fixes.";
+const ISSUE_FULL_LOG_SENTENCE = "The full log is in Specify.";
 
 const NARRATED_TIMELINE_SCOPE_LINE =
-  "Steps, errors, warnings and failed requests. The full log is in Faster Fixes.";
+  "Steps, errors, warnings and failed requests. The full log is in Specify.";
 
 const NARRATED_DIAGNOSTICS_SCOPE_LINE =
-  "Errors, warnings and failed requests. The full log is in Faster Fixes.";
+  "Errors, warnings and failed requests. The full log is in Specify.";
 
 /** The left-out line of an Issue's Timeline, on every Tracker. */
 export function issueTimelineLeftOut(
@@ -471,9 +471,9 @@ function issueTimelineBlock(feedback: FeedbackForIssue): {
 
 function formatRecordingLine({ form, playerUrl, durationMs }: IssueRecording) {
   if (form === "narrated") {
-    return `**Narrated recording:** [Play in Faster Fixes](${playerUrl}) \u00b7 ${formatNarratedRecordingDuration(durationMs)}`;
+    return `**Narrated recording:** [Play in Specify](${playerUrl}) \u00b7 ${formatNarratedRecordingDuration(durationMs)}`;
   }
-  return `**Recording:** [Play in Faster Fixes](${playerUrl}) \u00b7 ${formatRecordingDuration(durationMs)}`;
+  return `**Recording:** [Play in Specify](${playerUrl}) \u00b7 ${formatRecordingDuration(durationMs)}`;
 }
 
 export function formatRecordingDuration(durationMs: number) {
@@ -582,5 +582,5 @@ function environmentParts(feedback: FeedbackForIssue) {
 }
 
 function dashboardFooter(dashboardUrl: string) {
-  return `<sub><a href="https://faster-fixes.com">Faster Fixes</a> \u00b7 <a href="${dashboardUrl}">View in dashboard</a></sub>`;
+  return `<sub>Specify \u00b7 <a href="${dashboardUrl}">View in dashboard</a></sub>`;
 }

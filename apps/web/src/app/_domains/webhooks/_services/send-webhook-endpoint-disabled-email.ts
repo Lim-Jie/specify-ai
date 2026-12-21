@@ -14,12 +14,11 @@ import {
   sendWebhookEndpointEmailToRecipients,
 } from "./_webhook-endpoint-email";
 
-const FASTER_FIXES_CAUSE: WebhookEndpointDisabledCause = "faster_fixes";
+const SPECIFY_CAUSE: WebhookEndpointDisabledCause = "specify";
 
 /**
- * Tells the owners and admins of a Webhook endpoint's Organization that Faster
- * Fixes disabled it after 5 days of failed Attempts. The endpoint is read
- * again: deleted, enabled again, or Disabled by a Member since, it sends
+ * Tells the owners and admins of a Webhook endpoint's Organization that Specify
+ * disabled it after 5 days of failed Attempts. The endpoint is read again: deleted, enabled again, or Disabled by a Member since, it sends
  * nothing.
  */
 export async function sendWebhookEndpointDisabledEmail(
@@ -29,8 +28,8 @@ export async function sendWebhookEndpointDisabledEmail(
 ) {
   const endpoint = await findWebhookEndpointForEmail(endpointId, db);
   if (!endpoint) return { sent: false, reason: "endpoint_deleted" } as const;
-  if (!endpoint.disabledAt || endpoint.disabledCause !== FASTER_FIXES_CAUSE) {
-    return { sent: false, reason: "not_disabled_by_faster_fixes" } as const;
+  if (!endpoint.disabledAt || endpoint.disabledCause !== SPECIFY_CAUSE) {
+    return { sent: false, reason: "not_disabled_by_specify" } as const;
   }
   if (endpoint.recipients.length === 0) {
     return { sent: false, reason: "no_recipient" } as const;

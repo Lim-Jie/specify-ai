@@ -1,4 +1,4 @@
-import { WIDGET_POSITIONS } from "@fasterfixes/core";
+import { WIDGET_POSITIONS } from "@workspace/widget-core";
 import { describe, expect, it } from "vitest";
 
 import { getPositionStyle } from "./position.js";

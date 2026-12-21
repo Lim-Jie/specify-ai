@@ -40,7 +40,7 @@ describe("resolveCustomMetadata", () => {
 
     expect(result).toEqual({ release: "1.4.0", note: "x".repeat(500) });
     expect(warn).toHaveBeenCalledTimes(2);
-    expect(warn.mock.calls[0]?.[0]).toMatch(/^\[faster-fixes\] .*"nested"/);
+    expect(warn.mock.calls[0]?.[0]).toMatch(/^\[specify\] .*"nested"/);
   });
 
   it("sends nothing when no pair survives", () => {

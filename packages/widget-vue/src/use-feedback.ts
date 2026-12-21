@@ -15,13 +15,13 @@ export type UseFeedbackReturn = {
 
 /**
  * Composable for programmatic control of the feedback widget.
- * Must be used in an app that installed `createFasterFixes`.
+ * Must be used in an app that installed `createSpecify`.
  */
 export function useFeedback(): UseFeedbackReturn {
   const slot = inject(FEEDBACK_SLOT_KEY, null);
   if (!slot) {
     throw new Error(
-      "useFeedback must be used in an app that installed createFasterFixes: call app.use(createFasterFixes({ projectId }))",
+      "useFeedback must be used in an app that installed createSpecify: call app.use(createSpecify({ projectId }))",
     );
   }
 

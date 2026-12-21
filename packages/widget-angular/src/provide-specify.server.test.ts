@@ -6,11 +6,11 @@ import {
   renderApplication,
 } from "@angular/platform-server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { init } from "@fasterfixes/widget";
+import { init } from "@workspace/widget";
 import { injectFeedback } from "./inject-feedback.js";
-import { provideFasterFixes } from "./provide-faster-fixes.js";
+import { provideSpecify } from "./provide-specify.js";
 
-vi.mock("@fasterfixes/widget", () => ({ init: vi.fn() }));
+vi.mock("@workspace/widget", () => ({ init: vi.fn() }));
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -18,7 +18,7 @@ afterEach(() => {
 
 // The one decorator in the package: the probe is JIT-compiled for this test only.
 @Component({
-  selector: "ff-probe",
+  selector: "specify-probe",
   template:
     "<p>{{ isVisible() }}-{{ feedbackItems().length }}-{{ showPins() }}</p>",
 })
@@ -29,7 +29,7 @@ class Probe {
   readonly showPins = this.feedback.showPins;
 }
 
-describe("provideFasterFixes on the server", () => {
+describe("provideSpecify on the server", () => {
   it("renders the application without initialising the Widget", async () => {
     const bootstrap = (context: BootstrapContext) =>
       bootstrapApplication(
@@ -37,14 +37,18 @@ describe("provideFasterFixes on the server", () => {
         {
           providers: [
             provideServerRendering(),
-            provideFasterFixes({ projectId: "proj_1" }),
+            provideSpecify({
+              projectId: "proj_1",
+              apiOrigin: "https://specify.example.com",
+            }),
           ],
         },
         context,
       );
 
     const html = await renderApplication(bootstrap, {
-      document: "<html><head></head><body><ff-probe></ff-probe></body></html>",
+      document:
+        "<html><head></head><body><specify-probe></specify-probe></body></html>",
       url: "/",
     });
 

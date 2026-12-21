@@ -2,7 +2,7 @@ import type {
   ConsoleEntry,
   DiagnosticTrail,
   NetworkEntry,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 
 import type { TranscriptSentence } from "./get-transcript-sentences";
 import type { RecordingStep } from "./read-recording-steps";

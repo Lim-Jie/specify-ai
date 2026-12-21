@@ -10,7 +10,7 @@
     "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
   },
   "dependencies": {
-    "@fasterfixes/svelte": "workspace:*"
+    "@workspace/widget-svelte": "workspace:*"
   },
   "devDependencies": {
     "@sveltejs/kit": "^2.70.3",

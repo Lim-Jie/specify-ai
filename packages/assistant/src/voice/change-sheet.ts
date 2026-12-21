@@ -1,7 +1,7 @@
-import { DEFAULT_LABELS } from "@fasterfixes/core";
-import type { WidgetPosition } from "@fasterfixes/core";
-import { createCompareCard } from "@fasterfixes/widget/internal";
-import type { ViewerPicture } from "@fasterfixes/widget/internal";
+import { DEFAULT_LABELS } from "@workspace/widget-core";
+import type { WidgetPosition } from "@workspace/widget-core";
+import { createCompareCard } from "@workspace/widget/internal";
+import type { ViewerPicture } from "@workspace/widget/internal";
 
 import { createButton, createElement, createIconButton } from "../dom.js";
 import type { Draft } from "./drafts.js";

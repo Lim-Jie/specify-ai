@@ -1,16 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { init } from "@fasterfixes/widget";
-import type {
-  CustomMetadata,
-  Labels,
-  WidgetPosition,
-} from "@fasterfixes/widget";
+import { init } from "@workspace/widget";
+import type { CustomMetadata, Labels, WidgetPosition } from "@workspace/widget";
 import { isDevelopment } from "./environment.js";
 import { WidgetSlotContext, createWidgetSlot } from "./widget-slot.js";
 
 /**
  * @deprecated The Widget renders in a Shadow DOM, so class names cannot reach
- * it. Style it with the `--ff-*` CSS custom properties instead.
+ * it. Style it with the `--specify-*` CSS custom properties instead.
  */
 export type ClassNames = {
   button?: string;
@@ -25,19 +21,19 @@ export type ClassNames = {
 };
 
 type FeedbackProviderProps = {
-  /** Public Project ID (`proj_...`) from your Faster Fixes project settings. */
+  /** Public Project ID (`proj_...`) from your Specify project settings. */
   projectId?: string;
   /**
    * @deprecated Use `projectId` instead. Still accepted for backward
    * compatibility; will be removed in a future major version.
    */
   apiKey?: string;
-  apiOrigin?: string;
+  apiOrigin: string;
   color?: string;
   position?: WidgetPosition;
   /**
    * @deprecated Ignored. The Widget renders in a Shadow DOM; style it with the
-   * `--ff-*` CSS custom properties instead.
+   * `--specify-*` CSS custom properties instead.
    */
   // eslint-disable-next-line @typescript-eslint/no-deprecated -- the deprecated prop keeps its deprecated type
   classNames?: Partial<ClassNames>;
@@ -76,9 +72,9 @@ type FeedbackProviderProps = {
 };
 
 const API_KEY_WARNING =
-  "[faster-fixes] `apiKey` is deprecated. Pass your Project ID as `projectId` instead.";
+  "[specify] `apiKey` is deprecated. Pass your Project ID as `projectId` instead.";
 const CLASS_NAMES_WARNING =
-  "[faster-fixes] `classNames` is ignored: the Widget renders in a Shadow DOM. Style it with the `--ff-*` CSS custom properties instead.";
+  "[specify] `classNames` is ignored: the Widget renders in a Shadow DOM. Style it with the `--specify-*` CSS custom properties instead.";
 
 function isShallowEqual<T extends object>(a: T | undefined, b: T | undefined) {
   if (a === b) return true;
@@ -153,7 +149,7 @@ export function FeedbackProvider({
   const stableCustomMetadata = useStableCustomMetadata(customMetadata);
 
   // Prefer projectId; fall back to the deprecated apiKey. The server resolves
-  // either a `proj_` Project ID or a legacy `ff_` key from the same header.
+  // either a `proj_` Project ID or an older API key from the same header.
   const resolvedProjectId = projectId ?? apiKey ?? "";
 
   useWarnOnce(projectId === undefined && apiKey !== undefined, API_KEY_WARNING);

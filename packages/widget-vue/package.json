@@ -1,32 +1,10 @@
 {
-  "name": "@fasterfixes/vue",
+  "name": "@workspace/widget-vue",
   "version": "1.0.3",
-  "description": "Vue plugin for the FasterFixes feedback widget. Reviewers annotate elements and submit visual feedback on your Vue or Nuxt app.",
+  "private": true,
+  "description": "Vue plugin for the Specify feedback widget. Reviewers annotate elements and submit visual feedback on your Vue or Nuxt app.",
   "type": "module",
   "license": "MIT",
-  "author": "FasterFixes <support@faster-fixes.com> (https://faster-fixes.com)",
-  "homepage": "https://faster-fixes.com",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/manucoffin/faster-fixes.git",
-    "directory": "packages/widget-vue"
-  },
-  "bugs": {
-    "url": "https://github.com/manucoffin/faster-fixes/issues"
-  },
-  "keywords": [
-    "vue",
-    "nuxt",
-    "feedback",
-    "widget",
-    "bug-reporting",
-    "visual-feedback",
-    "annotation",
-    "screenshot",
-    "user-feedback",
-    "qa",
-    "vue-plugin"
-  ],
   "sideEffects": false,
   "engines": {
     "node": ">=18"
@@ -54,14 +32,10 @@
   "files": [
     "dist",
     "!dist/**/*.map",
-    "LICENSE",
-    "README.md"
+    "LICENSE"
   ],
-  "publishConfig": {
-    "access": "public"
-  },
   "dependencies": {
-    "@fasterfixes/widget": "workspace:^"
+    "@workspace/widget": "workspace:^"
   },
   "peerDependencies": {
     "vue": "^3.5.0"

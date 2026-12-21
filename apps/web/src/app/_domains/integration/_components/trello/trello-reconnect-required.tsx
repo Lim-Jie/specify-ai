@@ -39,7 +39,7 @@ export function TrelloReconnectRequired({
 
               <Text className="mt-0 mb-[24px] text-[16px] leading-[24px] text-foreground">
                 Trello refused the authorization for{" "}
-                <strong>{organizationName}</strong>, so Faster Fixes has stopped
+                <strong>{organizationName}</strong>, so Specify has stopped
                 syncing with Trello. The connection relied on{" "}
                 <strong>{memberDisplayName}</strong>. This usually happens when
                 that member revokes the authorization or loses access to the

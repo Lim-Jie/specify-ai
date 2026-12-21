@@ -12,7 +12,6 @@ import type {
   UpdateFeedbackResponse,
   WidgetConfig,
 } from "./types.js";
-import { DEFAULT_API_ORIGIN } from "./constants.js";
 
 // The code the widget API answers with when the Plan's capacity is reached.
 const RESOURCE_LIMIT_EXCEEDED = "RESOURCE_LIMIT_EXCEEDED";
@@ -21,19 +20,16 @@ const INVALID_PIN = "INVALID_PIN";
 
 export type ClientOptions = {
   apiKey: string;
-  apiOrigin?: string;
+  apiOrigin: string;
 };
 
-export class FasterFixesClient implements FeedbackClient {
+export class SpecifyClient implements FeedbackClient {
   private apiKey: string;
   private apiOrigin: string;
 
   constructor(options: ClientOptions) {
     this.apiKey = options.apiKey;
-    this.apiOrigin = (options.apiOrigin ?? DEFAULT_API_ORIGIN).replace(
-      /\/$/,
-      "",
-    );
+    this.apiOrigin = options.apiOrigin.replace(/\/$/, "");
   }
 
   private headers(reviewerToken?: string) {

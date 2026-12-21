@@ -2,12 +2,12 @@ import {
   captureElementContext,
   generateSelectors,
   getBrowserInfo,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 import type {
   CreateFeedbackData,
   DiagnosticTrail,
   SelectionGeometry,
-} from "@fasterfixes/core";
+} from "@workspace/widget-core";
 
 import { resolveCustomMetadata } from "./custom-metadata.js";
 import type { WidgetOptions } from "./options.js";

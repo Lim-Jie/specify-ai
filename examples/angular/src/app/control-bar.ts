@@ -1,5 +1,5 @@
 import { Component } from "@angular/core";
-import { injectFeedback } from "@fasterfixes/angular";
+import { injectFeedback } from "@workspace/widget-angular";
 
 @Component({
   selector: "app-control-bar",

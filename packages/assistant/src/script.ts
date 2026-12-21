@@ -1,5 +1,5 @@
-import type { WidgetPosition } from "@fasterfixes/core";
-import type { CreateWidgetOptions } from "@fasterfixes/widget/internal";
+import type { WidgetPosition } from "@workspace/widget-core";
+import type { CreateWidgetOptions } from "@workspace/widget/internal";
 
 import type { Specify } from "./options.js";
 import { createScriptLoader } from "./script-loader.js";
@@ -11,8 +11,8 @@ import { VOICE_GLOBAL } from "./voice/global-name.js";
 type LoadRecorder = NonNullable<CreateWidgetOptions["loadRecorder"]>;
 type Recorder = NonNullable<Awaited<ReturnType<LoadRecorder>>>;
 
-/** Where the Faster Fixes recorder file puts its module. */
-const RECORDER_GLOBAL = "FasterFixesRecorder";
+/** Where the Specify recorder file puts its module. */
+const RECORDER_GLOBAL = "SpecifyRecorder";
 
 // Read during evaluation: `currentScript` is null once the script has run.
 const script =

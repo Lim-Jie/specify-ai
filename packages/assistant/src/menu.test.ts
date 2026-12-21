@@ -1,4 +1,4 @@
-import { DEFAULT_LABELS } from "@fasterfixes/core";
+import { DEFAULT_LABELS } from "@workspace/widget-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMenu } from "./menu.js";

@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Component } from "svelte";
-  import type { WidgetOptions } from "@fasterfixes/widget";
+  import type { WidgetOptions } from "@workspace/widget";
   import type { GetFeedbackReturn } from "../get-feedback.js";
-  import { initFasterFixes } from "../init-faster-fixes.js";
+  import { initSpecify } from "../init-specify.js";
   import Probe from "./Probe.svelte";
 
   let {
@@ -18,7 +18,7 @@
   } = $props();
 
   // svelte-ignore state_referenced_locally
-  initFasterFixes(options);
+  initSpecify(options);
 </script>
 
 {#if Child}

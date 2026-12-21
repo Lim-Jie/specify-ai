@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getFeedback } from "@fasterfixes/svelte";
+  import { getFeedback } from "@workspace/widget-svelte";
 
   // Read state as `feedback.isVisible`: destructuring loses reactivity.
   const feedback = getFeedback();

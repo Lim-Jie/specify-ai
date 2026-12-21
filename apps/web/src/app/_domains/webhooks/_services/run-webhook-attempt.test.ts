@@ -350,7 +350,7 @@ describe("runWebhookAttempt, automatic mode", () => {
       "webhook-id": "evt_abc",
       "webhook-timestamp": String(NOW.getTime() / 1000),
       "content-type": "application/json",
-      "user-agent": expect.stringContaining("FasterFixes"),
+      "user-agent": expect.stringContaining("Specify"),
     });
     expect(() =>
       new Webhook(SECRET).verify(first?.body ?? "", first?.headers ?? {}),
@@ -686,7 +686,7 @@ describe("runWebhookAttempt, endpoint health", () => {
 
     expect(t.endpoints[0]).toMatchObject({
       disabledAt: NOW,
-      disabledCause: "faster_fixes",
+      disabledCause: "specify",
       disabledById: null,
     });
     const byId = (id: string) => t.deliveries.find((d) => d.id === id);
@@ -900,7 +900,7 @@ describe("runWebhookAttempt, manual mode", () => {
 
     expect(t.endpoints[0]).toMatchObject({
       disabledAt: NOW,
-      disabledCause: "faster_fixes",
+      disabledCause: "specify",
     });
     expect(t.delivery()).toMatchObject({
       status: "failed",

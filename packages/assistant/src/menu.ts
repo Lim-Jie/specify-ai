@@ -1,7 +1,4 @@
-import type {
-  CreateToolbar,
-  ToolbarActions,
-} from "@fasterfixes/widget/internal";
+import type { CreateToolbar, ToolbarActions } from "@workspace/widget/internal";
 
 import { createButton, createElement, createIcon } from "./dom.js";
 import type { IconName } from "./dom.js";

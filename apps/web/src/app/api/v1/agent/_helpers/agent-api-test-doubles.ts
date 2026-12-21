@@ -10,7 +10,7 @@ import crypto from "crypto";
 import { NextRequest } from "next/server";
 import { vi } from "vitest";
 
-export const AGENT_TOKEN = "ff_agent_characterization";
+export const AGENT_TOKEN = "specify_agent_characterization";
 export const AGENT_TOKEN_ID = "token_1";
 export const ORGANIZATION_ID = "organization_1";
 export const PROJECT_ID = "project_1";

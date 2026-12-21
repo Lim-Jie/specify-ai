@@ -16,7 +16,7 @@ import { isWebhookEndpointDueForDisabling } from "./is-webhook-endpoint-due-for-
 export type WebhookAttemptOutcome = {
   progress: DeliveryProgress | null;
   endpointHealth: EndpointHealth | null;
-  /** Set when this Attempt makes Faster Fixes disable the endpoint. */
+  /** Set when this Attempt makes Specify disable the endpoint. */
   disabledAt: Date | null;
   email: WebhookEndpointEmail | null;
 };

@@ -1,4 +1,4 @@
-import type { NarratedRecordingData } from "@fasterfixes/core";
+import type { NarratedRecordingData } from "@workspace/widget-core";
 import { gunzipSync } from "node:zlib";
 
 type UploadRequest = {

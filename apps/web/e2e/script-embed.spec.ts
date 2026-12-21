@@ -49,16 +49,16 @@ test.describe("script embed", () => {
     await page.goto(`${FIXTURE_PATH}?manual`);
     await page.waitForLoadState("networkidle");
 
-    await expect(page.locator("[data-ff-widget]")).toHaveCount(0);
-    expect(await page.evaluate(() => typeof window.FasterFixes?.init)).toBe(
+    await expect(page.locator("[data-specify-widget]")).toHaveCount(0);
+    expect(await page.evaluate(() => typeof window.Specify?.init)).toBe(
       "function",
     );
 
     // Called twice on purpose: the second call replaces the first instance.
     await page.evaluate(
       ([projectId, apiOrigin]) => {
-        window.FasterFixes?.init({ projectId, apiOrigin });
-        window.FasterFixes?.init({ projectId, apiOrigin });
+        window.Specify?.init({ projectId, apiOrigin });
+        window.Specify?.init({ projectId, apiOrigin });
       },
       [WIDGET_PROJECT_ID, WIDGET_API_ORIGIN] as const,
     );
@@ -66,7 +66,7 @@ test.describe("script embed", () => {
     await expect(
       page.getByRole("button", { name: "Start feedback" }),
     ).toBeVisible();
-    await expect(page.locator("[data-ff-widget]")).toHaveCount(1);
+    await expect(page.locator("[data-specify-widget]")).toHaveCount(1);
   });
 
   test("startAnnotation on the instance shows the Widget and starts annotating", async ({
@@ -78,8 +78,8 @@ test.describe("script embed", () => {
     ).toBeVisible();
 
     await page.evaluate(() => {
-      window.FasterFixes?.instance?.hide();
-      window.FasterFixes?.instance?.startAnnotation();
+      window.Specify?.instance?.hide();
+      window.Specify?.instance?.startAnnotation();
     });
 
     await expect(
@@ -106,19 +106,19 @@ test.describe("script embed", () => {
     await expect(pin).toBeVisible();
     await expect
       .poll(() =>
-        page.evaluate(() => window.FasterFixes?.instance?.feedbackItems.length),
+        page.evaluate(() => window.Specify?.instance?.feedbackItems.length),
       )
       .toBe(1);
 
     expect(
       await page.evaluate(() => {
-        window.FasterFixes?.instance?.togglePins();
-        return window.FasterFixes?.instance?.showPins;
+        window.Specify?.instance?.togglePins();
+        return window.Specify?.instance?.showPins;
       }),
     ).toBe(false);
     await expect(pin).toBeHidden();
 
-    await page.evaluate(() => window.FasterFixes?.instance?.togglePins());
+    await page.evaluate(() => window.Specify?.instance?.togglePins());
     await expect(pin).toBeVisible();
   });
 
@@ -126,7 +126,7 @@ test.describe("script embed", () => {
     await page.goto(`${FIXTURE_PATH}?manual`);
     await page.evaluate(
       ([projectId, apiOrigin]) => {
-        window.FasterFixes?.init({
+        window.Specify?.init({
           projectId,
           apiOrigin,
           labels: {
@@ -161,7 +161,7 @@ test.describe("script embed", () => {
     await page.goto(`${FIXTURE_PATH}?manual`);
     await page.evaluate(
       ([projectId, apiOrigin]) => {
-        window.FasterFixes?.init({
+        window.Specify?.init({
           projectId,
           apiOrigin,
           labels: {
@@ -171,7 +171,7 @@ test.describe("script embed", () => {
             showResolved: "Afficher les résolus",
             hideResolved: "Masquer les résolus",
             emptyList: "Aucun retour",
-            brandingLink: "Propulsé par FasterFixes",
+            brandingLink: "Propulsé par Specify",
           },
         });
       },
@@ -184,7 +184,7 @@ test.describe("script embed", () => {
     await expect(page.getByRole("dialog", { name: "Retours" })).toBeVisible();
     await expect(page.getByText("Aucun retour")).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Propulsé par FasterFixes" }),
+      page.getByRole("link", { name: "Propulsé par Specify" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Afficher les résolus" }).click();
     await expect(
@@ -240,7 +240,7 @@ test.describe("script embed", () => {
 
 declare global {
   interface Window {
-    FasterFixes?: {
+    Specify?: {
       init: (options: unknown) => unknown;
       instance?: {
         hide: () => void;

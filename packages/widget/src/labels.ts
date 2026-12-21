@@ -1,5 +1,5 @@
-import { DEFAULT_LABELS } from "@fasterfixes/core";
-import type { Labels } from "@fasterfixes/core";
+import { DEFAULT_LABELS } from "@workspace/widget-core";
+import type { Labels } from "@workspace/widget-core";
 
 // A `labels` object can come from untyped script-tag code, so an override only
 // replaces a default of the same kind (string for string, function for function).

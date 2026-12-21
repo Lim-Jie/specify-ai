@@ -61,7 +61,7 @@ export async function handleTrelloWebhook({
   });
 
   // Unlinked, disconnected, or a webhook whose removal failed. Also a webhook
-  // on another board than the link's, which Faster Fixes never registers.
+  // on another board than the link's, which Specify never registers.
   if (!link || model?.id !== link.boardId) {
     return { status: "ignored", reason: TRELLO_WEBHOOK_NO_PROJECT_LINK };
   }

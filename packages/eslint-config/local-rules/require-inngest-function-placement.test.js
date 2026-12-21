@@ -25,7 +25,7 @@ ruleTester.run(
       {
         name: "the Inngest client itself, which is wiring and not a function",
         filename: "/repo/apps/web/src/server/inngest/index.ts",
-        code: `import { Inngest } from "inngest";\nexport const inngest = new Inngest({ id: "faster-fixes" });\n`,
+        code: `import { Inngest } from "inngest";\nexport const inngest = new Inngest({ id: "specify" });\n`,
       },
       {
         name: "an ordinary service calling something else",

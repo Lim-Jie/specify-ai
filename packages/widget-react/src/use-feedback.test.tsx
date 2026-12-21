@@ -1,14 +1,14 @@
 import { renderToString } from "react-dom/server";
 import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { init } from "@fasterfixes/widget";
-import type { Widget } from "@fasterfixes/widget";
-import { createFakeWidget } from "@fasterfixes/widget/testing";
-import type { FakeWidget } from "@fasterfixes/widget/testing";
+import { init } from "@workspace/widget";
+import type { Widget } from "@workspace/widget";
+import { createFakeWidget } from "@workspace/widget/testing";
+import type { FakeWidget } from "@workspace/widget/testing";
 import { FeedbackProvider } from "./feedback-provider.js";
 import { useFeedback } from "./use-feedback.js";
 
-vi.mock("@fasterfixes/widget", () => ({ init: vi.fn() }));
+vi.mock("@workspace/widget", () => ({ init: vi.fn() }));
 
 const initMock = vi.mocked(init);
 let widget: FakeWidget;
@@ -26,7 +26,14 @@ afterEach(() => {
 });
 
 function wrapper({ children }: { children: React.ReactNode }) {
-  return <FeedbackProvider projectId="proj_1">{children}</FeedbackProvider>;
+  return (
+    <FeedbackProvider
+      apiOrigin="https://specify.example.com"
+      projectId="proj_1"
+    >
+      {children}
+    </FeedbackProvider>
+  );
 }
 
 describe("useFeedback", () => {
@@ -37,7 +44,10 @@ describe("useFeedback", () => {
     }
 
     const html = renderToString(
-      <FeedbackProvider projectId="proj_1">
+      <FeedbackProvider
+        apiOrigin="https://specify.example.com"
+        projectId="proj_1"
+      >
         <Probe />
       </FeedbackProvider>,
     );

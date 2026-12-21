@@ -1,4 +1,4 @@
-import type { CustomMetadata, DiagnosticTrail } from "@fasterfixes/core";
+import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
 import { readTitleFirstSentence } from "./get-feedback-title";
 import { summarizeFeedbackRecording } from "./read-cached-recording-steps";
 import { readFeedbackSelection } from "./read-feedback-selection";

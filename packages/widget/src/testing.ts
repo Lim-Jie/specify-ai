@@ -2,7 +2,7 @@
  * @unstable Testing API. No semver guarantees. May change or be removed in
  * any release. A Widget double for the tests of framework Embeds.
  */
-import type { FeedbackItem } from "@fasterfixes/core";
+import type { FeedbackItem } from "@workspace/widget-core";
 
 import type { Widget } from "./instance.js";
 

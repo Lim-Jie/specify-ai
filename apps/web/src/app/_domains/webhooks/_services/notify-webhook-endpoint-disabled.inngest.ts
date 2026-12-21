@@ -6,7 +6,7 @@ import { sendWebhookEndpointDisabledEmail } from "./send-webhook-endpoint-disabl
 /**
  * Sends the "endpoint Disabled" email off the Attempt's path, so a mailer
  * failure retries here and never fails an Attempt. A thin shell: the service
- * checks the endpoint is still Disabled by Faster Fixes.
+ * checks the endpoint is still Disabled by Specify.
  */
 export const notifyWebhookEndpointDisabled = inngest.createFunction(
   {

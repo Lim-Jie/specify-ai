@@ -1,4 +1,4 @@
-import type { PictureBox } from "@fasterfixes/core";
+import type { PictureBox } from "@workspace/widget-core";
 
 /** Room kept clear around the element, inside its corners. */
 const PADDING = 4;

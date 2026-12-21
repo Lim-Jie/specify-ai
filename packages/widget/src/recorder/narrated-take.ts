@@ -1,6 +1,6 @@
 // A stopped narrated Recording, read back from the origin's local store. Needs
 // no capture in memory: a take offered at a later load is read the same way.
-import type { DiagnosticTrail } from "@fasterfixes/core";
+import type { DiagnosticTrail } from "@workspace/widget-core";
 
 import type { NarratedAudio, NarratedKept, NarratedTake } from "./contract.js";
 import { narratedStoppedByItselfAt } from "./narrated-load.js";

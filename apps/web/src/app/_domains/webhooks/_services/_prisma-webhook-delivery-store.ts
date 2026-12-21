@@ -75,7 +75,7 @@ export function prismaWebhookDeliveryStore(
         const disabled = disabledAt
           ? {
               disabledAt,
-              disabledCause: "faster_fixes" as const,
+              disabledCause: "specify" as const,
               disabledById: null,
             }
           : {};

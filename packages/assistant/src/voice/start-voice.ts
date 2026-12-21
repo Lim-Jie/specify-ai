@@ -2,8 +2,8 @@ import {
   DEFAULT_LABELS,
   FEEDBACK_ADDED_EVENT,
   withoutAccessParam,
-} from "@fasterfixes/core";
-import { createPictureViewer } from "@fasterfixes/widget/internal";
+} from "@workspace/widget-core";
+import { createPictureViewer } from "@workspace/widget/internal";
 import { ModelSchema } from "@workspace/voice-protocol";
 import type { PastConversation } from "@workspace/voice-protocol";
 

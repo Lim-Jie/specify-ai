@@ -1,4 +1,4 @@
-import type { WidgetPosition } from "@fasterfixes/core";
+import type { WidgetPosition } from "@workspace/widget-core";
 
 import { MENU_BUTTON, MENU_GAP, SPECTATE_WIDTH } from "./menu-styles.js";
 
