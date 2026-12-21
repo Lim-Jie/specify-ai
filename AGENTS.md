@@ -15,7 +15,7 @@
 - Code identifiers, comments, filenames, schemas: English only.
 - User-facing UI copy: English, in the precise, understated register of Vercel, Linear or Stripe. End sentences with periods, never exclamation marks.
 - Never use the em dash character (`—`) in user-facing text. Use a comma, colon, or period instead.
-- CI is the only publisher of `@fasterfixes/*` packages: write a changeset with the `release` skill and leave publishing to CI.
+- Only the owner publishes `specify-ai`, the one package here meant for npm. Every other package is private.
 
 ## Conventions
 
@@ -50,6 +50,6 @@ Single-context repo. Glossary at `CONTEXT.md`: name domain concepts with its ter
 
 ### Web app
 
-- `pnpm dev:server start|stop|status` runs the dev server in the background, in cloud mode so `/`, `/docs` and `/blog` render instead of redirecting to `/login`. `start` returns once the server answers, with its URL and log path.
+- `pnpm dev:server start|stop|status` runs the dev server in the background, in cloud mode. `start` returns once the server answers, with its URL and log path.
 - `pnpm screenshot <path-or-url> [--selector <css>] [--width <px>]... [--mobile] [--full]` screenshots a dev server page, or the element `--selector` matches, at each width (`--mobile` adds 390px), and prints each PNG's path to open with Read.
-- Public docs and blog pages are MDX in `apps/web/src/content/docs` and `apps/web/src/content/blog`; each docs folder's `meta.json` sets its sidebar order.
+- The setup guides that developers read are in the dashboard, under `apps/web/src/app/(authenticated)/(project)/developers`.

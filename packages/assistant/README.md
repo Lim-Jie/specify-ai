@@ -8,6 +8,10 @@ yoursite.com/?specify  →  type your PIN  →  click anything to comment, or ta
 
 **You need a Specify dashboard.** It gives you the project ID and the PINs, and it stores the comments. This package does nothing without one.
 
+## Before you start
+
+In your dashboard, create a project and set its domain to your site's, such as `staging.yoursite.com`. A PIN works on that domain, its subdomains and `localhost`. Anywhere else, the right PIN is refused.
+
 ## Install
 
 ```bash
@@ -49,10 +53,9 @@ const specify = init({
   projectId: "proj_...",
   apiOrigin: "https://your-dashboard.example.com",
 });
-
-// To take it off the page:
-specify.destroy();
 ```
+
+To take it off the page later, call `specify.destroy()`.
 
 ## Script tag
 
@@ -75,6 +78,21 @@ https://yoursite.com/?specify
 Type your PIN, and the button appears in the corner. Other visitors see nothing.
 
 Voice works over HTTPS or on `localhost`, once it is turned on in the project's settings.
+
+## What it sends
+
+Nothing until somebody types a PIN. After that, each comment sends your dashboard:
+
+- the comment, the element it is about and the page's address
+- a screenshot, and a recording of the last moments on the page
+- the page's recent console messages and network requests
+- the browser, system and window size
+
+Every visitor downloads about 55 KB of JavaScript (gzipped). The voice assistant loads only when somebody starts it.
+
+## Content security policy
+
+If your site sets one, allow your dashboard in `connect-src` and `img-src`. The guide in your dashboard, under **Developer docs**, writes the full list for you.
 
 ## Options
 
