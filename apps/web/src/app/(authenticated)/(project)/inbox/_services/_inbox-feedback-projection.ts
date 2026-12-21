@@ -12,7 +12,7 @@ import type { Prisma } from "@workspace/db/types";
 // detail Sheet (the Task board, the Video page) so it accepts their items as is.
 
 export const inboxFeedbackInclude = {
-  reviewer: { select: { id: true, name: true } },
+  reviewer: { select: { id: true, name: true, colorSlot: true } },
   video: { select: { title: true } },
   assignee: {
     select: {
@@ -107,8 +107,7 @@ export async function toInboxFeedbackItem(f: InboxFeedbackRow) {
     status: f.status,
     ...readInboxFeedbackTitle(f),
     requestType: readRequestType(f.requestType),
-    // All three null on a Feedback the Reviewer typed.
-    currentState: f.currentState,
+    // Both null on a Feedback the Reviewer typed.
     originalRequest: f.originalRequest,
     voiceConversationId: f.voiceConversationId,
     pageUrl: f.pageUrl,

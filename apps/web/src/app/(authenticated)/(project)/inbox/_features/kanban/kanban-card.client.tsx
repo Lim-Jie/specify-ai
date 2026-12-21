@@ -1,6 +1,6 @@
 "use client";
 
-import { VideoSourceLine } from "@/app/_domains/video/_components/video-source-line";
+import { ReviewerAvatar } from "@/app/_domains/project/_components/reviewer-avatar.client";
 import { RequestTypeChip } from "@/app/_domains/feedback/_components/request-type-chip";
 import { SuggestedChip } from "@/app/_domains/feedback/_components/suggested-chip";
 import { useSortable } from "@dnd-kit/sortable";
@@ -13,7 +13,7 @@ import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components
 import { FeedbackTitleText } from "../../_components/feedback-title-text";
 import { NarratedRecordingChip } from "../../_components/narrated-recording-chip";
 import { AssigneeAvatar, TrackerChips, WaitingChip } from "./kanban-card-parts";
-import { KanbanCardSuggestion } from "./kanban-card-suggestion";
+import { KanbanCardImage } from "./kanban-card-image";
 
 type FeedbackItem = ListFeedbackOutput[number];
 
@@ -27,15 +27,6 @@ type KanbanCardProps = {
   onToggleSelect: (id: string) => void;
   onSelect: (id: string) => void;
 };
-
-// The host is the same for every Feedback of a Project, so only the path helps.
-function formatPagePath(url: string) {
-  try {
-    return new URL(url).pathname.replace(/\/$/, "") || "/";
-  } catch {
-    return url;
-  }
-}
 
 type KanbanCardViewProps = {
   feedback: FeedbackItem;
@@ -81,7 +72,7 @@ function KanbanCardView({
   return (
     <div
       className={cn(
-        "flex gap-2 rounded-lg border border-border bg-card p-3 transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm",
+        "flex flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card py-3 transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm",
         // The open hand says the card moves; the hover lift says it opens.
         isDraggable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
         isOverlay && "cursor-grabbing shadow-lg",
@@ -94,56 +85,38 @@ function KanbanCardView({
         onSelect?.(feedback.id);
       }}
     >
-      <div
-        className="flex items-start pt-0.5"
-        onClick={(e) => e.stopPropagation()}
-        // Keeps a press on the checkbox from starting a drag of the card.
-        onMouseDown={(e) => e.stopPropagation()}
-        onTouchStart={(e) => e.stopPropagation()}
-      >
-        <Checkbox
-          checked={isSelected}
-          onCheckedChange={() => onToggleSelect?.(feedback.id)}
-          aria-label="Select feedback"
+      <div className="flex gap-2 px-3">
+        <div
+          className="flex items-start pt-0.5"
+          onClick={(e) => e.stopPropagation()}
+          // Keeps a press on the checkbox from starting a drag of the card.
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+        >
+          <Checkbox
+            checked={isSelected}
+            onCheckedChange={() => onToggleSelect?.(feedback.id)}
+            aria-label="Select feedback"
+          />
+        </div>
+
+        <StatusIcon
+          className={cn("mt-0.5 size-4 shrink-0", appearance.iconClassName)}
         />
-      </div>
 
-      <StatusIcon
-        className={cn("mt-0.5 size-4 shrink-0", appearance.iconClassName)}
-      />
-
-      <div className="min-w-0 flex-1">
         <FeedbackTitleText
-          className="line-clamp-3 text-sm leading-snug"
-          descriptionClassName="mt-1 line-clamp-2 text-xs text-muted-foreground"
+          className="line-clamp-3 min-w-0 flex-1 text-sm leading-snug font-medium"
+          titleOnly
           text={feedback.comment}
           source={feedback.titleSource}
         />
+      </div>
 
-        {feedback.videoTitle !== null ? (
-          <VideoSourceLine
-            className="mt-1"
-            title={feedback.videoTitle}
-            startMs={feedback.startMs}
-            endMs={feedback.endMs}
-          />
-        ) : (
-          feedback.pageUrl && (
-            <p className="mt-1 truncate text-xs text-muted-foreground">
-              {formatPagePath(feedback.pageUrl)}
-            </p>
-          )
-        )}
+      <KanbanCardImage feedback={feedback} />
 
-        {feedback.suggestedChanges && (
-          <KanbanCardSuggestion
-            beforeUrl={feedback.screenshotUrl}
-            afterUrl={feedback.screenshotAfterUrl}
-          />
-        )}
-
+      <div className="flex flex-col gap-2.5 px-3">
         {hasChips && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {feedback.suggestedChanges && <SuggestedChip />}
             {feedback.requestType && (
               <RequestTypeChip requestType={feedback.requestType} />
@@ -158,15 +131,18 @@ function KanbanCardView({
           </div>
         )}
 
-        <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <ReviewerAvatar reviewer={feedback.reviewer} size={20} />
           <span className="min-w-0 truncate">{feedback.reviewer.name}</span>
           <span aria-hidden>·</span>
           <span className="shrink-0">
             {formatDistanceToNow(feedback.createdAt, { addSuffix: true })}
           </span>
-          <div className="ml-auto shrink-0">
-            <AssigneeAvatar assignee={feedback.assignee} />
-          </div>
+          {feedback.assignee && (
+            <div className="ml-auto shrink-0">
+              <AssigneeAvatar assignee={feedback.assignee} />
+            </div>
+          )}
         </div>
       </div>
     </div>

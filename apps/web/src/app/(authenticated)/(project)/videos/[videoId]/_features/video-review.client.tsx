@@ -9,8 +9,6 @@ import {
   type VideoTimelineMarker,
 } from "@/app/_domains/video/video-player/video-timeline.client";
 import { useDocumentTopVariable } from "@/app/_hooks/use-document-top-variable";
-import { useTRPC } from "@/lib/trpc/trpc-client";
-import { useQuery } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
 import {
   Empty,
@@ -88,7 +86,6 @@ function VideoReviewWorkspace({
   video,
   onPlaybackError,
 }: VideoReviewWorkspaceProps) {
-  const trpc = useTRPC();
   const [selectedFeedbackId, setSelectedFeedbackId] =
     useQueryState("feedbackId");
   // A `feedbackId` link opens on that Feedback's in point.
@@ -113,27 +110,6 @@ function VideoReviewWorkspace({
   useEffect(() => {
     if (initialFeedback) scrollCardIntoView(initialFeedback.id);
   }, [initialFeedback]);
-
-  const gitHubLinkQuery = useQuery(
-    trpc.authenticated.projects.github.getLink.queryOptions({
-      projectId: video.projectId,
-    }),
-  );
-  const linearLinkQuery = useQuery(
-    trpc.authenticated.projects.linear.getLink.queryOptions({
-      projectId: video.projectId,
-    }),
-  );
-  const jiraLinkQuery = useQuery(
-    trpc.authenticated.projects.jira.getLink.queryOptions({
-      projectId: video.projectId,
-    }),
-  );
-  const trelloLinkQuery = useQuery(
-    trpc.authenticated.projects.trello.getStoredLink.queryOptions({
-      projectId: video.projectId,
-    }),
-  );
 
   const selectedFeedback =
     video.feedback.find((item) => item.id === selectedFeedbackId) ?? null;
@@ -231,10 +207,6 @@ function VideoReviewWorkspace({
           if (!open) void setSelectedFeedbackId(null);
         }}
         projectId={video.projectId}
-        hasGitHubLink={!!gitHubLinkQuery.data}
-        hasLinearLink={!!linearLinkQuery.data}
-        hasJiraLink={!!jiraLinkQuery.data}
-        hasTrelloLink={!!trelloLinkQuery.data}
       />
     </div>
   );

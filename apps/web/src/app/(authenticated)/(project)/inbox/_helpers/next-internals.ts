@@ -1,0 +1,38 @@
+/**
+ * The components Next.js wraps a page in, from React's component tree. They are
+ * in every path and say nothing about the element.
+ */
+export const NEXT_INTERNALS: ReadonlySet<string> = new Set([
+  "AppDevOverlayErrorBoundary",
+  "AppRouter",
+  "AppRouterContext",
+  "DevRootHTTPAccessFallbackBoundary",
+  "ErrorBoundary",
+  "ErrorBoundaryHandler",
+  "GlobalLayoutRouterContext",
+  "HeadManagerContext",
+  "HotReload",
+  "HTTPAccessFallbackBoundary",
+  "HTTPAccessFallbackErrorBoundary",
+  "InnerLayoutRouter",
+  "InnerScrollHandler",
+  "LayoutRouterContext",
+  "LinkComponent",
+  "LoadingBoundary",
+  "NavigationPromisesContext",
+  "OuterLayoutRouter",
+  "PathnameContext",
+  "PathParamsContext",
+  "RedirectBoundary",
+  "RedirectErrorBoundary",
+  "RenderFromTemplateContext",
+  "Root",
+  "RootErrorBoundary",
+  "Router",
+  "ScrollHandler",
+  "SearchParamsContext",
+  "SegmentStateProvider",
+  "SegmentViewNode",
+  "ServerRoot",
+  "TemplateContext",
+]);

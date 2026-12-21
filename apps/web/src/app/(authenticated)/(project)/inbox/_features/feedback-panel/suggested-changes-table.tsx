@@ -1,8 +1,10 @@
+import { ColorSwatch } from "@/app/_domains/feedback/_components/color-swatch";
+import { isCssColor } from "@/app/_domains/feedback/_helpers/is-css-color";
+import { readHtmlText } from "@/app/_domains/feedback/_helpers/read-html-text";
 import {
   getSuggestedChangeName,
   type SuggestedChange,
 } from "@/app/_domains/feedback/_helpers/suggested-changes";
-import { isCssColor } from "@/app/_domains/feedback/_helpers/is-css-color";
 import {
   Table,
   TableBody,
@@ -18,17 +20,16 @@ type SuggestedChangesTableProps = {
 };
 
 export function SuggestedChangesTable({ changes }: SuggestedChangesTableProps) {
+  // On one element, the pictures above already show which.
+  const hasSeveralElements =
+    new Set(changes.map((change) => change.selector)).size > 1;
+
   return (
     <div className="rounded-md border">
       <Table className="table-fixed text-xs">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className="h-8 w-2/5 px-3 text-xs text-muted-foreground sm:w-[32%]">
-              Element
-            </TableHead>
-            {/* Too narrow for three columns on a phone: the name of the change
-                moves under the element there. */}
-            <TableHead className="hidden h-8 w-[26%] px-3 text-xs text-muted-foreground sm:table-cell">
+            <TableHead className="h-8 w-2/5 px-3 text-xs text-muted-foreground">
               Change
             </TableHead>
             <TableHead className="h-8 px-3 text-xs text-muted-foreground">
@@ -44,19 +45,15 @@ export function SuggestedChangesTable({ changes }: SuggestedChangesTableProps) {
               className="hover:bg-transparent"
             >
               <TableCell className="px-3 py-2 align-top whitespace-normal">
-                <p className="break-words">{change.label}</p>
-                <p
-                  className="truncate font-mono text-[11px] text-muted-foreground"
-                  title={change.selector}
-                >
-                  {change.selector}
-                </p>
-                <p className="mt-1 text-muted-foreground sm:hidden">
-                  {getSuggestedChangeName(change)}
-                </p>
-              </TableCell>
-              <TableCell className="hidden px-3 py-2 align-top break-words whitespace-normal text-muted-foreground sm:table-cell">
-                {getSuggestedChangeName(change)}
+                <p className="break-words">{getSuggestedChangeName(change)}</p>
+                {hasSeveralElements && (
+                  <p
+                    className="truncate text-muted-foreground"
+                    title={change.label}
+                  >
+                    {change.label}
+                  </p>
+                )}
               </TableCell>
               <TableCell className="px-3 py-2 align-top whitespace-normal">
                 <ChangeValues change={change} />
@@ -75,11 +72,12 @@ type ChangeValuesProps = {
 
 function ChangeValues({ change }: ChangeValuesProps) {
   if (change.kind === "add") {
-    // Text only: the HTML was read from a visited page.
-    return (
-      <pre className="max-h-40 overflow-auto rounded bg-muted px-2 py-1.5 font-mono text-[11px] break-words whitespace-pre-wrap">
-        {change.after}
-      </pre>
+    // Its HTML is in the copied Markdown, for whoever builds it.
+    const text = readHtmlText(change.after);
+    return text ? (
+      <p className="line-clamp-3 break-words">{text}</p>
+    ) : (
+      <p className="text-muted-foreground">No text</p>
     );
   }
   return (
@@ -114,13 +112,7 @@ function ChangeValue({ value, isStyle }: ChangeValueProps) {
   if (!isStyle) return <span className="min-w-0 break-words">{value}</span>;
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
-      {isCssColor(value) && (
-        <span
-          className="size-3 shrink-0 rounded-[3px] border"
-          style={{ backgroundColor: value }}
-          aria-hidden
-        />
-      )}
+      {isCssColor(value) && <ColorSwatch color={value} />}
       <code className="min-w-0 font-mono text-[11px] break-words">{value}</code>
     </span>
   );

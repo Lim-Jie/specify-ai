@@ -26,6 +26,7 @@ import {
   DEFAULT_BOARD_SORT,
 } from "../_helpers/board-column-order";
 import { BOARD_REQUEST_TYPES } from "../_helpers/board-request-type";
+import { listBoardReviewers } from "../_helpers/board-reviewers";
 import {
   parseBoardSource,
   serializeBoardSource,
@@ -56,6 +57,7 @@ export function InboxTabs() {
     "type",
     parseAsStringLiteral(BOARD_REQUEST_TYPES),
   );
+  const [reviewerId, setReviewerId] = useQueryState("user");
   const [sort, setSort] = useQueryState(
     "sort",
     parseAsStringLiteral(BOARD_SORTS).withDefault(DEFAULT_BOARD_SORT),
@@ -67,27 +69,14 @@ export function InboxTabs() {
     trpc.authenticated.projects.feedback.list.queryOptions({ projectId }),
   );
 
-  const gitHubLinkQuery = useQuery(
-    trpc.authenticated.projects.github.getLink.queryOptions({ projectId }),
-  );
-
-  const linearLinkQuery = useQuery(
-    trpc.authenticated.projects.linear.getLink.queryOptions({ projectId }),
-  );
-
-  const jiraLinkQuery = useQuery(
-    trpc.authenticated.projects.jira.getLink.queryOptions({ projectId }),
-  );
-
-  const trelloLinkQuery = useQuery(
-    trpc.authenticated.projects.trello.getStoredLink.queryOptions({
-      projectId,
-    }),
-  );
-
   const selectedFeedback = React.useMemo(
     () => feedbackQuery.data?.find((f) => f.id === selectedFeedbackId) ?? null,
     [feedbackQuery.data, selectedFeedbackId],
+  );
+
+  const reviewers = React.useMemo(
+    () => feedbackQuery.data && listBoardReviewers(feedbackQuery.data),
+    [feedbackQuery.data],
   );
 
   return (
@@ -114,6 +103,9 @@ export function InboxTabs() {
               }
               requestType={requestType}
               onRequestTypeChange={(next) => void setRequestType(next)}
+              reviewers={reviewers}
+              reviewerId={reviewerId}
+              onReviewerChange={(next) => void setReviewerId(next)}
               sort={sort}
               onSortChange={setSort}
             />
@@ -162,7 +154,7 @@ export function InboxTabs() {
                   </EmptyMedia>
                   <EmptyTitle>No feedback yet</EmptyTitle>
                   <EmptyDescription>
-                    Feedback submitted by reviewers will appear here.
+                    Feedback submitted by your users will appear here.
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
@@ -172,6 +164,7 @@ export function InboxTabs() {
                 feedback={feedback}
                 source={source}
                 requestType={requestType}
+                reviewerId={reviewerId}
                 sort={sort}
                 onSelectFeedback={(id) => setSelectedFeedbackId(id)}
               />
@@ -191,10 +184,6 @@ export function InboxTabs() {
           if (!open) void setSelectedFeedbackId(null);
         }}
         projectId={projectId}
-        hasGitHubLink={!!gitHubLinkQuery.data}
-        hasLinearLink={!!linearLinkQuery.data}
-        hasJiraLink={!!jiraLinkQuery.data}
-        hasTrelloLink={!!trelloLinkQuery.data}
       />
     </div>
   );

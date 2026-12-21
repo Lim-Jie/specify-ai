@@ -3,6 +3,11 @@
 import { SUGGESTION_NOTICE } from "@/app/_domains/feedback/_helpers/format-suggested-changes";
 import type { SuggestedChange } from "@/app/_domains/feedback/_helpers/suggested-changes";
 import { SuggestedChip } from "@/app/_domains/feedback/_components/suggested-chip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip";
 import { ImageOff } from "lucide-react";
 import { ScreenshotDialog } from "./screenshot-dialog.client";
 import { SuggestedChangesTable } from "./suggested-changes-table";
@@ -21,10 +26,12 @@ export function SuggestionSection({
 }: SuggestionSectionProps) {
   return (
     <section className="flex flex-col gap-3" aria-label="Suggested changes">
-      <div className="flex flex-wrap items-center gap-2">
-        <SuggestedChip />
-        <p className="text-xs text-muted-foreground">{SUGGESTION_NOTICE}</p>
-      </div>
+      <Tooltip>
+        <TooltipTrigger className="w-fit rounded-full">
+          <SuggestedChip />
+        </TooltipTrigger>
+        <TooltipContent>{SUGGESTION_NOTICE}</TooltipContent>
+      </Tooltip>
       <div className="grid gap-3 sm:grid-cols-2">
         <SuggestionPicture
           label="Before"

@@ -1,5 +1,6 @@
 import type { CustomMetadata } from "@fasterfixes/core";
 import { readPageSelection } from "@/app/_domains/feedback/_helpers/read-page-selection";
+import { NEXT_INTERNALS } from "./next-internals";
 
 type ElementSource = {
   selector: string | null;
@@ -30,13 +31,13 @@ export function getElementContext({ selector, metadata }: ElementSource) {
         ? { width: selection.area.width, height: selection.area.height }
         : null,
     description,
-    componentPath,
-    // The widget writes the path as "<App> <Layout> <Button>".
+    // The site's own, outermost first. The widget writes the path as
+    // "<App> <Layout> <Button>".
     components: componentPath
       ? componentPath
           .split(/\s+/)
           .map((name) => name.replace(/^<|>$/g, ""))
-          .filter(Boolean)
+          .filter((name) => name !== "" && !NEXT_INTERNALS.has(name))
       : [],
     sourceFile,
     selector,
@@ -65,7 +66,8 @@ export function formatElementForCopy(element: ElementContext) {
     element.description &&
       `${area ? "Inside" : "Element"}: ${element.description}`,
     element.sourceFile && `Source file: ${element.sourceFile}`,
-    element.componentPath && `Component tree: ${element.componentPath}`,
+    element.components.length > 0 &&
+      `Component tree: ${element.components.map((name) => `<${name}>`).join(" ")}`,
     element.selector && `DOM selector: ${element.selector}`,
   ]
     .filter(Boolean)

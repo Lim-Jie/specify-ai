@@ -23,12 +23,14 @@ import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components
 import { ElementContextCard } from "./element-context-card.client";
 import { FeedbackPropertiesRail } from "./feedback-properties-rail.client";
 import { FeedbackTitleText } from "../../_components/feedback-title-text";
+import { OriginalRequest } from "./original-request.client";
 import { RecordingPlayer } from "./recording-player.client";
 import { RecordingRow } from "./recording-row.client";
 import { RecordingTranscript } from "./recording-transcript.client";
 import { ScreenshotDialog } from "./screenshot-dialog.client";
 import { SelectionFrameOverlay } from "./selection-frame-overlay";
 import { SuggestionSection } from "./suggestion-section.client";
+import { useTrackerLinks } from "./use-tracker-links";
 
 type FeedbackItem = ListFeedbackOutput[number];
 
@@ -60,10 +62,6 @@ type FeedbackDetailPanelProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   projectId: string;
-  hasGitHubLink?: boolean;
-  hasLinearLink?: boolean;
-  hasJiraLink?: boolean;
-  hasTrelloLink?: boolean;
 };
 
 export function FeedbackDetailPanel({
@@ -71,16 +69,13 @@ export function FeedbackDetailPanel({
   open,
   onOpenChange,
   projectId,
-  hasGitHubLink = false,
-  hasLinearLink = false,
-  hasJiraLink = false,
-  hasTrelloLink = false,
 }: FeedbackDetailPanelProps) {
   // Beside `feedbackId` in the address, so a link can land on the player.
   const [isPlayerOpen, setIsPlayerOpen] = useQueryState(
     "player",
     parseAsBoolean.withDefault(false),
   );
+  const trackerLinks = useTrackerLinks(projectId);
 
   if (!feedback) return null;
 
@@ -96,7 +91,15 @@ export function FeedbackDetailPanel({
         onOpenChange(next);
       }}
     >
-      <SheetContent className="gap-0 overflow-y-auto sm:max-w-3xl">
+      <SheetContent
+        className="gap-0 overflow-y-auto outline-none sm:max-w-3xl"
+        // Focus on the panel itself: on its first control, a badge with a
+        // tooltip, it would open the tooltip over the text.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
+      >
         <SheetTitle className="sr-only">Feedback detail</SheetTitle>
         <SheetDescription className="sr-only">
           View and manage feedback details
@@ -119,28 +122,6 @@ export function FeedbackDetailPanel({
                 source={feedback.titleSource}
               />
             </div>
-
-            {feedback.currentState && (
-              <div className="flex flex-col gap-1.5">
-                <h4 className="text-xs font-medium text-muted-foreground uppercase">
-                  How it is now
-                </h4>
-                <p className="text-sm whitespace-pre-wrap">
-                  {feedback.currentState}
-                </p>
-              </div>
-            )}
-
-            {feedback.originalRequest && (
-              <div className="flex flex-col gap-1.5">
-                <h4 className="text-xs font-medium text-muted-foreground uppercase">
-                  In their own words
-                </h4>
-                <blockquote className="border-l-2 pl-3 text-sm whitespace-pre-wrap text-muted-foreground">
-                  {feedback.originalRequest}
-                </blockquote>
-              </div>
-            )}
 
             {feedback.suggestedChanges && (
               <SuggestionSection
@@ -209,16 +190,22 @@ export function FeedbackDetailPanel({
             {sections.elementContext && element.hasContext && (
               <ElementContextCard element={element} />
             )}
+
+            {feedback.originalRequest && (
+              <OriginalRequest
+                // Closed again on the next Feedback. A plain id would clash
+                // with the suggestion beside it.
+                key={`request-${feedback.id}`}
+                text={feedback.originalRequest}
+              />
+            )}
           </div>
 
           <FeedbackPropertiesRail
             feedback={feedback}
             sections={sections}
             projectId={projectId}
-            hasGitHubLink={hasGitHubLink}
-            hasLinearLink={hasLinearLink}
-            hasJiraLink={hasJiraLink}
-            hasTrelloLink={hasTrelloLink}
+            {...trackerLinks}
           />
         </div>
       </SheetContent>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ReviewerAvatar } from "@/app/_domains/project/_components/reviewer-avatar.client";
 import { formatFeedbackTime } from "@/app/_domains/video/_helpers/format-timecode";
 import { format, formatDistanceToNow } from "date-fns";
 import { ExternalLink } from "lucide-react";
@@ -108,7 +109,13 @@ export function FeedbackPropertiesRail({
       )}
 
       <Property label="Reported by">
-        <span className="text-sm">{feedback.reviewer.name}</span>
+        <Link
+          href={`/users/${feedback.reviewer.id}`}
+          className="flex max-w-full items-center gap-2 text-sm hover:underline"
+        >
+          <ReviewerAvatar reviewer={feedback.reviewer} size={24} />
+          <span className="truncate">{feedback.reviewer.name}</span>
+        </Link>
         {feedback.voiceConversationId && (
           <Link
             href={`/conversations/${feedback.voiceConversationId}`}

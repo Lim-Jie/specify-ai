@@ -28,6 +28,21 @@ describe("getElementContext", () => {
     expect(element.components).toEqual(["App", "Layout", "SaveButton"]);
   });
 
+  it("leaves out the components Next.js wraps a page in", () => {
+    const element = getElementContext({
+      ...baseFeedback,
+      metadata: {
+        reactComponentPath:
+          "<ServerRoot> <AppRouter> <Shop> <SegmentViewNode> <CheckoutForm>",
+      },
+    });
+
+    expect(element.components).toEqual(["Shop", "CheckoutForm"]);
+    expect(formatElementForCopy(element)).toBe(
+      "Component tree: <Shop> <CheckoutForm>",
+    );
+  });
+
   it("ignores metadata values that are not non-empty strings", () => {
     const element = getElementContext({
       ...baseFeedback,

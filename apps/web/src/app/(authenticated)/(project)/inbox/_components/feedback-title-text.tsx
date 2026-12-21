@@ -8,6 +8,8 @@ type FeedbackTitleTextProps = {
   className?: string;
   /** Sets the rest of a note apart from its title. Without it they run on. */
   descriptionClassName?: string;
+  /** Leaves the rest of a note out. */
+  titleOnly?: boolean;
 };
 
 /**
@@ -19,13 +21,16 @@ export function FeedbackTitleText({
   source,
   className,
   descriptionClassName,
+  titleOnly = false,
 }: FeedbackTitleTextProps) {
-  if (source === "note" && descriptionClassName !== undefined) {
+  if (source === "note" && (titleOnly || descriptionClassName !== undefined)) {
     const { title, description } = splitComment(text);
     return (
       <>
         <p className={className}>{title}</p>
-        {description && <p className={descriptionClassName}>{description}</p>}
+        {description && !titleOnly && (
+          <p className={descriptionClassName}>{description}</p>
+        )}
       </>
     );
   }

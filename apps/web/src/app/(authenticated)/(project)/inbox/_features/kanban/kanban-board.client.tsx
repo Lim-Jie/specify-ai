@@ -42,6 +42,8 @@ type KanbanBoardProps = {
   feedback: FeedbackItem[];
   source: BoardSource;
   requestType: BoardRequestType | null;
+  /** Null shows the Feedback of everyone. */
+  reviewerId: string | null;
   sort: BoardSort;
   onSelectFeedback: (id: string) => void;
 };
@@ -75,6 +77,7 @@ export function KanbanBoard({
   feedback,
   source,
   requestType,
+  reviewerId,
   sort,
   onSelectFeedback,
 }: KanbanBoardProps) {
@@ -102,9 +105,10 @@ export function KanbanBoard({
         (f) =>
           f.status !== "closed" &&
           matchesBoardSource(f, source) &&
-          matchesBoardRequestType(f, requestType),
+          matchesBoardRequestType(f, requestType) &&
+          (reviewerId === null || f.reviewer.id === reviewerId),
       ),
-    [feedback, source, requestType],
+    [feedback, source, requestType, reviewerId],
   );
 
   const grouped = React.useMemo(() => {

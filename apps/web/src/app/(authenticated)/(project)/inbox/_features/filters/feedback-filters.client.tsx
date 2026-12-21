@@ -1,6 +1,7 @@
 "use client";
 
 import { REQUEST_TYPE_LABELS, RequestTypeEnum } from "@/app/_domains/feedback";
+import { ReviewerFilter } from "@/app/_domains/project/_components/reviewer-filter.client";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
@@ -39,6 +40,12 @@ type FeedbackFiltersProps = {
   onSourceChange: (source: BoardSource) => void;
   requestType: BoardRequestType | null;
   onRequestTypeChange: (requestType: BoardRequestType | null) => void;
+  /** Undefined until the board has loaded. */
+  reviewers:
+    | React.ComponentProps<typeof ReviewerFilter>["reviewers"]
+    | undefined;
+  reviewerId: string | null;
+  onReviewerChange: (reviewerId: string | null) => void;
   sort: BoardSort;
   onSortChange: (sort: BoardSort) => void;
 };
@@ -89,6 +96,9 @@ export function FeedbackFilters({
   onSourceChange,
   requestType,
   onRequestTypeChange,
+  reviewers,
+  reviewerId,
+  onReviewerChange,
   sort,
   onSortChange,
 }: FeedbackFiltersProps) {
@@ -182,6 +192,14 @@ export function FeedbackFilters({
           <SelectItem value="unclassified">Not classified</SelectItem>
         </SelectContent>
       </Select>
+
+      {reviewers && (
+        <ReviewerFilter
+          reviewers={reviewers}
+          value={reviewerId}
+          onChange={onReviewerChange}
+        />
+      )}
 
       <Select value={sort} onValueChange={onSortChange}>
         <SelectTrigger className="w-full sm:w-[160px]">
