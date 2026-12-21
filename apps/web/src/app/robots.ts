@@ -29,6 +29,7 @@ const PRIVATE_ROUTES = [
   "/users",
   "/conversations",
   "/console",
+  "/developers",
   "/videos",
   "/settings",
   "/review/",

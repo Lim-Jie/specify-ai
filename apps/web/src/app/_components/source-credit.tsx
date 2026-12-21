@@ -23,7 +23,7 @@ export function SourceCredit({ className }: SourceCreditProps) {
         href={SOURCE_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="underline underline-offset-4 hover:text-foreground"
+        className="whitespace-nowrap underline underline-offset-4 hover:text-foreground"
       >
         Source code
       </a>

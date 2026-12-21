@@ -1,5 +1,8 @@
 "use client";
 
+import { CodeSnippet } from "@/app/_components/code-snippet";
+import { SPECIFY_INSTALL_COMMAND } from "@/app/_domains/project/_helpers/specify-snippets";
+import { InstallSnippet } from "@/app/_domains/project/install-snippet/install-snippet.client";
 import { useInstanceOrigin } from "@/app/_hooks/use-instance-origin";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
@@ -10,20 +13,8 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@workspace/ui/components/alert";
-import { CopyButton } from "@workspace/ui/components/copy-button";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@workspace/ui/components/tabs";
 import Link from "next/link";
-
-import {
-  buildSpecifyReactSnippet,
-  buildSpecifyScriptSnippet,
-} from "../../_helpers/specify-snippets";
 
 type InstallSectionProps = {
   projectId: string;
@@ -38,9 +29,9 @@ export function InstallSection({ projectId }: InstallSectionProps) {
 
   return matchQueryStatus(projectQuery, {
     Loading: (
-      <div className="flex flex-col gap-4">
-        <Skeleton className="h-9 w-40" />
-        <Skeleton className="h-16 w-full" />
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-22 w-full" />
+        <Skeleton className="h-56 w-full" />
       </div>
     ),
     Errored: (error) => (
@@ -55,58 +46,27 @@ export function InstallSection({ projectId }: InstallSectionProps) {
       </p>
     ),
     Success: ({ data: project }) => (
-      <div className="flex flex-col gap-4">
-        <Tabs defaultValue="script">
-          <TabsList>
-            <TabsTrigger value="script">Script tag</TabsTrigger>
-            <TabsTrigger value="react">React</TabsTrigger>
-          </TabsList>
-          <TabsContent value="script" className="flex flex-col gap-2">
-            <Snippet
-              code={buildSpecifyScriptSnippet(project.publicId, origin)}
-            />
-            <p className="text-sm text-muted-foreground">
-              Add it to the root layout, so it loads on every page.
-            </p>
-          </TabsContent>
-          <TabsContent value="react" className="flex flex-col gap-2">
-            <Snippet
-              code={buildSpecifyReactSnippet(project.publicId, origin)}
-            />
-            <p className="text-sm text-muted-foreground">
-              The package is not on npm: it comes from packages/assistant in
-              this repository. Use the script tag anywhere else.
-            </p>
-          </TabsContent>
-        </Tabs>
+      <div className="flex flex-col gap-3">
+        <CodeSnippet language="Shell" code={SPECIFY_INSTALL_COMMAND} />
+        <InstallSnippet publicId={project.publicId} origin={origin} />
         <p className="text-sm text-muted-foreground">
-          Only people with a personal link see it. Create one on the{" "}
-          <Link href="/users" className="text-primary hover:underline">
-            Users
+          See the steps for a{" "}
+          <Link
+            href="/developers/local"
+            className="text-primary hover:underline"
+          >
+            local
           </Link>{" "}
-          page.
+          or a{" "}
+          <Link
+            href="/developers/staging"
+            className="text-primary hover:underline"
+          >
+            staging site
+          </Link>
+          .
         </p>
       </div>
     ),
   });
-}
-
-type SnippetProps = {
-  code: string;
-};
-
-function Snippet({ code }: SnippetProps) {
-  return (
-    <div className="relative rounded-md border bg-muted p-3 pr-10">
-      <pre className="font-mono text-sm leading-relaxed break-words whitespace-pre-wrap">
-        <code>{code}</code>
-      </pre>
-      <CopyButton
-        content={code}
-        variant="ghost"
-        size="icon-xs"
-        className="absolute top-2 right-2"
-      />
-    </div>
-  );
 }

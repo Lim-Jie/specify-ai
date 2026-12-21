@@ -1,5 +1,6 @@
 import { AppLogoMark } from "@/app/_components/app-logo";
 import { SourceCredit } from "@/app/_components/source-credit";
+import { isCloud } from "@/utils/environment/env";
 import {
   Sidebar,
   SidebarContent,
@@ -36,17 +37,20 @@ export async function AuthenticatedSidebar({
       </SidebarContent>
 
       <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Documentation">
-              <a href="/docs" target="_blank" rel="noopener noreferrer">
-                <BookOpen />
-                <span>Documentation</span>
-                <ArrowUpRight className="size-3.5 text-muted-foreground" />
-              </a>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        {/* `/docs` exists in cloud mode only. Elsewhere it leads to the login. */}
+        {isCloud() && (
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Documentation">
+                <a href="/docs" target="_blank" rel="noopener noreferrer">
+                  <BookOpen />
+                  <span>Documentation</span>
+                  <ArrowUpRight className="size-3.5 text-muted-foreground" />
+                </a>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        )}
         <SidebarUserDropdown />
         <SourceCredit className="px-2 pb-1" />
       </SidebarFooter>

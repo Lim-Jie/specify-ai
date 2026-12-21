@@ -3,7 +3,7 @@ import { normalizeDomain } from "./normalize-domain";
 // Checked via URL.hostname — parsed, so "localhost.evil.com" does NOT match.
 const LOCALHOST_HOSTNAMES = new Set(["localhost", "127.0.0.1", "::1"]);
 
-function isLocalhostOrigin(origin: string): boolean {
+export function isLocalhostOrigin(origin: string): boolean {
   try {
     return LOCALHOST_HOSTNAMES.has(new URL(origin).hostname);
   } catch {
