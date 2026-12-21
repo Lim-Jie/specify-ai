@@ -25,6 +25,9 @@ const nextConfig = {
   async redirects() {
     return [
       { source: "/reviewers", destination: "/users", permanent: true },
+      // The Task board is hidden for now. Home opens the same links, such as
+      // `?feedbackId=` from an email. Temporary, so no browser remembers it.
+      { source: "/inbox", destination: "/home", permanent: false },
       {
         source: "/docs/widget/other-frameworks",
         destination: "/docs/widget/install/other-frameworks",

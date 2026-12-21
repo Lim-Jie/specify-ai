@@ -5,10 +5,11 @@ import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
+import { Button } from "@workspace/ui/components/button";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { format } from "date-fns";
-import Link from "next/link";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
+import { useState } from "react";
 import { FeedbackDetailPanel } from "../../inbox/_features/feedback-panel/feedback-detail-panel.client";
 import type { ListFeedbackOutput } from "../../inbox/_services/list-feedback";
 import { BOARD_STATUSES, countByStatus } from "../_helpers/count-by-status";
@@ -18,9 +19,9 @@ type RecentFeedbackProps = {
   projectId: string;
 };
 
-const SHOWN = 20;
+const SHOWN_AT_FIRST = 20;
 
-/** The latest Feedback of everyone, opened in place. The Task board has all. */
+/** The Feedback of everyone, the latest first, opened in place. */
 export function RecentFeedback({ projectId }: RecentFeedbackProps) {
   const trpc = useTRPC();
   const [selectedFeedbackId, setSelectedFeedbackId] =
@@ -49,7 +50,7 @@ export function RecentFeedback({ projectId }: RecentFeedbackProps) {
         Empty: <FeedbackList feedback={[]} onOpen={setSelectedFeedbackId} />,
         Success: ({ data }) => (
           <FeedbackList
-            // Archived ones are off the Task board, so they are off this list.
+            // Archived ones are put away, so they are off this list.
             feedback={data.filter((item) => item.status !== "closed")}
             onOpen={setSelectedFeedbackId}
           />
@@ -77,25 +78,20 @@ function FeedbackList({ feedback, onOpen }: FeedbackListProps) {
     "status",
     parseAsStringLiteral(BOARD_STATUSES),
   );
-  const shown = status
+  const [isExpanded, setIsExpanded] = useState(false);
+  const matching = status
     ? feedback.filter((item) => item.status === status)
     : feedback;
+  const shown = isExpanded ? matching : matching.slice(0, SHOWN_AT_FIRST);
 
   return (
     <>
-      <div className="flex items-baseline justify-between gap-3 text-sm">
-        <h2 className="font-medium">
-          Comments{" "}
-          <span className="text-muted-foreground tabular-nums">
-            {feedback.length}
-          </span>
-        </h2>
-        {shown.length > SHOWN && (
-          <Link href="/inbox" className="underline underline-offset-4">
-            View all
-          </Link>
-        )}
-      </div>
+      <h2 className="text-sm font-medium">
+        Comments{" "}
+        <span className="text-muted-foreground tabular-nums">
+          {feedback.length}
+        </span>
+      </h2>
       {feedback.length > 0 && (
         <FeedbackStatusFilter
           counts={countByStatus(feedback)}
@@ -111,7 +107,7 @@ function FeedbackList({ feedback, onOpen }: FeedbackListProps) {
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {shown.slice(0, SHOWN).map((item) => (
+          {shown.map((item) => (
             <li key={item.id}>
               <FeedbackLinkCard
                 feedback={{
@@ -128,6 +124,16 @@ function FeedbackList({ feedback, onOpen }: FeedbackListProps) {
             </li>
           ))}
         </ul>
+      )}
+      {shown.length < matching.length && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="self-center"
+          onClick={() => setIsExpanded(true)}
+        >
+          Show all {matching.length}
+        </Button>
       )}
     </>
   );

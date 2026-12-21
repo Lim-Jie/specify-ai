@@ -5,15 +5,12 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
-import { ExternalLink, MoreVertical, SquareKanban, Trash2 } from "lucide-react";
-import Link from "next/link";
+import { ExternalLink, MoreVertical, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { serializeBoardSource } from "@/app/(authenticated)/(project)/inbox/_helpers/board-source";
 import type { GetVideoOutput } from "../_services/get-video";
 import { DeleteVideoDialog } from "@/app/_domains/video/video-actions/delete-video-dialog.client";
 import { useVideoActions } from "@/app/_domains/video/video-actions/use-video-actions";
@@ -85,17 +82,6 @@ export function VideoPageHeader({ video }: VideoPageHeaderProps) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link
-                href={`/inbox?source=${encodeURIComponent(
-                  serializeBoardSource({ kind: "video", videoId: video.id }),
-                )}`}
-              >
-                <SquareKanban className="size-4" />
-                View on Task board
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
               onSelect={() => setIsDeleteOpen(true)}

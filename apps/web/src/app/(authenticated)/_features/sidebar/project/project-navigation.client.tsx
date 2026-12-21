@@ -16,7 +16,6 @@ import {
   House,
   MessagesSquare,
   Settings2,
-  SquareKanban,
   SquarePlay,
   Users,
 } from "lucide-react";
@@ -32,7 +31,6 @@ export function ProjectNavigation() {
 
   const items = [
     { label: "Home", href: "/home" as const, icon: House },
-    { label: "Task board", href: "/inbox" as const, icon: SquareKanban },
     { label: "Users", href: "/users" as const, icon: Users },
     { label: "Videos", href: "/videos" as const, icon: SquarePlay },
     {
@@ -88,7 +86,7 @@ export function ProjectNavigation() {
                     <span>{item.label}</span>
                   </Link>
                 </SidebarMenuButton>
-                {item.href === "/inbox" && (
+                {item.href === "/home" && (
                   <InboxNewCountBadge projectId={activeProject.id} />
                 )}
               </SidebarMenuItem>
