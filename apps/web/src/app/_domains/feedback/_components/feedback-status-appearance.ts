@@ -1,9 +1,10 @@
-import { Archive, CircleCheck, CircleDashed, CircleDot } from "lucide-react";
+import { Archive, CircleDashed, Square } from "lucide-react";
+import { ResolvedIcon } from "./resolved-icon";
 
 // Colour is reserved for status, so the rest of the board stays neutral.
 const FEEDBACK_STATUS_APPEARANCE = {
   new: {
-    icon: CircleDot,
+    icon: Square,
     iconClassName: "text-blue-500",
     swatchClassName: "bg-blue-500",
     pillClassName:
@@ -17,7 +18,7 @@ const FEEDBACK_STATUS_APPEARANCE = {
       "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
   },
   resolved: {
-    icon: CircleCheck,
+    icon: ResolvedIcon,
     iconClassName: "text-success",
     swatchClassName: "bg-success",
     pillClassName: "border-success/30 bg-success/10 text-success",
