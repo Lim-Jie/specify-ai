@@ -23,16 +23,11 @@
     "build:packages": "turbo run build --filter='@fasterfixes/*' --filter=specify-ai",
     "check:packages": "pnpm build:packages && turbo run typecheck lint --filter='@fasterfixes/*' --filter=specify-ai && pnpm publint",
     "publint": "pnpm -r --filter \"@fasterfixes/*\" --filter specify-ai exec publint --strict",
-    "changeset": "changeset",
-    "version-packages": "changeset version && pnpm install --lockfile-only && prettier --write \"**/CHANGELOG.md\" pnpm-lock.yaml",
-    "release": "pnpm build:packages && changeset publish",
     "prepare": "husky",
     "sandcastle": "caffeinate -di npx tsx .sandcastle/main.mts"
   },
   "devDependencies": {
     "@ai-hero/sandcastle": "^0.12.0",
-    "@changesets/changelog-github": "^1.0.1",
-    "@changesets/cli": "^3.0.3",
     "@workspace/typescript-config": "workspace:*",
     "husky": "^9.1.7",
     "knip": "^6.38.0",
