@@ -5,10 +5,10 @@ import { ERROR_BOUNDARY_COPY } from "@/app/_constants/error-screens";
 import { ThemeProvider } from "@/app/_providers/theme-provider.client";
 import { Button } from "@workspace/ui/components/button";
 import "@workspace/ui/globals.css";
-import { JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Hanken_Grotesk, JetBrains_Mono } from "next/font/google";
 import { useEffect } from "react";
 
-const fontSans = Space_Grotesk({
+const fontSans = Hanken_Grotesk({
   subsets: ["latin"],
   variable: "--font-sans",
 });
