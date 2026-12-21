@@ -96,6 +96,26 @@ describe("startSpecify", () => {
     );
   });
 
+  it("says so and uses the default corner when the position is not one", () => {
+    stubDashboard({ status: 200, body: {} });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    window.localStorage.setItem(STORAGE_KEY_TOKEN, "tok_1");
+    window.history.replaceState(null, "", "/");
+
+    specify = startSpecify(
+      { ...OPTIONS, position: "centre" as never },
+      { startWidget, loadVoice: vi.fn() },
+    );
+
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("`position`"));
+    expect(startWidget).toHaveBeenCalledWith(
+      expect.objectContaining({ position: undefined }),
+      "tok_1",
+      expect.anything(),
+    );
+    warn.mockRestore();
+  });
+
   it("asks for a PIN at `?specify` and keeps the token a right one gives", async () => {
     const fetchDouble = stubDashboard({
       status: 200,

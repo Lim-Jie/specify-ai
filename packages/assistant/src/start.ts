@@ -266,6 +266,17 @@ function mountTools(
   return { destroy };
 }
 
+/** Plain JavaScript and the script tag can pass anything. */
+function readPosition(position: SpecifyOptions["position"]) {
+  if (position === undefined || WIDGET_POSITIONS.includes(position)) {
+    return position;
+  }
+  console.warn(
+    `[specify] \`position\` must be one of ${WIDGET_POSITIONS.join(", ")}.`,
+  );
+  return undefined;
+}
+
 /**
  * Starts the Faster Fixes Widget and the assistant for a Reviewer. For anybody
  * else, or inside the assistant's own copy of the site, nothing happens, except
@@ -285,6 +296,7 @@ export function startSpecify(
   }
   const options = {
     ...input,
+    position: readPosition(input.position),
     color: input.color ?? THEME_COLOR,
     apiOrigin: input.apiOrigin.replace(/\/$/, ""),
   };
