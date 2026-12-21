@@ -1,4 +1,3 @@
-import { APP_URL } from "@/app/_constants/app";
 import type { MetadataRoute } from "next";
 
 // AI training crawlers that scrape content for model training, not search
@@ -55,6 +54,5 @@ export default function robots(): MetadataRoute.Robots {
         disallow: PRIVATE_ROUTES,
       },
     ],
-    sitemap: `${APP_URL}/sitemap.xml`,
   };
 }

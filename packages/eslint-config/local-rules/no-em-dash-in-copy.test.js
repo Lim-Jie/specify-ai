@@ -22,7 +22,7 @@ const ruleTester = new RuleTester({
 const DASH = String.fromCodePoint(0x2014);
 
 const FEATURE =
-  "/repo/apps/web/src/app/(public)/pricing/_features/plan-card.tsx";
+  "/repo/apps/web/src/app/(authenticated)/pricing/_features/plan-card.tsx";
 
 ruleTester.run("no-em-dash-in-copy", noEmDashInCopyRule, {
   valid: [

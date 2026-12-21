@@ -5,14 +5,11 @@ export { getNarratedRecordingMonth } from "./_helpers/get-narrated-recording-mon
 export {
   AGENT_API_RATE_LIMITS,
   PAID_PLAN_NAMES,
-  PLAN_DESCRIPTIONS,
   PLAN_FEATURES,
   PLAN_LIMITS,
-  PLAN_PRICES,
   SubscriptionPlanName,
   SubscriptionStatus,
 } from "./_helpers/subscription-plans";
-export type { PlanFeature } from "./_helpers/subscription-plans";
 export type {
   FeatureGate,
   LimitableResource,

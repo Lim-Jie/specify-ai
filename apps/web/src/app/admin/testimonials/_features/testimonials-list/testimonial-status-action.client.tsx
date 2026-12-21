@@ -26,7 +26,7 @@ const ACTIONS: Record<
   published: {
     label: "Publish",
     title: "Publish this testimonial?",
-    description: "It becomes visible on the Faster Fixes website.",
+    description: "It is marked as approved. No public page shows it yet.",
     success: "Testimonial published",
   },
   rejected: {
@@ -38,8 +38,7 @@ const ACTIONS: Record<
   pending: {
     label: "Unpublish",
     title: "Unpublish this testimonial?",
-    description:
-      "It is removed from the Faster Fixes website and goes back to review.",
+    description: "It goes back to review.",
     success: "Testimonial unpublished",
   },
 };

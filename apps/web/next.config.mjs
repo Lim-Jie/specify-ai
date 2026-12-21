@@ -1,4 +1,3 @@
-import { createMDX } from "fumadocs-mdx/next";
 import process from "node:process";
 
 /** @type {import('next').NextConfig} */
@@ -24,59 +23,12 @@ const nextConfig = {
 
   async redirects() {
     return [
+      // There is no public site: the login sends a signed-in user on to Home.
+      { source: "/", destination: "/login", permanent: false },
       { source: "/reviewers", destination: "/users", permanent: true },
       // The Task board is hidden for now. Home opens the same links, such as
       // `?feedbackId=` from an email. Temporary, so no browser remembers it.
       { source: "/inbox", destination: "/home", permanent: false },
-      {
-        source: "/docs/widget/other-frameworks",
-        destination: "/docs/widget/install/other-frameworks",
-        permanent: true,
-      },
-      {
-        source: "/docs/widget/react",
-        destination: "/docs/widget/install/react",
-        permanent: true,
-      },
-      {
-        source: "/docs/widget/script-embed",
-        destination: "/docs/widget/install/script-embed",
-        permanent: true,
-      },
-      {
-        // Social caches and shared links still point at the blog's former card route.
-        source: "/blog/:slug/og",
-        destination: "/og/blog/:slug",
-        permanent: true,
-      },
-      {
-        source: "/docs/widget/use-feedback-hook",
-        destination: "/docs/widget/control-the-widget",
-        permanent: true,
-      },
-      {
-        // ADR-0031: renamed in the docs only, the path and token prefix keep "agent".
-        source: "/docs/api-reference/agent-api",
-        destination: "/docs/api-reference/rest-api",
-        permanent: true,
-      },
-      {
-        source: "/docs/concepts/agent-tokens",
-        destination: "/docs/concepts/api-tokens",
-        permanent: true,
-      },
-      {
-        // Renamed so the docs no longer present the Widget's API as one to integrate with.
-        source: "/docs/api-reference/feedback-api",
-        destination: "/docs/api-reference/widget-api",
-        permanent: true,
-      },
-      {
-        // The blog post was rewritten as this alternatives page.
-        source: "/blog/bugherd-alternatives",
-        destination: "/alternatives/bugherd",
-        permanent: true,
-      },
     ];
   },
 
@@ -127,18 +79,6 @@ const nextConfig = {
         hostname: "lh3.googleusercontent.com",
       },
 
-      // S3 buckets
-      {
-        protocol: "https",
-        hostname: "readyjs-dev.s3.eu-west-3.amazonaws.com",
-      },
-
-      // R2 bucket
-      {
-        protocol: "https",
-        hostname: "pub-c5726c6e6e084e2eb959739e0af1646a.r2.dev",
-      },
-
       // for testing
       {
         protocol: "https",
@@ -156,6 +96,4 @@ const nextConfig = {
   },
 };
 
-const withMDX = createMDX();
-
-export default withMDX(nextConfig);
+export default nextConfig;

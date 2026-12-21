@@ -2,9 +2,8 @@
 # Runs the web dev server in the background: `start` returns once it answers,
 # `stop` ends it, `status` reports it.
 #
-# Cloud mode is forced on: a checkout without apps/web/.env, such as a
-# Sandcastle worktree, would otherwise redirect the marketing routes (/,
-# /pricing, /docs, /blog) to /login, as a self-hosted instance does.
+# Cloud mode is forced on: billing and plan limits stay hidden without it, so a
+# checkout without apps/web/.env, such as a Sandcastle worktree, would not show them.
 #
 # Next allows one dev server per app and records its PID and URL in
 # .next/dev/lock, so the PID comes from there. Matching the command line, as

@@ -1,16 +1,9 @@
 import { APP_DESCRIPTION, APP_NAME, APP_URL } from "@/app/_constants/app";
-import {
-  OG_IMAGE_SIZE,
-  SITE_NAME,
-  SITE_OG_LOCALE,
-  SITE_TAGLINE,
-} from "@/app/_constants/seo";
 import { GoogleAnalytics } from "@/app/_components/google-analytics.client";
 import { TRPCProviderWrapper as TRPCProvider } from "@/lib/trpc/trpc-provider.client";
 import { isCloud } from "@/utils/environment/env";
 import { Analytics } from "@vercel/analytics/next";
 import "@workspace/ui/globals.css";
-import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata } from "next";
 import { Hanken_Grotesk, JetBrains_Mono } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -30,17 +23,6 @@ const fontMono = JetBrains_Mono({
   variable: "--font-mono",
 });
 
-// Pages outside `(public)` set no social metadata of their own and share the
-// home page's card.
-const defaultOgImage = {
-  url: "/og",
-  ...OG_IMAGE_SIZE,
-  alt: `${SITE_NAME}: ${SITE_TAGLINE}`,
-  type: "image/png",
-};
-// The card shows the marketing site, which only the cloud instance has.
-const images = isCloud() ? [defaultOgImage] : [];
-
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   title: {
@@ -51,12 +33,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: APP_NAME,
-    locale: SITE_OG_LOCALE,
-    images,
-  },
-  twitter: {
-    card: "summary_large_image",
-    images,
+    locale: "en_US",
   },
   robots: {
     index: true,
@@ -64,7 +41,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: "/favicon.ico",
-    apple: "/apple-touch-icon.png",
+    apple: "/images/apple-touch-icon.png",
   },
 };
 
@@ -89,9 +66,7 @@ export default function RootLayout({
               <NuqsAdapter>
                 <StopImpersonateButton />
 
-                <AppFeedbackProvider>
-                  <RootProvider>{children}</RootProvider>
-                </AppFeedbackProvider>
+                <AppFeedbackProvider>{children}</AppFeedbackProvider>
 
                 <Toaster />
               </NuqsAdapter>

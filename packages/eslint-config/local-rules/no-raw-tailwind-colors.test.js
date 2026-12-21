@@ -23,9 +23,7 @@ const configuredOptions = [
     allowPatterns: [
       "^fill-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d{2,3}$",
     ],
-    ignorePathPatterns: [
-      "/\\(home\\)/_features/hero/hero-flow-animation\\.client\\.tsx$",
-    ],
+    ignorePathPatterns: ["/_features/home/drawing\\.tsx$"],
   },
 ];
 
@@ -53,9 +51,9 @@ ruleTester.run("no-raw-tailwind-colors", noRawTailwindColorsRule, {
       options: configuredOptions,
     },
     {
-      name: "a raw color in a home page illustration, exempt by path",
+      name: "a raw color in a drawing, exempt by path",
       filename:
-        "/repo/apps/web/src/app/(public)/(home)/_features/hero/hero-flow-animation.client.tsx",
+        "/repo/apps/web/src/app/(authenticated)/_features/home/drawing.tsx",
       code: `const Hero = () => <span className="text-red-500" />;\n`,
       options: configuredOptions,
     },

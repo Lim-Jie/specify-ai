@@ -1,19 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { corsHeaders } from "@/server/cors";
-import { isCloud } from "@/utils/environment/env";
-
-// Routes only available on the official cloud-hosted instance.
-// Self-hosted users are redirected to /login for these paths.
-const CLOUD_ONLY_ROUTES = [
-  "/",
-  "/pricing",
-  "/docs",
-  "/blog",
-  "/privacy-policy",
-  "/terms",
-  "/terms-of-sale",
-];
 
 // Widget-facing routes that need CORS for cross-origin browser requests
 function needsCors(pathname: string): boolean {
@@ -48,20 +35,7 @@ export function proxy(request: NextRequest) {
     return response;
   }
 
-  // Cloud/self-hosted proxy
-  if (!isCloud() && isCloudOnlyRoute(pathname)) {
-    return NextResponse.redirect(new URL("/login", request.url));
-  }
-
   return NextResponse.next();
-}
-
-function isCloudOnlyRoute(pathname: string): boolean {
-  // Exact match or prefix match for nested routes (e.g. /docs/getting-started)
-  return CLOUD_ONLY_ROUTES.some(
-    (route) =>
-      pathname === route || (route !== "/" && pathname.startsWith(`${route}/`)),
-  );
 }
 
 export const config = {
@@ -70,7 +44,5 @@ export const config = {
     "/api/v1/widget/:path*",
     "/api/v1/feedback/:path*",
     "/api/v1/voice/:path*",
-    // Non-static routes (cloud/self-hosted proxy)
-    "/((?!api|_next/static|_next/image|favicon\\.ico|sitemap\\.xml|robots\\.txt).*)",
   ],
 };

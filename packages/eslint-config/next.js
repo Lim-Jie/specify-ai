@@ -51,9 +51,8 @@ const schemaPurityOptions = {
 // a named export, and the client suffix rule cannot ask one that carries a
 // `'use client'` directive for a `.client.tsx` name.
 //
-// `route.ts`, `proxy.ts`, `instrumentation.ts` and `mdx-components.tsx` are not
-// here: the framework reads named exports from them, so they meet both
-// conventions as they are.
+// `route.ts`, `proxy.ts` and `instrumentation.ts` are not here: the framework
+// reads named exports from them, so they meet both conventions as they are.
 const nextSpecialFilenames = [
   "apple-icon",
   "default",
@@ -180,19 +179,6 @@ const rawTailwindColorOptions = {
   // Allow explicit palette classes for charting or third-party styling edge-cases.
   allowPatterns: [
     "^fill-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d{2,3}$",
-  ],
-  // The home page and feature page illustrations only: drawn mock screens keep
-  // fixed colours on purpose, independently of the theme.
-  ignorePathPatterns: [
-    "/\\(home\\)/_features/hero/hero-flow-[^/]+\\.tsx$",
-    "/\\(home\\)/_features/how-it-works/flow-animations\\.tsx$",
-    "/\\(home\\)/_features/before-after-section\\.tsx$",
-    "/\\(home\\)/_features/problem/problem-chat-animation\\.client\\.tsx$",
-    "/\\(home\\)/_features/context/context-illustrations\\.tsx$",
-    "/features/website-annotation/_components/illustrations/[^/]+\\.tsx$",
-    "/features/actionable-bug-reports/_components/illustrations/[^/]+\\.tsx$",
-    "/features/narrated-recording/_components/illustrations/[^/]+\\.tsx$",
-    "/features/_components/typed-never-captured-animation\\.tsx$",
   ],
 };
 
@@ -422,14 +408,9 @@ const notDisableableRules = [
  * @type {import("eslint").Linter.Config[]}
  * */
 export const nextJsConfig = withBinarySeverity([
-  // Next.js and Fumadocs write these; they are build output, not source.
+  // Next.js writes these; they are build output, not source.
   {
-    ignores: [
-      ".next/**",
-      ".source/**",
-      "next-env.d.ts",
-      "public/recording-player/**",
-    ],
+    ignores: [".next/**", "next-env.d.ts", "public/recording-player/**"],
   },
   ...baseConfig,
   {
@@ -567,9 +548,6 @@ export const nextJsConfig = withBinarySeverity([
     },
   },
   ...componentShapeConfig,
-  // MDX is the other half of the em dash convention of `base.js`, and ESLint
-  // cannot parse it: `apps/web/src/mdx-no-em-dash.test.ts` reads those files
-  // directly.
   {
     // react-hook-form, used by the web app only: the form state stays with the
     // form, and a form is not rewritten from an effect.
@@ -625,12 +603,6 @@ export const nextJsConfig = withBinarySeverity([
           // file sits beside them.
           structuralCheckPathPatterns: [
             "/src/app/_domains/domain-cycles\\.test\\.ts$",
-            "/src/mdx-no-em-dash\\.test\\.ts$",
-            "/src/competitor-price-literals\\.test\\.ts$",
-            "/src/plan-facts\\.test\\.ts$",
-            "/src/former-api-names\\.test\\.ts$",
-            "/src/widget-labels-documented\\.test\\.ts$",
-            "/src/webhook-events-documented\\.test\\.ts$",
             "/src/server/server-only-alias\\.test\\.ts$",
             // Not structural: it tests the error formatter of `trpc.ts` under
             // a behaviour name. Listed until it is renamed `trpc.test.ts`.

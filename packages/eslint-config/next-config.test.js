@@ -17,7 +17,7 @@ const SERVICE =
 const SCHEMA =
   "src/app/_domains/subscription/_services/upgrade-subscription.schema.ts";
 const FEATURE =
-  "src/app/(public)/_features/github-stars/github-stars-button.client.tsx";
+  "src/app/(authenticated)/_features/status/status-badge.client.tsx";
 const SERVICE_TEST =
   "src/app/_domains/organization/_services/create-organization.test.ts";
 
@@ -241,24 +241,22 @@ describe("every convention rule is on", () => {
       await severityFor("src/app/api/v1/agent/_services/require-agent-auth.ts"),
     ).toBe(2);
     expect(
-      await severityFor("src/app/(public)/_services/get-github-stars.ts"),
+      await severityFor(
+        "src/app/(authenticated)/_services/get-project-usage.ts",
+      ),
     ).toBe(2);
   });
 
   // Every option the config passes is one a rule reads, and every ignore
   // pattern matches a file that exists: a dead pattern reads as a live
   // exemption to the next person to touch the list.
-  it("passes no-raw-tailwind-colors its allowlist and the nine illustration exemptions", () => {
+  it("passes no-raw-tailwind-colors its allowlist and no exempt file", () => {
     const entry = onlyEntryFor("local/no-raw-tailwind-colors");
     const [severity, options] = entry.rules["local/no-raw-tailwind-colors"];
 
     expect(severity).toBe("error");
-    expect(Object.keys(options)).toEqual([
-      "allowPatterns",
-      "ignorePathPatterns",
-    ]);
+    expect(Object.keys(options)).toEqual(["allowPatterns"]);
     expect(options.allowPatterns).toHaveLength(1);
-    expect(options.ignorePathPatterns).toHaveLength(9);
   });
 
   // One pattern rather than a list of loose ones: it names the whole basename
@@ -308,9 +306,13 @@ describe("every convention rule is on", () => {
     );
 
     expect(
-      await severityFor("src/app/(public)/_services/get-github-stars.ts"),
+      await severityFor(
+        "src/app/(authenticated)/_services/get-project-usage.ts",
+      ),
     ).toBe(2);
-    expect(await severityFor("src/app/(public)/x.trpc.mutation.ts")).toBe(2);
+    expect(
+      await severityFor("src/app/(authenticated)/x.trpc.mutation.ts"),
+    ).toBe(2);
   });
 });
 
@@ -570,7 +572,7 @@ describe("the server folder import lock", () => {
     );
     const relativeRouteGroup = await restrictedImportsFor(
       "src/server/trpc/context.ts",
-      "../../app/(public)/trpc-router",
+      "../../app/(authenticated)/trpc-router",
     );
 
     expect(relativeDeep.map((message) => message.severity)).toEqual([2]);
@@ -602,7 +604,7 @@ describe("the server folder import lock", () => {
     expect(
       await restrictedImportsFor(
         "src/server/trpc/context.ts",
-        "@/app/(public)/trpc-router",
+        "@/app/(authenticated)/trpc-router",
       ),
     ).toHaveLength(1);
   });
@@ -980,7 +982,7 @@ describe("the layer import table", () => {
     it("accepts a domain import from a route scope", async () => {
       expect(
         await layerMessagesFor(
-          "src/app/(public)/_components/seo/software-application-schema.tsx",
+          "src/app/(authenticated)/_components/plan-card.tsx",
           importing("@/app/_domains/subscription"),
         ),
       ).toEqual([]);
@@ -1140,7 +1142,7 @@ describe("no-default-export", () => {
   it("spares the Next.js special files the framework gives a default export", async () => {
     for (const file of [
       "src/app/layout.tsx",
-      "src/app/(public)/(home)/page.tsx",
+      "src/app/(auth)/login/page.tsx",
       "src/app/(authenticated)/error.tsx",
       "src/app/not-found.tsx",
       "src/app/sitemap.ts",
@@ -1195,20 +1197,7 @@ describe("require-server-action-suffix", () => {
 });
 
 describe("no-raw-tailwind-colors", () => {
-  const ILLUSTRATION_FILES = [
-    "src/app/(public)/(home)/_features/hero/hero-flow-animation.client.tsx",
-    "src/app/(public)/(home)/_features/how-it-works/flow-animations.tsx",
-    "src/app/(public)/(home)/_features/before-after-section.tsx",
-    "src/app/(public)/(home)/_features/problem/problem-chat-animation.client.tsx",
-    "src/app/(public)/(home)/_features/context/context-illustrations.tsx",
-    "src/app/(public)/features/website-annotation/_components/illustrations/report-anatomy-illustration.tsx",
-    "src/app/(public)/features/actionable-bug-reports/_components/illustrations/issue-and-slack-illustration.tsx",
-    "src/app/(public)/features/narrated-recording/_components/illustrations/narrated-hero-animation.tsx",
-    "src/app/(public)/features/_components/typed-never-captured-animation.tsx",
-  ];
-
-  // Two classes the hue-to-token table reports, so an empty result proves the
-  // path was ignored rather than the hues being unreported.
+  // Two classes the hue-to-token table reports.
   const MOCK_SCREEN = `const Mock = () => <span className="bg-zinc-800 text-red-500" />;\n`;
 
   async function rawColorWarningsFor(file, source = MOCK_SCREEN) {
@@ -1224,15 +1213,9 @@ describe("no-raw-tailwind-colors", () => {
     );
   }
 
-  it("ignores the home page and feature page illustration files", async () => {
-    for (const file of ILLUSTRATION_FILES) {
-      expect([file, await rawColorWarningsFor(file)]).toEqual([file, []]);
-    }
-  });
-
-  it("still reports a neighbour of the illustration files", async () => {
+  it("reports raw hues and names the token to use", async () => {
     const messages = await rawColorWarningsFor(
-      "src/app/(public)/(home)/_features/hero/hero-title.tsx",
+      "src/app/(authenticated)/_features/home/home-title.tsx",
     );
 
     expect(messages.map((message) => message.message)).toEqual([

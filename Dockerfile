@@ -43,8 +43,7 @@ ENV NODE_ENV=production \
     PORT=3000 \
     STORAGE_LOCAL_PATH=/data/storage
 COPY --from=build /app ./
-# Next.js and fumadocs write under the app directory at runtime. Dependencies stay
-# owned by root.
+# Next.js writes under the app directory at runtime. Dependencies stay owned by root.
 COPY --from=build --chown=node:node /web ./apps/web
 RUN mkdir -p /data/storage && chown node:node /data/storage
 USER node

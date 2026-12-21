@@ -119,12 +119,6 @@ export const AGENT_API_RATE_LIMITS = {
   [SubscriptionPlanName.Agency]: { write: 1000, read: 5000 },
 } as const;
 
-export const PLAN_PRICES = {
-  [SubscriptionPlanName.Free]: 0,
-  [SubscriptionPlanName.Pro]: 20,
-  [SubscriptionPlanName.Agency]: 99,
-} as const;
-
 export const PLAN_DESCRIPTIONS = {
   [SubscriptionPlanName.Free]:
     "Get started with one project. Ideal for testing and solo use.",
@@ -146,12 +140,11 @@ function narratedRecordingFeature(plan: SubscriptionPlanName) {
   };
 }
 
-/** One line of a Plan's feature list; `href` links the line to the page that explains it. */
+/** One line of a Plan's feature list. */
 export type PlanFeature = {
   id: string;
   label: string;
   highlighted: boolean;
-  href?: `/${string}`;
 };
 
 export const PLAN_FEATURES: Record<SubscriptionPlanName, PlanFeature[]> = {
@@ -249,7 +242,6 @@ export const PLAN_FEATURES: Record<SubscriptionPlanName, PlanFeature[]> = {
       id: "webhooks",
       label: "Webhooks",
       highlighted: false,
-      href: "/docs/webhooks/overview",
     },
     {
       id: "white_label",

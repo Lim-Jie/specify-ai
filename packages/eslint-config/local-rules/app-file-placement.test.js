@@ -82,7 +82,7 @@ ruleTester.run("app-file-placement", appFilePlacementRule, {
     },
     {
       name: "a server component outside _services/",
-      filename: `${APP}/(public)/_components/header.server.tsx`,
+      filename: `${APP}/(authenticated)/_components/header.server.tsx`,
       code: CODE,
     },
     {
@@ -97,7 +97,7 @@ ruleTester.run("app-file-placement", appFilePlacementRule, {
     },
     {
       name: "a Next.js special file at a route segment",
-      filename: `${APP}/(public)/blog/[slug]/page.tsx`,
+      filename: `${APP}/(authenticated)/blog/[slug]/page.tsx`,
       code: CODE,
     },
     {
@@ -181,7 +181,7 @@ ruleTester.run("app-file-placement", appFilePlacementRule, {
     },
     {
       name: "a schema at a route root",
-      filename: `${APP}/(public)/contact/contact.schema.ts`,
+      filename: `${APP}/(authenticated)/contact/contact.schema.ts`,
       code: CODE,
       errors: [{ messageId: "schemaOutsideServices" }],
     },
@@ -217,7 +217,7 @@ ruleTester.run("app-file-placement", appFilePlacementRule, {
     },
     {
       name: "a folder named after the single component it wraps",
-      filename: `${APP}/(public)/_components/footer/footer.tsx`,
+      filename: `${APP}/(authenticated)/_components/footer/footer.tsx`,
       code: CODE,
       errors: [{ messageId: "componentWrapperFolder" }],
     },

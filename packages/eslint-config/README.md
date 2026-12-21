@@ -92,10 +92,8 @@ every exported config to it.
 The core `no-restricted-imports` is the
 `src/server/**` deep-import lock and nothing else.
 
-Three conventions of the tree are held by a test in `apps/web` rather than by lint, because each is
-a property of the whole tree: `src/app/_domains/domain-cycles.test.ts` (no domain import cycle),
-`src/mdx-no-em-dash.test.ts` (no em dash in the MDX content) and `src/plan-facts.test.ts` (plan
-limits and prices on the marketing pages come from `PLAN_LIMITS` and `PLAN_PRICES`).
+One convention of the tree is held by a test in `apps/web` rather than by lint, because it is a
+property of the whole tree: `src/app/_domains/domain-cycles.test.ts` (no domain import cycle).
 
 ## How the rules behave
 
@@ -109,7 +107,7 @@ a disable comment.
 Twelve rules take options from `next.js`: the eleven the table's last column names, and
 `test-file-placement`, whose one option is inline. Nine of them take options of their own: `require-schema-conventions`
 (`requirePascalCaseSchema`, `requireSingularInput`), `no-raw-tailwind-colors`
-(`allowPatterns`, `ignorePathPatterns` for the six home page illustrations),
+(`allowPatterns`),
 `no-client-import-of-server-folder` (`allowImportPatterns`, the sanctioned
 client imports of the server folder, empty today), `services-verb-prefix`
 (`readVerbs`, `writeVerbs`, `exemptSuffixes`, the service naming vocabulary),
@@ -248,9 +246,7 @@ a static chunk of a template literal, and names the replacement: a comma, a
 colon or a period, whichever reads correctly in the sentence. A comment is not
 user-facing, so the rule never visits one. It does not sort user-facing strings
 from internal ones, because an internal string has no use for the character
-either. MDX is the other half of the convention and ESLint cannot parse it:
-`apps/web/src/mdx-no-em-dash.test.ts` reads those files directly and fails on
-the same character.
+either.
 
 `local-rules/imports.js` is the shared import view, not a rule: it visits the
 four import forms (static `import`, `export … from`, `export *`, dynamic

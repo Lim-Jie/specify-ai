@@ -4,8 +4,6 @@ import { LinearIcon } from "@workspace/ui/components/icons/linear-icon";
 import { SlackIcon } from "@workspace/ui/components/icons/slack-icon";
 import { TrelloIcon } from "@workspace/ui/components/icons/trello-icon";
 import { KeyRound } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { DashboardSection } from "@/app/(authenticated)/_features/dashboard/dashboard-section";
 import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
 import { AgentTokensSection } from "./_features/agent-tokens/agent-tokens-section.client";
@@ -103,25 +101,7 @@ export default async function IntegrationsPage({
               API tokens
             </span>
           }
-          description={
-            <>
-              Tokens that authenticate the Faster Fixes MCP server and the REST
-              API.{" "}
-              <Link
-                href="/docs/mcp/setup"
-                className="text-primary underline underline-offset-4 hover:text-primary/80"
-              >
-                MCP setup guide
-              </Link>
-              {" · "}
-              <Link
-                href={"/docs/api-reference/rest-api" as Route}
-                className="text-primary underline underline-offset-4 hover:text-primary/80"
-              >
-                REST API docs
-              </Link>
-            </>
-          }
+          description="Tokens that authenticate the Faster Fixes MCP server and the REST API."
           cardTitle="API tokens"
           cardClassName="lg:max-w-lg"
         >

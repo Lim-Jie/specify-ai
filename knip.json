@@ -1,6 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["docs/**"],
   "ignoreExportsUsedInFile": true,
   "ignoreIssues": {
     "apps/web/src/**/_services/**/*.ts": ["types"]
@@ -12,10 +11,13 @@
       "ignoreDependencies": ["prettier-plugin-tailwindcss", "tsx"]
     },
     "apps/web": {
-      "entry": ["src/app/**/page.mdx", "mdx-components.tsx"],
       "ignoreFiles": ["src/app/_domains/*/index.ts"],
       "ignoreBinaries": ["portless", "stripe"],
-      "ignoreDependencies": ["@tailwindcss/postcss", "specify-ai"]
+      "ignoreDependencies": [
+        "@tailwindcss/postcss",
+        "specify-ai",
+        "@fasterfixes/widget"
+      ]
     },
     "apps/voice-agent": {
       "ignoreBinaries": ["say", "ffmpeg"]

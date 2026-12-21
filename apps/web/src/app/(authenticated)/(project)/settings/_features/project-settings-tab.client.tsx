@@ -4,7 +4,6 @@ import { DashboardSection } from "@/app/(authenticated)/_features/dashboard/dash
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { AlertTriangleIcon } from "lucide-react";
 
-import { ApiKeyMigrationNotice } from "./api-key-migration-notice.client";
 import { DeleteProjectButton } from "./delete/delete-project-button.client";
 import { GitHubSection } from "./github/github-section.client";
 import { InstallSection } from "./install/install-section.client";
@@ -37,15 +36,6 @@ export function ProjectSettingsTab({ projectId }: ProjectSettingsTabProps) {
         cardClassName="lg:max-w-lg"
       >
         <InstallSection projectId={projectId} />
-      </DashboardSection>
-
-      <DashboardSection
-        title="API key"
-        description="API keys are deprecated. The widget now authenticates with your Project ID."
-        cardTitle="API key (deprecated)"
-        cardClassName="lg:max-w-lg"
-      >
-        <ApiKeyMigrationNotice projectId={projectId} />
       </DashboardSection>
 
       <DashboardSection

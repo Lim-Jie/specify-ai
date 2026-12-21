@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 // Bare public pages reached from the Testimonial request emails: logo only,
-// outside the marketing layout, and no session required.
+// and no session required.
 export default function TestimonialLayout({ children }: LayoutParams) {
   return (
     <div className="flex min-h-screen flex-col bg-background px-4">

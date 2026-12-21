@@ -32,7 +32,6 @@ import { useId, useRef, useState } from "react";
 import { useUploadVideo } from "./use-upload-video";
 
 const ACCEPTED_FILES = ".mp4,.m4v,.mov,video/mp4,video/quicktime";
-const EXPORT_H264_DOCS_HREF = "/docs/videos/export-h264";
 
 type UploadVideoDialogProps = {
   projectId: string;
@@ -162,14 +161,8 @@ function UploadVideoDialogContent({
             )}
             {notice?.refusal && (
               <p className="text-sm text-destructive">
-                {notice.refusal}{" "}
-                <Link
-                  href={EXPORT_H264_DOCS_HREF}
-                  target="_blank"
-                  className="underline underline-offset-4"
-                >
-                  How to export H.264
-                </Link>
+                {notice.refusal} On an iPhone, set Camera, Formats to Most
+                Compatible before recording. HandBrake converts other files.
               </p>
             )}
             {notice?.warnings.map((warning) => (

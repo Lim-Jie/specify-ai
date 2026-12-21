@@ -158,10 +158,7 @@ test.describe("script embed style and labels", () => {
   }) => {
     await stubWidgetApi(page);
     const font = await readFile(
-      path.join(
-        import.meta.dirname,
-        "../src/app/og/_fonts/space-grotesk-bold.ttf",
-      ),
+      path.join(import.meta.dirname, "fonts/space-grotesk-bold.ttf"),
     );
     await page.route("**/e2e-golden-font.ttf", (route) =>
       route.fulfill({ contentType: "font/ttf", body: font }),
