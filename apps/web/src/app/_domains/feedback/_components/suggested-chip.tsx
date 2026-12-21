@@ -1,13 +1,11 @@
 import { Lightbulb } from "lucide-react";
+import { FeedbackChip } from "./feedback-chip";
 
 export function SuggestedChip() {
   return (
-    <span
-      className="inline-flex shrink-0 items-center gap-1 rounded border border-border bg-background px-1.5 py-px text-[11px] font-medium text-muted-foreground"
-      title="Recommendation with the page before and after"
-    >
-      <Lightbulb className="size-3" aria-hidden />
+    <FeedbackChip>
+      <Lightbulb aria-hidden />
       Suggested
-    </span>
+    </FeedbackChip>
   );
 }
