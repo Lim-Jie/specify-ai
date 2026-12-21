@@ -1,5 +1,6 @@
 "use client";
 
+import { RelativeTime } from "@/app/_components/relative-time.client";
 import { FeedbackLinkCard } from "@/app/_domains/feedback/_components/feedback-link-card";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
@@ -7,7 +8,6 @@ import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { format } from "date-fns";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useState } from "react";
 import { FeedbackDetailPanel } from "../../inbox/_features/feedback-panel/feedback-detail-panel.client";
@@ -118,7 +118,7 @@ function FeedbackList({ feedback, onOpen }: FeedbackListProps) {
                 onOpen={() => onOpen(item.id)}
               >
                 <span>
-                  {item.reviewer.name} · {format(item.createdAt, "MMM d, yyyy")}
+                  {item.reviewer.name} · <RelativeTime date={item.createdAt} />
                 </span>
               </FeedbackLinkCard>
             </li>

@@ -1,7 +1,7 @@
 "use client";
 
+import { RelativeTime } from "@/app/_components/relative-time.client";
 import { FeedbackLinkCard } from "@/app/_domains/feedback/_components/feedback-link-card";
-import { format } from "date-fns";
 import type { GetReviewerOutput } from "../_services/get-reviewer";
 
 type ReviewerFeedbackListProps = {
@@ -26,7 +26,7 @@ export function ReviewerFeedbackList({ feedback }: ReviewerFeedbackListProps) {
           {feedback.map((item) => (
             <li key={item.id}>
               <FeedbackLinkCard feedback={item}>
-                {format(item.createdAt, "MMM d, yyyy")}
+                <RelativeTime date={item.createdAt} />
               </FeedbackLinkCard>
             </li>
           ))}
