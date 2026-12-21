@@ -12,6 +12,7 @@ import {
 import { ArrowUpRight, BookOpen } from "lucide-react";
 import * as React from "react";
 import { AppNavigation } from "./app-navigation.client";
+import { ConsoleNavigation } from "./console-navigation.client";
 import { OrganizationSwitcher } from "./organization/organization-switcher.client";
 import { ProjectNavigation } from "./project/project-navigation.client";
 import { SidebarUserDropdown } from "./sidebar-user-dropdown.client";
@@ -29,6 +30,7 @@ export async function AuthenticatedSidebar({
       </SidebarHeader>
 
       <SidebarContent>
+        <ConsoleNavigation />
         <ProjectNavigation />
         <AppNavigation />
       </SidebarContent>

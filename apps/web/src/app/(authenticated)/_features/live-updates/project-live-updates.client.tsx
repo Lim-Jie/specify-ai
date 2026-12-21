@@ -44,10 +44,16 @@ function LiveUpdates({ projectId }: LiveUpdatesProps) {
       projects.feedback.listArchived.queryKey({ projectId }),
       // A conversation shows the Feedback it produced.
       projects.conversation.pathKey(),
+      projects.reviewer.pathKey(),
     ]),
   );
   useLiveRefresh(activity?.conversations, () =>
-    refresh([projects.conversation.pathKey()]),
+    refresh([
+      projects.conversation.pathKey(),
+      projects.reviewer.pathKey(),
+      projects.getUsage.pathKey(),
+      trpc.authenticated.console.pathKey(),
+    ]),
   );
 
   return null;

@@ -1,5 +1,6 @@
 import { projectsRouter } from "@/app/(authenticated)/(project)/trpc-router";
 import { accountRouter } from "@/app/(authenticated)/account/trpc-router";
+import { consoleRouter } from "@/app/(authenticated)/console/trpc-router";
 import { integrationsRouter } from "@/app/(authenticated)/integrations/trpc-router";
 import { organizationRouter } from "@/app/(authenticated)/organization/trpc-router";
 import { enforceLimit } from "@/server/trpc/middlewares/enforce-limit";
@@ -11,6 +12,7 @@ import { SendFeedbackSchema } from "./_services/send-feedback.schema";
 
 export const authenticatedRouter = router({
   account: accountRouter,
+  console: consoleRouter,
   organization: organizationRouter,
   integrations: integrationsRouter,
   projects: projectsRouter,

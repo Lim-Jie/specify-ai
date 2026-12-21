@@ -1,20 +1,24 @@
 "use client";
 
+import { TextWithColors } from "@/app/_domains/feedback/_components/text-with-colors";
+import { ReviewerAvatar } from "@/app/_domains/project/_components/reviewer-avatar.client";
 import { cn } from "@workspace/ui/lib/utils";
+import { Sparkles } from "lucide-react";
 
 import { toTranscriptEntries } from "../_helpers/to-transcript-entries";
 import type { GetVoiceConversationOutput } from "../_services/get-voice-conversation";
 
 type Message = GetVoiceConversationOutput["messages"][number];
+type Reviewer = GetVoiceConversationOutput["reviewer"];
 
 type ConversationTranscriptProps = {
   messages: Message[];
-  reviewerName: string;
+  reviewer: Reviewer;
 };
 
 export function ConversationTranscript({
   messages,
-  reviewerName,
+  reviewer,
 }: ConversationTranscriptProps) {
   if (messages.length === 0) {
     return (
@@ -49,7 +53,7 @@ export function ConversationTranscript({
               <TranscriptMessage
                 key={entry.key}
                 message={entry.message}
-                reviewerName={reviewerName}
+                reviewer={reviewer}
               />
             );
         }
@@ -73,10 +77,10 @@ function TranscriptMark({ children }: TranscriptMarkProps) {
 
 type TranscriptMessageProps = {
   message: Message;
-  reviewerName: string;
+  reviewer: Reviewer;
 };
 
-function TranscriptMessage({ message, reviewerName }: TranscriptMessageProps) {
+function TranscriptMessage({ message, reviewer }: TranscriptMessageProps) {
   const time = message.at.toLocaleTimeString("en-US", {
     hour: "numeric",
     minute: "2-digit",
@@ -84,8 +88,10 @@ function TranscriptMessage({ message, reviewerName }: TranscriptMessageProps) {
 
   if (message.role === "tool") {
     return (
-      <li className="flex items-baseline gap-3 text-xs text-muted-foreground">
-        <span className="min-w-0 flex-1 break-words">{message.text}</span>
+      <li className="flex items-baseline gap-3 pl-11 text-xs text-muted-foreground">
+        <span className="min-w-0 flex-1 break-words">
+          <TextWithColors text={message.text} />
+        </span>
         <time className="shrink-0 tabular-nums">{time}</time>
       </li>
     );
@@ -93,26 +99,38 @@ function TranscriptMessage({ message, reviewerName }: TranscriptMessageProps) {
 
   const isReviewer = message.role === "user";
   return (
-    <li className="flex flex-col gap-1">
-      <div className="flex items-baseline gap-3">
+    <li className="flex gap-3">
+      {isReviewer ? (
+        <ReviewerAvatar reviewer={reviewer} size={32} />
+      ) : (
         <span
-          className={cn(
-            "min-w-0 flex-1 truncate text-xs font-medium",
-            !isReviewer && "text-muted-foreground",
-          )}
+          className="flex size-8 shrink-0 items-center justify-center rounded-full border text-muted-foreground"
+          aria-hidden
         >
-          {isReviewer ? reviewerName : "Assistant"}
+          <Sparkles className="size-4" />
         </span>
-        <time className="shrink-0 text-xs text-muted-foreground tabular-nums">
-          {time}
-        </time>
+      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex items-baseline gap-3">
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-xs font-medium",
+              !isReviewer && "text-muted-foreground",
+            )}
+          >
+            {isReviewer ? reviewer.name : "Assistant"}
+          </span>
+          <time className="shrink-0 text-xs text-muted-foreground tabular-nums">
+            {time}
+          </time>
+        </div>
+        <p className="max-w-prose text-sm leading-relaxed break-words whitespace-pre-wrap">
+          <TextWithColors text={message.text} />
+          {message.interrupted && (
+            <span className="text-muted-foreground"> (interrupted)</span>
+          )}
+        </p>
       </div>
-      <p className="max-w-prose text-sm leading-relaxed break-words whitespace-pre-wrap">
-        {message.text}
-        {message.interrupted && (
-          <span className="text-muted-foreground"> (interrupted)</span>
-        )}
-      </p>
     </li>
   );
 }

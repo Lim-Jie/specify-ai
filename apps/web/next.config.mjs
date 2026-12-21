@@ -24,6 +24,7 @@ const nextConfig = {
 
   async redirects() {
     return [
+      { source: "/reviewers", destination: "/users", permanent: true },
       {
         source: "/docs/widget/other-frameworks",
         destination: "/docs/widget/install/other-frameworks",

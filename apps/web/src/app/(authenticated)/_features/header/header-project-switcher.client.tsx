@@ -15,7 +15,7 @@ import {
 } from "@workspace/ui/components/dropdown-menu";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { Check, ChevronsUpDown, FolderOpen, Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { CreateProjectDialog } from "../sidebar/project/create-project-dialog.client";
 
 function HeaderProjectSwitcherLoading() {
@@ -26,11 +26,15 @@ export function HeaderProjectSwitcher() {
   const { activeProject, isPending, projectsQuery, setActiveProject } =
     useActiveProject();
   const router = useRouter();
+  // The one page that covers every Project.
+  const isConsole = usePathname() === "/console";
   if (isPending) {
     return <HeaderProjectSwitcherLoading />;
   }
 
-  const displayName = activeProject?.name ?? "Select a project";
+  const displayName = isConsole
+    ? "All projects"
+    : (activeProject?.name ?? "Select a project");
 
   return (
     <>
@@ -75,7 +79,7 @@ export function HeaderProjectSwitcher() {
                   >
                     <FolderOpen className="size-4 text-muted-foreground" />
                     <span className="flex-1 truncate">{project.name}</span>
-                    {project.id === activeProject?.id && (
+                    {!isConsole && project.id === activeProject?.id && (
                       <Check className="size-4 text-muted-foreground" />
                     )}
                   </DropdownMenuItem>

@@ -1,5 +1,7 @@
 "use client";
 
+import { TextWithColors } from "@/app/_domains/feedback/_components/text-with-colors";
+import { ReviewerAvatar } from "@/app/_domains/project/_components/reviewer-avatar.client";
 import {
   Table,
   TableBody,
@@ -24,7 +26,7 @@ export function ConversationsTable({ conversations }: ConversationsTableProps) {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Reviewer</TableHead>
+          <TableHead>User</TableHead>
           <TableHead className="w-full">First words</TableHead>
           <TableHead>Messages</TableHead>
           <TableHead>Comments</TableHead>
@@ -41,13 +43,20 @@ export function ConversationsTable({ conversations }: ConversationsTableProps) {
               onClick={() => router.push(href)}
             >
               <TableCell className="font-medium">
-                <Link href={href} onClick={(event) => event.stopPropagation()}>
-                  {conversation.reviewerName}
+                <Link
+                  href={href}
+                  onClick={(event) => event.stopPropagation()}
+                  className="flex items-center gap-2.5"
+                >
+                  <ReviewerAvatar reviewer={conversation.reviewer} size={28} />
+                  {conversation.reviewer.name}
                 </Link>
               </TableCell>
               {/* A max width of zero lets a long sentence truncate. */}
               <TableCell className="max-w-0 min-w-48 truncate text-muted-foreground">
-                {conversation.firstWords ?? "Nothing said"}
+                <TextWithColors
+                  text={conversation.firstWords ?? "Nothing said"}
+                />
               </TableCell>
               <TableCell className="tabular-nums">
                 {conversation.messageCount}

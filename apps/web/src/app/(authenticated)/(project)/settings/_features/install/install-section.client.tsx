@@ -80,9 +80,9 @@ export function InstallSection({ projectId }: InstallSectionProps) {
           </TabsContent>
         </Tabs>
         <p className="text-sm text-muted-foreground">
-          Only people with a reviewer link see it. Create one on the{" "}
-          <Link href="/reviewers" className="text-primary hover:underline">
-            Reviewers
+          Only people with a personal link see it. Create one on the{" "}
+          <Link href="/users" className="text-primary hover:underline">
+            Users
           </Link>{" "}
           page.
         </p>

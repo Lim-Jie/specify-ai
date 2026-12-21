@@ -11,18 +11,22 @@ import { UpdateVideoTitleSchema } from "@/app/_domains/video/_services/update-vi
 import { enforceFeature } from "@/server/trpc/middlewares/enforce-feature";
 import { protectedProcedure, router } from "@/server/trpc/trpc";
 import { headers } from "next/headers";
-import { createReviewer } from "./reviewers/_services/create-reviewer";
-import { CreateReviewerSchema } from "./reviewers/_services/create-reviewer.schema";
-import { deleteReviewer } from "./reviewers/_services/delete-reviewer";
-import { DeleteReviewerSchema } from "./reviewers/_services/delete-reviewer.schema";
-import { listReviewers } from "./reviewers/_services/list-reviewers";
-import { ListReviewersSchema } from "./reviewers/_services/list-reviewers.schema";
-import { restoreReviewer } from "./reviewers/_services/restore-reviewer";
-import { RestoreReviewerSchema } from "./reviewers/_services/restore-reviewer.schema";
-import { revokeReviewer } from "./reviewers/_services/revoke-reviewer";
-import { regenerateReviewerToken } from "./reviewers/_services/regenerate-reviewer-token";
-import { RegenerateReviewerTokenSchema } from "./reviewers/_services/regenerate-reviewer-token.schema";
-import { RevokeReviewerSchema } from "./reviewers/_services/revoke-reviewer.schema";
+import { getReviewer } from "./users/[reviewerId]/_services/get-reviewer";
+import { GetReviewerSchema } from "./users/[reviewerId]/_services/get-reviewer.schema";
+import { getReviewerUsage } from "./users/[reviewerId]/_services/get-reviewer-usage";
+import { GetReviewerUsageSchema } from "./users/[reviewerId]/_services/get-reviewer-usage.schema";
+import { createReviewer } from "./users/_services/create-reviewer";
+import { CreateReviewerSchema } from "./users/_services/create-reviewer.schema";
+import { deleteReviewer } from "./users/_services/delete-reviewer";
+import { DeleteReviewerSchema } from "./users/_services/delete-reviewer.schema";
+import { listReviewers } from "./users/_services/list-reviewers";
+import { ListReviewersSchema } from "./users/_services/list-reviewers.schema";
+import { restoreReviewer } from "./users/_services/restore-reviewer";
+import { RestoreReviewerSchema } from "./users/_services/restore-reviewer.schema";
+import { revokeReviewer } from "./users/_services/revoke-reviewer";
+import { regenerateReviewerToken } from "./users/_services/regenerate-reviewer-token";
+import { RegenerateReviewerTokenSchema } from "./users/_services/regenerate-reviewer-token.schema";
+import { RevokeReviewerSchema } from "./users/_services/revoke-reviewer.schema";
 import { deleteProject } from "./settings/_services/delete-project";
 import { DeleteProjectSchema } from "./settings/_services/delete-project.schema";
 import { getProject } from "./settings/_services/get-project";
@@ -87,6 +91,8 @@ import { updateProjectGitHubLink } from "./settings/_services/update-project-git
 import { UpdateProjectGitHubLinkSchema } from "./settings/_services/update-project-github-link.schema";
 import { updateProjectSlackLink } from "./settings/_services/update-project-slack-link";
 import { UpdateProjectSlackLinkSchema } from "./settings/_services/update-project-slack-link.schema";
+import { getProjectUsage } from "./home/_services/get-project-usage";
+import { GetProjectUsageSchema } from "./home/_services/get-project-usage.schema";
 import { getProjectActivity } from "./_services/get-project-activity";
 import { GetProjectActivitySchema } from "./_services/get-project-activity.schema";
 import { listProjects } from "./_services/list-projects";
@@ -160,6 +166,11 @@ export const projectsRouter = router({
         userId: ctx.session.user.id,
       }),
     ),
+  getUsage: protectedProcedure
+    .input(GetProjectUsageSchema)
+    .query(({ input, ctx }) =>
+      getProjectUsage({ ...input, userId: ctx.session.user.id }),
+    ),
   list: protectedProcedure.input(ListProjectsSchema).query(({ input, ctx }) =>
     listProjects({
       organizationId: input.organizationId,
@@ -208,6 +219,21 @@ export const projectsRouter = router({
       .query(({ input, ctx }) =>
         listReviewers({
           projectId: input.projectId,
+          userId: ctx.session.user.id,
+        }),
+      ),
+    get: protectedProcedure.input(GetReviewerSchema).query(({ input, ctx }) =>
+      getReviewer({
+        reviewerId: input.reviewerId,
+        userId: ctx.session.user.id,
+      }),
+    ),
+    getUsage: protectedProcedure
+      .input(GetReviewerUsageSchema)
+      .query(({ input, ctx }) =>
+        getReviewerUsage({
+          reviewerId: input.reviewerId,
+          period: input.period,
           userId: ctx.session.user.id,
         }),
       ),
@@ -328,6 +354,7 @@ export const projectsRouter = router({
       .query(({ input, ctx }) =>
         listVoiceConversations({
           projectId: input.projectId,
+          reviewerId: input.reviewerId,
           limit: input.limit,
           userId: ctx.session.user.id,
         }),

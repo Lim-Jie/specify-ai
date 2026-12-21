@@ -14,7 +14,7 @@ export async function getVoiceConversation(
       id: true,
       createdAt: true,
       project: { select: { organizationId: true } },
-      reviewer: { select: { name: true } },
+      reviewer: { select: { id: true, name: true, colorSlot: true } },
       messages: {
         orderBy: { at: "asc" },
         select: {
@@ -54,7 +54,7 @@ export async function getVoiceConversation(
   return {
     id: conversation.id,
     createdAt: conversation.createdAt,
-    reviewerName: conversation.reviewer.name,
+    reviewer: conversation.reviewer,
     messages: conversation.messages,
     feedback: conversation.feedback.map((item) => ({
       id: item.id,

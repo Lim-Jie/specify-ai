@@ -1,0 +1,96 @@
+import { getFeedbackTitle, readRequestType } from "@/app/_domains/feedback";
+import {
+  FEEDBACK_TITLE_TRANSCRIPT_SELECT,
+  readTitleFirstSentence,
+} from "@/app/_domains/feedback/_helpers/get-feedback-title";
+import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
+import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
+import { prisma } from "@workspace/db";
+import { getLatestDate } from "../../_helpers/get-latest-date";
+import type { GetReviewerInput } from "./get-reviewer.schema";
+
+/** One Reviewer: who they are, and every Feedback they gave. */
+export async function getReviewer(
+  { reviewerId, userId }: GetReviewerInput & { userId: string },
+  db: typeof prisma = prisma,
+) {
+  const reviewer = await db.reviewer.findUnique({
+    where: { id: reviewerId },
+    select: {
+      id: true,
+      name: true,
+      colorSlot: true,
+      isActive: true,
+      createdAt: true,
+      videoId: true,
+      project: { select: { organizationId: true } },
+      voiceConversations: {
+        orderBy: { lastActivityAt: "desc" },
+        take: 1,
+        select: { lastActivityAt: true },
+      },
+      _count: { select: { voiceConversations: true } },
+      feedback: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          createdAt: true,
+          comment: true,
+          status: true,
+          requestType: true,
+          recordingDurationMs: true,
+          transcript: { select: FEEDBACK_TITLE_TRANSCRIPT_SELECT },
+          screenshot: { select: { key: true } },
+          screenshotAfter: { select: { key: true } },
+        },
+      },
+    },
+  });
+
+  if (!reviewer) {
+    throw new NotFoundError("User not found.");
+  }
+
+  const membership = await db.member.findFirst({
+    where: { organizationId: reviewer.project.organizationId, userId },
+    select: { id: true },
+  });
+
+  if (!membership) {
+    throw new ForbiddenError("Access denied.");
+  }
+
+  return {
+    id: reviewer.id,
+    name: reviewer.name,
+    colorSlot: reviewer.colorSlot,
+    isActive: reviewer.isActive,
+    createdAt: reviewer.createdAt,
+    // They came through the Share link of a Video and hold no link of their own.
+    isFromVideo: reviewer.videoId !== null,
+    lastActiveAt: getLatestDate(
+      reviewer.feedback[0]?.createdAt ?? null,
+      reviewer.voiceConversations[0]?.lastActivityAt ?? null,
+    ),
+    conversationCount: reviewer._count.voiceConversations,
+    feedback: await Promise.all(
+      reviewer.feedback.map(async (item) => {
+        const picture = item.screenshotAfter ?? item.screenshot;
+        return {
+          id: item.id,
+          createdAt: item.createdAt,
+          title: getFeedbackTitle({
+            comment: item.comment,
+            recordingDurationMs: item.recordingDurationMs,
+            firstSentence: readTitleFirstSentence(item.transcript),
+          }),
+          status: item.status,
+          requestType: readRequestType(item.requestType),
+          imageUrl: picture ? await getSignedAssetUrl(picture) : null,
+        };
+      }),
+    ),
+  };
+}
+
+export type GetReviewerOutput = Awaited<ReturnType<typeof getReviewer>>;

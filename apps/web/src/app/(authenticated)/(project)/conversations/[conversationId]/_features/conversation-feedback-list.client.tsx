@@ -1,9 +1,6 @@
 "use client";
 
-import { RequestTypeChip } from "@/app/_domains/feedback/_components/request-type-chip";
-import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
-import { cn } from "@workspace/ui/lib/utils";
-import Link from "next/link";
+import { FeedbackLinkCard } from "@/app/_domains/feedback/_components/feedback-link-card";
 
 import type { GetVoiceConversationOutput } from "../_services/get-voice-conversation";
 
@@ -28,33 +25,11 @@ export function ConversationFeedbackList({
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {feedback.map((item) => {
-            const appearance = getFeedbackStatusAppearance(item.status);
-            const StatusIcon = appearance.icon;
-            return (
-              <li key={item.id}>
-                <Link
-                  href={`/inbox?feedbackId=${item.id}`}
-                  className="flex gap-2 rounded-lg border border-border bg-card p-3 transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm"
-                >
-                  <StatusIcon
-                    className={cn(
-                      "mt-0.5 size-4 shrink-0",
-                      appearance.iconClassName,
-                    )}
-                  />
-                  <span className="flex min-w-0 flex-col items-start gap-2">
-                    <span className="line-clamp-3 text-sm leading-snug">
-                      {item.title}
-                    </span>
-                    {item.requestType && (
-                      <RequestTypeChip requestType={item.requestType} />
-                    )}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
+          {feedback.map((item) => (
+            <li key={item.id}>
+              <FeedbackLinkCard feedback={item} />
+            </li>
+          ))}
         </ul>
       )}
     </section>

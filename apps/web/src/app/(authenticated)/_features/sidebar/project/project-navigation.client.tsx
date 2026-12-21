@@ -13,6 +13,7 @@ import {
 } from "@workspace/ui/components/sidebar";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
+  House,
   MessagesSquare,
   Settings2,
   SquareKanban,
@@ -30,8 +31,9 @@ export function ProjectNavigation() {
   const { setOpenMobile } = useSidebar();
 
   const items = [
+    { label: "Home", href: "/home" as const, icon: House },
     { label: "Task board", href: "/inbox" as const, icon: SquareKanban },
-    { label: "Reviewers", href: "/reviewers" as const, icon: Users },
+    { label: "Users", href: "/users" as const, icon: Users },
     { label: "Videos", href: "/videos" as const, icon: SquarePlay },
     {
       label: "Conversations",
