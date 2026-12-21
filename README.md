@@ -30,16 +30,16 @@ It opens on a tab with the dashboard address, a login, and the address of a demo
 
 ## Layout
 
-| Path                      | What it is                                                               |
-| ------------------------- | ------------------------------------------------------------------------ |
-| `apps/web`                | Dashboard and API (Next.js)                                              |
-| `apps/voice-agent`        | The assistant: LiveKit Agents and the Claude Agent SDK                   |
-| `packages/assistant`      | The one import for a site, also served by the dashboard as `/specify.js` |
-| `packages/voice-protocol` | What the three parts above say to each other                             |
-| `packages/database`       | Prisma schema and migrations                                             |
-| `packages/widget*`        | The Faster Fixes comment widget and its framework versions               |
-| `packages/mcp`            | MCP server, so coding agents can read and resolve comments               |
-| `examples/staging-site`   | Tanah Ceramics, a made-up shop to try it on                              |
+| Path                      | What it is                                                                  |
+| ------------------------- | --------------------------------------------------------------------------- |
+| `apps/web`                | Dashboard and API (Next.js)                                                 |
+| `apps/voice-agent`        | The assistant: LiveKit Agents and the Claude Agent SDK                      |
+| `packages/assistant`      | The npm package `specify-ai`, also served by the dashboard as `/specify.js` |
+| `packages/voice-protocol` | What the three parts above say to each other                                |
+| `packages/database`       | Prisma schema and migrations                                                |
+| `packages/widget*`        | The Faster Fixes comment widget and its framework versions                  |
+| `packages/mcp`            | MCP server, so coding agents can read and resolve comments                  |
+| `examples/staging-site`   | Tanah Ceramics, a made-up shop to try it on                                 |
 
 ## Updates from Faster Fixes
 
@@ -61,6 +61,6 @@ This repository leaves out the `docs` folder and `CONTEXT.md` of Faster Fixes. I
 
 The packages taken from Faster Fixes under MIT keep that licence: `packages/widget*` and `packages/mcp`.
 
-The ball and the corners in `packages/assistant` are ported from React Bits, which has its own terms: see [its licence notes](packages/assistant/THIRD_PARTY_LICENSES.md).
+`packages/assistant`, the npm package `specify-ai`, is MIT too, with the part of `packages/voice-protocol` inside its build. [Its licence notes](packages/assistant/THIRD_PARTY_LICENSES.md) name the other projects it contains.
 
 Comments in the inherited code that name an ADR or `CONTEXT.md` refer to the [Faster Fixes documentation](https://github.com/manucoffin/faster-fixes/tree/main/docs).

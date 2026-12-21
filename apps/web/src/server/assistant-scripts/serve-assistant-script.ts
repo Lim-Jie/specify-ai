@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const DIST = join(process.cwd(), "node_modules/@specify/assistant/dist");
+const DIST = join(process.cwd(), "node_modules/specify-ai/dist");
 
 const HEADERS = {
   "Content-Type": "text/javascript; charset=utf-8",
@@ -24,7 +24,7 @@ export async function serveAssistantScript(
   const content = await readScript(script);
   if (!content) {
     return new Response(
-      `${script} is not built. Run: pnpm --filter @specify/assistant build\n`,
+      `${script} is not built. Run: pnpm --filter specify-ai build\n`,
       {
         status: 404,
         headers: {

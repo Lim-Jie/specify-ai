@@ -1,18 +1,33 @@
 {
-  "name": "@specify/assistant",
-  "version": "0.0.0",
-  "description": "One import for a staging site: the Faster Fixes comment widget and the voice assistant.",
-  "private": true,
+  "name": "specify-ai",
+  "version": "0.1.0",
+  "description": "Click-to-comment feedback and a voice assistant for your staging site. Needs a Specify dashboard.",
   "type": "module",
-  "license": "AGPL-3.0-or-later",
-  "sideEffects": [
-    "./dist/*.iife.js"
+  "license": "MIT",
+  "author": "Specify",
+  "keywords": [
+    "feedback",
+    "website-feedback",
+    "visual-feedback",
+    "annotation",
+    "comments",
+    "voice-assistant",
+    "staging",
+    "client-review",
+    "qa",
+    "react",
+    "nextjs"
   ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "build": "tsdown",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepublishOnly": "pnpm -w exec turbo run build --filter=specify-ai"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -27,14 +42,20 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/*.iife.js",
+    "LICENSE",
+    "README.md",
+    "THIRD_PARTY_LICENSES.md"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
-    "@fasterfixes/core": "workspace:*",
-    "@fasterfixes/widget": "workspace:*",
-    "@workspace/voice-protocol": "workspace:*",
+    "@floating-ui/dom": "^1.7.4",
     "livekit-client": "^2.26.3",
-    "modern-screenshot": "^4.6.8"
+    "modern-screenshot": "^4.6.8",
+    "zod": "^4.6.5"
   },
   "peerDependencies": {
     "react": ">=18"
@@ -45,9 +66,12 @@
     }
   },
   "devDependencies": {
+    "@fasterfixes/core": "workspace:*",
+    "@fasterfixes/widget": "workspace:*",
     "@types/react": "19.3.0",
     "@workspace/eslint-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
+    "@workspace/voice-protocol": "workspace:*",
     "eslint": "^9.39.1",
     "jsdom": "^27.0.0",
     "react": "19.3.0",

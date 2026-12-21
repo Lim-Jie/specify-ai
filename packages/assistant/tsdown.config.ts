@@ -30,11 +30,22 @@ const script = {
 
 export default defineConfig([
   {
+    // Published on npm as `specify-ai`. What it imports from another package is
+    // either in `dependencies` or bundled here. Knip cannot see that the bundled
+    // code imports `@floating-ui/dom` and `zod`, so knip.json lists them.
     entry: ["./src/index.ts", "./src/react.ts"],
     format: "esm",
-    dts: true,
+    dts: { sourcemap: false },
+    sourcemap: false,
     clean: true,
     platform: "browser",
+    deps: {
+      // Private, or on npm in a version of somebody else without our code.
+      alwaysBundle: [/^@fasterfixes\//, /^@workspace\//],
+      // One file, where its npm package would install 9 MB. Bundling anything
+      // else fails the build: add its notice to THIRD_PARTY_LICENSES.md.
+      onlyBundle: ["@rrweb/record"],
+    },
   },
   {
     // Served as `/specify.js`. Loaded by every visitor, so the conversation

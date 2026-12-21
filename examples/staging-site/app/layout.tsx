@@ -1,7 +1,7 @@
-import { Specify } from "@specify/assistant/react";
 import type { Metadata, Viewport } from "next";
 import { Jost } from "next/font/google";
 import type { ReactNode } from "react";
+import { Specify } from "specify-ai/react";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";

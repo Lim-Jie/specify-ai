@@ -8,7 +8,7 @@
       "outputs": [".next/**", "!.next/cache/**"]
     },
     "dev": {
-      // The site resolves `@specify/assistant` from its build output.
+      // The site resolves `specify-ai` from its build output.
       "dependsOn": ["^build"],
       "env": ["NEXT_PUBLIC_SPECIFY_PROJECT_ID", "NEXT_PUBLIC_SPECIFY_ORIGIN"]
     }

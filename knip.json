@@ -15,10 +15,13 @@
       "entry": ["src/app/**/page.mdx", "mdx-components.tsx"],
       "ignoreFiles": ["src/app/_domains/*/index.ts"],
       "ignoreBinaries": ["portless", "stripe"],
-      "ignoreDependencies": ["@tailwindcss/postcss", "@specify/assistant"]
+      "ignoreDependencies": ["@tailwindcss/postcss", "specify-ai"]
     },
     "apps/voice-agent": {
       "ignoreBinaries": ["say", "ffmpeg"]
+    },
+    "packages/assistant": {
+      "ignoreDependencies": ["@floating-ui/dom", "zod"]
     },
     "packages/database": {
       "ignoreDependencies": ["@prisma/client"]

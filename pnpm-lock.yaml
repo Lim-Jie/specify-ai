@@ -177,9 +177,6 @@ importers:
       "@rrweb/replay":
         specifier: 2.2.2
         version: 2.2.2
-      "@specify/assistant":
-        specifier: workspace:*
-        version: link:../../packages/assistant
       "@tanstack/react-query":
         specifier: ^5.90.18
         version: 5.90.18(react@19.3.0)
@@ -288,6 +285,9 @@ importers:
       sonner:
         specifier: ^2.0.7
         version: 2.0.7(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      specify-ai:
+        specifier: workspace:*
+        version: link:../../packages/assistant
       stripe:
         specifier: ^20.2.0
         version: 20.2.0(@types/node@20.19.25)
@@ -410,9 +410,6 @@ importers:
 
   examples/staging-site:
     dependencies:
-      "@specify/assistant":
-        specifier: workspace:*
-        version: link:../../packages/assistant
       next:
         specifier: 16.5.0
         version: 16.5.0(@opentelemetry/api@1.9.0)(@playwright/test@1.63.0)(@types/node@20.19.25)(babel-plugin-macros@3.1.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.104.1)
@@ -422,6 +419,9 @@ importers:
       react-dom:
         specifier: 19.3.0
         version: 19.3.0(react@19.3.0)
+      specify-ai:
+        specifier: workspace:*
+        version: link:../../packages/assistant
     devDependencies:
       "@types/node":
         specifier: ^20.19.25
@@ -506,22 +506,25 @@ importers:
 
   packages/assistant:
     dependencies:
-      "@fasterfixes/core":
-        specifier: workspace:*
-        version: link:../widget-core
-      "@fasterfixes/widget":
-        specifier: workspace:*
-        version: link:../widget
-      "@workspace/voice-protocol":
-        specifier: workspace:*
-        version: link:../voice-protocol
+      "@floating-ui/dom":
+        specifier: ^1.7.4
+        version: 1.7.6
       livekit-client:
         specifier: ^2.26.3
         version: 2.26.3(@types/dom-mediacapture-record@1.0.22)
       modern-screenshot:
         specifier: ^4.6.8
         version: 4.6.8
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
     devDependencies:
+      "@fasterfixes/core":
+        specifier: workspace:*
+        version: link:../widget-core
+      "@fasterfixes/widget":
+        specifier: workspace:*
+        version: link:../widget
       "@types/react":
         specifier: 19.3.0
         version: 19.3.0
@@ -531,6 +534,9 @@ importers:
       "@workspace/typescript-config":
         specifier: workspace:*
         version: link:../typescript-config
+      "@workspace/voice-protocol":
+        specifier: workspace:*
+        version: link:../voice-protocol
       eslint:
         specifier: ^9.39.1
         version: 9.39.2(jiti@2.7.0)

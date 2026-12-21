@@ -25,8 +25,8 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Builds, typechecks, lints, then packs each @fasterfixes/* tarball and lints it with publint,
-      # so a broken "exports" or "files" field fails the PR instead of the release.
+      # Builds, typechecks and lints specify-ai and each @fasterfixes/* package, then lints their tarballs
+      # with publint, so a broken "exports" or "files" field fails the PR instead of the release.
       # The widget build also fails when its minified IIFE exceeds the footprint ceiling
       # recorded next to the check in packages/widget/tsdown.config.ts.
       - run: pnpm check:packages
@@ -88,7 +88,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       # A fresh clone has none of the generated sources the web app typechecks against:
-      # the @fasterfixes/* package builds, the Prisma client and the Next.js route types.
+      # the npm package builds, the Prisma client and the Next.js route types.
       # Without these three steps the checks below fail on missing modules, not on the change.
       - run: pnpm build:packages
 

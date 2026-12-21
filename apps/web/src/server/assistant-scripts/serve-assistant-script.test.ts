@@ -59,9 +59,7 @@ describe("serveAssistantScript", () => {
       new Headers(),
     );
     expect(response.status).toBe(404);
-    expect(await response.text()).toContain(
-      "pnpm --filter @specify/assistant build",
-    );
+    expect(await response.text()).toContain("pnpm --filter specify-ai build");
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 });

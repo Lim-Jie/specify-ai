@@ -10,10 +10,10 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@specify/assistant": "workspace:*",
     "next": "16.5.0",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "specify-ai": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^20.19.25",
