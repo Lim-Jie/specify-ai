@@ -7,23 +7,18 @@ import { useTheme } from "next-themes";
 type ThemeToggleProps = React.ComponentProps<typeof Button>;
 
 export function ThemeToggle({ ...props }: ThemeToggleProps) {
-  const { setTheme, theme } = useTheme();
-
-  const handleThemeChange = (newTheme: string) => {
-    setTheme(newTheme);
-  };
+  const { setTheme, resolvedTheme } = useTheme();
 
   return (
     <Button
-      aria-label="Toggle bold"
-      onClick={() => handleThemeChange(theme === "light" ? "dark" : "light")}
+      aria-label="Toggle theme"
+      onClick={() => setTheme(resolvedTheme === "light" ? "dark" : "light")}
       {...props}
     >
-      {theme === "light" ? (
-        <Moon aria-hidden="true" />
-      ) : (
-        <Sun aria-hidden="true" />
-      )}
+      {/* The server does not know the theme, so CSS picks the icon: an icon
+          picked here would not match the server's HTML. */}
+      <Moon aria-hidden="true" className="dark:hidden" />
+      <Sun aria-hidden="true" className="hidden dark:block" />
     </Button>
   );
 }
