@@ -79,6 +79,7 @@ export function reviewerRow(overrides: Row = {}): Row {
     name: REVIEWER_NAME,
     token: REVIEWER_SECRET_HASH,
     isActive: true,
+    colorSlot: 0,
     ...overrides,
   };
 }
@@ -230,6 +231,7 @@ export const reviewApiPrisma = {
   video: { findFirst: findFirstIn(() => reviewApiTables.videos) },
   reviewer: {
     findFirst: findFirstIn(() => reviewApiTables.reviewers),
+    findMany: findManyIn(() => reviewApiTables.reviewers),
     create: createIn(() => reviewApiTables.reviewers, "reviewer"),
   },
   feedback: {

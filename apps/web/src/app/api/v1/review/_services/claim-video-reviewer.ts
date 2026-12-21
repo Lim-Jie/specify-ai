@@ -1,3 +1,4 @@
+import { createReviewerRecord } from "@/app/_domains/project/_services/create-reviewer-record";
 import { ConflictError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 import { hashReviewerSecret } from "../_helpers/hash-reviewer-secret";
@@ -29,11 +30,13 @@ export async function claimVideoReviewer({
   if (existing) return heldBy(existing, token);
 
   try {
-    const reviewer = await prisma.reviewer.create({
-      data: { projectId, videoId, name, token },
-      select: { id: true, name: true },
+    const { id } = await createReviewerRecord({
+      projectId,
+      videoId,
+      name,
+      token,
     });
-    return { created: true, reviewer };
+    return { created: true, reviewer: { id, name } };
   } catch (error) {
     // Two browsers raced for the name: whoever lost reads the winner's row.
     const winner = await findReviewerByName(videoId, name);

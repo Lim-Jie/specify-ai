@@ -36,6 +36,8 @@ refuseUnlessLocal(process.env.DATABASE_URL);
 
 // Imported after the check, because the client reads the same variable.
 const { prisma } = await import("@workspace/db");
+const { createReviewerRecord } =
+  await import("../src/app/_domains/project/_services/create-reviewer-record");
 
 const previous = await readDemoFile();
 const user = await seedOwner();
@@ -213,8 +215,10 @@ async function seedReviewer(projectId: string) {
       data: { token: token.hash, isActive: true },
     });
   } else {
-    await prisma.reviewer.create({
-      data: { projectId, name: REVIEWER_NAME, token: token.hash },
+    await createReviewerRecord({
+      projectId,
+      name: REVIEWER_NAME,
+      token: token.hash,
     });
   }
   return token.raw;

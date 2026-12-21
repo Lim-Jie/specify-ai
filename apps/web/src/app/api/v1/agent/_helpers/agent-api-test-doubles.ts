@@ -56,7 +56,12 @@ export const agentApiPrisma = {
     update: vi.fn(),
     updateManyAndReturn: vi.fn(),
   },
-  reviewer: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+  reviewer: {
+    findFirst: vi.fn(),
+    findMany: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+  },
   video: { findFirst: vi.fn(), findMany: vi.fn() },
   $queryRaw: vi.fn(),
   $transaction: vi.fn(),

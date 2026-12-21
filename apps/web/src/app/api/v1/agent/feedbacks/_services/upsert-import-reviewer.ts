@@ -1,3 +1,4 @@
+import { createReviewerRecord } from "@/app/_domains/project/_services/create-reviewer-record";
 import { prisma } from "@workspace/db";
 import crypto from "crypto";
 
@@ -33,9 +34,7 @@ export async function upsertImportReviewer(
 
   const rawToken = `imported_${crypto.randomUUID()}`;
   const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
-  return db.reviewer.create({
-    data: { projectId, name, token: tokenHash, isActive: true },
-  });
+  return createReviewerRecord({ projectId, name, token: tokenHash }, db);
 }
 
 export type UpsertImportReviewerOutput = Awaited<
