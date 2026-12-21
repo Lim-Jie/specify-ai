@@ -5,6 +5,11 @@ export const CLAUDE_MODELS: { id: string; label: string }[] = MODELS.map(
   ({ id, name }) => ({ id, label: `Claude ${name}` }),
 );
 
+/** The name of a model, or its id when it is not one an admin can pick. */
+export function getModelLabel(model: string): string {
+  return CLAUDE_MODELS.find(({ id }) => id === model)?.label ?? model;
+}
+
 export const EFFORT_LABELS = {
   low: "Low",
   medium: "Medium",

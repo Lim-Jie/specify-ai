@@ -1,3 +1,4 @@
+import { QUIET_FOR_MS } from "@/app/_domains/voice/_helpers/is-conversation-live";
 import { prisma } from "@workspace/db";
 import type { PastConversations } from "@workspace/voice-protocol";
 
@@ -5,8 +6,6 @@ type ListPastConversationsInput = { projectId: string; reviewerId: string };
 
 const SHOWN = 20;
 const TITLE_LENGTH = 160;
-/** An agent that was cut off never marked its conversation as ended. */
-const QUIET_FOR_MS = 10 * 60 * 1000;
 /** Claude deletes what it remembers of a talk after this long without use. */
 const REMEMBERED_FOR_MS = 30 * 24 * 60 * 60 * 1000;
 
