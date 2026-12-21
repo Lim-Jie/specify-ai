@@ -17,8 +17,9 @@ model Organization {
   narratedRecordingUsages       NarratedRecordingUsage[]
   narratedRecordingLimitNotices NarratedRecordingLimitNotice[]
 
-  projects    Project[]
-  agentTokens AgentToken[]
+  projects      Project[]
+  agentTokens   AgentToken[]
+  usageSettings UsageSettings?
 
   gitHubInstallations GitHubInstallation[]
   linearInstallation  LinearInstallation?

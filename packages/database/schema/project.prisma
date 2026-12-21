@@ -67,11 +67,16 @@ model Reviewer {
   token    String  @unique
   isActive Boolean @default(true)
 
+  // Which avatar colour is theirs, so no two of a Project share one. Null only
+  // on a row written by a version that predates it.
+  colorSlot Int?
+
   feedback Feedback[]
 
   voiceConversations VoiceConversation[]
 
   @@unique([videoId, name])
+  @@unique([projectId, colorSlot])
   @@index([projectId])
   @@map("reviewer")
 }
