@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { assertOnlyPageTools, buildClaudeEnv } from "./claude-options.js";
+import {
+  assertOnlyPageTools,
+  buildClaudeEnv,
+  chooseClaudeLogin,
+} from "./claude-options.js";
 
 const TOOLS = ["read_page", "save_comment"];
 const PAGE_SERVER = { name: "page", status: "connected" };
@@ -52,14 +56,18 @@ describe("buildClaudeEnv", () => {
     HOME: "/home/agent",
     VOICE_SERVICE_SECRET: "shared",
     LIVEKIT_API_SECRET: "secret",
-    ANTHROPIC_API_KEY: "key",
+    ANTHROPIC_API_KEY: "from-env",
     CLAUDECODE: "1",
     CLAUDE_CODE_ENTRYPOINT: "cli",
     CLAUDE_CODE_OAUTH_TOKEN: "from-env",
   };
 
-  it("keeps our secrets and an API key away from Claude", () => {
-    const passed = buildClaudeEnv({ env, token: null, dataDir: "/data" });
+  it("keeps our secrets and any key of ours away from the local sign-in", () => {
+    const passed = buildClaudeEnv({
+      env,
+      login: { kind: "local" },
+      dataDir: "/data",
+    });
     expect(passed).toEqual({
       PATH: "/bin",
       HOME: "/home/agent",
@@ -69,11 +77,46 @@ describe("buildClaudeEnv", () => {
     });
   });
 
-  it("keeps a token's sessions in the data folder", () => {
-    const passed = buildClaudeEnv({ env, token: "stored", dataDir: "/data" });
+  it("gives Claude the chosen key, with its sessions in the data folder", () => {
+    const passed = buildClaudeEnv({
+      env,
+      login: { kind: "api-key", apiKey: "chosen" },
+      dataDir: "/data",
+    });
     expect(passed).toMatchObject({
-      CLAUDE_CODE_OAUTH_TOKEN: "stored",
+      ANTHROPIC_API_KEY: "chosen",
       CLAUDE_CONFIG_DIR: "/data/claude",
     });
+    expect(passed).not.toHaveProperty("CLAUDE_CODE_OAUTH_TOKEN");
+  });
+});
+
+describe("chooseClaudeLogin", () => {
+  it("prefers the Organization's own key", () => {
+    expect(
+      chooseClaudeLogin({
+        organizationKey: "organization",
+        serverKey: "server",
+        canUseLocalLogin: true,
+      }),
+    ).toEqual({ kind: "api-key", apiKey: "organization" });
+  });
+
+  it("falls back to the server's key", () => {
+    expect(
+      chooseClaudeLogin({
+        organizationKey: null,
+        serverKey: "server",
+        canUseLocalLogin: false,
+      }),
+    ).toEqual({ kind: "api-key", apiKey: "server" });
+  });
+
+  it("uses the local sign-in only where it may", () => {
+    const noKey = { organizationKey: null, serverKey: undefined };
+    expect(chooseClaudeLogin({ ...noKey, canUseLocalLogin: true })).toEqual({
+      kind: "local",
+    });
+    expect(chooseClaudeLogin({ ...noKey, canUseLocalLogin: false })).toBeNull();
   });
 });

@@ -299,13 +299,15 @@ const scenarios = {
     await browser.close();
   },
 
-  async token() {
+  async key() {
     const id = randomUUID();
-    const conversation = web.add(id, { claudeToken: "not-a-real-token" });
+    const conversation = web.add(id, {
+      anthropicApiKey: "sk-ant-api03-not-a-real-key",
+    });
     const browser = await join(id, new FakePage());
     await typeAndWait(browser, "Hello?");
     check(
-      "a token that Claude refuses is said aloud",
+      "a key that Claude refuses is said aloud",
       /sign in/.test(conversation.messages.at(-1)?.text ?? ""),
     );
     console.info(transcript(conversation));

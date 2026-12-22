@@ -16,17 +16,25 @@ import {
 import { Button } from "@workspace/ui/components/button";
 import { toast } from "sonner";
 
-export function RemoveClaudeTokenButton() {
+type RemoveAnthropicApiKeyButtonProps = {
+  organizationId: string;
+};
+
+export function RemoveAnthropicApiKeyButton({
+  organizationId,
+}: RemoveAnthropicApiKeyButtonProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
-  const deleteToken = useMutation(
-    trpc.admin.voice.deleteToken.mutationOptions({
+  const deleteKey = useMutation(
+    trpc.authenticated.console.deleteAnthropicApiKey.mutationOptions({
       onSuccess: async () => {
         await queryClient.invalidateQueries({
-          queryKey: trpc.admin.voice.getSettings.queryKey(),
+          queryKey: trpc.authenticated.console.getAnthropicApiKey.queryKey({
+            organizationId,
+          }),
         });
-        toast.success("Token removed.");
+        toast.success("API key removed.");
       },
       onError: (error) => {
         toast.error(error.message);
@@ -37,23 +45,25 @@ export function RemoveClaudeTokenButton() {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" size="sm" disabled={deleteToken.isPending}>
+        <Button variant="outline" size="sm" disabled={deleteKey.isPending}>
           Remove
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Remove the token?</AlertDialogTitle>
+          <AlertDialogTitle>Remove the API key?</AlertDialogTitle>
           <AlertDialogDescription>
-            The assistant stops working on every project, unless the server it
-            runs on has its own Claude login. This does not revoke the token
-            itself.
+            The voice assistant stops answering on this organization&apos;s
+            projects. The key itself stays valid: revoke it in the Claude
+            Console if you no longer need it.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={() => deleteToken.mutate()}>
-            Remove token
+          <AlertDialogAction
+            onClick={() => deleteKey.mutate({ organizationId })}
+          >
+            Remove key
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

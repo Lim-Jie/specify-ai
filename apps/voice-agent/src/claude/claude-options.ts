@@ -31,14 +31,41 @@ const PASSED_VARIABLES = [
   "SSL_CERT_FILE",
 ] as const;
 
+/**
+ * How Claude signs in: an Anthropic API key, or the Claude Code sign-in of the
+ * machine it runs on, which Anthropic's own flow made. Specify never holds a
+ * subscription's credentials.
+ */
+export type ClaudeLogin =
+  | { kind: "api-key"; apiKey: string }
+  | { kind: "local" };
+
+type ClaudeLoginInput = {
+  /** The key of the Project's Organization, from the dashboard. */
+  organizationKey: string | null;
+  /** The key of this server. */
+  serverKey: string | undefined;
+  canUseLocalLogin: boolean;
+};
+
+/** Null when Claude has nothing it may sign in with. */
+export function chooseClaudeLogin({
+  organizationKey,
+  serverKey,
+  canUseLocalLogin,
+}: ClaudeLoginInput): ClaudeLogin | null {
+  const apiKey = organizationKey ?? serverKey;
+  if (apiKey) return { kind: "api-key", apiKey };
+  return canUseLocalLogin ? { kind: "local" } : null;
+}
+
 type ClaudeEnvInput = {
   env: NodeJS.ProcessEnv;
-  /** Null uses the Claude login of this machine. */
-  token: string | null;
+  login: ClaudeLogin;
   dataDir: string;
 };
 
-export function buildClaudeEnv({ env, token, dataDir }: ClaudeEnvInput) {
+export function buildClaudeEnv({ env, login, dataDir }: ClaudeEnvInput) {
   const passed = PASSED_VARIABLES.flatMap((name) =>
     env[name] === undefined ? [] : [[name, env[name]] as const],
   );
@@ -49,12 +76,12 @@ export function buildClaudeEnv({ env, token, dataDir }: ClaudeEnvInput) {
     ENABLE_CLAUDEAI_MCP_SERVERS: "false",
     CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
     CLAUDE_AGENT_SDK_CLIENT_APP: "specify-voice-agent",
-    ...credentials({ env, token, dataDir }),
+    ...credentials({ env, login, dataDir }),
   };
 }
 
-function credentials({ env, token, dataDir }: ClaudeEnvInput) {
-  if (token === null) {
+function credentials({ env, login, dataDir }: ClaudeEnvInput) {
+  if (login.kind === "local") {
     // The macOS keychain entry is named after the config folder, so the local
     // login is only found from the folder it was made in.
     return env.CLAUDE_CONFIG_DIR === undefined
@@ -62,8 +89,9 @@ function credentials({ env, token, dataDir }: ClaudeEnvInput) {
       : { CLAUDE_CONFIG_DIR: env.CLAUDE_CONFIG_DIR };
   }
   return {
-    CLAUDE_CODE_OAUTH_TOKEN: token,
+    ANTHROPIC_API_KEY: login.apiKey,
     // Sessions are files in here, and the data folder outlives a deployment.
+    // Its own folder also keeps a Claude Code sign-in of this machine out.
     CLAUDE_CONFIG_DIR: path.join(dataDir, "claude"),
   };
 }

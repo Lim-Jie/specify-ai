@@ -57,7 +57,7 @@ export class FakeWebServer {
         claudeSessionId: null,
         model: "claude-opus-5-5",
         effort: "low",
-        claudeToken: null,
+        anthropicApiKey: null,
         allowance: { allowed: true, reason: null },
         recentComments: [],
         ...change,

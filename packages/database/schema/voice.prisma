@@ -1,26 +1,37 @@
 /// Settings of the voice assistant for the whole instance: one row, id
-/// "instance". One Claude subscription token serves every Project.
+/// "instance". Each Organization brings its own key, in AnthropicApiKey.
 model VoiceSettings {
   id        String   @id @default("instance")
   updatedAt DateTime @updatedAt
-
-  // AES-256-GCM, keyed by VOICE_TOKEN_ENCRYPTION_KEY. Null when the agent uses
-  // its own environment or the local Claude login.
-  claudeTokenCiphertext String?
-  claudeTokenLastFour   String?
-  claudeTokenSetAt      DateTime?
 
   model          String @default("claude-opus-5-5")
   effort         String @default("low")
   // Turns the whole instance may run per day, in UTC. Null means no cap.
   dailyTurnLimit Int?   @default(300)
 
-  // The subscription's own limit as the last turn reported it:
+  // The Claude plan's own limit as the last turn reported it, which only a
+  // local Claude Code sign-in has:
   // `{ status, windows: [{ name, utilization, resetsAt }] }`.
   planUsage   Json?
   planUsageAt DateTime?
 
   @@map("voice_settings")
+}
+
+/// An Organization's key for the Claude API. The voice assistant of its
+/// Projects runs on it, and Anthropic bills the Organization.
+model AnthropicApiKey {
+  organizationId String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // AES-256-GCM, keyed by VOICE_TOKEN_ENCRYPTION_KEY.
+  ciphertext String
+  lastFour   String
+
+  @@map("anthropic_api_key")
 }
 
 /// One talk between a Reviewer and the assistant, kept across page loads and

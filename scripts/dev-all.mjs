@@ -6,7 +6,7 @@
 // `pnpm dev:all:stop` stops those.
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
@@ -76,6 +76,47 @@ function run(command, args, problem) {
   });
   if (error?.code === "ENOENT") fail(`${command} is not installed.`);
   if (status !== 0) fail(problem);
+}
+
+// The Claude Code that the voice agent runs. It shares this machine's sign-in.
+function findClaudeCode() {
+  try {
+    const sdk = realpathSync(
+      join(
+        ROOT,
+        "apps/voice-agent/node_modules/@anthropic-ai/claude-agent-sdk",
+      ),
+    );
+    const binary = join(
+      dirname(sdk),
+      `claude-agent-sdk-${process.platform}-${process.arch}`,
+      "claude",
+    );
+    if (existsSync(binary)) return binary;
+  } catch {
+    // Not installed yet: the one on the PATH, if any, says the same.
+  }
+  return "claude";
+}
+
+// Locally, with no API key, the assistant runs on the Claude subscription that
+// Claude Code is signed in with. Specify itself never sees its credentials.
+function describeClaudeSignIn() {
+  const { stdout } = spawnSync(findClaudeCode(), ["auth", "status", "--json"], {
+    cwd: ROOT,
+    encoding: "utf8",
+  });
+  try {
+    const status = JSON.parse(stdout);
+    if (status.loggedIn) {
+      return status.subscriptionType
+        ? `Claude Code sign-in, ${status.subscriptionType} plan`
+        : "Claude Code sign-in";
+    }
+  } catch {
+    // No Claude Code, or an answer it cannot give: the same advice holds.
+  }
+  return "not signed in. Run claude auth login, or save an API key in the Console";
 }
 
 function readEnvFile(file) {
@@ -296,6 +337,8 @@ if (process.stdin.isTTY && process.stdout.isTTY) {
   );
 }
 
+const claude = describeClaudeSignIn();
+
 report("\nStarting the dashboard, the voice agent and the staging site.");
 for (const program of PROGRAMS) start(program);
 await Promise.all(PROGRAMS.map(waitUntilReady));
@@ -307,6 +350,7 @@ Login          ${demo.email}  ${demo.password}
 Mail           http://localhost:8026
 Demo shop      ${demo.reviewerLink}
 PIN            ${demo.reviewerPin}
+Claude         ${claude}
 
 Ctrl+C stops everything except the Docker services.
 `);

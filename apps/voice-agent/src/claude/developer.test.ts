@@ -34,6 +34,7 @@ function setUp(
       warmUp: vi.fn(),
       close: vi.fn(),
     },
+    login: "local",
     page: {
       request: (({ method }: { method: string }) =>
         Promise.resolve(

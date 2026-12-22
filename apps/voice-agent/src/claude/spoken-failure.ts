@@ -1,23 +1,26 @@
 import type { SDKAssistantMessageError } from "@anthropic-ai/claude-agent-sdk";
 
-/** Why a turn gave no answer. `unsafe` is our own refusal to run. */
-export type TurnFailure = SDKAssistantMessageError | "unsafe";
+import type { ClaudeLogin } from "./claude-options.js";
 
-const SIGN_IN_PROBLEM =
-  "I can't sign in to Claude. Please ask the site's owner to check the Claude token in the dashboard.";
-const PLAN_PROBLEM =
-  "The Claude subscription has reached its usage limit, so I can't answer right now. Please try again later.";
+/**
+ * Why a turn gave no answer. `unsafe` is our own refusal to run, and
+ * `not_connected` means Claude has nothing it may sign in with.
+ */
+export type TurnFailure = SDKAssistantMessageError | "unsafe" | "not_connected";
+
+const OTHER_PROBLEM = "Something went wrong on my side. Please say that again.";
 const BUSY_PROBLEM =
   "Claude isn't responding right now. Please try again in a moment.";
-const OTHER_PROBLEM = "Something went wrong on my side. Please say that again.";
+const SIGN_IN_FAILURES: readonly TurnFailure[] = [
+  "authentication_failed",
+  "oauth_org_not_allowed",
+  "account_on_hold",
+  "verification_required",
+];
 
 const SPOKEN: Partial<Record<TurnFailure, string>> = {
-  authentication_failed: SIGN_IN_PROBLEM,
-  oauth_org_not_allowed: SIGN_IN_PROBLEM,
-  account_on_hold: SIGN_IN_PROBLEM,
-  verification_required: SIGN_IN_PROBLEM,
-  billing_error: PLAN_PROBLEM,
-  rate_limit: PLAN_PROBLEM,
+  not_connected:
+    "Claude isn't connected to this site yet. Please ask the site's owner to add an Anthropic API key in the dashboard's Console.",
   overloaded: BUSY_PROBLEM,
   server_error: BUSY_PROBLEM,
   model_not_found:
@@ -26,6 +29,42 @@ const SPOKEN: Partial<Record<TurnFailure, string>> = {
     "I can't run safely right now. Please tell the site's owner to check the voice agent.",
 };
 
-export function spokenFailure(failure: TurnFailure) {
-  return SPOKEN[failure] ?? OTHER_PROBLEM;
+// A key is billed per use; the local sign-in is its owner's own subscription.
+const BY_LOGIN: Record<
+  ClaudeLogin["kind"],
+  Partial<Record<TurnFailure, string>>
+> = {
+  "api-key": {
+    ...Object.fromEntries(
+      SIGN_IN_FAILURES.map((failure) => [
+        failure,
+        "I can't sign in to Claude. Please ask the site's owner to check the Anthropic API key in the dashboard's Console.",
+      ]),
+    ),
+    billing_error:
+      "The Anthropic account behind this site has run out of credit, so I can't answer right now. Please tell the site's owner.",
+    rate_limit:
+      "Claude is getting too many requests right now. Please try again in a moment.",
+  },
+  local: {
+    ...Object.fromEntries(
+      SIGN_IN_FAILURES.map((failure) => [
+        failure,
+        "I can't sign in to Claude. On the computer running Specify, run claude auth login, then try again.",
+      ]),
+    ),
+    billing_error:
+      "The Claude subscription has reached its usage limit, so I can't answer right now. Please try again later.",
+    rate_limit:
+      "The Claude subscription has reached its usage limit, so I can't answer right now. Please try again later.",
+  },
+};
+
+export function spokenFailure(
+  failure: TurnFailure,
+  login: ClaudeLogin["kind"] | null,
+) {
+  return (
+    (login && BY_LOGIN[login][failure]) ?? SPOKEN[failure] ?? OTHER_PROBLEM
+  );
 }

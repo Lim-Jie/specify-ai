@@ -8,14 +8,14 @@ import {
 // still boots.
 const loadKey = () => loadHexKeyFromEnv("VOICE_TOKEN_ENCRYPTION_KEY");
 
-/** Encrypts the Claude subscription token at rest (AES-256-GCM). */
-export const claudeTokenCipher = {
+/** Encrypts an Organization's Anthropic API key at rest (AES-256-GCM). */
+export const anthropicKeyCipher = {
   encrypt: (plain: string) => encryptWithKey(plain, loadKey()),
   decrypt: (payload: string) => decryptWithKey(payload, loadKey()),
 };
 
-/** Whether this instance can store a token: the encryption key is set. */
-export function isClaudeTokenStorageConfigured(): boolean {
+/** Whether this instance can store a key: the encryption key is set. */
+export function isAnthropicKeyStorageConfigured(): boolean {
   try {
     loadKey();
     return true;

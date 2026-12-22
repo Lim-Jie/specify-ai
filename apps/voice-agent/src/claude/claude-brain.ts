@@ -40,7 +40,8 @@ type BrainInput = {
   createPageServer: () => McpSdkServerConfigWithInstance;
   pageToolNames: string[];
   resume: string | null;
-  env: Record<string, string | undefined>;
+  /** Null when Claude has nothing it may sign in with: every turn says so. */
+  env: Record<string, string | undefined> | null;
   dataDir: string;
   onSessionId: (sessionId: string) => void;
   onUsage: (usage: RecordUsage) => void;
@@ -101,6 +102,7 @@ export class ClaudeBrain {
 
   /** Starts Claude Code before the first turn needs it. */
   warmUp() {
+    if (this.#input.env === null) return;
     this.#open().catch((error: unknown) => {
       this.#input.onLog("Claude Code did not start.", error);
     });
@@ -125,6 +127,9 @@ export class ClaudeBrain {
     ...callbacks
   }: Ask): Promise<TurnOutcome> {
     if (this.#unsafe) return { kind: "failed", failure: "unsafe" };
+    if (this.#input.env === null) {
+      return { kind: "failed", failure: "not_connected" };
+    }
     if (signal.aborted) return { kind: "interrupted" };
     let session: Session;
     try {
@@ -214,7 +219,8 @@ export class ClaudeBrain {
   }
 
   async #launch(resume: string | null): Promise<Session> {
-    const { dataDir, createPageServer, onLog } = this.#input;
+    const { dataDir, createPageServer, onLog, env } = this.#input;
+    if (env === null) throw new Error("Claude has nothing to sign in with.");
     mkdirSync(claudeWorkDir(dataDir), { recursive: true });
     const prompts = new TransformStream<SDKUserMessage, SDKUserMessage>();
     const writer = prompts.writable.getWriter();
@@ -222,6 +228,7 @@ export class ClaudeBrain {
       prompt: prompts.readable,
       options: buildClaudeOptions({
         ...this.#input,
+        env,
         model: this.#model,
         resume,
         pageServer: createPageServer(),

@@ -45,7 +45,9 @@ const EnvSchema = z
     DEEPGRAM_API_KEY: optional,
     OPENAI_API_KEY: optional,
     CARTESIA_API_KEY: optional,
-    CLAUDE_CODE_OAUTH_TOKEN: optional,
+    // For every Organization without a key of its own.
+    ANTHROPIC_API_KEY: optional,
+    NODE_ENV: optional,
   })
   .transform((env) => ({
     ...env,
@@ -82,7 +84,14 @@ export type Config = {
     enableAgentTextInput: boolean;
   };
   tts: { provider: TtsProvider; voice: string | undefined };
-  claudeToken: string | undefined;
+  /** The key of this server, used for Organizations without one of their own. */
+  anthropicApiKey: string | undefined;
+  /**
+   * Whether Claude may run on the Claude Code sign-in of this machine. Only
+   * outside production: a subscription is for its owner's own use, and a
+   * server answers other people.
+   */
+  canUseLocalLogin: boolean;
 };
 
 export class ConfigError extends Error {
@@ -120,7 +129,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
       enableAgentTextInput: values.SONIOX_STT_MODEL.startsWith("stt-rt-v6"),
     },
     tts: { provider: values.TTS_PROVIDER, voice: values.TTS_VOICE },
-    claudeToken: values.CLAUDE_CODE_OAUTH_TOKEN,
+    anthropicApiKey: values.ANTHROPIC_API_KEY,
+    canUseLocalLogin: values.NODE_ENV !== "production",
   };
 }
 

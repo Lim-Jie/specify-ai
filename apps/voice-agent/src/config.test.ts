@@ -25,11 +25,21 @@ describe("readConfig", () => {
       ...ENV,
       STT_PROVIDER: "",
       VOICE_AGENT_PORT: "",
-      CLAUDE_CODE_OAUTH_TOKEN: "",
+      ANTHROPIC_API_KEY: "",
     });
     expect(config.stt.provider).toBe("local");
     expect(config.port).toBe(3102);
-    expect(config.claudeToken).toBeUndefined();
+    expect(config.anthropicApiKey).toBeUndefined();
+  });
+
+  it("allows the local Claude sign-in only outside production", () => {
+    expect(readConfig(ENV).canUseLocalLogin).toBe(true);
+    expect(
+      readConfig({ ...ENV, NODE_ENV: "development" }).canUseLocalLogin,
+    ).toBe(true);
+    expect(
+      readConfig({ ...ENV, NODE_ENV: "production" }).canUseLocalLogin,
+    ).toBe(false);
   });
 
   it("listens with Soniox as soon as its key is set", () => {

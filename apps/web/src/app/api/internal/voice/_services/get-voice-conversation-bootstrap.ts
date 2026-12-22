@@ -7,7 +7,7 @@ import {
   VOICE_SETTINGS_DEFAULTS,
   VOICE_SETTINGS_ID,
 } from "@/app/_domains/voice";
-import { claudeTokenCipher } from "@/app/_domains/voice/_services/claude-token-crypto";
+import { anthropicKeyCipher } from "@/app/_domains/voice/_services/anthropic-key-crypto";
 import { getVoiceAllowance } from "@/app/_domains/voice/_services/get-voice-allowance";
 import { NotFoundError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
@@ -25,16 +25,23 @@ export async function getVoiceConversationBootstrap(
     select: {
       id: true,
       claudeSessionId: true,
-      project: { select: { id: true, name: true, domain: true } },
+      project: {
+        select: { id: true, name: true, domain: true, organizationId: true },
+      },
       reviewer: { select: { name: true } },
     },
   });
   if (!conversation) throw new NotFoundError("Conversation not found.");
 
-  const [settings, allowance, comments] = await Promise.all([
+  const { organizationId, ...project } = conversation.project;
+  const [settings, apiKey, allowance, comments] = await Promise.all([
     db.voiceSettings.findUnique({
       where: { id: VOICE_SETTINGS_ID },
-      select: { model: true, effort: true, claudeTokenCiphertext: true },
+      select: { model: true, effort: true },
+    }),
+    db.anthropicApiKey.findUnique({
+      where: { organizationId },
+      select: { ciphertext: true },
     }),
     getVoiceAllowance(db),
     db.feedback.findMany({
@@ -55,15 +62,15 @@ export async function getVoiceConversationBootstrap(
 
   return {
     id: conversation.id,
-    project: conversation.project,
+    project,
     reviewerName: conversation.reviewer.name,
     claudeSessionId: conversation.claudeSessionId,
     model: settings?.model ?? VOICE_SETTINGS_DEFAULTS.model,
     effort: readEffort(settings?.effort),
-    // A token this server cannot read throws: without it the agent would
-    // quietly run on another Claude login.
-    claudeToken: settings?.claudeTokenCiphertext
-      ? claudeTokenCipher.decrypt(settings.claudeTokenCiphertext)
+    // A key this server cannot read throws: without it the agent would
+    // quietly run on another one, billed to somebody else.
+    anthropicApiKey: apiKey
+      ? anthropicKeyCipher.decrypt(apiKey.ciphertext)
       : null,
     allowance: { allowed: allowance.allowed, reason: allowance.reason },
     recentComments: comments.map((comment) => ({

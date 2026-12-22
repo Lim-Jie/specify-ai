@@ -43,8 +43,8 @@ model WidgetConfig {
 
   enabled Boolean @default(true)
 
-  // The voice assistant runs on the owner's Claude subscription, so a Project
-  // opts in.
+  // The voice assistant runs on the Organization's Claude API key, so a
+  // Project opts in.
   voiceEnabled Boolean @default(false)
 
   @@map("widget_config")

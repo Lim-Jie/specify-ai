@@ -7,6 +7,7 @@ import { useUsageSettings } from "@/app/_domains/voice/usage/use-usage-settings"
 import { useActiveOrganization } from "@/lib/auth";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import type { GetUsageSettingsOutput } from "../_services/get-usage-settings";
+import { AnthropicApiKeyCard } from "./anthropic-api-key/anthropic-api-key-card.client";
 import { BillingSettingsDialog } from "./billing-settings/billing-settings-dialog.client";
 import { ConsoleError } from "./console-error";
 import { ConsoleSkeleton } from "./console-skeleton";
@@ -63,6 +64,7 @@ function Console({ organizationId, settings }: ConsoleProps) {
         )}
       </div>
       <ConsoleUsage organizationId={organizationId} period={period} />
+      <AnthropicApiKeyCard organizationId={organizationId} />
     </div>
   );
 }

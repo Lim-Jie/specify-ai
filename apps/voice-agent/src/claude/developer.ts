@@ -3,6 +3,7 @@ import { PAGE_RPC } from "@workspace/voice-protocol";
 
 import type { PageClient } from "../page/page-client.js";
 import type { Ask, ClaudeBrain } from "./claude-brain.js";
+import type { ClaudeLogin } from "./claude-options.js";
 import { buildTaskPrompt } from "./developer-prompt.js";
 import { spokenFailure } from "./spoken-failure.js";
 
@@ -17,6 +18,8 @@ export type DeveloperAnswer =
 
 type DeveloperInput = {
   brain: Pick<ClaudeBrain, "ask" | "warmUp" | "close">;
+  /** How its Claude signs in, which decides what a failure is called. */
+  login: ClaudeLogin["kind"] | null;
   page: Pick<PageClient, "request">;
   /** Lights its ball on the User's screen. */
   onBusy: (busy: boolean) => void;
@@ -79,7 +82,10 @@ export class Developer {
         },
       });
       if (outcome.kind === "failed") {
-        return { kind: "failed", message: spokenFailure(outcome.failure) };
+        return {
+          kind: "failed",
+          message: spokenFailure(outcome.failure, this.#input.login),
+        };
       }
       return {
         kind: "done",

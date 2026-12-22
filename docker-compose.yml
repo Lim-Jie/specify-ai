@@ -79,7 +79,7 @@ services:
       DEEPGRAM_API_KEY: ""
       OPENAI_API_KEY: ""
       CARTESIA_API_KEY: ""
-      CLAUDE_CODE_OAUTH_TOKEN: ""
+      ANTHROPIC_API_KEY: ""
     volumes:
       - app-storage:/data/storage
     # Bound to localhost for a reverse proxy on the host that terminates TLS.
@@ -114,7 +114,7 @@ services:
       DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       CARTESIA_API_KEY: ${CARTESIA_API_KEY:-}
-      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     # Speech models, and the Claude sessions that let a conversation continue.
     volumes:
       - voice-data:/data

@@ -29,7 +29,11 @@ import type { Config } from "./config.js";
 import type { Reply } from "./page-agent.js";
 import type { Allowance, LoggedMessage } from "./web-client.js";
 import { ClaudeBrain } from "./claude/claude-brain.js";
-import { buildClaudeEnv } from "./claude/claude-options.js";
+import {
+  buildClaudeEnv,
+  chooseClaudeLogin,
+  type ClaudeLogin,
+} from "./claude/claude-options.js";
 import {
   asData,
   buildSystemPrompt,
@@ -107,6 +111,7 @@ class Conversation {
   readonly #presence: UserPresence;
   readonly #page: PageClient;
   readonly #drafts = new DraftGuard();
+  readonly #login: ClaudeLogin | null;
   readonly #brain: ClaudeBrain;
   readonly #developer: Developer;
   /** Aborted when the User speaks over the answer, which stops both Claudes. */
@@ -135,6 +140,11 @@ class Conversation {
   constructor(parts: Parts) {
     const { ctx, config, conversationId, web, bootstrap } = parts;
     this.#parts = parts;
+    this.#login = chooseClaudeLogin({
+      organizationKey: bootstrap.anthropicApiKey,
+      serverKey: config.anthropicApiKey,
+      canUseLocalLogin: config.canUseLocalLogin,
+    });
     this.#identity = userIdentityFor(conversationId);
     this.#allowance = bootstrap.allowance;
     this.#recentComments = bootstrap.recentComments;
@@ -153,6 +163,7 @@ class Conversation {
       this.#log({ role: "tool", toolName: name, text });
     };
     this.#developer = new Developer({
+      login: this.#login?.kind ?? null,
       page: this.#page,
       brain: this.#createBrain({
         role: "developer",
@@ -205,7 +216,7 @@ class Conversation {
     });
   }
 
-  /** Both Claudes run on the one subscription and count toward its limit. */
+  /** Both Claudes sign in the same way, and count toward the same bill. */
   #createBrain({
     tools,
     ...input
@@ -223,11 +234,13 @@ class Conversation {
       effort: bootstrap.effort,
       createPageServer: () => createPageServer(tools),
       pageToolNames: tools.map((tool) => tool.name),
-      env: buildClaudeEnv({
-        env: process.env,
-        token: bootstrap.claudeToken ?? config.claudeToken ?? null,
-        dataDir: config.dataDir,
-      }),
+      env:
+        this.#login &&
+        buildClaudeEnv({
+          env: process.env,
+          login: this.#login,
+          dataDir: config.dataDir,
+        }),
       dataDir: config.dataDir,
       onUsage: (usage) => {
         web.recordUsage(usage, (allowance) => {
@@ -362,7 +375,7 @@ class Conversation {
       onToolStart: reply.flush,
     });
     if (outcome.kind !== "failed") return;
-    reply.say(` ${spokenFailure(outcome.failure)}`);
+    reply.say(` ${spokenFailure(outcome.failure, this.#login?.kind ?? null)}`);
   }
 
   async #readPage() {

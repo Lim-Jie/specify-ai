@@ -1,6 +1,5 @@
 import { DashboardSection } from "@/app/(authenticated)/_features/dashboard/dashboard-section";
 import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
-import { ClaudeTokenSection } from "./_features/claude-token/claude-token-section.client";
 import { VoiceLiveUpdates } from "./_features/live-updates/voice-live-updates.client";
 import { VoiceServerNotice } from "./_features/voice-server-notice.client";
 import { VoiceSettingsForm } from "./_features/voice-settings/voice-settings-form.client";
@@ -21,15 +20,6 @@ export default function AdminVoicePage() {
         <VoiceServerNotice />
 
         <DashboardSection
-          title="Claude subscription"
-          description="The assistant runs on your own Claude plan. One token serves every project."
-          cardTitle="Claude subscription token"
-          cardClassName="lg:max-w-lg"
-        >
-          <ClaudeTokenSection />
-        </DashboardSection>
-
-        <DashboardSection
           title="Assistant"
           description="Changes apply from the next conversation. The limit applies at once."
           cardTitle="Assistant settings"
@@ -40,7 +30,7 @@ export default function AdminVoicePage() {
 
         <DashboardSection
           title="Plan limits"
-          description="How much of the plan is used, as Claude reported it on the last turn."
+          description="How much of the Claude plan is used, as Claude reported it on the last turn. Only a computer signed in to Claude Code with a subscription has one."
           cardTitle="Plan limits"
           cardClassName="lg:max-w-lg"
         >
