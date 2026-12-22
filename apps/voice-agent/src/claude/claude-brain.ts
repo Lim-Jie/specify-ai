@@ -88,6 +88,7 @@ export class ClaudeBrain {
   #lastTurn: Promise<unknown> = Promise.resolve();
   /** What was already reported. Null until a resumed session tells. */
   #reported: UsageTotals | null;
+  /** The plan as Claude last reported it, until a turn sends it on. */
   #plan: RecordUsage["plan"];
   #model: string;
   #unsafe = false;
@@ -352,6 +353,9 @@ export class ClaudeBrain {
       durationMs: Date.now() - turn.startedAt,
       ...(this.#plan && { plan: this.#plan }),
     });
+    // Claude reports the plan only when it changes, and the dashboard dates a
+    // report by the turn that brings it: an old one sent again would look new.
+    this.#plan = undefined;
     if (result.is_error) turn.failure ??= "unknown";
     this.#turn = null;
     turn.finish();
