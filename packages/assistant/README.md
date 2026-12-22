@@ -92,7 +92,7 @@ Every visitor downloads about 55 KB of JavaScript (gzipped). The voice assistant
 
 ## Content security policy
 
-If your site sets one, allow your dashboard in `connect-src` and `img-src`. The guide in your dashboard, under **Developer docs**, writes the full list for you.
+If your site sets one, allow your dashboard in `script-src`, `connect-src` and `img-src`, and your voice server in `connect-src`. The guide in your dashboard, under **Developer docs**, writes the full list for you.
 
 ## Options
 
