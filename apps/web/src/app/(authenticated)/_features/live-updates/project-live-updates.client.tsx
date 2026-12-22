@@ -45,6 +45,7 @@ function LiveUpdates({ projectId }: LiveUpdatesProps) {
       // A conversation shows the Feedback it produced.
       projects.conversation.pathKey(),
       projects.reviewer.pathKey(),
+      trpc.authenticated.console.pathKey(),
     ]),
   );
   useLiveRefresh(activity?.conversations, () =>
@@ -53,6 +54,7 @@ function LiveUpdates({ projectId }: LiveUpdatesProps) {
       projects.reviewer.pathKey(),
       projects.getUsage.pathKey(),
       trpc.authenticated.usage.pathKey(),
+      trpc.authenticated.console.pathKey(),
     ]),
   );
 

@@ -7,11 +7,10 @@ import {
   SidebarHeader,
 } from "@workspace/ui/components/sidebar";
 import * as React from "react";
-import { AppNavigation } from "./app-navigation.client";
+import { OrganizationNavigation } from "./organization/organization-navigation.client";
 import { OrganizationSwitcher } from "./organization/organization-switcher.client";
 import { ProjectNavigation } from "./project/project-navigation.client";
 import { SidebarUserDropdown } from "./sidebar-user-dropdown.client";
-import { UsageNavigation } from "./usage-navigation.client";
 
 export async function AuthenticatedSidebar({
   ...props
@@ -26,9 +25,8 @@ export async function AuthenticatedSidebar({
       </SidebarHeader>
 
       <SidebarContent>
-        <UsageNavigation />
+        <OrganizationNavigation />
         <ProjectNavigation />
-        <AppNavigation />
       </SidebarContent>
 
       <SidebarFooter>

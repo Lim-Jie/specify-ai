@@ -10,12 +10,24 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@workspace/ui/components/sidebar";
-import { Blocks, CreditCard, Sparkles } from "lucide-react";
+import {
+  Blocks,
+  ChartColumn,
+  CreditCard,
+  LayoutDashboard,
+  Sparkles,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-/** What belongs to the Organization as a whole. */
-export function AppNavigation() {
+const ITEMS = [
+  { label: "Console", href: "/console" as const, icon: LayoutDashboard },
+  { label: "Usage", href: "/usage" as const, icon: ChartColumn },
+  { label: "Integrations", href: "/integrations" as const, icon: Blocks },
+];
+
+/** What covers every Project of the Organization, so it stands above them. */
+export function OrganizationNavigation() {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const { isFreePlan } = usePlanGate();
@@ -24,19 +36,21 @@ export function AppNavigation() {
     <SidebarGroup>
       <SidebarGroupLabel>Organization</SidebarGroupLabel>
       <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            asChild
-            isActive={pathname.startsWith("/integrations")}
-            tooltip="Integrations"
-            className="data-[active=true]:[&>svg]:text-primary"
-          >
-            <Link href="/integrations" onClick={() => setOpenMobile(false)}>
-              <Blocks />
-              <span>Integrations</span>
-            </Link>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
+        {ITEMS.map(({ label, href, icon: Icon }) => (
+          <SidebarMenuItem key={href}>
+            <SidebarMenuButton
+              asChild
+              isActive={pathname === href || pathname.startsWith(`${href}/`)}
+              tooltip={label}
+              className="data-[active=true]:[&>svg]:text-primary"
+            >
+              <Link href={href} onClick={() => setOpenMobile(false)}>
+                <Icon />
+                <span>{label}</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        ))}
 
         {isCloud() && (
           <SidebarMenuItem>
