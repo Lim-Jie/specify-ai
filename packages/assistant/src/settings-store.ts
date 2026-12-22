@@ -7,7 +7,7 @@ export type Settings = {
   pins: boolean;
   /** Whether all around a selection goes dark and blurred. */
   focus: boolean;
-  /** Whether the Spectator view opens by itself on a live edit. */
+  /** Whether the Spectator view opens along with a conversation. */
   spectate: boolean;
   /** The Claude model that answers, null for the one set on the dashboard. */
   model: string | null;

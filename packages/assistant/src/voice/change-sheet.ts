@@ -31,7 +31,10 @@ export function createChangeSheet(
   });
   const buttons = createElement("div", { className: "change-buttons" }, [
     createButton({ className: "button", text: "Discard" }, actions.onDiscard),
-    createButton({ className: "button primary", text: "Send" }, actions.onSend),
+    createButton(
+      { className: "button primary", text: "Accept" },
+      actions.onSend,
+    ),
   ]);
   const closeButton = createIconButton("close", "Close", actions.onClose);
   const sheet = createSheet(

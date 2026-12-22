@@ -1,7 +1,8 @@
 import type { CreateToolbar, ToolbarActions } from "@workspace/widget/internal";
 
 import { createButton, createElement, createIcon } from "./dom.js";
-import type { IconName } from "./dom.js";
+import { createArt, createStillBall } from "./menu-art.js";
+import type { ArtName } from "./menu-art.js";
 import { menuCss } from "./menu-styles.js";
 import type { SettingsStore } from "./settings-store.js";
 import { createSettingsView } from "./settings-view.js";
@@ -15,42 +16,49 @@ export type SpectateState =
   /** The site cannot be shown a second time. */
   | "unavailable";
 
-const SPECTATE_LOOKS: Record<
-  Exclude<SpectateState, "unavailable">,
-  { icon: IconName; text: string }
-> = {
-  off: { icon: "spectate", text: "Spectate" },
-  opening: { icon: "spectate", text: "Opening" },
-  on: { icon: "spectateOff", text: "Stop spectating" },
-  away: { icon: "follow", text: "Follow changes" },
+const SPECTATE_WORDS: Record<SpectateState, string> = {
+  off: "Off",
+  opening: "Opening",
+  on: "On",
+  away: "Go to change",
+  unavailable: "",
 };
 
-/** What the assistant shows of itself on the main button and its menu. */
+/**
+ * What the assistant shows of itself on the two buttons and in the menu. The
+ * dashboard serves the assistant, so a newer one also runs on a site with an
+ * older `specify-ai`: what is added here has to be optional.
+ */
 export type Launcher = {
   /** Holds the assistant's face while a conversation runs collapsed. */
   slot: HTMLElement;
   setBusy: (busy: boolean) => void;
-  /** Whether the panel is open, which the main button then closes. */
+  /** Whether the panel is open, which the button then closes. */
   setExpanded: (expanded: boolean) => void;
   /** Whether a conversation is running behind a closed panel. */
   setLive: (live: boolean) => void;
-  /** What the one button of the Spectator view says and does. */
+  /** What the menu says about the Spectator view. */
   setSpectate: (state: SpectateState) => void;
+  /** Whether a change is being made, which the User has to stay for. */
+  setFollowing?: (following: boolean) => void;
   showError: (message: string) => void;
   focus: () => void;
 };
 
 export type Menu = {
-  /** Puts the main button in the place of the Widget's toolbar. */
+  /** Puts the buttons in the place of the Widget's toolbar. */
   createToolbar: CreateToolbar;
-  /** Settles once the main button is on the page. */
+  /** Settles once the buttons are on the page. */
   mounted: Promise<void>;
-  /** Adds the assistant to the menu. */
+  /** Adds the assistant: its button, and its part of the menu. */
   offerAssistant: (actions: AssistantActions) => Launcher;
+  /** How many comments are open. */
+  setCount: (count: number) => void;
 };
 
 type AssistantActions = {
   onTalk: () => void;
+  onChats: () => void;
   onSpectate: () => void;
   /** The User is about to point at something on their own page. */
   onSelect: () => void;
@@ -63,26 +71,32 @@ type MenuInput = {
 
 type View = "closed" | "menu" | "settings";
 
-function createTile(icon: IconName, text: string, onPress: () => void) {
-  return createButton({ className: "tile" }, onPress, [
-    createIcon(icon, 26),
-    createElement("span", { text }),
+function createItem(art: ArtName, text: string, onPress: () => void) {
+  const value = createElement("span", { className: "item-value" });
+  const element = createButton({ className: "item" }, onPress, [
+    createArt(art, 22),
+    createElement("span", { className: "item-text", text }),
+    value,
   ]);
+  return { element, value };
 }
 
 /**
- * The one button on the page. It opens a menu with all there is: the
- * assistant, a comment on an element, the list and the settings. While one of
- * them is at work, it closes that.
+ * The two buttons on the page: the menu, which stays in the corner, and the
+ * assistant beside it. One thing is open at a time: the menu folds the
+ * assistant into its ball, and gives it back when it closes.
  */
 export function createMenu({ settings, onHide }: MenuInput): Menu {
   let view: View = "closed";
   let actions: ToolbarActions | null = null;
   let assistant: AssistantActions | null = null;
   let spectating: SpectateState = "off";
+  let isFollowing = false;
   let isSelecting = false;
   let isPanelOpen = false;
   let isLive = false;
+  /** The menu took the place of the panel, which comes back after it. */
+  let bringsBack = false;
   let arePinsShown = true;
   let settle: () => void = () => undefined;
   const mounted = new Promise<void>((resolve) => {
@@ -90,40 +104,66 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
   });
 
   const slot = createElement("span", { className: "main-slot" });
+  const menuText = createElement("span", { className: "launch-text" });
   const main = createButton(
-    { className: "main", attributes: { part: "button" } },
+    { className: "launch main", attributes: { part: "button" } },
     press,
   );
-  const talk = createTile("voice", "Speak with AI", () => assistant?.onTalk());
-  const narrate = createTile("microphone", "Record with your voice", () => {
+  const speakText = createElement("span", {
+    className: "launch-text",
+    text: "Speak with AI",
+  });
+  const still = createElement("span", { className: "main-slot" }, [
+    createStillBall(),
+  ]);
+  const speak = createButton(
+    { className: "launch speak", attributes: { part: "button" } },
+    () => {
+      bringsBack = false;
+      open("closed");
+      assistant?.onTalk();
+    },
+    [slot, still, speakText],
+  );
+
+  const chats = createItem("chats", "Chats", () => {
+    close();
+    assistant?.onChats();
+  });
+  const spectate = createItem("view", "AI view", () => {
+    close();
+    assistant?.onSpectate();
+  });
+  const narrate = createItem("record", "Record with your voice", () => {
     open("closed");
     actions?.onNarrate?.();
   });
-  const spectate = createButton({ className: "spectate" }, () =>
-    assistant?.onSpectate(),
-  );
+  const select = createItem("select", "Select component", () => {
+    bringsBack = false;
+    open("closed");
+    assistant?.onSelect();
+    actions?.onStart();
+  });
+  const list = createItem("list", "List changes", () => {
+    bringsBack = false;
+    open("closed");
+    actions?.onToggleList();
+  });
+  const preferences = createItem("settings", "Settings", () => {
+    open("settings");
+    settingsView.focus();
+  });
   const error = createElement("p", {
     className: "menu-error",
     attributes: { role: "alert" },
   });
-  const tiles = createElement("div", {}, [
-    createElement("div", { className: "tiles" }, [
-      talk,
-      narrate,
-      createTile("select", "Select component", () => {
-        open("closed");
-        assistant?.onSelect();
-        actions?.onStart();
-      }),
-      createTile("list", "List changes", () => {
-        open("closed");
-        actions?.onToggleList();
-      }),
-      createTile("settings", "Settings", () => {
-        open("settings");
-        settingsView.focus();
-      }),
-    ]),
+  const items = createElement("div", {}, [
+    chats.element,
+    spectate.element,
+    narrate.element,
+    select.element,
+    list.element,
+    preferences.element,
     error,
   ]);
   const settingsView = createSettingsView({
@@ -137,69 +177,76 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
   const dialog = createElement(
     "div",
     { className: "menu", attributes: { role: "dialog" } },
-    [tiles, settingsView.element],
+    [items, settingsView.element],
   );
   const element = createElement("div", { className: "specify" }, [
-    main,
-    spectate,
+    createElement("div", { className: "buttons" }, [speak, main]),
     dialog,
   ]);
   element.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || view === "closed") return;
-    open("closed");
+    close();
     main.focus();
   });
 
-  function nameOf(isClosing: boolean) {
-    if (isSelecting) return "Stop selecting";
-    if (isPanelOpen) return "Hide the assistant";
-    return isClosing ? "Close the menu" : "Open the menu";
+  function renderMain() {
+    const isOpen = view !== "closed";
+    menuText.textContent = isSelecting ? "Stop selecting" : "Menu";
+    main.toggleAttribute(
+      "data-compact",
+      !isSelecting && (isPanelOpen || isLive),
+    );
+    main.replaceChildren(
+      isSelecting || isOpen ? createIcon("close", 22) : createArt("logo", 22),
+      menuText,
+    );
+    const name = isOpen ? "Close the menu" : "Open the menu";
+    main.setAttribute("aria-label", isSelecting ? "Stop selecting" : name);
+    main.setAttribute("aria-expanded", String(isOpen));
   }
 
-  /** In reach with the menu and the panel, and for as long as it is on. */
-  function renderSpectate() {
-    const isWatching = spectating !== "off";
-    const isInReach = view !== "closed" || isPanelOpen || isLive || isWatching;
-    const isOffered = assistant !== null && spectating !== "unavailable";
-    spectate.hidden = !isOffered || !isInReach || isSelecting;
-    if (spectating === "unavailable") return;
-    if (spectate.dataset.state === spectating) return;
-    const { icon, text } = SPECTATE_LOOKS[spectating];
-    spectate.dataset.state = spectating;
-    spectate.setAttribute("aria-busy", String(spectating === "opening"));
-    spectate.replaceChildren(
-      createIcon(icon, 18),
-      createElement("span", { text }),
+  function renderSpeak() {
+    // The panel stands in its place, and closes by itself.
+    speak.hidden = !assistant || isSelecting || isPanelOpen;
+    speak.toggleAttribute("data-compact", isLive || view !== "closed");
+    still.hidden = isLive;
+    speak.setAttribute(
+      "aria-label",
+      isLive ? "Show the assistant" : "Speak with AI",
     );
+    speak.title = isLive ? "Show the assistant" : "";
+  }
+
+  function renderItems() {
+    chats.element.hidden = !assistant;
+    spectate.element.hidden = !assistant || spectating === "unavailable";
+    spectate.element.disabled = isFollowing;
+    spectate.value.textContent = isFollowing
+      ? "Following"
+      : SPECTATE_WORDS[spectating];
+    // It is pointed at on the User's own page, which is out of sight then.
+    select.element.disabled = isFollowing;
+    // The assistant does what a narrated recording does, and more.
+    narrate.element.hidden = Boolean(assistant) || !actions?.onNarrate;
+    error.hidden = !error.textContent;
   }
 
   function render() {
-    const isClosing = isSelecting || isPanelOpen || view !== "closed";
-    const showsFace = isLive && !isClosing;
-    main.replaceChildren(
-      showsFace ? slot : createIcon(isClosing ? "close" : "comment", 24),
-    );
-    main.toggleAttribute("data-live", showsFace);
-    main.setAttribute("aria-label", nameOf(isClosing));
-    main.setAttribute("aria-expanded", String(view !== "closed"));
+    renderMain();
+    renderSpeak();
+    renderItems();
     dialog.hidden = view === "closed";
     dialog.setAttribute(
       "aria-label",
       view === "settings" ? "Settings" : "Menu",
     );
-    tiles.hidden = view !== "menu";
+    items.hidden = view !== "menu";
     settingsView.element.hidden = view !== "settings";
-    // The assistant does what a narrated recording does, and more.
-    talk.hidden = !assistant;
-    talk.toggleAttribute("data-live", isLive);
-    narrate.hidden = Boolean(assistant) || !actions?.onNarrate;
-    error.hidden = !error.textContent;
-    renderSpectate();
   }
 
   // On the window, where the Widget's own guard does not stop the press.
   function onPressElsewhere(event: PointerEvent) {
-    if (!event.composedPath().includes(element)) open("closed");
+    if (!event.composedPath().includes(element)) close();
   }
 
   function open(next: View) {
@@ -214,24 +261,49 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
     render();
   }
 
+  function close() {
+    open("closed");
+    if (!bringsBack) return;
+    bringsBack = false;
+    if (!isPanelOpen) assistant?.onTalk();
+  }
+
+  /** Both would stand over the buttons. */
+  function openMenu() {
+    if (isPanelOpen) {
+      assistant?.onTalk();
+      bringsBack = true;
+    }
+    open("menu");
+  }
+
   function focusFirst() {
-    tiles.querySelector<HTMLElement>(".tile:not([hidden])")?.focus();
+    items.querySelector<HTMLElement>(".item:not([hidden], :disabled)")?.focus();
   }
 
   function press() {
-    if (isSelecting) actions?.onExit();
-    else if (isPanelOpen) assistant?.onTalk();
-    else if (view !== "closed") open("closed");
-    else {
-      open("menu");
-      focusFirst();
+    if (isSelecting) {
+      actions?.onExit();
+      return;
     }
+    if (view !== "closed") {
+      close();
+      return;
+    }
+    openMenu();
+    focusFirst();
   }
 
+  function setCount(count: number) {
+    list.value.textContent = String(count);
+  }
+
+  setCount(0);
   render();
 
   return {
     mounted,
+    setCount,
     createToolbar(_document, { position }, given) {
       actions = given;
       render();
@@ -267,7 +339,7 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
       return {
         slot,
         setBusy(busy) {
-          talk.setAttribute("aria-busy", String(busy));
+          speak.setAttribute("aria-busy", String(busy));
         },
         setExpanded(expanded) {
           isPanelOpen = expanded;
@@ -281,13 +353,19 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
         setSpectate(state) {
           if (state === spectating) return;
           spectating = state;
-          renderSpectate();
+          renderItems();
+        },
+        setFollowing(following) {
+          if (following === isFollowing) return;
+          isFollowing = following;
+          renderItems();
         },
         showError(message) {
+          openMenu();
           error.textContent = message;
-          open("menu");
+          renderItems();
         },
-        focus: () => main.focus(),
+        focus: () => speak.focus(),
       };
     },
   };

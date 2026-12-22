@@ -4,6 +4,11 @@ import { findScroller } from "./scrolling.js";
 /** A page that renders late may begin to scroll somewhere else. */
 const LOOK_AGAIN_MS = 500;
 
+/** The link a press at this point of the page would land on. */
+export function linkUnder(page: Document, x: number, y: number) {
+  return page.elementFromPoint(x, y)?.closest("a[href]") ?? null;
+}
+
 type ViewScrollInput = {
   /** Null while no page is in. */
   page: () => Document | null;
@@ -11,15 +16,25 @@ type ViewScrollInput = {
   moved: HTMLElement[];
   /** What the bar over the view takes of the window. */
   covered: number;
+  /** How much of the view, from its top, shows this element uncovered. */
+  roomFor: (element: Element) => number;
+  /** A link of the copy was pressed. */
+  onLink: (link: Element) => void;
 };
 
 /**
  * Lets the User scroll the assistant's copy without touching it, so nothing on
  * it is pressed, focused or hovered, which would also end up in the pictures.
  * An empty box over the copy scrolls the way the device does, and both follow
- * each other.
+ * each other. Of what lies under it only a link takes a press.
  */
-export function createViewScroll({ page, moved, covered }: ViewScrollInput) {
+export function createViewScroll({
+  page,
+  moved,
+  covered,
+  roomFor,
+  onLink,
+}: ViewScrollInput) {
   const spacer = createElement("div");
   const element = createElement(
     "div",
@@ -75,6 +90,21 @@ export function createViewScroll({ page, moved, covered }: ViewScrollInput) {
     for (const part of moved) part.style.translate = `0 ${-rest}px`;
   });
 
+  function linkAt({ clientX, clientY }: MouseEvent) {
+    const current = page();
+    const box = moved[0]?.getBoundingClientRect();
+    if (!current || !box) return null;
+    return linkUnder(current, clientX - box.left, clientY - box.top);
+  }
+
+  element.addEventListener("click", (event) => {
+    const link = linkAt(event);
+    if (link) onLink(link);
+  });
+  element.addEventListener("pointermove", (event) => {
+    element.style.cursor = linkAt(event) ? "pointer" : "";
+  });
+
   return {
     element,
     start() {
@@ -91,7 +121,7 @@ export function createViewScroll({ page, moved, covered }: ViewScrollInput) {
     /** Centres an element of the copy again. */
     goTo(target: Element) {
       const { top, height } = target.getBoundingClientRect();
-      const room = window.innerHeight - covered;
+      const room = roomFor(target);
       const isCalm = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;

@@ -52,14 +52,14 @@ describe("createMenu", () => {
     document.body.replaceChildren();
   });
 
-  it("shows one button until it is pressed", () => {
+  it("shows only the menu while there is no assistant", () => {
     const { names, press } = setUp();
     expect(names()).toEqual(["Open the menu"]);
     press("Open the menu");
     expect(names()).toEqual([
       "Close the menu",
       "Select component",
-      "List changes",
+      "List changes0",
       "Settings",
     ]);
   });
@@ -67,58 +67,100 @@ describe("createMenu", () => {
   function offer(menu: ReturnType<typeof setUp>["menu"]) {
     const assistant = {
       onTalk: vi.fn(),
+      onChats: vi.fn(),
       onSpectate: vi.fn(),
       onSelect: vi.fn(),
     };
     return { ...assistant, launcher: menu.offerAssistant(assistant) };
   }
 
-  it("puts the assistant first once it is there", () => {
+  it("has a button for the assistant, and its chats in the menu", () => {
     const { menu, names, press } = setUp();
-    const { onTalk } = offer(menu);
-    press("Open the menu");
-    expect(names()).toEqual([
-      "Close the menu",
-      "Spectate",
-      "Speak with AI",
-      "Select component",
-      "List changes",
-      "Settings",
-    ]);
+    const { onChats, onTalk } = offer(menu);
+    expect(names()).toEqual(["Speak with AI", "Open the menu"]);
     press("Speak with AI");
     expect(onTalk).toHaveBeenCalledOnce();
+    press("Open the menu");
+    expect(names().slice(2)).toEqual([
+      "Chats",
+      "AI viewOff",
+      "Select component",
+      "List changes0",
+      "Settings",
+    ]);
+    press("Chats");
+    expect(onChats).toHaveBeenCalledOnce();
+    expect(names()).toEqual(["Speak with AI", "Open the menu"]);
   });
 
-  it("has one button for the Spectator view, which says what a press does", () => {
+  /** A panel that opens and closes on a press, as the assistant has it. */
+  function offerPanel(menu: ReturnType<typeof setUp>["menu"]) {
+    let isOpen = false;
+    const offered = offer(menu);
+    offered.onTalk.mockImplementation(() => {
+      isOpen = !isOpen;
+      offered.launcher.setExpanded(isOpen);
+      offered.launcher.setLive(!isOpen);
+    });
+    return { ...offered, isOpen: () => isOpen };
+  }
+
+  it("folds the assistant while it is open, and gives it back after", () => {
     const { menu, names, press } = setUp();
-    const { launcher, onSpectate } = offer(menu);
+    const { isOpen } = offerPanel(menu);
+    press("Speak with AI");
     expect(names()).toEqual(["Open the menu"]);
     press("Open the menu");
-    press("Spectate");
-    expect(onSpectate).toHaveBeenCalledOnce();
-    press("Close the menu");
-    const said = (["opening", "on", "away", "off"] as const).map((state) => {
-      launcher.setSpectate(state);
-      return names()[1];
-    });
-    expect(said).toEqual([
-      "Opening",
-      "Stop spectating",
-      "Follow changes",
-      undefined,
+    expect(isOpen()).toBe(false);
+    expect(names().slice(0, 2)).toEqual([
+      "Show the assistant",
+      "Close the menu",
     ]);
+    press("Close the menu");
+    expect(isOpen()).toBe(true);
+    press("Open the menu");
+    press("Show the assistant");
+    expect(isOpen()).toBe(true);
+    expect(names()).toEqual(["Open the menu"]);
   });
 
-  it("keeps that button in reach while a conversation runs, if it can work", () => {
-    const { menu, names } = setUp();
-    const { launcher } = offer(menu);
-    launcher.setExpanded(true);
-    expect(names()).toEqual(["Hide the assistant", "Spectate"]);
-    launcher.setExpanded(false);
-    launcher.setLive(true);
-    expect(names()).toEqual(["Open the menu", "Spectate"]);
-    launcher.setSpectate("unavailable");
-    expect(names()).toEqual(["Open the menu"]);
+  it("leaves the assistant folded while the User points at something", () => {
+    const { menu, press } = setUp();
+    const { isOpen } = offerPanel(menu);
+    press("Speak with AI");
+    press("Open the menu");
+    press("Select component");
+    expect(isOpen()).toBe(false);
+  });
+
+  it("says what a press on the AI view does, and locks it during a change", () => {
+    const { menu, names, press, toolbar } = setUp();
+    const { launcher, onSpectate } = offer(menu);
+    press("Open the menu");
+    press("AI viewOff");
+    expect(onSpectate).toHaveBeenCalledOnce();
+    press("Open the menu");
+    const said = (["opening", "on", "away", "unavailable"] as const).map(
+      (state) => {
+        launcher.setSpectate(state);
+        return names().find((name) => name.startsWith("AI view"));
+      },
+    );
+    expect(said).toEqual([
+      "AI viewOpening",
+      "AI viewOn",
+      "AI viewGo to change",
+      undefined,
+    ]);
+    launcher.setSpectate("on");
+    launcher.setFollowing?.(true);
+    const locked = [
+      ...toolbar.element.querySelectorAll<HTMLButtonElement>(".item"),
+    ].filter((item) => item.disabled);
+    expect(locked.map((item) => item.textContent)).toEqual([
+      "AI viewFollowing",
+      "Select component",
+    ]);
   });
 
   it("tells the assistant before the User points at their own page", () => {

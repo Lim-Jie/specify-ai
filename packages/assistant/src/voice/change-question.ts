@@ -20,16 +20,16 @@ type QuestionActions = {
 };
 
 const TITLES: Record<Draft<unknown>["status"], string> = {
-  open: "Send this change?",
+  open: "Accept this change?",
   saving: "Sending",
-  saved: "Sent",
-  discarded: "",
+  saved: "Accepted and sent",
+  discarded: "Change discarded",
 };
-const SENT_SHOWN_MS = 1600;
+const ANSWER_SHOWN_MS = 1800;
 
 /**
- * Asks whether to send the change the assistant has just written down: one row
- * with how it should be, and on a press all of it in a slideover.
+ * Asks whether to send the change the assistant has just written down: what it
+ * is with a yes and a no, and on a press all of it in a slideover.
  */
 export function createChangeQuestion(
   position: WidgetPosition,
@@ -82,7 +82,7 @@ export function createChangeQuestion(
     const title = TITLES[draft.status];
     const isOpen = draft.status === "open";
     row.render(draft, {
-      note: isOpen ? problem : title,
+      text: isOpen ? (problem ?? "See the whole change") : title,
       isError: isOpen && problem !== null,
     });
     sheet.render(draft, { title, problem });
@@ -100,16 +100,14 @@ export function createChangeQuestion(
     row: row.element,
     sheet,
     render(draft: Draft<CommentSubject>) {
-      if (draft.status === "discarded") {
-        hide();
-        return;
-      }
       clearTimeout(hideTimer);
       if (current?.id !== draft.id) problem = null;
       current = draft;
       row.element.hidden = false;
       show(draft);
-      if (draft.status === "saved") hideTimer = setTimeout(hide, SENT_SHOWN_MS);
+      if (draft.status !== "saved" && draft.status !== "discarded") return;
+      if (draft.status === "discarded") sheet.setOpen(false);
+      hideTimer = setTimeout(hide, ANSWER_SHOWN_MS);
     },
     hide,
     destroy() {

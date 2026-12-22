@@ -6,15 +6,13 @@ import {
 } from "../dom.js";
 import { createCrew } from "./crew.js";
 import type { CrewMember } from "./crew.js";
-import { createModelPicker } from "./model-picker.js";
+import { createPanelTranscript } from "./panel-transcript.js";
 import type { MicrophoneState, VoiceState } from "./room.js";
-import type { Message } from "./transcript.js";
 
 type PanelActions = {
   onCollapse: () => void;
   onInterrupt: () => void;
   onMute: () => void;
-  onModel: (model: string) => void;
   onLog: () => void;
   onEnd: () => void;
 };
@@ -36,10 +34,10 @@ const STATE_WORDS: Record<VoiceState, string> = {
   reconnecting: "Reconnecting",
   offline: "Not connected",
 };
-/** The orb shows the others. */
-const WORDS_TO_READ = ["Connecting", "Reconnecting", "Muted"];
-/** Long enough to read the end of a sentence. */
-const CAPTION_STAYS_MS = 5000;
+const WORK_WORDS: Record<CrewMember, string> = {
+  consultant: "Thinking",
+  developer: "Making the change",
+};
 
 function stateWord(state: VoiceState, microphone: MicrophoneState | null) {
   // "Listening" would be untrue with the microphone off.
@@ -47,17 +45,17 @@ function stateWord(state: VoiceState, microphone: MicrophoneState | null) {
   return microphone === "muted" ? "Muted" : "Ready";
 }
 
-/** The voice screen: the assistant's face, what is being said, two buttons. */
-export function createPanel(actions: PanelActions) {
+/**
+ * The assistant in one bar: its face, how it is, and two buttons. Over them
+ * stands what was said, under who is at work or the change that waits.
+ */
+export function createPanel(
+  transcriptInput: Parameters<typeof createPanelTranscript>[0],
+  actions: PanelActions,
+) {
   /** Holds the assistant's face while the panel is open. */
   const face = createButton({ className: "face" }, actions.onInterrupt);
-  // Nothing to announce here: it is said aloud, and the log holds it.
-  const caption = createElement("p", {
-    className: "caption",
-    attributes: { "aria-hidden": "true" },
-  });
-  const words = createElement("span");
-  caption.append(words);
+  const transcript = createPanelTranscript(transcriptInput);
 
   const state = createElement("span", {
     className: "state",
@@ -73,31 +71,31 @@ export function createPanel(actions: PanelActions) {
   const log = createIconButton("log", "Show the conversation", actions.onLog);
 
   const crew = createCrew();
-  const model = createModelPicker({ onPick: actions.onModel });
+  const name = createElement("strong", { text: crew.activeName });
+  /** For the change that waits for an answer. */
+  const changeSlot = createElement("div", { className: "panel-change" });
 
-  const body = createElement("div", { className: "panel-body" }, [
-    createElement("header", { className: "corner" }, [
-      log,
-      createIconButton("collapse", "Hide the panel", actions.onCollapse),
-    ]),
+  const head = createElement("header", { className: "panel-head" }, [
+    crew.element,
+    log,
+    createIconButton("collapse", "Hide the assistant", actions.onCollapse),
+  ]);
+  const talk = createElement("div", { className: "talk" }, [
     createElement("div", { className: "stage" }, [face]),
-    caption,
-    createElement("div", { className: "status" }, [state, noticeLine]),
-    createElement("footer", { className: "controls" }, [
-      mute,
-      createIconButton("hangUp", "End", actions.onEnd, "danger"),
-    ]),
+    createElement("div", { className: "who" }, [name, state]),
+    mute,
+    createIconButton("hangUp", "End the conversation", actions.onEnd, "end"),
   ]);
   const element = createElement(
     "section",
     { className: "panel", attributes: { "aria-label": "Assistant" } },
-    [body, model.element, crew.element],
+    [transcript.handle, changeSlot, head, transcript.element, noticeLine, talk],
   );
 
   let current: VoiceState = "connecting";
   let microphone: MicrophoneState | null = null;
   let isAudible = false;
-  let fading: ReturnType<typeof setTimeout> | undefined;
+  let atWork: CrewMember | null = null;
   // The assistant's own state changes before its last words have been heard.
   const heardState = () => (isAudible ? "speaking" : current);
 
@@ -107,25 +105,10 @@ export function createPanel(actions: PanelActions) {
     else actions.onCollapse();
   });
 
-  /** The words stay while they are being answered or said. */
-  function fadeLater() {
-    clearTimeout(fading);
-    if (["thinking", "speaking"].includes(heardState())) return;
-    fading = setTimeout(() => caption.classList.add("faded"), CAPTION_STAYS_MS);
-  }
-
   function showState() {
     const shown = heardState();
-    const word = stateWord(shown, microphone);
+    const word = atWork ? WORK_WORDS[atWork] : stateWord(shown, microphone);
     if (state.textContent !== word) state.textContent = word;
-    state.classList.toggle(
-      "unseen",
-      notices.size > 0 || !WORDS_TO_READ.includes(word),
-    );
-    if (element.dataset.state !== shown) {
-      element.dataset.state = shown;
-      fadeLater();
-    }
     const canStop = shown === "speaking";
     if (face.disabled !== canStop) return;
     face.disabled = !canStop;
@@ -140,8 +123,11 @@ export function createPanel(actions: PanelActions) {
   return {
     element,
     face,
+    crew,
+    changeSlot,
     setOpen(open: boolean) {
       element.hidden = !open;
+      if (open) transcript.pin();
     },
     focus: () => mute.focus(),
     focusLog: () => log.focus(),
@@ -150,7 +136,13 @@ export function createPanel(actions: PanelActions) {
       showState();
     },
     /** The one thinking right now, if any. */
-    setThinking: (member: CrewMember | null) => crew.setThinking(member),
+    setThinking(member: CrewMember | null) {
+      if (member === atWork) return;
+      atWork = member;
+      crew.setActive(member ?? "consultant");
+      name.textContent = crew.activeName;
+      showState();
+    },
     /** Whether the assistant's voice is coming out right now. */
     setAudible(audible: boolean) {
       if (audible === isAudible) return;
@@ -164,12 +156,6 @@ export function createPanel(actions: PanelActions) {
       mute.classList.toggle("danger", next !== "on");
       showState();
     },
-    /** Out of the way of what there is to see. */
-    setSpectating(spectating: boolean) {
-      element.toggleAttribute("data-spectating", spectating);
-    },
-    setModel: model.setCurrent,
-    setAnswerTime: model.setTime,
     setNotice(key: NoticeKey, notice: Notice | null) {
       if (notice) notices.set(key, notice);
       else if (!notices.delete(key)) return;
@@ -189,25 +175,10 @@ export function createPanel(actions: PanelActions) {
       );
       showState();
     },
-    /** What is being said right now, or null for nothing. */
-    setCaption(message: Message | null) {
-      caption.classList.toggle("faded", !message);
-      if (!message) return;
-      if (words.textContent !== message.text) words.textContent = message.text;
-      caption.dataset.role = message.role;
-      words.classList.toggle("live", message.live);
-      // Only the last lines fit, and those are the ones being said.
-      caption.toggleAttribute(
-        "data-full",
-        caption.scrollHeight > caption.clientHeight + 1,
-      );
-      caption.scrollTop = caption.scrollHeight;
-      fadeLater();
-    },
+    showTranscript: transcript.render,
     destroy() {
-      clearTimeout(fading);
+      transcript.destroy();
       crew.destroy();
-      model.destroy();
       element.remove();
     },
   };

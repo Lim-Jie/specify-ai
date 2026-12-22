@@ -214,6 +214,8 @@ export function createTryOut({
     },
     try(edits: readonly TrialEdit[], find: (ref: string) => Element) {
       settle();
+      // Wherever the User looks around, they are to see it happen.
+      spectator.comeBack();
       const done = trials.try(edits, view.page, find);
       const [first = null] = [
         ...done.filter(({ kind }) => kind !== "hide"),
@@ -233,6 +235,7 @@ export function createTryOut({
     },
     undo(which: "last" | "all") {
       settle();
+      spectator.comeBack();
       return undo(which);
     },
     settle,
@@ -254,7 +257,7 @@ export function createTryOut({
     destroy() {
       clearTimeout(pickTimer);
       cancelAnimationFrame(frame);
-      box.element.remove();
+      box.destroy();
     },
   };
 }
