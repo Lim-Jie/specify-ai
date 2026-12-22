@@ -73,6 +73,7 @@ describe("getClaudeConnection", () => {
     // A local instance, as `pnpm dev:all` runs it.
     vi.stubEnv("BASE_URL", "http://localhost:3100");
     vi.stubEnv("NEXT_PUBLIC_IS_CLOUD", "false");
+    vi.stubEnv("VOICE_CLAUDE_CODE_PATH", undefined);
     claudeCodePrints('{"loggedIn":true,"subscriptionType":"max"}');
   });
   afterEach(() => {
@@ -125,6 +126,17 @@ describe("getClaudeConnection", () => {
       "claude",
       ["auth", "status", "--json"],
       expect.objectContaining({ timeout: 5000 }),
+      expect.any(Function),
+    );
+  });
+
+  it("asks the Claude Code that the voice agent runs, when named", async () => {
+    vi.stubEnv("VOICE_CLAUDE_CODE_PATH", "/sdk/claude");
+    await getClaudeConnection(input, fakeDb());
+    expect(execFile).toHaveBeenCalledWith(
+      "/sdk/claude",
+      ["auth", "status", "--json"],
+      expect.anything(),
       expect.any(Function),
     );
   });

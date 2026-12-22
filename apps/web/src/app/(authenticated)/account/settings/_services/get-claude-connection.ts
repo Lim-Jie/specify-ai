@@ -91,11 +91,12 @@ async function readClaudeSubscription(
 }
 
 // Signed out, Claude Code may still print its status, with a failing exit
-// code; missing, it prints nothing.
+// code; missing, it prints nothing. `pnpm dev:all` names the Claude Code that
+// the voice agent runs, which may be the only one on the computer.
 function runClaudeCode(args: string[]): Promise<string> {
   return new Promise((resolve) => {
     execFile(
-      "claude",
+      process.env.VOICE_CLAUDE_CODE_PATH ?? "claude",
       args,
       { timeout: CLAUDE_CODE_TIMEOUT_MS },
       (_error, stdout) => {
