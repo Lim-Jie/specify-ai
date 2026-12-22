@@ -85,8 +85,11 @@ export function LocalGuide({
           </GuideStep>
         </GuideSteps>
         <p className="text-sm text-muted-foreground">
-          A Claude subscription is for your own use. For a site that other
-          people review, use Cloud or Self-hosted, which run on an API key.
+          Under Anthropic&apos;s terms, a Claude subscription is for your own
+          use: internal testing on this computer, never other people or a
+          production site. For a site that others review, use Cloud or
+          Self-hosted, which run on an API key only. Remove the subscription any
+          time in Account settings.
         </p>
       </GuideSection>
       <GuideSection title="Add it to your site">

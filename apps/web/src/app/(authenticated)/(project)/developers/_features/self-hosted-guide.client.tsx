@@ -88,7 +88,8 @@ export function SelfHostedGuide({
               <>
                 Each organization adds its own key in Account settings. To pay
                 for every organization without one, set yours in{" "}
-                <Code>.env</Code> and run the start command again.
+                <Code>.env</Code> and run the start command again. A server runs
+                on API keys only, never on a Claude subscription.
               </>
             }
           >
