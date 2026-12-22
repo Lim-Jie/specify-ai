@@ -16,6 +16,7 @@
     "inngest": "pnpm dlx inngest-cli@latest dev",
     "webhook:receiver": "node scripts/webhook-receiver.mjs",
     "seed:demo": "tsx scripts/seed-demo.ts",
+    "create:local-project": "tsx scripts/create-local-project.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test"

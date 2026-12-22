@@ -7,6 +7,13 @@ export type LivekitConfig = {
   apiSecret: string;
 };
 
+/** Whether this server can hold a voice conversation at all. */
+export function isVoiceConfigured() {
+  return (
+    getLivekitConfig() !== null && Boolean(process.env.VOICE_SERVICE_SECRET)
+  );
+}
+
 /** Read on every call, never at module load. Null when a setting is missing. */
 export function getLivekitConfig(): LivekitConfig | null {
   const {

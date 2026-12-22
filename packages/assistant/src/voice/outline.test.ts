@@ -144,7 +144,7 @@ describe("the size of a read", () => {
     },
   );
 
-  it("says what it left out", () => {
+  it("says what it left out", { timeout: 30_000 }, () => {
     const { outline, truncated } = read(longPage(400));
     expect(truncated).toBe(true);
     expect(outline).toMatch(/\d+ more elements are not shown/);

@@ -1,5 +1,5 @@
 import { isVoiceEnabled } from "@/app/_domains/voice";
-import { getLivekitConfig } from "@/server/livekit/livekit-config";
+import { isVoiceConfigured } from "@/server/livekit/livekit-config";
 import type { VoiceConfig } from "@workspace/voice-protocol";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -16,10 +16,7 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({
-    enabled:
-      isVoiceEnabled(caller.project.widgetConfig) &&
-      getLivekitConfig() !== null &&
-      Boolean(process.env.VOICE_SERVICE_SECRET),
+    enabled: isVoiceEnabled(caller.project.widgetConfig) && isVoiceConfigured(),
     reviewerName: caller.reviewer.name,
   } satisfies VoiceConfig);
 }
