@@ -51,6 +51,8 @@ const client = {
   voiceUsage: { count, aggregate },
   voiceSettings: { findUnique: findSettings },
   usageSettings: { findUnique: findUsageSettings },
+  anthropicApiKey: { findUnique: vi.fn().mockResolvedValue(null) },
+  organization: { findUnique: vi.fn().mockResolvedValue(null) },
   $executeRaw: vi.fn(),
   $transaction: (run: (tx: unknown) => unknown) => run(client),
 };
@@ -115,6 +117,8 @@ describe("openVoiceSession refusals", () => {
   });
 
   it("refuses while the plan's limit is reached", async () => {
+    // Only a local instance runs on the subscription.
+    vi.stubEnv("BASE_URL", "http://localhost:3100");
     findSettings.mockResolvedValue({
       dailyTurnLimit: null,
       planUsage: {
