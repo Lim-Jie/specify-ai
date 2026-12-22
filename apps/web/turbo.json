@@ -101,7 +101,9 @@
         "LIVEKIT_API_KEY",
         "LIVEKIT_API_SECRET",
         "LIVEKIT_PUBLIC_URL",
-        "VOICE_TOKEN_ENCRYPTION_KEY"
+        "VOICE_TOKEN_ENCRYPTION_KEY",
+        // Local only: the Claude Code that `pnpm dev:all` hands the dashboard.
+        "VOICE_CLAUDE_CODE_PATH"
       ]
     }
   }

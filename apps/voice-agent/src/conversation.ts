@@ -142,6 +142,7 @@ class Conversation {
     this.#parts = parts;
     this.#login = chooseClaudeLogin({
       organizationKey: bootstrap.anthropicApiKey,
+      claudeSubscription: bootstrap.claudeSubscription,
       serverKey: config.anthropicApiKey,
       canUseLocalLogin: config.canUseLocalLogin,
     });

@@ -1,11 +1,11 @@
 import z from "zod";
 
-import { DomainSchema } from "@/app/_domains/project/_services/domain.schema";
+import { SiteUrlSchema } from "@/app/_domains/project/_services/site-url.schema";
 
 export const UpdateProjectSchema = z.object({
   projectId: z.string(),
   name: z.string().trim().min(1, "Name is required"),
-  domain: DomainSchema,
+  siteUrl: SiteUrlSchema,
   widgetEnabled: z.boolean(),
   voiceEnabled: z.boolean(),
 });

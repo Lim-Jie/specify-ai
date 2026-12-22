@@ -2,24 +2,24 @@ import { describe, expect, it } from "vitest";
 import { CreateProjectSchema } from "./create-project.schema";
 
 describe("CreateProjectSchema", () => {
-  it.each(["", "  "])("takes %j as localhost", (domain) => {
-    expect(CreateProjectSchema.parse({ name: "Acme", domain }).domain).toBe(
-      "localhost",
+  it.each(["", "  "])("takes %j as a site on localhost", (siteUrl) => {
+    expect(CreateProjectSchema.parse({ name: "Acme", siteUrl }).siteUrl).toBe(
+      "http://localhost:3000",
     );
   });
 
-  it("reduces a domain that is given", () => {
+  it("keeps the scheme and host of an address that is given", () => {
     expect(
       CreateProjectSchema.parse({
         name: "Acme",
-        domain: "https://www.acme.com/shop",
-      }).domain,
-    ).toBe("acme.com");
+        siteUrl: "http://www.acme.com/shop",
+      }).siteUrl,
+    ).toBe("http://www.acme.com");
   });
 
-  it("refuses a domain it cannot read", () => {
+  it("refuses an address it cannot read", () => {
     expect(
-      CreateProjectSchema.safeParse({ name: "Acme", domain: "intranet" })
+      CreateProjectSchema.safeParse({ name: "Acme", siteUrl: "intranet" })
         .success,
     ).toBe(false);
   });

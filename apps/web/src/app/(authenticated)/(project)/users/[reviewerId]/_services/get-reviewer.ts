@@ -25,7 +25,7 @@ export async function getReviewer(
       pinEncrypted: true,
       createdAt: true,
       videoId: true,
-      project: { select: { organizationId: true, domain: true } },
+      project: { select: { organizationId: true, siteUrl: true } },
       voiceConversations: {
         orderBy: { lastActivityAt: "desc" },
         take: 1,
@@ -71,7 +71,7 @@ export async function getReviewer(
     // They came through the Share link of a Video and have no PIN.
     isFromVideo: reviewer.videoId !== null,
     pin: readReviewerPin(reviewer.pinEncrypted),
-    siteDomain: reviewer.project.domain,
+    siteUrl: reviewer.project.siteUrl,
     lastActiveAt: getLatestDate(
       reviewer.feedback[0]?.createdAt ?? null,
       reviewer.voiceConversations[0]?.lastActivityAt ?? null,

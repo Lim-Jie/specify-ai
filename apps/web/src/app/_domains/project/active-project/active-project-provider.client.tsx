@@ -21,7 +21,7 @@ import {
 type Project = {
   id: string;
   name: string;
-  domain: string;
+  siteUrl: string;
   feedbackCount: number;
 };
 

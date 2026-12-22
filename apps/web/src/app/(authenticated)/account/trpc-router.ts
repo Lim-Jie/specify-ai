@@ -15,6 +15,8 @@ import { getProfile } from "./settings/_services/get-profile";
 import { updateAnthropicApiKey } from "./settings/_services/update-anthropic-api-key";
 import { UpdateAnthropicApiKeySchema } from "./settings/_services/update-anthropic-api-key.schema";
 import { updateAvatar } from "./settings/_services/update-avatar";
+import { updateClaudeSubscription } from "./settings/_services/update-claude-subscription";
+import { UpdateClaudeSubscriptionSchema } from "./settings/_services/update-claude-subscription.schema";
 import { updatePassword } from "./settings/_services/update-password";
 import { UpdatePasswordSchema } from "./settings/_services/update-password.schema";
 import { updateProfile } from "./settings/_services/update-profile";
@@ -80,6 +82,11 @@ export const accountRouter = router({
       .input(DeleteAnthropicApiKeySchema)
       .mutation(({ input, ctx }) =>
         deleteAnthropicApiKey({ ...input, userId: ctx.session.user.id }),
+      ),
+    updateSubscription: protectedProcedure
+      .input(UpdateClaudeSubscriptionSchema)
+      .mutation(({ input, ctx }) =>
+        updateClaudeSubscription({ ...input, userId: ctx.session.user.id }),
       ),
   }),
   billing: router({

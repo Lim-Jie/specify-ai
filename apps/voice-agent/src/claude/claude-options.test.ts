@@ -92,31 +92,62 @@ describe("buildClaudeEnv", () => {
 });
 
 describe("chooseClaudeLogin", () => {
+  const everything = {
+    organizationKey: "organization",
+    claudeSubscription: true,
+    serverKey: "server",
+    canUseLocalLogin: true,
+  };
+
   it("prefers the Organization's own key", () => {
-    expect(
-      chooseClaudeLogin({
-        organizationKey: "organization",
-        serverKey: "server",
-        canUseLocalLogin: true,
-      }),
-    ).toEqual({ kind: "api-key", apiKey: "organization" });
+    expect(chooseClaudeLogin(everything)).toEqual({
+      kind: "api-key",
+      apiKey: "organization",
+    });
   });
 
-  it("falls back to the server's key", () => {
+  it("uses the subscription before the server's key, as the dashboard shows", () => {
+    expect(chooseClaudeLogin({ ...everything, organizationKey: null })).toEqual(
+      { kind: "local" },
+    );
+  });
+
+  it("falls back to the server's key once the subscription is removed", () => {
     expect(
       chooseClaudeLogin({
+        ...everything,
         organizationKey: null,
-        serverKey: "server",
-        canUseLocalLogin: false,
+        claudeSubscription: false,
       }),
     ).toEqual({ kind: "api-key", apiKey: "server" });
   });
 
-  it("uses the local sign-in only where it may", () => {
-    const noKey = { organizationKey: null, serverKey: undefined };
-    expect(chooseClaudeLogin({ ...noKey, canUseLocalLogin: true })).toEqual({
-      kind: "local",
-    });
-    expect(chooseClaudeLogin({ ...noKey, canUseLocalLogin: false })).toBeNull();
+  it("never uses the subscription on a production server", () => {
+    expect(
+      chooseClaudeLogin({
+        ...everything,
+        organizationKey: null,
+        canUseLocalLogin: false,
+      }),
+    ).toEqual({ kind: "api-key", apiKey: "server" });
+    expect(
+      chooseClaudeLogin({
+        organizationKey: null,
+        claudeSubscription: true,
+        serverKey: undefined,
+        canUseLocalLogin: false,
+      }),
+    ).toBeNull();
+  });
+
+  it("has nothing to sign in with when the dashboard and this machine disagree", () => {
+    expect(
+      chooseClaudeLogin({
+        organizationKey: null,
+        claudeSubscription: false,
+        serverKey: undefined,
+        canUseLocalLogin: true,
+      }),
+    ).toBeNull();
   });
 });

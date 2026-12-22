@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteUrlLink } from "@/app/_domains/project/_components/site-url-link";
 import { useActiveProject } from "@/app/_domains/project/active-project/active-project-provider.client";
 import {
   formatTokens,
@@ -50,9 +51,10 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
               >
                 {project.name}
               </Button>
-              <span className="block text-xs text-muted-foreground">
-                {project.domain}
-              </span>
+              <SiteUrlLink
+                siteUrl={project.siteUrl}
+                className="block w-fit text-xs text-muted-foreground"
+              />
             </TableCell>
             <TableCell className="text-right">
               {formatTokens(project.tokens)}

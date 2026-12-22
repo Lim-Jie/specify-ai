@@ -18,7 +18,7 @@ import { CreateReviewerDialog } from "./create/create-reviewer-dialog.client";
 import { ReviewerCard } from "./reviewer-card.client";
 
 type ReviewersTabProps = {
-  project: { id: string; domain: string };
+  project: { id: string; siteUrl: string };
 };
 
 const SKELETON_CARDS = 3;
@@ -81,7 +81,7 @@ export function ReviewersTab({ project }: ReviewersTabProps) {
                 <ReviewerCard
                   key={reviewer.id}
                   reviewer={reviewer}
-                  siteDomain={project.domain}
+                  siteUrl={project.siteUrl}
                 />
               ))}
             </ReviewerGrid>

@@ -22,6 +22,9 @@ export function describeClaudeStatus({
   connection: { apiKey, claudeSubscription, canUpdate },
   isCloud,
 }: DescribeClaudeStatusInput): ClaudeStatusLine {
+  // A removed subscription reads as no connection at all.
+  const subscription =
+    claudeSubscription?.isRemoved === false ? claudeSubscription : null;
   if (apiKey?.isReadable) {
     return {
       icon: "apiKey",
@@ -42,7 +45,7 @@ export function describeClaudeStatus({
       needsAction: true,
     };
   }
-  if (claudeSubscription?.planUsage?.status === "rejected") {
+  if (subscription?.planUsage?.status === "rejected") {
     return {
       icon: "warning",
       title: "Claude subscription limit reached",
@@ -51,20 +54,20 @@ export function describeClaudeStatus({
       needsAction: true,
     };
   }
-  if (claudeSubscription?.status?.isSignedIn) {
+  if (subscription?.status?.isSignedIn) {
     return {
       icon: "subscription",
       title: "Claude subscription",
-      plan: claudeSubscription.status.plan,
+      plan: subscription.status.plan,
       description: "Signed in with Claude Code on this computer.",
       action: "Manage",
       needsAction: false,
     };
   }
-  if (claudeSubscription) {
+  if (subscription) {
     return {
       icon: "subscription",
-      title: claudeSubscription.status
+      title: subscription.status
         ? "Claude Code is signed out"
         : "Claude Code not found",
       description: "Sign in with Claude Code, or add a Claude API key.",

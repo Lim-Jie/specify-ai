@@ -110,7 +110,7 @@ function UpdateProjectFields({ projectId, project }: UpdateProjectFieldsProps) {
     values: {
       projectId,
       name: project.name,
-      domain: project.domain,
+      siteUrl: project.siteUrl,
       widgetEnabled: project.widgetConfig?.enabled ?? true,
       voiceEnabled: project.widgetConfig?.voiceEnabled ?? false,
     },
@@ -159,21 +159,20 @@ function UpdateProjectFields({ projectId, project }: UpdateProjectFieldsProps) {
 
         <FormField
           control={form.control}
-          name="domain"
+          name="siteUrl"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Domain</FormLabel>
+              <FormLabel>Site address</FormLabel>
               <FormControl>
                 <Input
-                  placeholder="client.com"
+                  placeholder="https://client.com"
                   disabled={updateProject.isPending}
                   {...field}
                 />
               </FormControl>
               <FormDescription>
-                Subdomains, www., and protocol variants are matched
-                automatically. Localhost is always allowed for local
-                development.
+                The widget works on this domain and its subdomains, over http or
+                https. localhost always works.
               </FormDescription>
               <FormMessage />
             </FormItem>

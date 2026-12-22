@@ -14,7 +14,7 @@ export const onboardingRouter = router({
       createOnboardingProject({
         userId: ctx.session.user.id,
         name: input.name,
-        domain: input.domain,
+        siteUrl: input.siteUrl,
       }),
     ),
   complete: protectedProcedure.mutation(({ ctx }) =>

@@ -5,6 +5,7 @@
 //   pnpm --filter web create:local-project "Acme site" [--organization <slug>]
 
 import { parseArgs } from "node:util";
+import { LOCAL_SITE_URL } from "../src/app/_domains/project/_helpers/normalize-site-url";
 import { prisma, seedProject, seedReviewer } from "./local-database";
 
 const DASHBOARD_ORIGIN = "http://localhost:3100";
@@ -20,7 +21,7 @@ if (!name) {
 }
 
 const organization = await findOrganization(values.organization);
-const project = await seedProject(organization.id, name);
+const project = await seedProject(organization.id, name, LOCAL_SITE_URL);
 const pin = await seedReviewer(project.id, REVIEWER_NAME);
 
 console.info(`Project ID    ${project.publicId}

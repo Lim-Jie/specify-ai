@@ -12,11 +12,11 @@ export function isLocalhostOrigin(origin: string): boolean {
 }
 
 /**
- * Tells whether the request origin is one of the Project's Allowed origins: its
- * registered domain, or any subdomain of it, after normalization (lowercased,
- * www. stripped). Protocol, port, and path are ignored, so https://acme.com,
- * http://www.acme.com, and https://staging.acme.com all match a project
- * domain of "acme.com".
+ * Tells whether the request origin is one of the Project's Allowed origins: the
+ * domain of its site address, or any subdomain of it, after normalization
+ * (lowercased, www. stripped). Protocol, port, and path are ignored, so
+ * https://acme.com, http://www.acme.com, and https://staging.acme.com all
+ * match a Project whose site address is https://acme.com.
  *
  * Subdomains match via a leading-dot boundary (".acme.com"), so look-alikes
  * like "evil-acme.com" and "acme.com.evil.com" do NOT match. A project is one
@@ -32,7 +32,7 @@ export function isLocalhostOrigin(origin: string): boolean {
  */
 export function isAllowedOrigin(
   headers: Headers,
-  projectDomain: string,
+  projectSiteUrl: string,
 ): boolean {
   const origin = headers.get("origin") ?? headers.get("referer");
   if (!origin) return false;
@@ -40,7 +40,7 @@ export function isAllowedOrigin(
   if (isLocalhostOrigin(origin)) return true;
 
   const requestDomain = normalizeDomain(origin);
-  const expected = normalizeDomain(projectDomain);
+  const expected = normalizeDomain(projectSiteUrl);
   if (!requestDomain || !expected) return false;
 
   return requestDomain === expected || requestDomain.endsWith(`.${expected}`);

@@ -2,5 +2,5 @@
 export type GuideProject = {
   publicId: string;
   name: string;
-  domain: string;
+  siteUrl: string;
 };

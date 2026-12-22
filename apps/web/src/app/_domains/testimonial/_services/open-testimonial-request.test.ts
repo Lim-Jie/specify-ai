@@ -17,7 +17,7 @@ type Row = {
   } | null;
   organization: {
     name: string;
-    projects: { domain: string }[];
+    projects: { siteUrl: string }[];
   } | null;
 };
 
@@ -35,7 +35,7 @@ function requestRow(fields: Partial<Row> = {}): Row {
       image: "avatars/ada.png",
       profile: { firstName: "Ada" },
     },
-    organization: { name: "Acme", projects: [{ domain: "acme.com" }] },
+    organization: { name: "Acme", projects: [{ siteUrl: "https://acme.com" }] },
     ...fields,
   };
 }
@@ -111,6 +111,22 @@ describe("openTestimonialRequest", () => {
     const result = await openTestimonialRequest(
       { token: "token_1", now },
       fakeDb(requestRow({ organization: { name: "Acme", projects: [] } })),
+    );
+
+    expect(result).toMatchObject({ prefill: { website: "" } });
+  });
+
+  it("leaves the website empty when the first Project runs on localhost", async () => {
+    const result = await openTestimonialRequest(
+      { token: "token_1", now },
+      fakeDb(
+        requestRow({
+          organization: {
+            name: "Acme",
+            projects: [{ siteUrl: "http://localhost:3000" }],
+          },
+        }),
+      ),
     );
 
     expect(result).toMatchObject({ prefill: { website: "" } });

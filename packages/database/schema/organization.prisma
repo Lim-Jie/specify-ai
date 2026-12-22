@@ -22,6 +22,11 @@ model Organization {
   usageSettings   UsageSettings?
   anthropicApiKey AnthropicApiKey?
 
+  // When an owner or admin stopped the voice assistant from running on the
+  // Claude subscription of the computer Specify runs on. Null: a local
+  // instance uses it while the Organization has no API key.
+  claudeSubscriptionRemovedAt DateTime?
+
   gitHubInstallations GitHubInstallation[]
   linearInstallation  LinearInstallation?
   jiraInstallation    JiraInstallation?

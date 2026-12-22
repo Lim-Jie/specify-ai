@@ -13,7 +13,7 @@ const OPEN_DIALOG = 1800;
 // The menu is gone before the dialog comes up.
 const DIALOG_IN = OPEN_DIALOG + 200;
 const NAME = { from: 2400, until: 2950 };
-const DOMAIN = { from: 3250, until: 3850 };
+const SITE_URL = { from: 3250, until: 3850 };
 const CREATE = 4700;
 const RESET = 7100;
 const DURATION = 7800;
@@ -30,22 +30,22 @@ const CURSOR_PATH: CursorStop[] = [
 type CreateProjectSceneProps = {
   project: GuideProject;
   /** The address the site of the example runs on, or empty to leave it out. */
-  domain: string;
+  siteUrl: string;
   /** Where the dashboard runs, without the protocol. */
   dashboardHost: string;
 };
 
 export function CreateProjectScene({
   project,
-  domain,
+  siteUrl,
   dashboardHost,
 }: CreateProjectSceneProps) {
   return (
     <SceneStage
       caption={
-        domain
-          ? `The project menu at the top opens the New project dialog. It takes a name and the domain ${domain}, and returns a Project ID.`
-          : "The project menu at the top opens the New project dialog. It takes a name, leaves the optional domain empty, and returns a Project ID."
+        siteUrl
+          ? `The project menu at the top opens the New project dialog. It takes a name and the site address ${siteUrl}, and returns a Project ID.`
+          : "The project menu at the top opens the New project dialog. It takes a name, leaves the optional site address empty, and returns a Project ID."
       }
       duration={DURATION}
       finishedAt={RESET - 200}
@@ -76,20 +76,20 @@ export function CreateProjectScene({
                   typing={NAME}
                   focus={{
                     from: DIALOG_IN,
-                    until: domain ? DOMAIN.from - 160 : CREATE,
+                    until: siteUrl ? SITE_URL.from - 160 : CREATE,
                   }}
                   clearedAt={RESET}
                 />
                 <MockField
-                  label="Project domain"
+                  label="Site address"
                   hint="Optional"
-                  placeholder="client.com"
-                  text={domain}
-                  typing={DOMAIN}
+                  placeholder="https://client.com"
+                  text={siteUrl}
+                  typing={SITE_URL}
                   // Left empty, it never takes the focus.
                   focus={
-                    domain
-                      ? { from: DOMAIN.from - 160, until: CREATE }
+                    siteUrl
+                      ? { from: SITE_URL.from - 160, until: CREATE }
                       : { from: CREATE, until: CREATE }
                   }
                   clearedAt={RESET}

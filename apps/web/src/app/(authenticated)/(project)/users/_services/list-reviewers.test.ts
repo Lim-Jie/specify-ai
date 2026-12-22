@@ -50,7 +50,7 @@ function fakeDb(
       findUnique: vi.fn().mockResolvedValue({
         id: "project_1",
         organizationId: "org_1",
-        domain: "example.com",
+        siteUrl: "https://example.com",
       }),
     },
     member: { findFirst: vi.fn().mockResolvedValue(membership) },

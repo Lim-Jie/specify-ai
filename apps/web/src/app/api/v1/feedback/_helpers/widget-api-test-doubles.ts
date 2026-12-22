@@ -19,7 +19,6 @@ import { vi } from "vitest";
 export const ORGANIZATION_ID = "organization_1";
 export const PROJECT_ID = "project_1";
 export const PROJECT_PUBLIC_ID = "proj_public_1";
-export const PROJECT_DOMAIN = "client.test";
 export const ALLOWED_ORIGIN = "https://client.test";
 export const REVIEWER_ID = "reviewer_1";
 export const REVIEWER_NAME = "Dana";
@@ -34,7 +33,7 @@ export function projectRow(overrides: Record<string, unknown> = {}) {
     id: PROJECT_ID,
     publicId: PROJECT_PUBLIC_ID,
     organizationId: ORGANIZATION_ID,
-    domain: PROJECT_DOMAIN,
+    siteUrl: ALLOWED_ORIGIN,
     widgetConfig: null,
     ...overrides,
   };
@@ -171,7 +170,7 @@ type WidgetRequestInit = {
   method?: string;
   /** Omitted → the Project public ID. `null` → no `x-api-key` header. */
   apiKey?: string | null;
-  /** Omitted → the Project's registered domain. `null` → no `origin` header. */
+  /** Omitted → the Project's site address. `null` → no `origin` header. */
   origin?: string | null;
   /** Omitted → the Reviewer token. `null` → no `x-reviewer-token` header. */
   reviewerToken?: string | null;

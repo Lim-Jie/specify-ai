@@ -62,9 +62,15 @@ export function usageSince(before: UsageTotals, now: UsageTotals): UsageTotals {
 
 const RateLimitInfoSchema = z.object({
   status: z.enum(["allowed", "allowed_warning", "rejected"]),
+  // In the SDK's types: the window this report is about, and its reset.
+  rateLimitType: z.string().optional().catch(undefined),
+  resetsAt: z.number().optional().catch(undefined),
   // Not in the SDK's types: read as a bonus, never relied on.
   unifiedWindows: z.record(z.string(), z.unknown()).optional().catch(undefined),
 });
+
+/** A plan's longest window: a reset further away than this is misread. */
+const LONGEST_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 const WindowSchema = z.object({
   utilization: z.number(),
@@ -73,7 +79,10 @@ const WindowSchema = z.object({
 });
 
 /** The plan's own limits, from a `rate_limit_event`. */
-export function parsePlan(rateLimitInfo: unknown): RecordUsage["plan"] {
+export function parsePlan(
+  rateLimitInfo: unknown,
+  now = Date.now(),
+): RecordUsage["plan"] {
   const info = RateLimitInfoSchema.safeParse(rateLimitInfo);
   if (!info.success) return undefined;
   const windows = Object.entries(info.data.unifiedWindows ?? {}).flatMap(
@@ -84,7 +93,24 @@ export function parsePlan(rateLimitInfo: unknown): RecordUsage["plan"] {
       return [{ name, utilization, resetsAt: toIsoDate(resetsAt) }];
     },
   );
-  return { status: info.data.status, windows };
+  return {
+    status: info.data.status,
+    windows: windows.length > 0 ? windows : fullWindow(info.data, now),
+  };
+}
+
+/**
+ * Without `unifiedWindows`, a rejection still says in the SDK's own fields
+ * which window is full and when it resets, so the limit can hold until then.
+ */
+function fullWindow(
+  { status, rateLimitType, resetsAt }: z.infer<typeof RateLimitInfoSchema>,
+  now: number,
+) {
+  if (status !== "rejected") return [];
+  const resets = toIsoDate(resetsAt);
+  if (!resets || Date.parse(resets) - now > LONGEST_WINDOW_MS) return [];
+  return [{ name: rateLimitType ?? "limit", utilization: 1, resetsAt: resets }];
 }
 
 function toIsoDate(unixSeconds: number | null | undefined) {

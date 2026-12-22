@@ -8,6 +8,7 @@ import {
   VOICE_SETTINGS_ID,
 } from "@/app/_domains/voice";
 import { anthropicKeyCipher } from "@/app/_domains/voice/_services/anthropic-key-crypto";
+import { getClaudeSignIn } from "@/app/_domains/voice/_services/get-claude-sign-in";
 import { getVoiceAllowance } from "@/app/_domains/voice/_services/get-voice-allowance";
 import { NotFoundError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
@@ -26,7 +27,7 @@ export async function getVoiceConversationBootstrap(
       id: true,
       claudeSessionId: true,
       project: {
-        select: { id: true, name: true, domain: true, organizationId: true },
+        select: { id: true, name: true, siteUrl: true, organizationId: true },
       },
       reviewer: { select: { name: true } },
     },
@@ -34,7 +35,7 @@ export async function getVoiceConversationBootstrap(
   if (!conversation) throw new NotFoundError("Conversation not found.");
 
   const { organizationId, ...project } = conversation.project;
-  const [settings, apiKey, allowance, comments] = await Promise.all([
+  const [settings, apiKey, signIn, allowance, comments] = await Promise.all([
     db.voiceSettings.findUnique({
       where: { id: VOICE_SETTINGS_ID },
       select: { model: true, effort: true },
@@ -43,6 +44,7 @@ export async function getVoiceConversationBootstrap(
       where: { organizationId },
       select: { ciphertext: true },
     }),
+    getClaudeSignIn({ organizationId }, db),
     getVoiceAllowance({ organizationId }, db),
     db.feedback.findMany({
       where: {
@@ -72,6 +74,7 @@ export async function getVoiceConversationBootstrap(
     anthropicApiKey: apiKey
       ? anthropicKeyCipher.decrypt(apiKey.ciphertext)
       : null,
+    claudeSubscription: signIn === "subscription",
     allowance: { allowed: allowance.allowed, reason: allowance.reason },
     recentComments: comments.map((comment) => ({
       ...comment,

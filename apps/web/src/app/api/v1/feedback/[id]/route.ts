@@ -41,7 +41,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!isAllowedOrigin(req.headers, project.domain)) {
+  if (!isAllowedOrigin(req.headers, project.siteUrl)) {
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   }
 
@@ -107,7 +107,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!isAllowedOrigin(req.headers, project.domain)) {
+  if (!isAllowedOrigin(req.headers, project.siteUrl)) {
     return NextResponse.json({ error: "Origin not allowed" }, { status: 403 });
   }
 

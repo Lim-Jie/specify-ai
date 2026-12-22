@@ -43,6 +43,8 @@ function fakeDb({ stored = 1, turnsToday = 1, isKnown = true } = {}) {
       findUnique: vi.fn().mockResolvedValue(null),
     },
     usageSettings: { findUnique: vi.fn().mockResolvedValue(null) },
+    anthropicApiKey: { findUnique: vi.fn().mockResolvedValue(null) },
+    organization: { findUnique: vi.fn().mockResolvedValue(null) },
     $transaction: (run: (tx: unknown) => unknown) => run(client),
   };
   return client;

@@ -113,4 +113,34 @@ describe("parsePlan", () => {
     expect(parsePlan({ status: "paused" })).toBeUndefined();
     expect(parsePlan(null)).toBeUndefined();
   });
+
+  it("takes a rejection without windows as full until the SDK's reset", () => {
+    const now = Date.parse("2026-12-22T10:00:00Z");
+    const resetsAt = Date.parse("2026-12-22T14:00:00Z") / 1000;
+    expect(
+      parsePlan(
+        { status: "rejected", rateLimitType: "five_hour", resetsAt },
+        now,
+      ),
+    ).toEqual({
+      status: "rejected",
+      windows: [
+        {
+          name: "five_hour",
+          utilization: 1,
+          resetsAt: "2026-12-22T14:00:00.000Z",
+        },
+      ],
+    });
+  });
+
+  it("ignores a reset further away than any window, as misread", () => {
+    const now = Date.parse("2026-12-22T10:00:00Z");
+    // Milliseconds read as seconds would put the reset millennia ahead.
+    const resetsAt = Date.parse("2026-12-22T14:00:00Z");
+    expect(parsePlan({ status: "rejected", resetsAt }, now)).toEqual({
+      status: "rejected",
+      windows: [],
+    });
+  });
 });

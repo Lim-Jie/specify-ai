@@ -4,7 +4,7 @@ type SiteLinkProps = {
   url: string;
 };
 
-/** The address of a site to open, without the protocol. */
+/** The address of a site to open, in full. */
 export function SiteLink({ url }: SiteLinkProps) {
   return (
     <a
@@ -13,7 +13,7 @@ export function SiteLink({ url }: SiteLinkProps) {
       rel="noreferrer"
       className={`break-words ${GUIDE_LINK}`}
     >
-      {url.replace(/^https?:\/\//, "")}
+      {url}
     </a>
   );
 }

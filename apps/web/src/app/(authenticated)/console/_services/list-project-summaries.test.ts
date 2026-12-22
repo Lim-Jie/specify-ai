@@ -15,7 +15,7 @@ function project(id: string, feedback: number, reviewers: number) {
   return {
     id,
     name: id,
-    domain: `${id}.test`,
+    siteUrl: `https://${id}.test`,
     _count: { feedback, reviewers },
   };
 }
@@ -64,7 +64,7 @@ describe("listProjectSummaries", () => {
       {
         id: "busy",
         name: "busy",
-        domain: "busy.test",
+        siteUrl: "https://busy.test",
         feedbackCount: 4,
         reviewerCount: 2,
         tokens: 165,
@@ -73,7 +73,7 @@ describe("listProjectSummaries", () => {
       {
         id: "quiet",
         name: "quiet",
-        domain: "quiet.test",
+        siteUrl: "https://quiet.test",
         feedbackCount: 0,
         reviewerCount: 0,
         tokens: 0,

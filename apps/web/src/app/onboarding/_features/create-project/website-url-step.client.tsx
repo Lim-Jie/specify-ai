@@ -5,8 +5,8 @@ import { Input } from "@workspace/ui/components/input";
 import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 
 type WebsiteUrlStepProps = {
-  domain: string;
-  onDomainChange: (domain: string) => void;
+  siteUrl: string;
+  onSiteUrlChange: (siteUrl: string) => void;
   onBack: () => void;
   onNext: () => void;
   isPending: boolean;
@@ -14,8 +14,8 @@ type WebsiteUrlStepProps = {
 };
 
 export function WebsiteUrlStep({
-  domain,
-  onDomainChange,
+  siteUrl,
+  onSiteUrlChange,
   onBack,
   onNext,
   isPending,
@@ -24,24 +24,26 @@ export function WebsiteUrlStep({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">What&apos;s the website domain?</h1>
+        <h1 className="text-2xl font-bold">
+          What&apos;s the website&apos;s address?
+        </h1>
         <p className="text-sm text-muted-foreground">
-          The domain of the website where you&apos;ll install the feedback
-          widget. www. and protocol variants are matched automatically.
+          The site where you&apos;ll install the feedback widget. It also works
+          on the site&apos;s subdomains.
         </p>
       </div>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="project-domain" className="text-sm font-medium">
-          Website domain
+        <label htmlFor="project-site-url" className="text-sm font-medium">
+          Site address
         </label>
         <Input
-          id="project-domain"
-          placeholder="client.com"
-          value={domain}
-          onChange={(e) => onDomainChange(e.target.value)}
+          id="project-site-url"
+          placeholder="https://client.com"
+          value={siteUrl}
+          onChange={(e) => onSiteUrlChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && domain.trim()) onNext();
+            if (e.key === "Enter" && siteUrl.trim()) onNext();
           }}
           disabled={isPending}
           autoFocus
@@ -54,7 +56,7 @@ export function WebsiteUrlStep({
           <ArrowLeft className="size-4" />
           Back
         </Button>
-        <Button onClick={onNext} disabled={!domain.trim() || isPending}>
+        <Button onClick={onNext} disabled={!siteUrl.trim() || isPending}>
           {isPending ? (
             <>
               <Loader2 className="size-4 animate-spin" />

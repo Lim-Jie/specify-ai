@@ -31,7 +31,7 @@ export async function listProjectSummaries(
       select: {
         id: true,
         name: true,
-        domain: true,
+        siteUrl: true,
         _count: {
           select: {
             feedback: true,
@@ -72,10 +72,10 @@ export async function listProjectSummaries(
     ]),
   );
 
-  return projects.map(({ id, name, domain, _count }) => ({
+  return projects.map(({ id, name, siteUrl, _count }) => ({
     id,
     name,
-    domain,
+    siteUrl,
     feedbackCount: _count.feedback,
     reviewerCount: _count.reviewers,
     tokens: usageByProject.get(id)?.tokens ?? 0,

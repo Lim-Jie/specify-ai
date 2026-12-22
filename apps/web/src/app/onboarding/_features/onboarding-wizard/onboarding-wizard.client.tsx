@@ -14,7 +14,7 @@ export function OnboardingWizard() {
 
   const [currentStep, setCurrentStep] = React.useState(0);
   const [name, setName] = React.useState("");
-  const [domain, setDomain] = React.useState("");
+  const [siteUrl, setSiteUrl] = React.useState("");
   const [projectId, setProjectId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -42,7 +42,7 @@ export function OnboardingWizard() {
 
   const handleCreateProject = () => {
     setError(null);
-    createProject.mutate({ name: name.trim(), domain: domain.trim() });
+    createProject.mutate({ name: name.trim(), siteUrl: siteUrl.trim() });
   };
 
   const handleFinish = () => {
@@ -64,8 +64,8 @@ export function OnboardingWizard() {
 
         {currentStep === 1 && (
           <WebsiteUrlStep
-            domain={domain}
-            onDomainChange={setDomain}
+            siteUrl={siteUrl}
+            onSiteUrlChange={setSiteUrl}
             onBack={() => setCurrentStep(0)}
             onNext={handleCreateProject}
             isPending={createProject.isPending}

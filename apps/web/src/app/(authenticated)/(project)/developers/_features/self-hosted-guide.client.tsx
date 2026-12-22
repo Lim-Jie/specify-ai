@@ -8,6 +8,7 @@ import {
   GuideSteps,
   GuideTerms,
 } from "../_components/guide-text";
+import { ApiKeyLink } from "../_components/claude-access-links";
 import { GuidePage } from "../_components/guide-page";
 import { CLONE_COMMAND } from "../_helpers/clone-command";
 import type { GuideProject } from "../_types/guide-project";
@@ -34,7 +35,13 @@ export function SelfHostedGuide({
   return (
     <GuidePage
       title="Self-hosted"
-      intro="Run Specify on a server of your own, with Docker. Each organization pays for the voice assistant with its own Anthropic API key, unless you pay for all of them."
+      intro={
+        <>
+          Run Specify on your own server with Docker. The voice assistant runs
+          on each organization&apos;s <ApiKeyLink>Anthropic API key</ApiKeyLink>
+          , or on one server key for all of them.
+        </>
+      }
     >
       <GuideSection title="Set up the server">
         <GuideSteps>
@@ -83,12 +90,12 @@ export function SelfHostedGuide({
             />
           </GuideStep>
           <GuideStep
-            title="Choose who pays for Claude"
+            title="Add Anthropic API keys"
             sentence={
               <>
-                Each organization adds its own key in Account settings. To pay
-                for every organization without one, set yours in{" "}
-                <Code>.env</Code> and run the start command again.
+                Each organization adds its own in Account settings. For
+                organizations without one, set a server key in <Code>.env</Code>{" "}
+                and run the start command again.
               </>
             }
           >

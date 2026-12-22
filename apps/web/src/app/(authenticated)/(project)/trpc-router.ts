@@ -189,7 +189,7 @@ export const projectsRouter = router({
       updateProject({
         projectId: input.projectId,
         name: input.name,
-        domain: input.domain,
+        siteUrl: input.siteUrl,
         widgetEnabled: input.widgetEnabled,
         voiceEnabled: input.voiceEnabled,
         userId: ctx.session.user.id,

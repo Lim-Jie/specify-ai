@@ -6,7 +6,7 @@ Each saved comment has a screenshot with everything but the element blurred and 
 
 The assistant can also show a change before it is sent: another colour, a moved button, a whole new section. It appears on the assistant's copy of the page only. The Spectator view shows that copy full screen, where the reviewer can adjust the change by talking or with a colour picker. The comment then carries a picture of before and after and the exact values, marked as a suggestion.
 
-Claude is paid for in two ways. On a server, each organization brings its own Anthropic API key, and Anthropic bills it. On your own computer, the assistant runs on your Claude subscription through Claude Code's own sign-in, which is for your own use only.
+Claude is paid for in two ways. On a server, each organization brings its own Anthropic API key, and Anthropic bills it. On your own computer, the assistant runs on your Claude subscription through Claude Code's own sign-in, which is for your own use only. See [Claude subscription terms](#claude-subscription-terms).
 
 ## Quick start
 
@@ -25,7 +25,7 @@ Specify runs three ways, and the dashboard has a guide for each under **Develope
 
 - **Cloud.** Use the hosted dashboard. Each organization saves its own Anthropic API key in **Account settings**.
 - **Self-hosted.** Copy `.env.docker.example` to `.env`, fill it in and run `docker compose up -d --build`. Serve ports 3000 and 7880 over HTTPS through a reverse proxy, answer 404 for `/api/internal` there, and open 7881/tcp and 7882/udp for the audio. Keep 8288 closed: it has no login. Each organization saves its own API key in Account settings, or `ANTHROPIC_API_KEY` in `.env` serves every organization without one, billed to you.
-- **Local.** Run `pnpm dev:all`, as above. With no API key saved, the assistant uses Claude Code's sign-in on your computer. A server never does.
+- **Local.** Run `pnpm dev:all`, as above. With no API key saved, the assistant uses Claude Code's sign-in on your computer, until you remove it in Account settings.
 
 On each, create a project, turn the voice assistant on in its settings, and copy the snippet into your site's root layout. Then add a user and send them their invite: the site's address with `/?specify`, and a PIN. `apps/web/.env.example` and `apps/voice-agent/.env.example` explain each setting. Without a speech key, listening and speaking run on your machine.
 
@@ -41,6 +41,16 @@ On each, create a project, turn the voice assistant on in its settings, and copy
 | `packages/widget*`        | The comment button and its versions for each framework                      |
 | `packages/mcp`            | MCP server, so coding agents can read and resolve comments                  |
 | `examples/staging-site`   | Tanah Ceramics, a made-up shop to try it on                                 |
+
+## Claude subscription terms
+
+A Claude subscription (Pro, Max or Ultra) is for its owner's own use, under Anthropic's [Consumer Terms](https://www.anthropic.com/legal/consumer-terms), [Usage Policy](https://www.anthropic.com/legal/aup) and [Claude Code legal and compliance terms](https://code.claude.com/docs/en/legal-and-compliance). Anthropic does not allow a product to route other people's requests through a subscription. By running Specify on one, you agree that:
+
+- It runs only on a Specify on your own computer, for your own internal testing and review. It is never a production service.
+- It never answers anyone else: not a client, not a reviewer you invited, not a teammate, and not a public site.
+- Self-hosted and Cloud run on Anthropic API keys only. Specify refuses a subscription there: the dashboard must be on localhost in development, and the voice agent must not run as a production build.
+
+Anthropic's own terms come before this summary, and Anthropic may enforce them without notice.
 
 ## Licence
 

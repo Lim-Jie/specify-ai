@@ -82,10 +82,7 @@ function AccessActions({ reviewer }: AccessActionsProps) {
   return (
     <div className="flex flex-col gap-3 border-t pt-4">
       {reviewer.isActive && reviewer.pin && (
-        <ReviewerPinInvite
-          pin={reviewer.pin}
-          siteDomain={reviewer.siteDomain}
-        />
+        <ReviewerPinInvite pin={reviewer.pin} siteUrl={reviewer.siteUrl} />
       )}
       <div className="-mx-2 flex flex-wrap items-center gap-1">
         {reviewer.isActive ? (

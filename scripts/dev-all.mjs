@@ -116,7 +116,7 @@ function describeClaudeSignIn() {
   } catch {
     // No Claude Code, or an answer it cannot give: the same advice holds.
   }
-  return "not signed in. Run claude auth login, or save an API key in the Console";
+  return "not signed in. Run claude auth login, or save an API key in Account settings";
 }
 
 function readEnvFile(file) {
@@ -211,7 +211,12 @@ function start({ name, label, args }) {
     cwd: ROOT,
     detached: true,
     stdio: ["ignore", "pipe", "pipe"],
-    env: tabs ? { ...process.env, FORCE_COLOR: "1" } : process.env,
+    env: {
+      ...process.env,
+      // The dashboard asks this one how Claude is signed in.
+      VOICE_CLAUDE_CODE_PATH: findClaudeCode(),
+      ...(tabs && { FORCE_COLOR: "1" }),
+    },
   });
   for (const stream of [child.stdout, child.stderr]) {
     createInterface({ input: stream }).on("line", (line) => {

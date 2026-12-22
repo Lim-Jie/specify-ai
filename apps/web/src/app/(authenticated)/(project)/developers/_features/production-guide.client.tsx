@@ -1,5 +1,7 @@
 "use client";
 
+import { SiteUrlLink } from "@/app/_domains/project/_components/site-url-link";
+import { isLocalhostOrigin } from "@/app/_domains/project/_helpers/is-allowed-origin";
 import { getSpecifyUrl } from "@/app/_domains/project/_helpers/specify-invite";
 import Link from "next/link";
 import { Code, GUIDE_LINK } from "../_components/guide-text";
@@ -19,7 +21,7 @@ type ProductionGuideProps = {
 };
 
 // Stands in while the Project only knows localhost.
-const EXAMPLE_DOMAIN = "yoursite.com";
+const EXAMPLE_SITE_URL = "https://yoursite.com";
 
 /** Specify on a site that is deployed, on a domain of its own. */
 export function ProductionGuide({
@@ -28,7 +30,7 @@ export function ProductionGuide({
   voiceAddress,
   claudeStep,
 }: ProductionGuideProps) {
-  const hasDomain = project.domain !== "localhost";
+  const isOnline = !isLocalhostOrigin(project.siteUrl);
   const settings = (
     <Link href="/settings" className={GUIDE_LINK}>
       Settings
@@ -38,30 +40,37 @@ export function ProductionGuide({
   return (
     <SetupGuide
       project={project}
-      domain={hasDomain ? project.domain : EXAMPLE_DOMAIN}
+      siteUrl={isOnline ? project.siteUrl : EXAMPLE_SITE_URL}
       origin={origin}
       projectSentence={
-        hasDomain ? (
+        isOnline ? (
           <>
-            {project.name} runs on {project.domain}. Change it in {settings}.
+            {project.name} runs on{" "}
+            <SiteUrlLink siteUrl={project.siteUrl} className={GUIDE_LINK} />.
+            Change it in {settings}.
           </>
         ) : (
-          <>Add your domain as you create it, or later in {settings}.</>
+          <>
+            Add your site&apos;s address as you create it, or later in{" "}
+            {settings}.
+          </>
         )
       }
       usage="Add it to your root layout, then deploy."
       visitTitle="Visit your site"
       address={
-        hasDomain ? (
-          <SiteLink url={getSpecifyUrl(project.domain)} />
+        isOnline ? (
+          <SiteLink url={getSpecifyUrl(project.siteUrl)} />
         ) : (
-          <Code>{getSpecifyUrl(EXAMPLE_DOMAIN).replace("https://", "")}</Code>
+          <Code>{getSpecifyUrl(EXAMPLE_SITE_URL)}</Code>
         )
       }
       claudeStep={claudeStep}
     >
       <InstallReference
-        origin={<>Set the domain in {settings}. It includes subdomains.</>}
+        origin={
+          <>Set the site address in {settings}. It includes subdomains.</>
+        }
       />
       <SecurityHeaders origin={origin} voiceAddress={voiceAddress} />
     </SetupGuide>
