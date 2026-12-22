@@ -20,7 +20,14 @@ import {
 import { getSelectionFrame } from "../../_helpers/selection-frame";
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
 import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
-import { ElementContextCard } from "./element-context-card.client";
+import { SuggestedChip } from "@/app/_domains/feedback/_components/suggested-chip";
+import { SUGGESTION_NOTICE } from "@/app/_domains/feedback/_helpers/format-suggested-changes";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip";
+import { ElementCopyButton } from "./element-copy-button.client";
 import { FeedbackPropertiesRail } from "./feedback-properties-rail.client";
 import { FeedbackTitleText } from "../../_components/feedback-title-text";
 import { OriginalRequest } from "./original-request.client";
@@ -29,7 +36,8 @@ import { RecordingRow } from "./recording-row.client";
 import { RecordingTranscript } from "./recording-transcript.client";
 import { ScreenshotDialog } from "./screenshot-dialog.client";
 import { SelectionFrameOverlay } from "./selection-frame-overlay";
-import { SuggestionSection } from "./suggestion-section.client";
+import { SuggestedChanges } from "./suggested-changes.client";
+import { SuggestionPictures } from "./suggestion-pictures.client";
 import { useTrackerLinks } from "./use-tracker-links";
 
 type FeedbackItem = ListFeedbackOutput[number];
@@ -82,6 +90,7 @@ export function FeedbackDetailPanel({
   const element = getElementContext(feedback);
   const sections = getFeedbackDetailSections(feedback);
   const overlay = renderScreenshotOverlay(feedback);
+  const hasElement = sections.elementContext && element.hasContext;
 
   return (
     <Sheet
@@ -114,19 +123,9 @@ export function FeedbackDetailPanel({
 
         <div className="grid min-h-full md:grid-cols-[1fr_15rem]">
           <div className="flex min-w-0 flex-col gap-5 p-5 pr-12 md:pr-5">
-            <div className="flex flex-col gap-2">
-              <FeedbackTitleText
-                className="text-lg leading-snug font-semibold whitespace-pre-wrap"
-                descriptionClassName="text-sm whitespace-pre-wrap"
-                text={feedback.comment}
-                source={feedback.titleSource}
-              />
-            </div>
-
             {feedback.suggestedChanges && (
-              <SuggestionSection
+              <SuggestionPictures
                 key={feedback.id}
-                changes={feedback.suggestedChanges}
                 beforeUrl={feedback.screenshotUrl}
                 afterUrl={feedback.screenshotAfterUrl}
               />
@@ -156,6 +155,29 @@ export function FeedbackDetailPanel({
                   No screenshot captured
                 </div>
               ))}
+
+            <div className="flex flex-col gap-2">
+              <FeedbackTitleText
+                className="text-lg leading-snug font-semibold whitespace-pre-wrap"
+                descriptionClassName="text-sm whitespace-pre-wrap"
+                text={feedback.comment}
+                source={feedback.titleSource}
+              />
+            </div>
+
+            {(feedback.suggestedChanges !== null || hasElement) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {feedback.suggestedChanges && (
+                  <Tooltip>
+                    <TooltipTrigger className="w-fit rounded-full">
+                      <SuggestedChip />
+                    </TooltipTrigger>
+                    <TooltipContent>{SUGGESTION_NOTICE}</TooltipContent>
+                  </Tooltip>
+                )}
+                {hasElement && <ElementCopyButton element={element} />}
+              </div>
+            )}
 
             {feedback.recording && (
               <>
@@ -187,8 +209,12 @@ export function FeedbackDetailPanel({
               </p>
             )}
 
-            {sections.elementContext && element.hasContext && (
-              <ElementContextCard element={element} />
+            {feedback.suggestedChanges && (
+              // Closed again on the next Feedback.
+              <SuggestedChanges
+                key={`changes-${feedback.id}`}
+                changes={feedback.suggestedChanges}
+              />
             )}
 
             {feedback.originalRequest && (
