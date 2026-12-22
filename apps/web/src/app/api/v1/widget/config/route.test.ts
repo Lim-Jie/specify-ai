@@ -33,10 +33,25 @@ function configRequest(overrides = {}) {
   return widgetRequest(ROUTE_URL, { method: "GET", ...overrides });
 }
 
+const VOICE_SERVER_ENV = {
+  LIVEKIT_URL: "ws://livekit.test",
+  LIVEKIT_API_KEY: "key",
+  LIVEKIT_API_SECRET: "secret",
+  VOICE_SERVICE_SECRET: "service-secret",
+};
+
 beforeEach(() => {
   resetWidgetApiDoubles();
   vi.stubEnv("NEXT_PUBLIC_IS_CLOUD", "true");
+  // No voice server unless a test sets one up, whatever the shell exports.
+  for (const name of Object.keys(VOICE_SERVER_ENV)) vi.stubEnv(name, "");
 });
+
+function setUpVoiceServer() {
+  for (const [name, value] of Object.entries(VOICE_SERVER_ENV)) {
+    vi.stubEnv(name, value);
+  }
+}
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -98,6 +113,7 @@ describe("GET /api/v1/widget/config", () => {
       branding: true,
       narratedRecordingOffered: true,
       narratedRecordingMaxDurationSeconds: 60,
+      voiceEnabled: false,
     });
     expect(widgetApiPrisma.subscription.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { referenceId: ORGANIZATION_ID } }),
@@ -127,6 +143,7 @@ describe("GET /api/v1/widget/config", () => {
       branding: true,
       narratedRecordingOffered: true,
       narratedRecordingMaxDurationSeconds: 60,
+      voiceEnabled: false,
     });
     expect(widgetApiPrisma.reviewer.findFirst).not.toHaveBeenCalled();
   });
@@ -142,6 +159,7 @@ describe("GET /api/v1/widget/config", () => {
       branding: false,
       narratedRecordingOffered: true,
       narratedRecordingMaxDurationSeconds: 180,
+      voiceEnabled: false,
     });
   });
 
@@ -158,6 +176,7 @@ describe("GET /api/v1/widget/config", () => {
       branding: true,
       narratedRecordingOffered: true,
       narratedRecordingMaxDurationSeconds: 60,
+      voiceEnabled: false,
     });
   });
 
@@ -185,6 +204,7 @@ describe("GET /api/v1/widget/config", () => {
       branding: false,
       narratedRecordingOffered: true,
       narratedRecordingMaxDurationSeconds: 300,
+      voiceEnabled: false,
     });
     expect(widgetApiPrisma.subscription.findFirst).not.toHaveBeenCalled();
   });
@@ -267,6 +287,51 @@ describe("GET /api/v1/widget/config", () => {
         offered: true,
         maxDurationSeconds: 300,
       });
+    });
+  });
+
+  // A setup check has no PIN, so it cannot ask the voice config.
+  describe("voice assistant", () => {
+    async function readVoiceEnabled() {
+      const response = await GET(configRequest({ reviewerToken: null }));
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as { voiceEnabled: boolean };
+      return body.voiceEnabled;
+    }
+
+    it("reports it on when the project has it on and this server can hold a conversation", async () => {
+      setUpVoiceServer();
+      widgetApiPrisma.project.findFirst.mockResolvedValue(
+        projectRow({ widgetConfig: { enabled: true, voiceEnabled: true } }),
+      );
+
+      await expect(readVoiceEnabled()).resolves.toBe(true);
+    });
+
+    it("reports it off when the project left it off", async () => {
+      setUpVoiceServer();
+      widgetApiPrisma.project.findFirst.mockResolvedValue(
+        projectRow({ widgetConfig: { enabled: true, voiceEnabled: false } }),
+      );
+
+      await expect(readVoiceEnabled()).resolves.toBe(false);
+    });
+
+    it("reports it off when the widget is off", async () => {
+      setUpVoiceServer();
+      widgetApiPrisma.project.findFirst.mockResolvedValue(
+        projectRow({ widgetConfig: { enabled: false, voiceEnabled: true } }),
+      );
+
+      await expect(readVoiceEnabled()).resolves.toBe(false);
+    });
+
+    it("reports it off when this server has no voice server", async () => {
+      widgetApiPrisma.project.findFirst.mockResolvedValue(
+        projectRow({ widgetConfig: { enabled: true, voiceEnabled: true } }),
+      );
+
+      await expect(readVoiceEnabled()).resolves.toBe(false);
     });
   });
 
