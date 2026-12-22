@@ -1,3 +1,4 @@
+import { isLocalhostOrigin } from "@/app/_domains/project";
 import { prisma } from "@workspace/db";
 
 import { getTestimonialRequestState } from "../_helpers/get-testimonial-request-state";
@@ -32,7 +33,7 @@ export async function openTestimonialRequest(
           projects: {
             orderBy: { createdAt: "asc" },
             take: 1,
-            select: { domain: true },
+            select: { siteUrl: true },
           },
         },
       },
@@ -64,7 +65,7 @@ export async function openTestimonialRequest(
   }
 
   const { user, organization } = request;
-  const domain = organization.projects[0]?.domain;
+  const siteUrl = organization.projects[0]?.siteUrl;
   const firstName = user.profile?.firstName?.trim() ?? "";
 
   return {
@@ -73,7 +74,8 @@ export async function openTestimonialRequest(
     prefill: {
       name: firstName === "" ? user.name : firstName,
       organization: organization.name,
-      website: domain ? `https://${domain}` : "",
+      // A site on localhost is no address for a testimonial.
+      website: siteUrl && !isLocalhostOrigin(siteUrl) ? siteUrl : "",
       image: user.image,
     },
   };

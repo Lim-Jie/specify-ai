@@ -29,7 +29,7 @@ function project(id: string) {
   return {
     id,
     name: id,
-    domain: `${id}.test`,
+    siteUrl: `https://${id}.test`,
   };
 }
 

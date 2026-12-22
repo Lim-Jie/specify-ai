@@ -16,7 +16,7 @@ const conversation = {
   project: {
     id: "project_1",
     name: "Shop",
-    domain: "shop.test",
+    siteUrl: "https://shop.test",
     organizationId: "org_1",
   },
   reviewer: { name: "Dana" },
@@ -72,7 +72,11 @@ describe("getVoiceConversationBootstrap", () => {
   it("starts from the defaults, without a key", async () => {
     const bootstrap = await getVoiceConversationBootstrap(input, fakeDb());
     expect(bootstrap).toMatchObject({
-      project: { id: "project_1", name: "Shop", domain: "shop.test" },
+      project: {
+        id: "project_1",
+        name: "Shop",
+        siteUrl: "https://shop.test",
+      },
       reviewerName: "Dana",
       model: "claude-opus-5-5",
       effort: "low",

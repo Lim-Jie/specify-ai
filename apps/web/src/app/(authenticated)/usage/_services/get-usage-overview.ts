@@ -52,7 +52,7 @@ export async function getUsageOverview(
     db.project.findMany({
       where: { organizationId },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, domain: true },
+      select: { id: true, name: true, siteUrl: true },
     }),
   ]);
 
@@ -61,14 +61,14 @@ export async function getUsageOverview(
   return {
     usage: summarizeTokenUsage(rows),
     days: sumUsageByDay({ rows, from, to, timeZone }),
-    projects: projects.map(({ id, name, domain }) => {
+    projects: projects.map(({ id, name, siteUrl }) => {
       const { inputTokens, outputTokens, cost } = summarizeTokenUsage(
         rows.filter((row) => row.projectId === id),
       );
       return {
         id,
         name,
-        domain,
+        siteUrl,
         tokens: inputTokens + outputTokens,
         cost,
       };

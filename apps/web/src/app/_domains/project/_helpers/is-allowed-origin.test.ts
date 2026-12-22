@@ -119,4 +119,24 @@ describe("isAllowedOrigin", () => {
       false,
     );
   });
+
+  it("matches on the domain of a site address, whatever its scheme, www or port", () => {
+    const siteUrl = "https://www.acme.com:8443";
+    expect(
+      isAllowedOrigin(headersWithOrigin("http://staging.acme.com"), siteUrl),
+    ).toBe(true);
+    expect(
+      isAllowedOrigin(headersWithOrigin("https://evil-acme.com"), siteUrl),
+    ).toBe(false);
+  });
+
+  it("allows only localhost origins for a site on localhost", () => {
+    const siteUrl = "http://localhost:3101";
+    expect(
+      isAllowedOrigin(headersWithOrigin("http://localhost:5173"), siteUrl),
+    ).toBe(true);
+    expect(
+      isAllowedOrigin(headersWithOrigin("https://acme.com"), siteUrl),
+    ).toBe(false);
+  });
 });

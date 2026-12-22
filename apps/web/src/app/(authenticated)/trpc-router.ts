@@ -29,7 +29,7 @@ export const authenticatedRouter = router({
         organizationId: ctx.organizationId,
         userId: ctx.session.user.id,
         name: input.name,
-        domain: input.domain,
+        siteUrl: input.siteUrl,
       }),
     ),
   sendFeedback: protectedProcedure

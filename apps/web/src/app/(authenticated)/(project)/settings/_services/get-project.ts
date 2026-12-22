@@ -29,7 +29,7 @@ export async function getProject(
     id: project.id,
     publicId: project.publicId,
     name: project.name,
-    domain: project.domain,
+    siteUrl: project.siteUrl,
     apiKeyLastFour: project.apiKeyLastFour,
     createdAt: project.createdAt,
     widgetConfig: project.widgetConfig

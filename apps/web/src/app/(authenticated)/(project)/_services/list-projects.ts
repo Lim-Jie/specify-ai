@@ -27,7 +27,7 @@ export async function listProjects(
   return projects.map((p) => ({
     id: p.id,
     name: p.name,
-    domain: p.domain,
+    siteUrl: p.siteUrl,
     apiKeyLastFour: p.apiKeyLastFour,
     createdAt: p.createdAt,
     feedbackCount: p._count.feedback,

@@ -1,6 +1,7 @@
 "use client";
 
 import { CodeSnippet } from "@/app/_components/code-snippet";
+import { LOCAL_SITE_URL } from "@/app/_domains/project/_helpers/normalize-site-url";
 import { getSpecifyUrl } from "@/app/_domains/project/_helpers/specify-invite";
 import { SPECIFY_INSTALL_COMMAND } from "@/app/_domains/project/_helpers/specify-snippets";
 import { InstallSnippet } from "@/app/_domains/project/install-snippet/install-snippet.client";
@@ -19,8 +20,8 @@ import { VisitSiteScene } from "./scenes/visit-site-scene.client";
 
 type SetupGuideProps = {
   project: GuideProject;
-  /** The domain that the drawings type, or empty when none is needed. */
-  domain: string;
+  /** The site address that the drawings type, or empty when none is needed. */
+  siteUrl: string;
   /** Where the dashboard runs, as the site reaches it. */
   origin: string;
   /** What the steps say that depends on where the site runs. */
@@ -37,7 +38,7 @@ type SetupGuideProps = {
 /** From no project to the first comment, the same wherever the site runs. */
 export function SetupGuide({
   project,
-  domain,
+  siteUrl,
   origin,
   projectSentence,
   usage,
@@ -46,7 +47,7 @@ export function SetupGuide({
   claudeStep,
   children,
 }: SetupGuideProps) {
-  const url = new URL(getSpecifyUrl(domain || "localhost"));
+  const url = new URL(getSpecifyUrl(siteUrl || LOCAL_SITE_URL));
   const dashboardHost = new URL(origin).host;
 
   return (
@@ -59,7 +60,7 @@ export function SetupGuide({
           <ProjectPicker />
           <CreateProjectScene
             project={project}
-            domain={domain}
+            siteUrl={siteUrl}
             dashboardHost={dashboardHost}
           />
         </GuideStep>

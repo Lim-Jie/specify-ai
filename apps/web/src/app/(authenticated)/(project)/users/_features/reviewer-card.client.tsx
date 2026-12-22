@@ -11,10 +11,10 @@ import type { ListReviewersOutput } from "../_services/list-reviewers";
 
 type ReviewerCardProps = {
   reviewer: ListReviewersOutput[number];
-  siteDomain: string;
+  siteUrl: string;
 };
 
-export function ReviewerCard({ reviewer, siteDomain }: ReviewerCardProps) {
+export function ReviewerCard({ reviewer, siteUrl }: ReviewerCardProps) {
   return (
     <div className="relative flex flex-col gap-5 rounded-xl border bg-card p-5 transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm">
       <div className="flex items-center gap-3">
@@ -46,7 +46,7 @@ export function ReviewerCard({ reviewer, siteDomain }: ReviewerCardProps) {
         <div className="border-t pt-4">
           {reviewer.pin ? (
             <div className="relative z-10">
-              <ReviewerPinInvite pin={reviewer.pin} siteDomain={siteDomain} />
+              <ReviewerPinInvite pin={reviewer.pin} siteUrl={siteUrl} />
             </div>
           ) : (
             <p className="flex h-6 items-center text-xs text-muted-foreground">

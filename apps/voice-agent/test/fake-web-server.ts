@@ -52,7 +52,7 @@ export class FakeWebServer {
     const conversation: Conversation = {
       bootstrap: {
         id,
-        project: { id: "p1", name: "Acme Store", domain: "acme.test" },
+        project: { id: "p1", name: "Acme Store", siteUrl: "https://acme.test" },
         reviewerName: "Sam Rivera",
         claudeSessionId: null,
         model: "claude-opus-5-5",

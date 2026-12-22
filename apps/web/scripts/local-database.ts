@@ -50,7 +50,11 @@ function refuseUnlessLocal(databaseUrl: string | undefined) {
  * The Organization's Project of this name, created if it has none, with the
  * widget and the voice assistant on.
  */
-export async function seedProject(organizationId: string, name: string) {
+export async function seedProject(
+  organizationId: string,
+  name: string,
+  siteUrl: string,
+) {
   const existing = await prisma.project.findFirst({
     where: { organizationId, name },
     select: { id: true, publicId: true },
@@ -69,7 +73,7 @@ export async function seedProject(organizationId: string, name: string) {
     data: {
       organizationId,
       name,
-      domain: "localhost",
+      siteUrl,
       publicId: generatePublicId(),
       apiKeyHash: apiKey.hash,
       apiKeyLastFour: apiKey.lastFour,

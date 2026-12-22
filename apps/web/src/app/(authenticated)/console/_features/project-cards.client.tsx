@@ -1,6 +1,7 @@
 "use client";
 
 import { CardMetric } from "@/app/_components/card-metric";
+import { SiteUrlLink } from "@/app/_domains/project/_components/site-url-link";
 import { useActiveProject } from "@/app/_domains/project/active-project/active-project-provider.client";
 import {
   formatTokens,
@@ -42,19 +43,24 @@ type ProjectCardProps = {
   onOpen: () => void;
 };
 
+// The whole card opens the Project, but a link cannot sit inside a button: the
+// button's ::after covers the card, and the site link is raised above it.
 function ProjectCard({ project, onOpen }: ProjectCardProps) {
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="group flex w-full cursor-pointer flex-col gap-5 rounded-xl border bg-card p-5 text-left transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm"
-    >
+    <div className="group relative flex w-full flex-col gap-5 rounded-xl border bg-card p-5 transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm has-[button:focus-visible]:border-ring has-[button:focus-visible]:ring-[3px] has-[button:focus-visible]:ring-ring/50">
       <span className="flex w-full items-start justify-between gap-3">
         <span className="min-w-0">
-          <span className="block truncate font-medium">{project.name}</span>
-          <span className="block truncate text-xs text-muted-foreground">
-            {project.domain}
-          </span>
+          <button
+            type="button"
+            onClick={onOpen}
+            className="block max-w-full cursor-pointer truncate text-left font-medium outline-none after:absolute after:inset-0 after:rounded-xl"
+          >
+            {project.name}
+          </button>
+          <SiteUrlLink
+            siteUrl={project.siteUrl}
+            className="relative z-10 block w-fit max-w-full truncate text-xs text-muted-foreground"
+          />
         </span>
         <ArrowRight
           className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
@@ -67,6 +73,6 @@ function ProjectCard({ project, onOpen }: ProjectCardProps) {
         <CardMetric label="Tokens" value={formatTokens(project.tokens)} />
         <CardMetric label="Cost" value={formatUsd(project.cost)} />
       </span>
-    </button>
+    </div>
   );
 }

@@ -4,7 +4,7 @@ import { ForbiddenError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 
 export async function createOnboardingProject(
-  { userId, name, domain }: { userId: string; name: string; domain: string },
+  { userId, name, siteUrl }: { userId: string; name: string; siteUrl: string },
   db: typeof prisma = prisma,
 ) {
   const membership = await db.member.findFirst({
@@ -38,7 +38,7 @@ export async function createOnboardingProject(
   const project = await db.project.create({
     data: {
       name,
-      domain,
+      siteUrl,
       publicId: generatePublicId(),
       apiKeyHash: hash,
       apiKeyLastFour: lastFour,

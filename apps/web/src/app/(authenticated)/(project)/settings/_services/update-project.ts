@@ -6,7 +6,7 @@ export async function updateProject(
   {
     projectId,
     name,
-    domain,
+    siteUrl,
     widgetEnabled,
     voiceEnabled,
     userId,
@@ -37,7 +37,7 @@ export async function updateProject(
     where: { id: projectId },
     data: {
       name,
-      domain,
+      siteUrl,
       widgetConfig: {
         update: {
           enabled: widgetEnabled,

@@ -3,12 +3,12 @@ import { CopyButton } from "@workspace/ui/components/copy-button";
 
 type ReviewerPinInviteProps = {
   pin: string;
-  /** The domain of the Project the PIN works on. */
-  siteDomain: string;
+  /** The site address of the Project the PIN works on. */
+  siteUrl: string;
 };
 
 /** A PIN, and the message to send with it. */
-export function ReviewerPinInvite({ pin, siteDomain }: ReviewerPinInviteProps) {
+export function ReviewerPinInvite({ pin, siteUrl }: ReviewerPinInviteProps) {
   return (
     <div className="flex items-center justify-between gap-3">
       <p className="text-xs text-muted-foreground">
@@ -18,7 +18,7 @@ export function ReviewerPinInvite({ pin, siteDomain }: ReviewerPinInviteProps) {
         </span>
       </p>
       <CopyButton
-        content={buildSpecifyInvite(siteDomain, pin)}
+        content={buildSpecifyInvite(siteUrl, pin)}
         variant="outline"
         size="sm"
         className="h-7 text-xs"

@@ -8,12 +8,12 @@ export async function createProject(
     organizationId,
     userId,
     name,
-    domain,
+    siteUrl,
   }: {
     organizationId: string;
     userId: string;
     name: string;
-    domain: string;
+    siteUrl: string;
   },
   db: typeof prisma = prisma,
 ) {
@@ -36,7 +36,7 @@ export async function createProject(
   const project = await db.project.create({
     data: {
       name,
-      domain,
+      siteUrl,
       publicId: generatePublicId(),
       apiKeyHash: hash,
       apiKeyLastFour: lastFour,

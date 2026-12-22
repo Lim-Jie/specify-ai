@@ -17,7 +17,12 @@ export const DEFAULT_EFFORT: Effort = "low";
 /** GET /conversations/[id] */
 export const ConversationBootstrapSchema = z.object({
   id: z.string(),
-  project: z.object({ id: z.string(), name: z.string(), domain: z.string() }),
+  project: z.object({
+    id: z.string(),
+    name: z.string(),
+    /** The site's address, such as `https://staging.acme.com`. */
+    siteUrl: z.string(),
+  }),
   reviewerName: z.string(),
   /** The Claude session to resume, null for a first connection. */
   claudeSessionId: z.string().nullable(),

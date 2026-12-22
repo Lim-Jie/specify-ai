@@ -56,7 +56,7 @@ export function CreateProjectDialog({
     resolver: zodResolver(CreateProjectSchema),
     defaultValues: {
       name: "",
-      domain: "",
+      siteUrl: "",
     },
   });
 
@@ -158,25 +158,25 @@ export function CreateProjectDialog({
 
               <FormField
                 control={form.control}
-                name="domain"
+                name="siteUrl"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Project domain
+                      Site address
                       <span className="font-normal text-muted-foreground">
                         Optional
                       </span>
                     </FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="client.com"
+                        placeholder="https://client.com"
                         disabled={createProject.isPending}
                         {...field}
                       />
                     </FormControl>
                     <FormDescription>
                       Subdomains are included. localhost always works, so you
-                      can add the domain later in Settings.
+                      can add the address later in Settings.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>

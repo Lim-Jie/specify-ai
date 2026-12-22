@@ -31,9 +31,10 @@ const schemaPurityOptions = {
     // barrel, which is the only sanctioned cross-domain specifier. The enum is
     // Zod and string literals; the barrel's other export is a pure formatter.
     "^@/app/_domains/feedback$",
-    // A pure string helper: the domain schema normalises a host name inside a
-    // `transform`, and the helper has no import of its own.
-    "/_domains/project/_helpers/normalize-domain$",
+    // A pure string helper: the site address schemas normalise an address
+    // inside a `transform`, and the helper imports only `normalize-domain`,
+    // which has no import of its own.
+    "/_domains/project/_helpers/normalize-site-url$",
     // The Webhook event type catalogue (a Zod enum) and the webhook limits (bare
     // constants): neither module imports anything but `zod`.
     "/_domains/webhooks/_helpers/(webhook-event-type|webhook-limits)$",

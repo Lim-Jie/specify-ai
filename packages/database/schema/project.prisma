@@ -4,7 +4,10 @@ model Project {
   updatedAt DateTime @updatedAt
 
   name           String
-  domain         String @map("url")
+  // The site's address as entered: scheme, host and any port, such as
+  // `https://staging.acme.com` or `http://localhost:3101`. Allowed origins
+  // are its domain and every subdomain of it.
+  siteUrl        String @map("url")
   publicId       String @unique
   apiKeyHash     String
   apiKeyLastFour String

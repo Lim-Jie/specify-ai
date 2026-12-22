@@ -18,7 +18,7 @@ export async function getVoiceCaller(
   const project = await findProjectByPublicId(headers.get("x-api-key"));
   if (!project) return refuse("Unauthorized", 401);
 
-  if (!isAllowedOrigin(headers, project.domain)) {
+  if (!isAllowedOrigin(headers, project.siteUrl)) {
     return refuse("Origin not allowed", 403);
   }
 

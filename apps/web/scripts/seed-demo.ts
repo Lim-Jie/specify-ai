@@ -30,7 +30,7 @@ const DemoFileSchema = z.object({
 const previous = await readDemoFile();
 const user = await seedOwner();
 const organization = await seedOrganization(user.id);
-const project = await seedProject(organization.id, PROJECT_NAME);
+const project = await seedProject(organization.id, PROJECT_NAME, SITE_ORIGIN);
 const reviewerPin = await seedReviewer(project.id, REVIEWER_NAME);
 
 await writeFile(

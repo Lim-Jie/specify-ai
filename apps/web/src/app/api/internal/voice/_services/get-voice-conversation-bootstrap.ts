@@ -27,7 +27,7 @@ export async function getVoiceConversationBootstrap(
       id: true,
       claudeSessionId: true,
       project: {
-        select: { id: true, name: true, domain: true, organizationId: true },
+        select: { id: true, name: true, siteUrl: true, organizationId: true },
       },
       reviewer: { select: { name: true } },
     },
