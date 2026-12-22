@@ -161,7 +161,12 @@ export function CreateProjectDialog({
                 name="domain"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Project domain</FormLabel>
+                    <FormLabel>
+                      Project domain
+                      <span className="font-normal text-muted-foreground">
+                        Optional
+                      </span>
+                    </FormLabel>
                     <FormControl>
                       <Input
                         placeholder="client.com"
@@ -170,9 +175,8 @@ export function CreateProjectDialog({
                       />
                     </FormControl>
                     <FormDescription>
-                      The domain of your client&apos;s site. Subdomains, www.,
-                      and protocol variants are matched automatically. Localhost
-                      is always allowed for local development.
+                      Subdomains are included. localhost always works, so you
+                      can add the domain later in Settings.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
