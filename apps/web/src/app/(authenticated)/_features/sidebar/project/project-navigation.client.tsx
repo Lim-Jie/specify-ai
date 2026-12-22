@@ -30,8 +30,9 @@ import { InboxNewCountBadge } from "./inbox-new-count-badge.client";
 import { NoProjectsCard } from "./no-projects-card.client";
 
 const DEVELOPER_GUIDES = [
-  { label: "Local site", href: "/developers/local" },
-  { label: "Deployed site", href: "/developers/deployed" },
+  { label: "Cloud", href: "/developers/cloud" },
+  { label: "Self-hosted", href: "/developers/self-hosted" },
+  { label: "Local", href: "/developers/local" },
 ] as const;
 
 export function ProjectNavigation() {

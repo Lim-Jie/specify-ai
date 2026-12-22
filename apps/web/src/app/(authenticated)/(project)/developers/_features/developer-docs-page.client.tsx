@@ -2,6 +2,7 @@
 
 import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
 import { useActiveProject } from "@/app/_domains/project/active-project/active-project-provider.client";
+import { useInstanceOrigin } from "@/app/_hooks/use-instance-origin";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
@@ -15,26 +16,30 @@ import {
 } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { FolderOpen } from "lucide-react";
-import { DeployedSiteGuide } from "./deployed-site-guide.client";
-import { LocalSiteGuide } from "./local-site-guide.client";
+import {
+  getGuideAddresses,
+  type Hosting,
+} from "../_helpers/get-guide-addresses";
+import { CloudGuide } from "./cloud-guide.client";
+import { LocalGuide } from "./local-guide.client";
+import { SelfHostedGuide } from "./self-hosted-guide.client";
 
-type Site = "local" | "deployed";
-
-const SITE_LABELS: Record<Site, string> = {
-  local: "Local site",
-  deployed: "Deployed site",
+const HOSTING_LABELS: Record<Hosting, string> = {
+  cloud: "Cloud",
+  "self-hosted": "Self-hosted",
+  local: "Local",
 };
 
 type DeveloperDocsPageProps = {
-  /** Where the site to add Specify to runs. */
-  site: Site;
-  /** Where browsers reach the voice server, or null when there is none. */
-  voiceAddress?: string | null;
+  /** Who runs the dashboard the guide is about. */
+  hosting: Hosting;
+  /** Where browsers reach this dashboard's voice server, if it has one. */
+  voiceUrl: string | null;
 };
 
 export function DeveloperDocsPage({
-  site,
-  voiceAddress = null,
+  hosting,
+  voiceUrl,
 }: DeveloperDocsPageProps) {
   const { activeProject, isPending } = useActiveProject();
 
@@ -58,12 +63,15 @@ export function DeveloperDocsPage({
 
   return (
     <DashboardPageContent
-      breadcrumbs={[{ label: "Developer docs" }, { label: SITE_LABELS[site] }]}
+      breadcrumbs={[
+        { label: "Developer docs" },
+        { label: HOSTING_LABELS[hosting] },
+      ]}
     >
       <ProjectGuide
         projectId={activeProject.id}
-        site={site}
-        voiceAddress={voiceAddress}
+        hosting={hosting}
+        voiceUrl={voiceUrl}
       />
     </DashboardPageContent>
   );
@@ -71,12 +79,18 @@ export function DeveloperDocsPage({
 
 type ProjectGuideProps = {
   projectId: string;
-  site: Site;
-  voiceAddress: string | null;
+  hosting: Hosting;
+  voiceUrl: string | null;
 };
 
-function ProjectGuide({ projectId, site, voiceAddress }: ProjectGuideProps) {
+function ProjectGuide({ projectId, hosting, voiceUrl }: ProjectGuideProps) {
   const trpc = useTRPC();
+  const dashboardOrigin = useInstanceOrigin();
+  const { origin, voiceAddress } = getGuideAddresses({
+    hosting,
+    instanceOrigin: dashboardOrigin,
+    voiceUrl,
+  });
   const projectQuery = useQuery({
     ...trpc.authenticated.projects.get.queryOptions({ projectId }),
     // The first step can change the Project: its dialog closes with the guide.
@@ -100,11 +114,35 @@ function ProjectGuide({ projectId, site, voiceAddress }: ProjectGuideProps) {
         </EmptyHeader>
       </Empty>
     ),
-    Success: ({ data: project }) =>
-      site === "local" ? (
-        <LocalSiteGuide project={project} />
-      ) : (
-        <DeployedSiteGuide project={project} voiceAddress={voiceAddress} />
-      ),
+    Success: ({ data: project }) => {
+      switch (hosting) {
+        case "cloud":
+          return (
+            <CloudGuide
+              project={project}
+              origin={origin}
+              voiceAddress={voiceAddress}
+              dashboardOrigin={dashboardOrigin}
+            />
+          );
+        case "self-hosted":
+          return (
+            <SelfHostedGuide
+              project={project}
+              origin={origin}
+              voiceAddress={voiceAddress}
+              dashboardOrigin={dashboardOrigin}
+            />
+          );
+        case "local":
+          return (
+            <LocalGuide
+              project={project}
+              origin={origin}
+              dashboardOrigin={dashboardOrigin}
+            />
+          );
+      }
+    },
   });
 }

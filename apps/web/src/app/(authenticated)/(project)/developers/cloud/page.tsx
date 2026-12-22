@@ -1,0 +1,11 @@
+import { getLivekitConfig } from "@/server/livekit/livekit-config";
+import { DeveloperDocsPage } from "../_features/developer-docs-page.client";
+
+export default function Page() {
+  return (
+    <DeveloperDocsPage
+      hosting="cloud"
+      voiceUrl={getLivekitConfig()?.publicUrl ?? null}
+    />
+  );
+}

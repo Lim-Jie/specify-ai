@@ -1,0 +1,127 @@
+"use client";
+
+import { CodeSnippet } from "@/app/_components/code-snippet";
+import {
+  Code,
+  GuideSection,
+  GuideStep,
+  GuideSteps,
+  GuideTerms,
+} from "../_components/guide-text";
+import { GuidePage } from "../_components/guide-page";
+import { CLONE_COMMAND } from "../_helpers/clone-command";
+import type { GuideProject } from "../_types/guide-project";
+import { AnthropicApiKeyStep } from "./anthropic-api-key-step";
+import { DevelopmentGuide } from "./development-guide.client";
+import { EnvironmentTabs } from "./environment-tabs.client";
+import { OtherDashboardNotice } from "./other-dashboard-notice";
+import { ProductionGuide } from "./production-guide.client";
+
+type SelfHostedGuideProps = {
+  project: GuideProject;
+  origin: string;
+  voiceAddress: string | null;
+  /** The origin of the dashboard showing the guide. */
+  dashboardOrigin: string;
+};
+
+export function SelfHostedGuide({
+  project,
+  origin,
+  voiceAddress,
+  dashboardOrigin,
+}: SelfHostedGuideProps) {
+  return (
+    <GuidePage
+      title="Self-hosted"
+      intro="Run Specify on a server of your own, with Docker. Each organization pays for the voice assistant with its own Anthropic API key, unless you pay for all of them."
+    >
+      <GuideSection title="Set up the server">
+        <GuideSteps>
+          <GuideStep
+            title="Get the code"
+            sentence="On the server, which needs Docker with Compose."
+          >
+            <CodeSnippet language="Shell" code={CLONE_COMMAND} />
+          </GuideStep>
+          <GuideStep
+            title="Fill in the settings"
+            sentence={
+              <>
+                The file explains each one. Make each secret with{" "}
+                <Code>openssl rand -hex 32</Code>.
+              </>
+            }
+          >
+            <CodeSnippet language="Shell" code="cp .env.docker.example .env" />
+          </GuideStep>
+          <GuideStep title="Start it">
+            <CodeSnippet language="Shell" code="docker compose up -d --build" />
+          </GuideStep>
+          <GuideStep title="Serve it over HTTPS">
+            <GuideTerms
+              terms={[
+                {
+                  term: "Reverse proxy",
+                  description: (
+                    <>
+                      Serve ports <Code>3000</Code> and <Code>7880</Code> over
+                      HTTPS, and answer 404 for <Code>/api/internal</Code>.
+                    </>
+                  ),
+                },
+                {
+                  term: "Firewall",
+                  description: (
+                    <>
+                      Open <Code>7881/tcp</Code> and <Code>7882/udp</Code> for
+                      the audio. Keep <Code>8288</Code> closed: it has no login.
+                    </>
+                  ),
+                },
+              ]}
+            />
+          </GuideStep>
+          <GuideStep
+            title="Choose who pays for Claude"
+            sentence={
+              <>
+                Each organization saves its own key in its Console. To pay for
+                every organization without one, set yours in <Code>.env</Code>{" "}
+                and run the start command again.
+              </>
+            }
+          >
+            <CodeSnippet
+              language="Shell"
+              code={'ANTHROPIC_API_KEY="sk-ant-api03-..."'}
+            />
+          </GuideStep>
+        </GuideSteps>
+      </GuideSection>
+      <GuideSection title="Add it to your site">
+        <OtherDashboardNotice
+          guide="self-hosted"
+          dashboardOrigin={dashboardOrigin}
+        />
+        <EnvironmentTabs
+          development={
+            <DevelopmentGuide
+              project={project}
+              origin={origin}
+              claudeStep={<AnthropicApiKeyStep />}
+            />
+          }
+          production={
+            <ProductionGuide
+              project={project}
+              origin={origin}
+              voiceAddress={voiceAddress}
+              claudeStep={<AnthropicApiKeyStep />}
+            />
+          }
+        />
+      </GuideSection>
+    </GuidePage>
+  );
+}

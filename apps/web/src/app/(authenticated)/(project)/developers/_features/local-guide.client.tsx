@@ -1,0 +1,90 @@
+"use client";
+
+import { CodeSnippet } from "@/app/_components/code-snippet";
+import {
+  Code,
+  GUIDE_LINK,
+  GuideSection,
+  GuideStep,
+  GuideSteps,
+} from "../_components/guide-text";
+import { GuidePage } from "../_components/guide-page";
+import { CLONE_COMMAND } from "../_helpers/clone-command";
+import type { GuideProject } from "../_types/guide-project";
+import { DevelopmentGuide } from "./development-guide.client";
+import { OtherDashboardNotice } from "./other-dashboard-notice";
+
+const CLAUDE_CODE_SETUP_URL = "https://code.claude.com/docs/en/setup";
+
+type LocalGuideProps = {
+  project: GuideProject;
+  origin: string;
+  /** The origin of the dashboard showing the guide. */
+  dashboardOrigin: string;
+};
+
+export function LocalGuide({
+  project,
+  origin,
+  dashboardOrigin,
+}: LocalGuideProps) {
+  return (
+    <GuidePage
+      title="Local"
+      intro="Run all of Specify on your computer, to try it yourself. The voice assistant runs on your own Claude subscription, so there is no API key to add."
+    >
+      <GuideSection title="Run Specify">
+        <GuideSteps>
+          <GuideStep
+            title="Get the code"
+            sentence="You need Node.js 22 or newer, pnpm 10 and Docker."
+          >
+            <CodeSnippet
+              language="Shell"
+              code={`${CLONE_COMMAND}\npnpm install`}
+            />
+          </GuideStep>
+          <GuideStep
+            title="Sign in to Claude Code"
+            sentence={
+              <>
+                With the Claude subscription the assistant should use. Specify
+                never sees your sign-in: Claude Code keeps it.{" "}
+                <a
+                  href={CLAUDE_CODE_SETUP_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={GUIDE_LINK}
+                >
+                  Install Claude Code
+                </a>{" "}
+                first if you have not.
+              </>
+            }
+          >
+            <CodeSnippet language="Shell" code="claude auth login" />
+          </GuideStep>
+          <GuideStep
+            title="Start it"
+            sentence={
+              <>
+                The dashboard opens on <Code>localhost:3100</Code>, with a demo
+                shop to try and how Claude is signed in.
+              </>
+            }
+          >
+            <CodeSnippet language="Shell" code="pnpm dev:all" />
+          </GuideStep>
+        </GuideSteps>
+        <p className="text-sm text-muted-foreground">
+          A Claude subscription is for your own use. For a site that other
+          people review, use Cloud or Self-hosted, which run on an API key.
+        </p>
+      </GuideSection>
+      <GuideSection title="Add it to your site">
+        <OtherDashboardNotice guide="local" dashboardOrigin={dashboardOrigin} />
+        <DevelopmentGuide project={project} origin={origin} />
+      </GuideSection>
+    </GuidePage>
+  );
+}

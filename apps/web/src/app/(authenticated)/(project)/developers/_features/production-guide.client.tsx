@@ -1,30 +1,33 @@
 "use client";
 
 import { getSpecifyUrl } from "@/app/_domains/project/_helpers/specify-invite";
-import { useInstanceOrigin } from "@/app/_hooks/use-instance-origin";
 import Link from "next/link";
 import { Code, GUIDE_LINK } from "../_components/guide-text";
 import { SiteLink } from "../_components/site-link";
-import { getGuideOrigin } from "../_helpers/get-guide-origin";
 import type { GuideProject } from "../_types/guide-project";
 import { InstallReference } from "./install-reference";
 import { SecurityHeaders } from "./security-headers";
 import { SetupGuide } from "./setup-guide.client";
 
-type DeployedSiteGuideProps = {
+type ProductionGuideProps = {
   project: GuideProject;
+  /** Where the dashboard runs, as the site reaches it. */
+  origin: string;
   /** Where browsers reach the voice server, or null when there is none. */
   voiceAddress: string | null;
+  claudeStep?: React.ReactNode;
 };
 
 // Stands in while the Project only knows localhost.
 const EXAMPLE_DOMAIN = "yoursite.com";
 
-export function DeployedSiteGuide({
+/** Specify on a site that is deployed, on a domain of its own. */
+export function ProductionGuide({
   project,
+  origin,
   voiceAddress,
-}: DeployedSiteGuideProps) {
-  const origin = getGuideOrigin(useInstanceOrigin());
+  claudeStep,
+}: ProductionGuideProps) {
   const hasDomain = project.domain !== "localhost";
   const settings = (
     <Link href="/settings" className={GUIDE_LINK}>
@@ -34,7 +37,6 @@ export function DeployedSiteGuide({
 
   return (
     <SetupGuide
-      title="Set up a deployed site"
       project={project}
       domain={hasDomain ? project.domain : EXAMPLE_DOMAIN}
       origin={origin}
@@ -56,6 +58,7 @@ export function DeployedSiteGuide({
           <Code>{getSpecifyUrl(EXAMPLE_DOMAIN).replace("https://", "")}</Code>
         )
       }
+      claudeStep={claudeStep}
     >
       <InstallReference
         origin={<>Set the domain in {settings}. It includes subdomains.</>}

@@ -50,19 +50,9 @@ export function InstallSection({ projectId }: InstallSectionProps) {
         <CodeSnippet language="Shell" code={SPECIFY_INSTALL_COMMAND} />
         <InstallSnippet publicId={project.publicId} origin={origin} />
         <p className="text-sm text-muted-foreground">
-          See the steps for a{" "}
-          <Link
-            href="/developers/local"
-            className="text-primary hover:underline"
-          >
-            local
-          </Link>{" "}
-          or a{" "}
-          <Link
-            href="/developers/deployed"
-            className="text-primary hover:underline"
-          >
-            deployed site
+          See every step in{" "}
+          <Link href="/developers" className="text-primary hover:underline">
+            Developer docs
           </Link>
           .
         </p>

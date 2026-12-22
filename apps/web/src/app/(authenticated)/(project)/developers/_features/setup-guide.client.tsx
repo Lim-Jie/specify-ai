@@ -12,14 +12,12 @@ import {
 } from "@workspace/ui/components/accordion";
 import Link from "next/link";
 import { GUIDE_LINK, GuideStep, GuideSteps } from "../_components/guide-text";
-import { ServerSetupLink } from "../_components/server-setup-link";
 import type { GuideProject } from "../_types/guide-project";
 import { ProjectPicker } from "./project-picker.client";
 import { CreateProjectScene } from "./scenes/create-project-scene.client";
 import { VisitSiteScene } from "./scenes/visit-site-scene.client";
 
 type SetupGuideProps = {
-  title: string;
   project: GuideProject;
   /** The domain that the drawings type, or empty when none is needed. */
   domain: string;
@@ -30,13 +28,14 @@ type SetupGuideProps = {
   usage: string;
   visitTitle: string;
   address: React.ReactNode;
+  /** How the voice assistant gets Claude, when the site's owner sets it. */
+  claudeStep?: React.ReactNode;
   /** What to look up, folded away under the steps. */
   children: React.ReactNode;
 };
 
 /** From no project to the first comment, the same wherever the site runs. */
 export function SetupGuide({
-  title,
   project,
   domain,
   origin,
@@ -44,14 +43,14 @@ export function SetupGuide({
   usage,
   visitTitle,
   address,
+  claudeStep,
   children,
 }: SetupGuideProps) {
   const url = new URL(getSpecifyUrl(domain || "localhost"));
   const dashboardHost = new URL(origin).host;
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
-      <h1 className="text-xl font-semibold">{title}</h1>
+    <div className="flex flex-col gap-8">
       <GuideSteps>
         <GuideStep
           title="Create a project or pick one"
@@ -63,10 +62,8 @@ export function SetupGuide({
             domain={domain}
             dashboardHost={dashboardHost}
           />
-          <p className="text-xs text-muted-foreground">
-            Self-hosting? <ServerSetupLink>See GitHub</ServerSetupLink>.
-          </p>
         </GuideStep>
+        {claudeStep}
         <GuideStep title="Install the npm package">
           <CodeSnippet language="Shell" code={SPECIFY_INSTALL_COMMAND} />
         </GuideStep>

@@ -1,24 +1,27 @@
 "use client";
 
 import { getSpecifyUrl } from "@/app/_domains/project/_helpers/specify-invite";
-import { useInstanceOrigin } from "@/app/_hooks/use-instance-origin";
 import { Code } from "../_components/guide-text";
 import { SiteLink } from "../_components/site-link";
-import { getGuideOrigin } from "../_helpers/get-guide-origin";
 import type { GuideProject } from "../_types/guide-project";
 import { InstallReference } from "./install-reference";
 import { SetupGuide } from "./setup-guide.client";
 
-type LocalSiteGuideProps = {
+type DevelopmentGuideProps = {
   project: GuideProject;
+  /** Where the dashboard runs, as the site reaches it. */
+  origin: string;
+  claudeStep?: React.ReactNode;
 };
 
-export function LocalSiteGuide({ project }: LocalSiteGuideProps) {
-  const origin = getGuideOrigin(useInstanceOrigin());
-
+/** Specify on a site that runs on localhost. */
+export function DevelopmentGuide({
+  project,
+  origin,
+  claudeStep,
+}: DevelopmentGuideProps) {
   return (
     <SetupGuide
-      title="Set up a local site"
       project={project}
       domain=""
       origin={origin}
@@ -36,6 +39,7 @@ export function LocalSiteGuide({ project }: LocalSiteGuideProps) {
       usage="Add it to your root layout."
       visitTitle="Visit your localhost site"
       address={<SiteLink url={getSpecifyUrl("localhost")} />}
+      claudeStep={claudeStep}
     >
       <InstallReference
         origin={
