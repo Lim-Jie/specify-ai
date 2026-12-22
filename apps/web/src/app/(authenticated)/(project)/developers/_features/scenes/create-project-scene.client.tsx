@@ -29,7 +29,7 @@ const CURSOR_PATH: CursorStop[] = [
 
 type CreateProjectSceneProps = {
   project: GuideProject;
-  /** The address the site of the example runs on. */
+  /** The address the site of the example runs on, or empty to leave it out. */
   domain: string;
   /** Where the dashboard runs, without the protocol. */
   dashboardHost: string;
@@ -42,7 +42,11 @@ export function CreateProjectScene({
 }: CreateProjectSceneProps) {
   return (
     <SceneStage
-      caption="The project menu at the top opens the New project dialog, which asks for a name and a domain and returns a Project ID."
+      caption={
+        domain
+          ? `The project menu at the top opens the New project dialog. It takes a name and the domain ${domain}, and returns a Project ID.`
+          : "The project menu at the top opens the New project dialog. It takes a name, leaves the optional domain empty, and returns a Project ID."
+      }
       duration={DURATION}
       finishedAt={RESET - 200}
       cursorPath={CURSOR_PATH}
@@ -70,15 +74,24 @@ export function CreateProjectScene({
                   placeholder="Client Site XYZ"
                   text={project.name}
                   typing={NAME}
-                  focus={{ from: DIALOG_IN, until: DOMAIN.from - 160 }}
+                  focus={{
+                    from: DIALOG_IN,
+                    until: domain ? DOMAIN.from - 160 : CREATE,
+                  }}
                   clearedAt={RESET}
                 />
                 <MockField
                   label="Project domain"
+                  hint="Optional"
                   placeholder="client.com"
                   text={domain}
                   typing={DOMAIN}
-                  focus={{ from: DOMAIN.from - 160, until: CREATE }}
+                  // Left empty, it never takes the focus.
+                  focus={
+                    domain
+                      ? { from: DOMAIN.from - 160, until: CREATE }
+                      : { from: CREATE, until: CREATE }
+                  }
                   clearedAt={RESET}
                 />
                 <Pressed

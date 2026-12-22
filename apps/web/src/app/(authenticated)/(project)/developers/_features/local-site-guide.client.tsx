@@ -2,8 +2,7 @@
 
 import { getSpecifyUrl } from "@/app/_domains/project/_helpers/specify-invite";
 import { useInstanceOrigin } from "@/app/_hooks/use-instance-origin";
-import Link from "next/link";
-import { Code, GUIDE_LINK } from "../_components/guide-text";
+import { Code } from "../_components/guide-text";
 import { SiteLink } from "../_components/site-link";
 import { getGuideOrigin } from "../_helpers/get-guide-origin";
 import type { GuideProject } from "../_types/guide-project";
@@ -21,18 +20,11 @@ export function LocalSiteGuide({ project }: LocalSiteGuideProps) {
     <SetupGuide
       title="Set up a local site"
       project={project}
-      domain="localhost"
+      domain=""
       origin={origin}
-      domainTitle="Add localhost in your dashboard"
-      domainSentence={
+      projectSentence={
         project.domain === "localhost" ? (
-          <>
-            Set the domain in{" "}
-            <Link href="/settings" className={GUIDE_LINK}>
-              Settings
-            </Link>
-            .
-          </>
+          "Leave the domain empty: localhost always works."
         ) : (
           // Replacing it would switch Specify off on the site that is online.
           <>

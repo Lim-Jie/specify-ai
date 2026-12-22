@@ -38,12 +38,13 @@ export function DeployedSiteGuide({
       project={project}
       domain={hasDomain ? project.domain : EXAMPLE_DOMAIN}
       origin={origin}
-      domainTitle="Add your domain in your dashboard"
-      domainSentence={
+      projectSentence={
         hasDomain ? (
-          <>Set the domain in {settings}.</>
+          <>
+            {project.name} runs on {project.domain}. Change it in {settings}.
+          </>
         ) : (
-          <>Set the domain in {settings}. localhost keeps working.</>
+          <>Add your domain as you create it, or later in {settings}.</>
         )
       }
       usage="Add it to your root layout, then deploy."

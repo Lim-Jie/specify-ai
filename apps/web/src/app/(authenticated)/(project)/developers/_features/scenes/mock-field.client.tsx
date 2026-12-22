@@ -7,6 +7,8 @@ import { Caret, Shown, TypedText } from "./scene-parts.client";
 
 type MockFieldProps = {
   label: string;
+  /** Beside the label, such as "Optional". */
+  hint?: string;
   placeholder: string;
   target?: string;
   /** What is typed into it. */
@@ -21,6 +23,7 @@ type MockFieldProps = {
 /** A drawing of a labelled text field that somebody fills in. */
 export function MockField({
   label,
+  hint,
   placeholder,
   target,
   text,
@@ -29,13 +32,21 @@ export function MockField({
   clearedAt,
 }: MockFieldProps) {
   const clock = useSceneClock();
+  // A field left empty keeps its placeholder throughout.
   const placeholderOpacity = useTransform(clock, (time) =>
-    time <= typing.from ? 1 : getProgress(time, clearedAt + FADE, FADE),
+    !text || time <= typing.from
+      ? 1
+      : getProgress(time, clearedAt + FADE, FADE),
   );
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="font-medium">{label}</span>
+      <span className="flex items-center gap-1.5 font-medium">
+        {label}
+        {hint && (
+          <span className="font-normal text-muted-foreground">{hint}</span>
+        )}
+      </span>
       <div
         data-target={target}
         className="relative flex h-7 items-center rounded-md border border-input px-2 dark:bg-input/30"
