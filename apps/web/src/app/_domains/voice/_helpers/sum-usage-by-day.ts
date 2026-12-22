@@ -10,7 +10,6 @@ type SumUsageByDayInput = {
   from: Date;
   to: Date;
   timeZone: string;
-  usdToMyr: number;
 };
 
 const HALF_A_DAY_MS = 12 * 60 * 60 * 1000;
@@ -24,7 +23,6 @@ export function sumUsageByDay({
   from,
   to,
   timeZone,
-  usdToMyr,
 }: SumUsageByDayInput) {
   // This locale writes a date the ISO way.
   const format = new Intl.DateTimeFormat("en-CA", {
@@ -43,10 +41,7 @@ export function sumUsageByDay({
   for (const row of rows) byDay.get(format.format(row.createdAt))?.push(row);
 
   return [...byDay].map(([day, usage]) => {
-    const { cost, inputTokens, outputTokens } = summarizeTokenUsage(
-      usage,
-      usdToMyr,
-    );
+    const { cost, inputTokens, outputTokens } = summarizeTokenUsage(usage);
     return { day, cost, inputTokens, outputTokens };
   });
 }

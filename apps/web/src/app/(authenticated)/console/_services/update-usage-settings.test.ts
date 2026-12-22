@@ -6,7 +6,6 @@ type FakeDb = NonNullable<Parameters<typeof updateUsageSettings>[1]>;
 
 const settings = {
   billingStartsAt: new Date("2026-12-05T06:30:00Z"),
-  usdToMyr: 4.2,
 };
 const input = { organizationId: "org_1", ...settings, userId: "user_1" };
 

@@ -1,7 +1,12 @@
 import { ClaudeIcon } from "@workspace/ui/components/icons/claude-icon";
 import { getModelLabel } from "../_helpers/claude-models";
 import { cn } from "@workspace/ui/lib/utils";
-import { formatRinggit, formatTokens } from "../_helpers/format-usage";
+import { findModelPrice } from "../_helpers/claude-model-prices";
+import {
+  formatTokenPrice,
+  formatTokens,
+  formatUsd,
+} from "../_helpers/format-usage";
 import type { TokenUsageSummary } from "../_helpers/summarize-token-usage";
 import { USAGE_SWATCHES } from "./usage-colors";
 
@@ -9,7 +14,7 @@ type ModelUsageTableProps = {
   models: TokenUsageSummary["models"];
 };
 
-/** What each model used and cost. */
+/** What each model used and cost, with its price on an API key. */
 export function ModelUsageTable({ models }: ModelUsageTableProps) {
   return (
     <table className="w-full text-xs sm:text-sm">
@@ -23,11 +28,14 @@ export function ModelUsageTable({ models }: ModelUsageTableProps) {
       </thead>
       <tbody>
         {models.map((row) => (
-          <tr key={row.model} className="tabular-nums">
+          <tr key={row.model} className="align-top tabular-nums">
             <td className="pt-2">
-              <span className="flex items-center gap-2">
-                <ClaudeIcon className="size-4 shrink-0" aria-hidden />
-                {getModelLabel(row.model)}
+              <span className="flex items-start gap-2">
+                <ClaudeIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <span>
+                  {getModelLabel(row.model)}
+                  <ModelPrice model={row.model} />
+                </span>
               </span>
             </td>
             <td className="pt-2 pl-3 text-right">
@@ -36,11 +44,26 @@ export function ModelUsageTable({ models }: ModelUsageTableProps) {
             <td className="pt-2 pl-3 text-right">
               {formatTokens(row.outputTokens)}
             </td>
-            <td className="pt-2 pl-3 text-right">{formatRinggit(row.cost)}</td>
+            <td className="pt-2 pl-3 text-right">{formatUsd(row.cost)}</td>
           </tr>
         ))}
       </tbody>
     </table>
+  );
+}
+
+type ModelPriceProps = {
+  model: string;
+};
+
+function ModelPrice({ model }: ModelPriceProps) {
+  const price = findModelPrice(model);
+  if (!price) return null;
+  return (
+    <span className="block text-xs text-muted-foreground">
+      {formatTokenPrice(price.input)} in, {formatTokenPrice(price.output)} out
+      per 1M tokens
+    </span>
   );
 }
 

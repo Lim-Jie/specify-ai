@@ -1,5 +1,4 @@
 import { summarizeTokenUsage } from "@/app/_domains/voice/_helpers/summarize-token-usage";
-import { getUsdToMyr } from "@/app/_domains/voice/_services/get-usd-to-myr";
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 import type { GetReviewerUsageInput } from "./get-reviewer-usage.schema";
@@ -28,27 +27,23 @@ export async function getReviewerUsage(
     throw new ForbiddenError("Access denied.");
   }
 
-  const [usage, usdToMyr] = await Promise.all([
-    db.voiceUsage.groupBy({
-      by: ["model"],
-      where: {
-        conversation: { reviewerId },
-        ...(period && { createdAt: { gte: period.from, lt: period.to } }),
-      },
-      _count: { _all: true },
-      _sum: {
-        inputTokens: true,
-        outputTokens: true,
-        cacheReadTokens: true,
-        cacheCreationTokens: true,
-        apiEquivalentUsd: true,
-      },
-    }),
-    getUsdToMyr(organizationId, db),
-  ]);
+  const usage = await db.voiceUsage.groupBy({
+    by: ["model"],
+    where: {
+      conversation: { reviewerId },
+      ...(period && { createdAt: { gte: period.from, lt: period.to } }),
+    },
+    _count: { _all: true },
+    _sum: {
+      inputTokens: true,
+      outputTokens: true,
+      cacheReadTokens: true,
+      cacheCreationTokens: true,
+      apiEquivalentUsd: true,
+    },
+  });
 
   return {
-    usdToMyr,
     usage: summarizeTokenUsage(
       usage.map(({ model, _count, _sum }) => ({
         model,
@@ -59,7 +54,6 @@ export async function getReviewerUsage(
         cacheCreationTokens: _sum.cacheCreationTokens ?? 0,
         apiEquivalentUsd: _sum.apiEquivalentUsd ?? 0,
       })),
-      usdToMyr,
     ),
   };
 }

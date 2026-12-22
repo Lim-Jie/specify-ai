@@ -47,7 +47,6 @@ function fakeDb({
           turn("2026-12-20T10:00:00Z"),
         ]),
     },
-    usageSettings: { findUnique: vi.fn().mockResolvedValue({ usdToMyr: 4 }) },
   } as unknown as FakeDb;
 }
 
@@ -84,12 +83,12 @@ describe("getProjectUsage", () => {
     expect(usage).toMatchObject({
       inputTokens: 300,
       outputTokens: 30,
-      cost: 12,
+      cost: 3,
     });
     expect(days).toHaveLength(31);
     expect(days.filter((day) => day.inputTokens > 0)).toEqual([
-      { day: "2026-12-19", cost: 8, inputTokens: 200, outputTokens: 20 },
-      { day: "2026-12-20", cost: 4, inputTokens: 100, outputTokens: 10 },
+      { day: "2026-12-19", cost: 2, inputTokens: 200, outputTokens: 20 },
+      { day: "2026-12-20", cost: 1, inputTokens: 100, outputTokens: 10 },
     ]);
   });
 });

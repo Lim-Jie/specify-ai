@@ -1,7 +1,7 @@
 "use client";
 
 import type { BillingPeriod } from "@/app/_domains/voice/_helpers/billing-periods";
-import { formatRinggit } from "@/app/_domains/voice/_helpers/format-usage";
+import { formatUsd } from "@/app/_domains/voice/_helpers/format-usage";
 import { TokenUsageBreakdown } from "@/app/_domains/voice/usage/token-usage-breakdown.client";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
@@ -49,7 +49,7 @@ export function ConsoleUsage({ organizationId, period }: ConsoleUsageProps) {
                 Estimated AI cost
               </CardTitle>
               <p className="text-3xl font-semibold tabular-nums">
-                {formatRinggit(data.usage.cost)}
+                {formatUsd(data.usage.cost)}
               </p>
             </CardHeader>
             <CardContent className="min-h-56 flex-1">
@@ -64,10 +64,7 @@ export function ConsoleUsage({ organizationId, period }: ConsoleUsageProps) {
             </CardHeader>
             <CardContent>
               {data.usage.turns > 0 ? (
-                <TokenUsageBreakdown
-                  usage={data.usage}
-                  usdToMyr={data.usdToMyr}
-                />
+                <TokenUsageBreakdown usage={data.usage} />
               ) : (
                 <p className="py-8 text-center text-sm text-muted-foreground">
                   No tokens used.

@@ -6,7 +6,6 @@ export async function updateUsageSettings(
   {
     organizationId,
     billingStartsAt,
-    usdToMyr,
     userId,
   }: UpdateUsageSettingsInput & { userId: string },
   db: typeof prisma = prisma,
@@ -24,8 +23,8 @@ export async function updateUsageSettings(
 
   await db.usageSettings.upsert({
     where: { organizationId },
-    create: { organizationId, billingStartsAt, usdToMyr },
-    update: { billingStartsAt, usdToMyr },
+    create: { organizationId, billingStartsAt },
+    update: { billingStartsAt },
   });
 
   return { organizationId };

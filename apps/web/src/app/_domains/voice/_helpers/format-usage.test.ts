@@ -1,17 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { formatRinggit, formatTokens } from "./format-usage";
+import { formatTokenPrice, formatTokens, formatUsd } from "./format-usage";
 
-// Intl puts a no-break space after the currency.
-const plain = (text: string) => text.replace(/\u00a0/g, " ");
-
-describe("formatRinggit", () => {
+describe("formatUsd", () => {
   it("writes two decimals and thousands", () => {
-    expect(plain(formatRinggit(1234.5))).toBe("RM 1,234.50");
-    expect(plain(formatRinggit(0))).toBe("RM 0.00");
+    expect(formatUsd(1234.5)).toBe("$1,234.50");
+    expect(formatUsd(0)).toBe("$0.00");
   });
 
   it("does not round a tiny cost to nothing", () => {
-    expect(plain(formatRinggit(0.004))).toBe("< RM 0.01");
+    expect(formatUsd(0.004)).toBe("< $0.01");
+  });
+});
+
+describe("formatTokenPrice", () => {
+  it("drops the cents of a whole price and keeps them otherwise", () => {
+    expect(formatTokenPrice(4)).toBe("$4");
+    expect(formatTokenPrice(0.2)).toBe("$0.20");
+    expect(formatTokenPrice(0.01)).toBe("$0.01");
   });
 });
 

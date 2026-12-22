@@ -2,7 +2,7 @@
 
 import { CardMetric } from "@/app/_components/card-metric";
 import { ReviewerAvatar } from "@/app/_domains/project/_components/reviewer-avatar.client";
-import { formatRinggit } from "@/app/_domains/voice/_helpers/format-usage";
+import { formatUsd } from "@/app/_domains/voice/_helpers/format-usage";
 import { Badge } from "@workspace/ui/components/badge";
 import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
@@ -40,7 +40,7 @@ export function ReviewerCard({ reviewer, siteDomain }: ReviewerCardProps) {
       <div className="grid grid-cols-3 gap-2">
         <CardMetric label="Comments" value={reviewer.feedbackCount} />
         <CardMetric label="Conversations" value={reviewer.conversationCount} />
-        <CardMetric label="Est. cost" value={formatRinggit(reviewer.cost)} />
+        <CardMetric label="Est. cost" value={formatUsd(reviewer.cost)} />
       </div>
       {reviewer.isActive && (
         <div className="border-t pt-4">

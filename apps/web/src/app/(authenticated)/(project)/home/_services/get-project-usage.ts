@@ -1,7 +1,6 @@
 import { isTimeZone } from "@/app/_domains/voice/_helpers/is-time-zone";
 import { sumUsageByDay } from "@/app/_domains/voice/_helpers/sum-usage-by-day";
 import { summarizeTokenUsage } from "@/app/_domains/voice/_helpers/summarize-token-usage";
-import { getUsdToMyr } from "@/app/_domains/voice/_services/get-usd-to-myr";
 import {
   BadRequestError,
   ForbiddenError,
@@ -47,27 +46,24 @@ export async function getProjectUsage(
     throw new ForbiddenError("Access denied.");
   }
 
-  const [turns, usdToMyr] = await Promise.all([
-    db.voiceUsage.findMany({
-      where: { projectId, createdAt: { gte: from, lt: to } },
-      select: {
-        createdAt: true,
-        model: true,
-        inputTokens: true,
-        outputTokens: true,
-        cacheReadTokens: true,
-        cacheCreationTokens: true,
-        apiEquivalentUsd: true,
-      },
-    }),
-    getUsdToMyr(organizationId, db),
-  ]);
+  const turns = await db.voiceUsage.findMany({
+    where: { projectId, createdAt: { gte: from, lt: to } },
+    select: {
+      createdAt: true,
+      model: true,
+      inputTokens: true,
+      outputTokens: true,
+      cacheReadTokens: true,
+      cacheCreationTokens: true,
+      apiEquivalentUsd: true,
+    },
+  });
 
   const rows = turns.map((turn) => ({ ...turn, turns: 1 }));
 
   return {
-    usage: summarizeTokenUsage(rows, usdToMyr),
-    days: sumUsageByDay({ rows, from, to, timeZone, usdToMyr }),
+    usage: summarizeTokenUsage(rows),
+    days: sumUsageByDay({ rows, from, to, timeZone }),
   };
 }
 

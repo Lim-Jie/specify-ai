@@ -15,17 +15,13 @@ import { UsageRow } from "./usage-row";
 
 type TokenUsageBreakdownProps = {
   usage: TokenUsageSummary;
-  usdToMyr: number;
 };
 
 // Far fewer tokens come out than go in: without a floor, no one sees them.
 const MIN_SLICE_ANGLE = 12;
 
 /** Tokens in and out, what each comes to, and the sum, in all and per model. */
-export function TokenUsageBreakdown({
-  usage,
-  usdToMyr,
-}: TokenUsageBreakdownProps) {
+export function TokenUsageBreakdown({ usage }: TokenUsageBreakdownProps) {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
@@ -33,7 +29,7 @@ export function TokenUsageBreakdown({
         <dl className="flex min-w-56 flex-1 flex-col gap-3 text-sm">
           <UsageRow usage={usage} direction="input" />
           <UsageRow usage={usage} direction="output" />
-          <EstimatedCostRow cost={usage.cost} usdToMyr={usdToMyr} />
+          <EstimatedCostRow cost={usage.cost} />
         </dl>
       </div>
 

@@ -59,7 +59,6 @@ function Console({ organizationId, settings }: ConsoleProps) {
           <BillingSettingsDialog
             organizationId={organizationId}
             billingStartsAt={settings.billingStartsAt ?? period.from}
-            usdToMyr={settings.usdToMyr}
           />
         )}
       </div>

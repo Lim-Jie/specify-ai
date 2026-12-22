@@ -122,8 +122,6 @@ model UsageSettings {
 
   // Every billing month starts on this day of the month, at this time.
   billingStartsAt DateTime
-  // Ringgit per US dollar, the currency Claude is priced in.
-  usdToMyr        Float
 
   @@map("usage_settings")
 }

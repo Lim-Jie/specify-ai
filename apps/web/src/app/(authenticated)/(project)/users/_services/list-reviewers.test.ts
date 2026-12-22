@@ -46,9 +46,6 @@ function fakeDb(
       findMany: vi.fn().mockResolvedValue(talks.conversations ?? []),
     },
     voiceUsage: { groupBy: vi.fn().mockResolvedValue(talks.usage ?? []) },
-    usageSettings: {
-      findUnique: vi.fn().mockResolvedValue({ usdToMyr: 4 }),
-    },
     project: {
       findUnique: vi.fn().mockResolvedValue({
         id: "project_1",
@@ -116,7 +113,7 @@ describe("listReviewers", () => {
     }
   });
 
-  it("shows what each one did last and what they cost, in ringgit", async () => {
+  it("shows what each one did last and what they cost, in US dollars", async () => {
     const commentedAt = new Date("2026-12-01T00:00:00Z");
     const talkedAt = new Date("2026-12-02T00:00:00Z");
     const db = fakeDb(
@@ -137,7 +134,7 @@ describe("listReviewers", () => {
     );
 
     await expect(listReviewers(input, db)).resolves.toMatchObject([
-      { id: "talker", conversationCount: 1, cost: 6, lastActiveAt: talkedAt },
+      { id: "talker", conversationCount: 1, cost: 1.5, lastActiveAt: talkedAt },
       { id: "silent", conversationCount: 0, cost: 0, lastActiveAt: null },
     ]);
   });

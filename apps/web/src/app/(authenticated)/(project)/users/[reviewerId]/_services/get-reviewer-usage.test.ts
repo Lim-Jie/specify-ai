@@ -16,7 +16,6 @@ function fakeDb({
   return {
     reviewer: { findUnique: vi.fn().mockResolvedValue(reviewer) },
     member: { findFirst: vi.fn().mockResolvedValue(member) },
-    usageSettings: { findUnique: vi.fn().mockResolvedValue({ usdToMyr: 4 }) },
     voiceUsage: {
       groupBy: vi.fn().mockResolvedValue([
         {
@@ -49,18 +48,17 @@ describe("getReviewerUsage", () => {
     expect(db.voiceUsage.groupBy).not.toHaveBeenCalled();
   });
 
-  it("prices the tokens in and out at the Organization's rate", async () => {
-    const { usage, usdToMyr } = await getReviewerUsage(input, fakeDb());
+  it("prices the tokens in and out in US dollars", async () => {
+    const { usage } = await getReviewerUsage(input, fakeDb());
 
-    expect(usdToMyr).toBe(4);
     expect(usage).toMatchObject({
       turns: 2,
       inputTokens: 1_000_000,
       outputTokens: 100_000,
     });
-    expect(usage.inputCost).toBeCloseTo(16);
-    expect(usage.outputCost).toBeCloseTo(8);
-    expect(usage.cost).toBeCloseTo(24);
+    expect(usage.inputCost).toBeCloseTo(4);
+    expect(usage.outputCost).toBeCloseTo(2);
+    expect(usage.cost).toBeCloseTo(6);
   });
 
   it("leaves the end of a period out of it", async () => {

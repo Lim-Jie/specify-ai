@@ -26,27 +26,24 @@ const haiku: TokenUsageRow = {
 };
 
 describe("summarizeTokenUsage", () => {
-  it("prices what went in and what came out, in ringgit", () => {
-    const usage = summarizeTokenUsage([opus], 4);
+  it("prices what went in and what came out, in US dollars", () => {
+    const usage = summarizeTokenUsage([opus]);
 
-    expect(usage.inputCost).toBeCloseTo(4 * 4);
-    expect(usage.outputCost).toBeCloseTo(20 * 4);
-    expect(usage.cost).toBeCloseTo(24 * 4);
+    expect(usage.inputCost).toBeCloseTo(4);
+    expect(usage.outputCost).toBeCloseTo(20);
+    expect(usage.cost).toBeCloseTo(24);
   });
 
   it("counts cached tokens as input, at their own price", () => {
-    const usage = summarizeTokenUsage(
-      [
-        {
-          ...opus,
-          inputTokens: 0,
-          cacheReadTokens: 10 * MILLION,
-          cacheCreationTokens: MILLION,
-          apiEquivalentUsd: 2 + 8 + 20,
-        },
-      ],
-      1,
-    );
+    const usage = summarizeTokenUsage([
+      {
+        ...opus,
+        inputTokens: 0,
+        cacheReadTokens: 10 * MILLION,
+        cacheCreationTokens: MILLION,
+        apiEquivalentUsd: 2 + 8 + 20,
+      },
+    ]);
 
     expect(usage.inputTokens).toBe(11 * MILLION);
     expect(usage.cachedInputTokens).toBe(10 * MILLION);
@@ -55,7 +52,7 @@ describe("summarizeTokenUsage", () => {
   });
 
   it("adds up each model on its own, the dearest first", () => {
-    const usage = summarizeTokenUsage([haiku, opus, haiku], 1);
+    const usage = summarizeTokenUsage([haiku, opus, haiku]);
 
     expect(usage.models.map(({ model }) => model)).toEqual([
       "claude-opus-5-5",
@@ -70,17 +67,16 @@ describe("summarizeTokenUsage", () => {
   });
 
   it("keeps the recorded cost of a model it has no price for", () => {
-    const usage = summarizeTokenUsage(
-      [{ ...opus, model: "claude-next", apiEquivalentUsd: 6 }],
-      1,
-    );
+    const usage = summarizeTokenUsage([
+      { ...opus, model: "claude-next", apiEquivalentUsd: 6 },
+    ]);
 
     expect(usage.cost).toBeCloseTo(6);
     expect(usage.inputCost + usage.outputCost).toBeCloseTo(6);
   });
 
   it("is all zeros without usage", () => {
-    expect(summarizeTokenUsage([], 4.18)).toMatchObject({
+    expect(summarizeTokenUsage([])).toMatchObject({
       cost: 0,
       inputTokens: 0,
       models: [],

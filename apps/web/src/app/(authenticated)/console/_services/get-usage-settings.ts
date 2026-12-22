@@ -1,4 +1,3 @@
-import { DEFAULT_USD_TO_MYR } from "@/app/_domains/voice/_helpers/usage-settings-defaults";
 import { ForbiddenError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 import type { GetUsageSettingsInput } from "./get-usage-settings.schema";
@@ -28,7 +27,6 @@ export async function getUsageSettings(
   return {
     // Null while nobody set one: a billing month is then a calendar month.
     billingStartsAt: settings?.billingStartsAt ?? null,
-    usdToMyr: settings?.usdToMyr ?? DEFAULT_USD_TO_MYR,
     firstUsageAt: firstUsage?.createdAt ?? null,
     canUpdate: ["owner", "admin"].includes(membership.role),
   };

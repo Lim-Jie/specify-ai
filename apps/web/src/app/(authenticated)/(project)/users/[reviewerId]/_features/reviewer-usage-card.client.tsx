@@ -69,10 +69,7 @@ export function ReviewerUsageCard({ reviewerId }: ReviewerUsageCardProps) {
             data.usage.turns === 0 ? (
               <NoUsage />
             ) : (
-              <TokenUsageBreakdown
-                usage={data.usage}
-                usdToMyr={data.usdToMyr}
-              />
+              <TokenUsageBreakdown usage={data.usage} />
             ),
         })}
       </CardContent>

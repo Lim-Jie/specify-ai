@@ -1,6 +1,5 @@
 "use client";
 
-import { InfoTip } from "@/app/_components/info-tip.client";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -36,13 +35,11 @@ import {
 type BillingSettingsDialogProps = {
   organizationId: string;
   billingStartsAt: Date;
-  usdToMyr: number;
 };
 
 export function BillingSettingsDialog({
   organizationId,
   billingStartsAt,
-  usdToMyr,
 }: BillingSettingsDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -64,7 +61,6 @@ export function BillingSettingsDialog({
         <BillingSettingsForm
           organizationId={organizationId}
           billingStartsAt={billingStartsAt}
-          usdToMyr={usdToMyr}
           onSaved={() => setIsOpen(false)}
         />
       </DialogContent>
@@ -82,7 +78,6 @@ const INPUT_FORMAT = "yyyy-MM-dd'T'HH:mm";
 function BillingSettingsForm({
   organizationId,
   billingStartsAt,
-  usdToMyr,
   onSaved,
 }: BillingSettingsFormProps) {
   const trpc = useTRPC();
@@ -91,7 +86,7 @@ function BillingSettingsForm({
   const updateSettings = useMutation(
     trpc.authenticated.console.updateSettings.mutationOptions({
       onSuccess: async () => {
-        // A User's own cost is shown at the same rate.
+        // A User's own cost is counted in the same billing month.
         await Promise.all(
           [
             trpc.authenticated.console.pathKey(),
@@ -109,7 +104,7 @@ function BillingSettingsForm({
 
   const form = useForm<UpdateUsageSettingsInput>({
     resolver: zodResolver(UpdateUsageSettingsSchema),
-    defaultValues: { organizationId, billingStartsAt, usdToMyr },
+    defaultValues: { organizationId, billingStartsAt },
   });
 
   return (
@@ -137,34 +132,6 @@ function BillingSettingsForm({
                   // Uncontrolled: a half-typed date reads as no date at all.
                   defaultValue={format(value, INPUT_FORMAT)}
                   onChange={(event) => onChange(new Date(event.target.value))}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="usdToMyr"
-          render={({ field: { value, onChange, ...field } }) => (
-            <FormItem>
-              <FormLabel>
-                Ringgit per US dollar
-                <InfoTip label="What the rate is for">
-                  Claude is priced in US dollars. Every cost is shown in ringgit
-                  at this rate.
-                </InfoTip>
-              </FormLabel>
-              <FormControl>
-                <Input
-                  type="number"
-                  inputMode="decimal"
-                  step="0.0001"
-                  min={0}
-                  disabled={updateSettings.isPending}
-                  {...field}
-                  defaultValue={value}
-                  onChange={(event) => onChange(event.target.valueAsNumber)}
                 />
               </FormControl>
               <FormMessage />

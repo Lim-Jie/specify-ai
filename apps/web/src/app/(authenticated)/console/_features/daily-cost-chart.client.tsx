@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  formatRinggit,
   formatTokens,
+  formatUsd,
 } from "@/app/_domains/voice/_helpers/format-usage";
 import type { DailyUsage } from "@/app/_domains/voice/_helpers/sum-usage-by-day";
 import { ChartContainer, ChartTooltip } from "@workspace/ui/components/chart";
@@ -31,7 +31,7 @@ export function DailyCostChart({ days }: DailyCostChartProps) {
           minTickGap={32}
         />
         <YAxis
-          tickFormatter={(cost: number) => `RM ${cost}`}
+          tickFormatter={(cost: number) => `$${cost}`}
           tickLine={false}
           axisLine={false}
           width={52}
@@ -65,7 +65,7 @@ function DayTooltip({ day }: DayTooltipProps) {
       <p className="text-muted-foreground">
         {format(parseISO(day.day), "EEEE, MMM d")}
       </p>
-      <p className="font-medium tabular-nums">{formatRinggit(day.cost)}</p>
+      <p className="font-medium tabular-nums">{formatUsd(day.cost)}</p>
       <p className="text-muted-foreground tabular-nums">
         {formatTokens(day.inputTokens)} in, {formatTokens(day.outputTokens)} out
       </p>

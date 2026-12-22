@@ -1,5 +1,4 @@
 import { readReviewerPin } from "@/app/_domains/project/_helpers/reviewer-pin";
-import { getUsdToMyr } from "@/app/_domains/voice/_services/get-usd-to-myr";
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 import { getLatestDate } from "../_helpers/get-latest-date";
@@ -26,7 +25,7 @@ export async function listReviewers(
     throw new ForbiddenError("Access denied.");
   }
 
-  const [reviewers, conversations, usage, usdToMyr] = await Promise.all([
+  const [reviewers, conversations, usage] = await Promise.all([
     // Reviewers that came through a Share link belong to their Video, not here.
     db.reviewer.findMany({
       where: { projectId, videoId: null },
@@ -54,7 +53,6 @@ export async function listReviewers(
       where: { projectId },
       _sum: { apiEquivalentUsd: true },
     }),
-    getUsdToMyr(project.organizationId, db),
   ]);
 
   const activity = summarizeReviewerActivity(
@@ -81,7 +79,7 @@ export async function listReviewers(
       createdAt: r.createdAt,
       feedbackCount: r._count.feedback,
       conversationCount: talks?.conversationCount ?? 0,
-      cost: (talks?.apiEquivalentUsd ?? 0) * usdToMyr,
+      cost: talks?.apiEquivalentUsd ?? 0,
       lastActiveAt: getLatestDate(lastFeedbackAt, lastTalkAt),
       openConversationAt: talks?.openConversationAt ?? null,
     };

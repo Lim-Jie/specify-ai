@@ -1,27 +1,26 @@
 "use client";
 
 import { InfoTip } from "@/app/_components/info-tip.client";
-import { formatRinggit } from "../_helpers/format-usage";
+import { formatUsd } from "../_helpers/format-usage";
 
 type EstimatedCostRowProps = {
   cost: number;
-  usdToMyr: number;
 };
 
 /** The sum under the tokens in and out. Sits in a `dl`. */
-export function EstimatedCostRow({ cost, usdToMyr }: EstimatedCostRowProps) {
+export function EstimatedCostRow({ cost }: EstimatedCostRowProps) {
   return (
     <div className="flex items-center justify-between gap-3 border-t pt-3 font-medium">
       <dt className="flex items-center gap-1.5">
         Estimated cost
         <InfoTip label="How the cost is estimated">
           Tokens in × the input price of the model, plus tokens out × its output
-          price, at RM {usdToMyr.toFixed(2)} per US dollar. Cached tokens have a
-          lower price. The assistant runs on a Claude plan, so this is what an
-          API key would have cost, not a bill.
+          price, in US dollars. Cached tokens have a lower price. On an API key,
+          this is about what Anthropic bills. On a Claude Code sign-in, it is
+          what an API key would have cost.
         </InfoTip>
       </dt>
-      <dd className="tabular-nums">{formatRinggit(cost)}</dd>
+      <dd className="tabular-nums">{formatUsd(cost)}</dd>
     </div>
   );
 }

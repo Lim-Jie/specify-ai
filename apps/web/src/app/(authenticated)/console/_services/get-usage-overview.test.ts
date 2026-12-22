@@ -41,8 +41,6 @@ function fakeDb(member: { id: string } | null, turns: unknown[] = []) {
     project: {
       findMany: vi.fn().mockResolvedValue([project("busy"), project("quiet")]),
     },
-    // None saved: the default rate applies.
-    usageSettings: { findUnique: vi.fn().mockResolvedValue(null) },
   } as unknown as FakeDb;
 }
 
@@ -57,21 +55,16 @@ describe("getUsageOverview", () => {
   it("adds up the month, each day and each Project, also one without usage", async () => {
     const db = fakeDb({ id: "member_1" }, [turn("busy", 1), turn("busy", 2)]);
 
-    const { usage, days, projects, usdToMyr } = await getUsageOverview(
-      input,
-      db,
-    );
+    const { usage, days, projects } = await getUsageOverview(input, db);
 
     expect(usage.turns).toBe(2);
-    expect(usage.cost).toBeCloseTo(3 * usdToMyr);
+    expect(usage.cost).toBeCloseTo(3);
     expect(days).toHaveLength(31);
-    expect(days.find(({ day }) => day === "2026-12-19")?.cost).toBeCloseTo(
-      3 * usdToMyr,
-    );
+    expect(days.find(({ day }) => day === "2026-12-19")?.cost).toBeCloseTo(3);
     expect(projects).toEqual([
       expect.objectContaining({ id: "busy", tokens: 220, reviewerCount: 2 }),
       expect.objectContaining({ id: "quiet", tokens: 0, cost: 0 }),
     ]);
-    expect(projects[0]?.cost).toBeCloseTo(3 * usdToMyr);
+    expect(projects[0]?.cost).toBeCloseTo(3);
   });
 });

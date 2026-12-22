@@ -1,7 +1,6 @@
 import { isTimeZone } from "@/app/_domains/voice/_helpers/is-time-zone";
 import { sumUsageByDay } from "@/app/_domains/voice/_helpers/sum-usage-by-day";
 import { summarizeTokenUsage } from "@/app/_domains/voice/_helpers/summarize-token-usage";
-import { getUsdToMyr } from "@/app/_domains/voice/_services/get-usd-to-myr";
 import { BadRequestError, ForbiddenError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 import type { GetUsageOverviewInput } from "./get-usage-overview.schema";
@@ -33,7 +32,7 @@ export async function getUsageOverview(
     throw new ForbiddenError("Access denied.");
   }
 
-  const [turns, projects, usdToMyr] = await Promise.all([
+  const [turns, projects] = await Promise.all([
     db.voiceUsage.findMany({
       where: {
         project: { organizationId },
@@ -65,19 +64,16 @@ export async function getUsageOverview(
         },
       },
     }),
-    getUsdToMyr(organizationId, db),
   ]);
 
   const rows = turns.map((turn) => ({ ...turn, turns: 1 }));
 
   return {
-    usdToMyr,
-    usage: summarizeTokenUsage(rows, usdToMyr),
-    days: sumUsageByDay({ rows, from, to, timeZone, usdToMyr }),
+    usage: summarizeTokenUsage(rows),
+    days: sumUsageByDay({ rows, from, to, timeZone }),
     projects: projects.map(({ id, name, domain, _count }) => {
       const { inputTokens, outputTokens, cost } = summarizeTokenUsage(
         rows.filter((row) => row.projectId === id),
-        usdToMyr,
       );
       return {
         id,

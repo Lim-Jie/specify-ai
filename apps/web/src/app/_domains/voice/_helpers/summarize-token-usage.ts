@@ -1,23 +1,6 @@
-type ModelPrice = {
-  input: number;
-  output: number;
-  cacheRead: number;
-  cacheWrite: number;
-};
+import { findModelPrice, type ModelPrice } from "./claude-model-prices";
 
-// US dollars per million tokens on the Claude API. The agent keeps its cache
-// for an hour, which is the dearer of the two writes.
-const MODEL_PRICES: Record<string, ModelPrice> = {
-  "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 8 },
-  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 4 },
-  "claude-haiku-5-5": {
-    input: 0.1,
-    output: 0.5,
-    cacheRead: 0.01,
-    cacheWrite: 0.2,
-  },
-  "claude-fable-5-2": { input: 8, output: 40, cacheRead: 0.2, cacheWrite: 16 },
-};
+// Splits the cost of a model priced nowhere here between what went in and out.
 const DEFAULT_PRICE: ModelPrice = {
   input: 4,
   output: 20,
@@ -44,7 +27,7 @@ export type TokenUsageTotals = {
   /** The part of `inputTokens` that was read from the cache. */
   cachedInputTokens: number;
   outputTokens: number;
-  /** In ringgit, at the price of each model on an API key. */
+  /** In US dollars, at the price of each model on an API key. */
   inputCost: number;
   outputCost: number;
   cost: number;
@@ -65,15 +48,12 @@ const NO_USAGE: TokenUsageTotals = {
  * was fixed when it ran, by Claude Code; the prices here only split it between
  * what went in and what came out, so a later price never rewrites the past.
  */
-export function summarizeTokenUsage(
-  rows: readonly TokenUsageRow[],
-  usdToMyr: number,
-) {
+export function summarizeTokenUsage(rows: readonly TokenUsageRow[]) {
   const byModel = new Map<string, TokenUsageTotals>();
   let total = NO_USAGE;
 
   for (const row of rows) {
-    const totals = toTotals(row, usdToMyr);
+    const totals = toTotals(row);
     total = add(total, totals);
     byModel.set(row.model, add(byModel.get(row.model) ?? NO_USAGE, totals));
   }
@@ -88,15 +68,15 @@ export function summarizeTokenUsage(
 
 export type TokenUsageSummary = ReturnType<typeof summarizeTokenUsage>;
 
-function toTotals(row: TokenUsageRow, usdToMyr: number): TokenUsageTotals {
-  const price = MODEL_PRICES[row.model] ?? DEFAULT_PRICE;
+function toTotals(row: TokenUsageRow): TokenUsageTotals {
+  const price = findModelPrice(row.model) ?? DEFAULT_PRICE;
   const input =
     row.inputTokens * price.input +
     row.cacheReadTokens * price.cacheRead +
     row.cacheCreationTokens * price.cacheWrite;
   const output = row.outputTokens * price.output;
   const outputShare = input + output > 0 ? output / (input + output) : 0;
-  const cost = row.apiEquivalentUsd * usdToMyr;
+  const cost = row.apiEquivalentUsd;
 
   return {
     turns: row.turns,
