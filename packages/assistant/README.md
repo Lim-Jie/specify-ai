@@ -88,7 +88,7 @@ Nothing until somebody types a PIN. After that, each comment sends your dashboar
 - the page's recent console messages and network requests
 - the browser, system and window size
 
-Every visitor downloads about 55 KB of JavaScript (gzipped). The voice assistant loads only when somebody starts it.
+Every visitor downloads about 55 KB of JavaScript (gzipped). The voice assistant loads from your dashboard only when somebody starts it.
 
 ## Content security policy
 

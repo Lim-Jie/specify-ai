@@ -67,7 +67,7 @@ export default defineConfig([
   },
   {
     // Served as `/specify-voice.js`, requested on the first press of the AI
-    // button. The ESM build reaches the same code with a dynamic `import()`.
+    // button, by the script tag and the npm package alike.
     ...script,
     entry: { "specify-voice": "./src/voice/script.ts" },
     deps: { alwaysBundle: [/.*/] },

@@ -60,9 +60,7 @@
   },
   "dependencies": {
     "@floating-ui/dom": "^1.7.4",
-    "livekit-client": "^2.26.3",
-    "modern-screenshot": "^4.6.8",
-    "zod": "^4.6.5"
+    "modern-screenshot": "^4.6.8"
   },
   "peerDependencies": {
     "react": ">=18"
@@ -85,6 +83,8 @@
     "tsdown": "^0.21.4",
     "typescript": "^5.9.3",
     "vite": "^8.3.0",
-    "vitest": "^5.0.1"
+    "vitest": "^5.0.1",
+    "livekit-client": "^2.26.3",
+    "zod": "^4.6.5"
   }
 }
