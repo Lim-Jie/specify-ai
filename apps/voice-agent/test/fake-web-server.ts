@@ -58,6 +58,8 @@ export class FakeWebServer {
         model: "claude-opus-5-5",
         effort: "low",
         anthropicApiKey: null,
+        // A local dashboard, as `pnpm dev:all` runs it.
+        claudeSubscription: true,
         allowance: { allowed: true, reason: null },
         recentComments: [],
         ...change,

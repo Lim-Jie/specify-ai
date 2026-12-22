@@ -43,20 +43,29 @@ export type ClaudeLogin =
 type ClaudeLoginInput = {
   /** The key of the Project's Organization, from the dashboard. */
   organizationKey: string | null;
+  /** Whether the dashboard lets the Organization run on the subscription. */
+  claudeSubscription: boolean;
   /** The key of this server. */
   serverKey: string | undefined;
   canUseLocalLogin: boolean;
 };
 
-/** Null when Claude has nothing it may sign in with. */
+/**
+ * Null when Claude has nothing it may sign in with. The order is the
+ * dashboard's, so that what it shows is what answers: the Organization's key,
+ * then the subscription, then this server's key.
+ */
 export function chooseClaudeLogin({
   organizationKey,
+  claudeSubscription,
   serverKey,
   canUseLocalLogin,
 }: ClaudeLoginInput): ClaudeLogin | null {
-  const apiKey = organizationKey ?? serverKey;
-  if (apiKey) return { kind: "api-key", apiKey };
-  return canUseLocalLogin ? { kind: "local" } : null;
+  if (organizationKey) return { kind: "api-key", apiKey: organizationKey };
+  // Both must agree: the dashboard knows the Organization, and this machine
+  // knows it is not a production server.
+  if (claudeSubscription && canUseLocalLogin) return { kind: "local" };
+  return serverKey ? { kind: "api-key", apiKey: serverKey } : null;
 }
 
 type ClaudeEnvInput = {

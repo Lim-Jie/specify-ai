@@ -25,10 +25,16 @@ export const ConversationBootstrapSchema = z.object({
   effort: EffortSchema,
   /**
    * The Anthropic API key of the Project's Organization. Null when it has none:
-   * the agent falls back to its own key, then, outside production, to the
-   * Claude Code sign-in of its machine.
+   * the agent then uses the Claude Code sign-in of its machine if
+   * `claudeSubscription` allows it, and its own key otherwise.
    */
   anthropicApiKey: z.string().nullable(),
+  /**
+   * Whether the Organization runs on the Claude subscription of the agent's
+   * machine while it has no key: only on a local instance, and only until an
+   * owner or admin removes it.
+   */
+  claudeSubscription: z.boolean(),
   /** Whether another turn may run, today's cap and the plan's limit included. */
   allowance: z.object({ allowed: z.boolean(), reason: z.string().nullable() }),
   recentComments: z.array(

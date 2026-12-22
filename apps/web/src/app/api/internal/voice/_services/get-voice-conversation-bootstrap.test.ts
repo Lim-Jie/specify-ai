@@ -26,11 +26,17 @@ function fakeDb({
   found = conversation as object | null,
   settings = null as object | null,
   apiKey = null as object | null,
+  subscriptionRemovedAt = null as Date | null,
 } = {}) {
   return {
     voiceConversation: { findUnique: vi.fn().mockResolvedValue(found) },
     voiceSettings: { findUnique: vi.fn().mockResolvedValue(settings) },
     anthropicApiKey: { findUnique: vi.fn().mockResolvedValue(apiKey) },
+    organization: {
+      findUnique: vi.fn().mockResolvedValue({
+        claudeSubscriptionRemovedAt: subscriptionRemovedAt,
+      }),
+    },
     voiceUsage: { count: vi.fn().mockResolvedValue(0) },
     usageSettings: { findUnique: vi.fn().mockResolvedValue(null) },
     feedback: {
@@ -49,6 +55,9 @@ function fakeDb({
 describe("getVoiceConversationBootstrap", () => {
   beforeEach(() => {
     vi.stubEnv("VOICE_TOKEN_ENCRYPTION_KEY", "ab".repeat(32));
+    // A local instance, as `pnpm dev:all` runs it.
+    vi.stubEnv("BASE_URL", "http://localhost:3100");
+    vi.stubEnv("NEXT_PUBLIC_IS_CLOUD", "false");
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -68,6 +77,7 @@ describe("getVoiceConversationBootstrap", () => {
       model: "claude-opus-5-5",
       effort: "low",
       anthropicApiKey: null,
+      claudeSubscription: true,
       allowance: { allowed: true, reason: null },
       recentComments: [{ comment: "Larger title", requestType: null }],
     });
@@ -83,6 +93,7 @@ describe("getVoiceConversationBootstrap", () => {
     expect(await getVoiceConversationBootstrap(input, db)).toMatchObject({
       model: "claude-sonnet-5-5",
       anthropicApiKey: KEY,
+      claudeSubscription: false,
     });
     expect(db.anthropicApiKey.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { organizationId: "org_1" } }),
@@ -95,5 +106,20 @@ describe("getVoiceConversationBootstrap", () => {
     await expect(
       getVoiceConversationBootstrap(input, fakeDb({ apiKey })),
     ).rejects.toThrow();
+  });
+
+  it("keeps the subscription out once the Organization removed it", async () => {
+    const db = fakeDb({ subscriptionRemovedAt: new Date("2026-12-22") });
+    expect(await getVoiceConversationBootstrap(input, db)).toMatchObject({
+      anthropicApiKey: null,
+      claudeSubscription: false,
+    });
+  });
+
+  it("never offers the subscription to a server", async () => {
+    vi.stubEnv("BASE_URL", "https://specify.example.com");
+    expect(await getVoiceConversationBootstrap(input, fakeDb())).toMatchObject({
+      claudeSubscription: false,
+    });
   });
 });
