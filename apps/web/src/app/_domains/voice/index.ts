@@ -5,7 +5,7 @@ export {
   EFFORT_LEVELS,
 } from "./_helpers/claude-models";
 export { isVoiceEnabled } from "./_helpers/is-voice-enabled";
-export { type PlanWindow, readPlanUsage } from "./_helpers/read-plan-usage";
+export { readPlanUsage } from "./_helpers/read-plan-usage";
 export { startOfUtcDay } from "./_helpers/start-of-utc-day";
 export {
   readEffort,

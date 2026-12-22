@@ -9,12 +9,18 @@ import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import type { GetUsageSettingsOutput } from "../_services/get-usage-settings";
 import { AnthropicApiKeyCard } from "./anthropic-api-key/anthropic-api-key-card.client";
 import { BillingSettingsDialog } from "./billing-settings/billing-settings-dialog.client";
+import { ClaudeSignInCard } from "./claude-sign-in/claude-sign-in-card.client";
 import { ConsoleError } from "./console-error";
 import { ConsoleSkeleton } from "./console-skeleton";
 import { ConsoleUsage } from "./console-usage.client";
 import { UsageLimitsCard } from "./usage-limits/usage-limits-card.client";
 
-export function ConsolePage() {
+type ConsolePageProps = {
+  /** Whether the voice assistant may fall back on a Claude Code sign-in. */
+  showsClaudeSignIn: boolean;
+};
+
+export function ConsolePage({ showsClaudeSignIn }: ConsolePageProps) {
   const { data: organization } = useActiveOrganization();
   const settingsQuery = useUsageSettings();
 
@@ -31,6 +37,7 @@ export function ConsolePage() {
               key={organization.id}
               organizationId={organization.id}
               settings={settings}
+              showsClaudeSignIn={showsClaudeSignIn}
             />
           ) : (
             <ConsoleSkeleton />
@@ -40,12 +47,16 @@ export function ConsolePage() {
   );
 }
 
-type ConsoleProps = {
+type ConsoleProps = ConsolePageProps & {
   organizationId: string;
   settings: GetUsageSettingsOutput;
 };
 
-function Console({ organizationId, settings }: ConsoleProps) {
+function Console({
+  organizationId,
+  settings,
+  showsClaudeSignIn,
+}: ConsoleProps) {
   const { periods, period, setPeriod } = useBillingPeriod(settings);
 
   return (
@@ -66,7 +77,12 @@ function Console({ organizationId, settings }: ConsoleProps) {
       <ConsoleUsage organizationId={organizationId} period={period} />
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <UsageLimitsCard organizationId={organizationId} />
-        <AnthropicApiKeyCard organizationId={organizationId} />
+        <div className="flex flex-col gap-6">
+          <AnthropicApiKeyCard organizationId={organizationId} />
+          {showsClaudeSignIn && (
+            <ClaudeSignInCard organizationId={organizationId} />
+          )}
+        </div>
       </div>
     </div>
   );
