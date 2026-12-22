@@ -6,8 +6,14 @@ import { getSubscriptionStatus } from "./billing/_services/get-subscription-stat
 import { listPastInvoices } from "./billing/_services/list-past-invoices";
 import { deleteAccount } from "./settings/_services/delete-account";
 import { DeleteAccountSchema } from "./settings/_services/delete-account.schema";
+import { deleteAnthropicApiKey } from "./settings/_services/delete-anthropic-api-key";
+import { DeleteAnthropicApiKeySchema } from "./settings/_services/delete-anthropic-api-key.schema";
+import { getClaudeConnection } from "./settings/_services/get-claude-connection";
+import { GetClaudeConnectionSchema } from "./settings/_services/get-claude-connection.schema";
 import { getCurrentEmail } from "./settings/_services/get-current-email";
 import { getProfile } from "./settings/_services/get-profile";
+import { updateAnthropicApiKey } from "./settings/_services/update-anthropic-api-key";
+import { UpdateAnthropicApiKeySchema } from "./settings/_services/update-anthropic-api-key.schema";
 import { updateAvatar } from "./settings/_services/update-avatar";
 import { updatePassword } from "./settings/_services/update-password";
 import { UpdatePasswordSchema } from "./settings/_services/update-password.schema";
@@ -55,6 +61,25 @@ export const accountRouter = router({
           newPassword: input.newPassword,
           headers: await headers(),
         }),
+      ),
+  }),
+  // What the Organization's voice assistant runs on. It belongs to the
+  // Organization, and Account settings is where a User sees it.
+  claudeConnection: router({
+    get: protectedProcedure
+      .input(GetClaudeConnectionSchema)
+      .query(({ input, ctx }) =>
+        getClaudeConnection({ ...input, userId: ctx.session.user.id }),
+      ),
+    updateApiKey: protectedProcedure
+      .input(UpdateAnthropicApiKeySchema)
+      .mutation(({ input, ctx }) =>
+        updateAnthropicApiKey({ ...input, userId: ctx.session.user.id }),
+      ),
+    deleteApiKey: protectedProcedure
+      .input(DeleteAnthropicApiKeySchema)
+      .mutation(({ input, ctx }) =>
+        deleteAnthropicApiKey({ ...input, userId: ctx.session.user.id }),
       ),
   }),
   billing: router({

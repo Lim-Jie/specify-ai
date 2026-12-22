@@ -86,9 +86,9 @@ export function SelfHostedGuide({
             title="Choose who pays for Claude"
             sentence={
               <>
-                Each organization saves its own key in its Console. To pay for
-                every organization without one, set yours in <Code>.env</Code>{" "}
-                and run the start command again.
+                Each organization adds its own key in Account settings. To pay
+                for every organization without one, set yours in{" "}
+                <Code>.env</Code> and run the start command again.
               </>
             }
           >

@@ -1,0 +1,100 @@
+import { readPlanUsage, VOICE_SETTINGS_ID } from "@/app/_domains/voice";
+import {
+  anthropicKeyCipher,
+  isAnthropicKeyStorageConfigured,
+} from "@/app/_domains/voice/_services/anthropic-key-crypto";
+import { ForbiddenError } from "@/server/errors/domain-errors";
+import { prisma } from "@workspace/db";
+import { execFile } from "node:child_process";
+import { readClaudeAuthStatus } from "../_helpers/read-claude-auth-status";
+import type { GetClaudeConnectionInput } from "./get-claude-connection.schema";
+
+const CLAUDE_CODE_TIMEOUT_MS = 5_000;
+
+/**
+ * What the voice assistant of an Organization runs on: the Organization's own
+ * API key or, outside production, the Claude Code sign-in of the computer
+ * Specify runs on. Neither the key nor the sign-in leaves this function.
+ */
+export async function getClaudeConnection(
+  { organizationId, userId }: GetClaudeConnectionInput & { userId: string },
+  db: typeof prisma = prisma,
+) {
+  const membership = await db.member.findFirst({
+    where: { organizationId, userId },
+    select: { role: true },
+  });
+
+  if (!membership) {
+    throw new ForbiddenError("Access denied.");
+  }
+
+  const [key, claudeSubscription] = await Promise.all([
+    db.anthropicApiKey.findUnique({
+      where: { organizationId },
+      select: { ciphertext: true, lastFour: true, updatedAt: true },
+    }),
+    // Production never falls back on a sign-in, so it is not asked for one.
+    process.env.NODE_ENV === "production" ? null : readClaudeSubscription(db),
+  ]);
+
+  return {
+    // The key always comes before the sign-in.
+    apiKey: key
+      ? {
+          lastFour: key.lastFour,
+          savedAt: key.updatedAt,
+          isReadable: isReadable(key.ciphertext),
+        }
+      : null,
+    claudeSubscription,
+    canUpdate: ["owner", "admin"].includes(membership.role),
+    canStore: isAnthropicKeyStorageConfigured(),
+  };
+}
+
+export type GetClaudeConnectionOutput = Awaited<
+  ReturnType<typeof getClaudeConnection>
+>;
+
+async function readClaudeSubscription(db: typeof prisma) {
+  const [output, settings] = await Promise.all([
+    runClaudeCode(["auth", "status", "--json"]),
+    db.voiceSettings.findUnique({
+      where: { id: VOICE_SETTINGS_ID },
+      select: { planUsage: true, planUsageAt: true },
+    }),
+  ]);
+
+  return {
+    // Null when Claude Code is missing or gave no status.
+    status: readClaudeAuthStatus(output),
+    planUsage: readPlanUsage(settings?.planUsage),
+    planUsageAt: settings?.planUsageAt ?? null,
+  };
+}
+
+// Signed out, Claude Code may still print its status, with a failing exit
+// code; missing, it prints nothing.
+function runClaudeCode(args: string[]): Promise<string> {
+  return new Promise((resolve) => {
+    execFile(
+      "claude",
+      args,
+      { timeout: CLAUDE_CODE_TIMEOUT_MS },
+      (_error, stdout) => {
+        resolve(stdout);
+      },
+    );
+  });
+}
+
+// False once the encryption key has changed: the API key must be pasted again.
+function isReadable(ciphertext: string): boolean {
+  try {
+    anthropicKeyCipher.decrypt(ciphertext);
+    return true;
+  } catch {
+    return false;
+  }
+}

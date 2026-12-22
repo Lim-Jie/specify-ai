@@ -14,7 +14,7 @@ export function PlanUsageWindows({
   reportedAt,
 }: PlanUsageWindowsProps) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {planUsage.windows.map((window) => (
         <PlanWindowRow key={window.name} window={window} />
       ))}

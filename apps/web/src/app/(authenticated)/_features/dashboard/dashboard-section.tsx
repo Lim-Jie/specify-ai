@@ -8,14 +8,17 @@ import { cn } from "@workspace/ui/lib/utils";
 import type { ReactNode } from "react";
 
 type DashboardSectionProps = {
+  /** For a link to the section, as `#id`. */
+  id?: string;
   title: ReactNode;
-  description: ReactNode;
+  description?: ReactNode;
   cardTitle?: string;
   cardClassName?: string;
   children: ReactNode;
 };
 
 export function DashboardSection({
+  id,
   title,
   description,
   cardTitle,
@@ -23,12 +26,14 @@ export function DashboardSection({
   children,
 }: DashboardSectionProps) {
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+    <div id={id} className="grid scroll-mt-20 grid-cols-1 gap-8 lg:grid-cols-3">
       {/* Left Column - Section Info */}
       <div className="col-span-1">
         <div>
           <h2 className="text-2xl font-bold text-foreground">{title}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+          {description && (
+            <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+          )}
         </div>
       </div>
 

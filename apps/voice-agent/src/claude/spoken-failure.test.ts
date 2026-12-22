@@ -3,15 +3,15 @@ import { describe, expect, it } from "vitest";
 import { spokenFailure } from "./spoken-failure.js";
 
 describe("spokenFailure", () => {
-  it("sends the owner to the Console when there is no key", () => {
+  it("asks the owner to connect Claude when there is no key", () => {
     expect(spokenFailure("not_connected", null)).toMatch(
-      /API key in the dashboard/,
+      /connect Claude in the Specify dashboard/,
     );
   });
 
-  it("points a refused key to the Console", () => {
+  it("points a refused key to the dashboard", () => {
     expect(spokenFailure("authentication_failed", "api-key")).toMatch(
-      /check the Anthropic API key/,
+      /check the Claude API key in the Specify dashboard/,
     );
   });
 

@@ -87,7 +87,7 @@ export function AccountDeletionButton() {
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogTrigger asChild>
         <Button variant="destructive" className="w-fit self-end">
-          Delete my account
+          Delete account
         </Button>
       </AlertDialogTrigger>
 

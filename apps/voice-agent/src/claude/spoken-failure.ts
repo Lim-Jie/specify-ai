@@ -20,7 +20,7 @@ const SIGN_IN_FAILURES: readonly TurnFailure[] = [
 
 const SPOKEN: Partial<Record<TurnFailure, string>> = {
   not_connected:
-    "Claude isn't connected to this site yet. Please ask the site's owner to add an Anthropic API key in the dashboard's Console.",
+    "Claude isn't connected to this site yet. Please ask the site's owner to connect Claude in the Specify dashboard.",
   overloaded: BUSY_PROBLEM,
   server_error: BUSY_PROBLEM,
   model_not_found:
@@ -38,7 +38,7 @@ const BY_LOGIN: Record<
     ...Object.fromEntries(
       SIGN_IN_FAILURES.map((failure) => [
         failure,
-        "I can't sign in to Claude. Please ask the site's owner to check the Anthropic API key in the dashboard's Console.",
+        "I can't sign in to Claude. Please ask the site's owner to check the Claude API key in the Specify dashboard.",
       ]),
     ),
     billing_error:

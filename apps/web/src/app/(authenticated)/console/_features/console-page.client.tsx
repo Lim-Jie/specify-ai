@@ -7,20 +7,13 @@ import { useUsageSettings } from "@/app/_domains/voice/usage/use-usage-settings"
 import { useActiveOrganization } from "@/lib/auth";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import type { GetUsageSettingsOutput } from "../_services/get-usage-settings";
-import { AnthropicApiKeyCard } from "./anthropic-api-key/anthropic-api-key-card.client";
 import { BillingSettingsDialog } from "./billing-settings/billing-settings-dialog.client";
-import { ClaudeSignInCard } from "./claude-sign-in/claude-sign-in-card.client";
 import { ConsoleError } from "./console-error";
 import { ConsoleSkeleton } from "./console-skeleton";
 import { ConsoleUsage } from "./console-usage.client";
 import { UsageLimitsCard } from "./usage-limits/usage-limits-card.client";
 
-type ConsolePageProps = {
-  /** Whether the voice assistant may fall back on a Claude Code sign-in. */
-  showsClaudeSignIn: boolean;
-};
-
-export function ConsolePage({ showsClaudeSignIn }: ConsolePageProps) {
+export function ConsolePage() {
   const { data: organization } = useActiveOrganization();
   const settingsQuery = useUsageSettings();
 
@@ -37,7 +30,6 @@ export function ConsolePage({ showsClaudeSignIn }: ConsolePageProps) {
               key={organization.id}
               organizationId={organization.id}
               settings={settings}
-              showsClaudeSignIn={showsClaudeSignIn}
             />
           ) : (
             <ConsoleSkeleton />
@@ -47,16 +39,12 @@ export function ConsolePage({ showsClaudeSignIn }: ConsolePageProps) {
   );
 }
 
-type ConsoleProps = ConsolePageProps & {
+type ConsoleProps = {
   organizationId: string;
   settings: GetUsageSettingsOutput;
 };
 
-function Console({
-  organizationId,
-  settings,
-  showsClaudeSignIn,
-}: ConsoleProps) {
+function Console({ organizationId, settings }: ConsoleProps) {
   const { periods, period, setPeriod } = useBillingPeriod(settings);
 
   return (
@@ -75,15 +63,7 @@ function Console({
         )}
       </div>
       <ConsoleUsage organizationId={organizationId} period={period} />
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <UsageLimitsCard organizationId={organizationId} />
-        <div className="flex flex-col gap-6">
-          <AnthropicApiKeyCard organizationId={organizationId} />
-          {showsClaudeSignIn && (
-            <ClaudeSignInCard organizationId={organizationId} />
-          )}
-        </div>
-      </div>
+      <UsageLimitsCard organizationId={organizationId} />
     </div>
   );
 }

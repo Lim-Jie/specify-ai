@@ -1,24 +1,20 @@
 import { DashboardSection } from "@/app/(authenticated)/_features/dashboard/dashboard-section";
 import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
-import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Separator } from "@workspace/ui/components/separator";
-import { AlertTriangleIcon } from "lucide-react";
 import { AccountDeletionButton } from "./_features/account-deletion/account-deletion-button.client";
+import { ClaudeConnectionSection } from "./_features/claude-connection/claude-connection-section.client";
 import { EmailForm } from "./_features/email/email-form.client";
 import { PasswordForm } from "./_features/password/password-form.client";
 import { ProfileAvatarUpload } from "./_features/profile/profile-avatar-upload.client";
 import { ProfileForm } from "./_features/profile/profile-form.client";
 
-export default function ParametersPage() {
+export default function AccountSettingsPage() {
   return (
-    <DashboardPageContent
-      breadcrumbs={[{ label: "My Account" }, { label: "Settings" }]}
-    >
+    <DashboardPageContent breadcrumbs={[{ label: "Account settings" }]}>
       <div className="flex flex-col gap-12">
         <DashboardSection
-          title="User Profile"
-          description="Update your personal information"
-          cardTitle="Personal Information"
+          title="Profile"
+          cardTitle="Profile"
           cardClassName="lg:max-w-md"
         >
           <div className="flex flex-col gap-6">
@@ -29,9 +25,9 @@ export default function ParametersPage() {
         </DashboardSection>
 
         <DashboardSection
-          title="Email Address"
-          description="Change the email address associated with your account"
-          cardTitle="Sign-in email"
+          title="Email"
+          description="Used to sign in."
+          cardTitle="Email"
           cardClassName="lg:max-w-md"
         >
           <EmailForm />
@@ -39,29 +35,21 @@ export default function ParametersPage() {
 
         <DashboardSection
           title="Password"
-          description="Change your password to secure your account"
-          cardTitle="Account security"
+          cardTitle="Password"
           cardClassName="lg:max-w-md"
         >
           <PasswordForm />
         </DashboardSection>
 
+        <ClaudeConnectionSection />
+
         <DashboardSection
           title="Delete account"
-          description="Permanently delete your account and all your data"
-          cardTitle="Danger zone"
+          description="Permanently deletes your account and your data."
+          cardTitle="Delete account"
           cardClassName="lg:max-w-md"
         >
-          <div className="flex flex-col gap-4">
-            <Alert variant="destructive">
-              <AlertTriangleIcon />
-              <AlertDescription>
-                Warning: deleting your account is irreversible. All your data
-                will be permanently deleted and cannot be recovered.
-              </AlertDescription>
-            </Alert>
-            <AccountDeletionButton />
-          </div>
+          <AccountDeletionButton />
         </DashboardSection>
       </div>
     </DashboardPageContent>

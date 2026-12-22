@@ -16,21 +16,23 @@ import {
 import { Button } from "@workspace/ui/components/button";
 import { toast } from "sonner";
 
-type RemoveAnthropicApiKeyButtonProps = {
+type RemoveApiKeyButtonProps = {
   organizationId: string;
+  organizationName: string;
 };
 
-export function RemoveAnthropicApiKeyButton({
+export function RemoveApiKeyButton({
   organizationId,
-}: RemoveAnthropicApiKeyButtonProps) {
+  organizationName,
+}: RemoveApiKeyButtonProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
   const deleteKey = useMutation(
-    trpc.authenticated.console.deleteAnthropicApiKey.mutationOptions({
+    trpc.authenticated.account.claudeConnection.deleteApiKey.mutationOptions({
       onSuccess: async () => {
         await queryClient.invalidateQueries({
-          queryKey: trpc.authenticated.console.getAnthropicApiKey.queryKey({
+          queryKey: trpc.authenticated.account.claudeConnection.get.queryKey({
             organizationId,
           }),
         });
@@ -45,22 +47,22 @@ export function RemoveAnthropicApiKeyButton({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" size="sm" disabled={deleteKey.isPending}>
+        <Button variant="ghost" size="sm" disabled={deleteKey.isPending}>
           Remove
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Remove the API key?</AlertDialogTitle>
+          <AlertDialogTitle>Remove Claude API key?</AlertDialogTitle>
           <AlertDialogDescription>
-            The voice assistant stops answering on this organization&apos;s
-            projects. The key itself stays valid: revoke it in the Claude
-            Console if you no longer need it.
+            Projects in {organizationName} stop using this key. It stays valid
+            until you revoke it in the Claude Console.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
             onClick={() => deleteKey.mutate({ organizationId })}
           >
             Remove key

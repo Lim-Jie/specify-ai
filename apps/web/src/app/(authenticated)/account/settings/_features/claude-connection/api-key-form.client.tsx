@@ -5,6 +5,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ActionButton } from "@workspace/ui/components/action-button";
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@workspace/ui/components/alert";
+import {
   Form,
   FormControl,
   FormDescription,
@@ -14,6 +19,7 @@ import {
   FormMessage,
 } from "@workspace/ui/components/form";
 import { PasswordInput } from "@workspace/ui/components/password-input";
+import type { ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import {
@@ -23,15 +29,21 @@ import {
 
 const API_KEYS_URL = "https://platform.claude.com/settings/keys";
 
-type AnthropicApiKeyFormProps = {
+type ApiKeyFormProps = {
   organizationId: string;
-  hasKey: boolean;
+  /** Whether a saved key is being replaced. */
+  replaces: boolean;
+  /** Shown beside the save button, such as a dialog's Cancel. */
+  cancel?: ReactNode;
+  onSaved?: () => void;
 };
 
-export function AnthropicApiKeyForm({
+export function ApiKeyForm({
   organizationId,
-  hasKey,
-}: AnthropicApiKeyFormProps) {
+  replaces,
+  cancel,
+  onSaved,
+}: ApiKeyFormProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
@@ -41,18 +53,16 @@ export function AnthropicApiKeyForm({
   });
 
   const updateKey = useMutation(
-    trpc.authenticated.console.updateAnthropicApiKey.mutationOptions({
+    trpc.authenticated.account.claudeConnection.updateApiKey.mutationOptions({
       onSuccess: async () => {
         form.reset();
         await queryClient.invalidateQueries({
-          queryKey: trpc.authenticated.console.getAnthropicApiKey.queryKey({
+          queryKey: trpc.authenticated.account.claudeConnection.get.queryKey({
             organizationId,
           }),
         });
-        toast.success("API key saved.");
-      },
-      onError: (error) => {
-        toast.error(error.message);
+        toast.success(replaces ? "API key replaced." : "API key added.");
+        onSaved?.();
       },
     }),
   );
@@ -63,12 +73,18 @@ export function AnthropicApiKeyForm({
         onSubmit={form.handleSubmit((data) => updateKey.mutate(data))}
         className="flex flex-col gap-4"
       >
+        {updateKey.error && (
+          <Alert variant="destructive">
+            <AlertTitle>Failed to save the key</AlertTitle>
+            <AlertDescription>{updateKey.error.message}</AlertDescription>
+          </Alert>
+        )}
         <FormField
           control={form.control}
           name="apiKey"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{hasKey ? "New API key" : "API key"}</FormLabel>
+              <FormLabel>API key</FormLabel>
               <FormControl>
                 <PasswordInput
                   autoComplete="off"
@@ -87,15 +103,18 @@ export function AnthropicApiKeyForm({
                 >
                   Claude Console
                 </a>
-                , under API keys.
+                .
               </FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
-        <ActionButton pending={updateKey.isPending} className="self-end">
-          {hasKey ? "Replace key" : "Save key"}
-        </ActionButton>
+        <div className="flex justify-end gap-2">
+          {cancel}
+          <ActionButton pending={updateKey.isPending}>
+            {replaces ? "Replace key" : "Add key"}
+          </ActionButton>
+        </div>
       </form>
     </Form>
   );

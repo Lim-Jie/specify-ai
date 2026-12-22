@@ -6,7 +6,7 @@ function describeKeyProblem(value: string) {
     return "This is a Claude subscription token. Paste an API key from the Claude Console.";
   }
   if (!value.startsWith("sk-ant-api")) {
-    return "An Anthropic API key starts with sk-ant-api.";
+    return "A Claude API key starts with sk-ant-api.";
   }
   if (value.length > 500) return "This is too long to be an API key.";
   return null;
