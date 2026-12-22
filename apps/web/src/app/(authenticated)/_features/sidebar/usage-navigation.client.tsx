@@ -7,12 +7,12 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@workspace/ui/components/sidebar";
-import { LayoutDashboard } from "lucide-react";
+import { ChartColumn } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 /** The one page that covers every Project, so it stands above them. */
-export function ConsoleNavigation() {
+export function UsageNavigation() {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
 
@@ -22,13 +22,13 @@ export function ConsoleNavigation() {
         <SidebarMenuItem>
           <SidebarMenuButton
             asChild
-            isActive={pathname === "/console"}
-            tooltip="Console"
+            isActive={pathname === "/usage"}
+            tooltip="Usage"
             className="data-[active=true]:[&>svg]:text-primary"
           >
-            <Link href="/console" onClick={() => setOpenMobile(false)}>
-              <LayoutDashboard />
-              <span>Console</span>
+            <Link href="/usage" onClick={() => setOpenMobile(false)}>
+              <ChartColumn />
+              <span>Usage</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>

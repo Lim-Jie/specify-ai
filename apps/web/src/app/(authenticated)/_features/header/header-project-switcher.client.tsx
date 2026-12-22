@@ -27,12 +27,12 @@ export function HeaderProjectSwitcher() {
     useActiveProject();
   const router = useRouter();
   // The one page that covers every Project.
-  const isConsole = usePathname() === "/console";
+  const isUsage = usePathname() === "/usage";
   if (isPending) {
     return <HeaderProjectSwitcherLoading />;
   }
 
-  const displayName = isConsole
+  const displayName = isUsage
     ? "All projects"
     : (activeProject?.name ?? "Select a project");
 
@@ -79,7 +79,7 @@ export function HeaderProjectSwitcher() {
                   >
                     <FolderOpen className="size-4 text-muted-foreground" />
                     <span className="flex-1 truncate">{project.name}</span>
-                    {!isConsole && project.id === activeProject?.id && (
+                    {!isUsage && project.id === activeProject?.id && (
                       <Check className="size-4 text-muted-foreground" />
                     )}
                   </DropdownMenuItem>

@@ -10,8 +10,8 @@ import { UpdateUsageLimitsSchema } from "./_services/update-usage-limits.schema"
 import { updateUsageSettings } from "./_services/update-usage-settings";
 import { UpdateUsageSettingsSchema } from "./_services/update-usage-settings.schema";
 
-export const consoleRouter = router({
-  getUsage: protectedProcedure
+export const usageRouter = router({
+  getOverview: protectedProcedure
     .input(GetUsageOverviewSchema)
     .query(({ input, ctx }) =>
       getUsageOverview({ ...input, userId: ctx.session.user.id }),

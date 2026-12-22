@@ -67,7 +67,8 @@ function DayTooltip({ day }: DayTooltipProps) {
       </p>
       <p className="font-medium tabular-nums">{formatUsd(day.cost)}</p>
       <p className="text-muted-foreground tabular-nums">
-        {formatTokens(day.inputTokens)} in, {formatTokens(day.outputTokens)} out
+        {formatTokens(day.inputTokens)} tokens in,{" "}
+        {formatTokens(day.outputTokens)} out
       </p>
     </div>
   );

@@ -18,9 +18,7 @@ export async function updateUsageLimits(
   });
 
   if (!membership) {
-    throw new ForbiddenError(
-      "You do not have permission to change the usage limits.",
-    );
+    throw new ForbiddenError("Only owners and admins can change the limits.");
   }
 
   const limits = {

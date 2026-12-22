@@ -1,13 +1,22 @@
 "use client";
 
-import type { UsageLimits } from "@/app/_domains/voice/_helpers/usage-limits";
+import {
+  hasUsageLimit,
+  type UsageLimits,
+} from "@/app/_domains/voice/_helpers/usage-limits";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ActionButton } from "@workspace/ui/components/action-button";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -17,6 +26,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -53,15 +63,15 @@ export function UsageLimitsDialog({
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
           <Gauge className="size-4" />
-          Edit limits
+          {hasUsageLimit(limits) ? "Edit limits" : "Set limits"}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Usage limits</DialogTitle>
+          <DialogTitle>Monthly limits</DialogTitle>
           <DialogDescription>
-            Each limit covers one billing month of every project in this
-            organization. Leave one empty for no limit.
+            Any limit reached stops the voice assistant in every project until
+            the next billing month. An answer in progress may run slightly over.
           </DialogDescription>
         </DialogHeader>
         <UsageLimitsForm
@@ -89,12 +99,12 @@ function UsageLimitsForm({
   const queryClient = useQueryClient();
 
   const updateLimits = useMutation(
-    trpc.authenticated.console.updateLimits.mutationOptions({
+    trpc.authenticated.usage.updateLimits.mutationOptions({
       onSuccess: async () => {
         await queryClient.invalidateQueries({
-          queryKey: trpc.authenticated.console.pathKey(),
+          queryKey: trpc.authenticated.usage.pathKey(),
         });
-        toast.success("Usage limits saved.");
+        toast.success("Limits saved.");
         onSaved();
       },
       onError: (error) => {
@@ -120,15 +130,24 @@ function UsageLimitsForm({
         className="flex flex-col gap-5"
       >
         {form.formState.errors.root && (
-          <p className="text-sm text-destructive">
-            {form.formState.errors.root.message}
-          </p>
+          <Alert variant="destructive">
+            <AlertTitle>Failed to save the limits</AlertTitle>
+            <AlertDescription>
+              {form.formState.errors.root.message}
+            </AlertDescription>
+          </Alert>
         )}
-        <LimitField {...fieldProps} name="costUsd" label="Cost" prefix="$" />
+        <LimitField
+          {...fieldProps}
+          name="costUsd"
+          label="Estimated cost"
+          prefix="$"
+        />
         <LimitField
           {...fieldProps}
           name="inputTokens"
           label="Tokens in"
+          hint="Includes cached tokens."
           suffix="million"
           scale={MILLION}
         />
@@ -139,9 +158,16 @@ function UsageLimitsForm({
           suffix="million"
           scale={MILLION}
         />
-        <ActionButton pending={updateLimits.isPending} className="self-end">
-          Save
-        </ActionButton>
+        <div className="flex justify-end gap-2">
+          <DialogClose asChild>
+            <Button type="button" variant="outline">
+              Cancel
+            </Button>
+          </DialogClose>
+          <ActionButton pending={updateLimits.isPending}>
+            Save limits
+          </ActionButton>
+        </div>
       </form>
     </Form>
   );
@@ -152,6 +178,7 @@ type LimitFieldProps = {
   disabled: boolean;
   name: keyof UsageLimits;
   label: string;
+  hint?: string;
   prefix?: string;
   suffix?: string;
   /** What one unit typed in is worth: a million, for tokens. */
@@ -163,6 +190,7 @@ function LimitField({
   disabled,
   name,
   label,
+  hint,
   prefix,
   suffix,
   scale = 1,
@@ -202,6 +230,7 @@ function LimitField({
               </InputGroupAddon>
             )}
           </InputGroup>
+          {hint && <FormDescription>{hint}</FormDescription>}
           <FormMessage />
         </FormItem>
       )}

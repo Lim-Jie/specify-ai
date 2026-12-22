@@ -3,7 +3,7 @@ import type { BillingPeriod } from "./billing-periods";
 /** Caps on one billing month of an Organization's usage, each null while unset. */
 export type UsageLimits = {
   costUsd: number | null;
-  /** Cached tokens included, as the Console counts tokens in. */
+  /** Cached tokens included, as the Usage page counts tokens in. */
   inputTokens: number | null;
   outputTokens: number | null;
 };

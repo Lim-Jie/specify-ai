@@ -52,7 +52,7 @@ function LiveUpdates({ projectId }: LiveUpdatesProps) {
       projects.conversation.pathKey(),
       projects.reviewer.pathKey(),
       projects.getUsage.pathKey(),
-      trpc.authenticated.console.pathKey(),
+      trpc.authenticated.usage.pathKey(),
     ]),
   );
 

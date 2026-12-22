@@ -7,7 +7,7 @@ export function useUsageSettings() {
   const trpc = useTRPC();
   const { data: organization } = useActiveOrganization();
   return useQuery(
-    trpc.authenticated.console.getSettings.queryOptions(
+    trpc.authenticated.usage.getSettings.queryOptions(
       { organizationId: organization?.id ?? "" },
       { enabled: !!organization },
     ),

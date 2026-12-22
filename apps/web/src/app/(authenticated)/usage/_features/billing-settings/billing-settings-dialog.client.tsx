@@ -4,9 +4,15 @@ import { useTRPC } from "@/lib/trpc/trpc-client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ActionButton } from "@workspace/ui/components/action-button";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -23,7 +29,7 @@ import {
 } from "@workspace/ui/components/form";
 import { Input } from "@workspace/ui/components/input";
 import { format } from "date-fns";
-import { CalendarClock } from "lucide-react";
+import { CalendarCog } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -47,15 +53,16 @@ export function BillingSettingsDialog({
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
-          <CalendarClock className="size-4" />
-          Billing month
+          <CalendarCog className="size-4" />
+          Billing cycle
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Billing month</DialogTitle>
+          <DialogTitle>Billing cycle</DialogTitle>
           <DialogDescription>
-            Each billing month starts on this day, at this time.
+            Each billing month starts on this day, at this time. Limits reset
+            then.
           </DialogDescription>
         </DialogHeader>
         <BillingSettingsForm
@@ -84,16 +91,16 @@ function BillingSettingsForm({
   const queryClient = useQueryClient();
 
   const updateSettings = useMutation(
-    trpc.authenticated.console.updateSettings.mutationOptions({
+    trpc.authenticated.usage.updateSettings.mutationOptions({
       onSuccess: async () => {
         // A User's own cost is counted in the same billing month.
         await Promise.all(
           [
-            trpc.authenticated.console.pathKey(),
+            trpc.authenticated.usage.pathKey(),
             trpc.authenticated.projects.reviewer.pathKey(),
           ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
         );
-        toast.success("Billing month saved.");
+        toast.success("Billing cycle saved.");
         onSaved();
       },
       onError: (error) => {
@@ -114,9 +121,12 @@ function BillingSettingsForm({
         className="flex flex-col gap-5"
       >
         {form.formState.errors.root && (
-          <p className="text-sm text-destructive">
-            {form.formState.errors.root.message}
-          </p>
+          <Alert variant="destructive">
+            <AlertTitle>Failed to save the billing cycle</AlertTitle>
+            <AlertDescription>
+              {form.formState.errors.root.message}
+            </AlertDescription>
+          </Alert>
         )}
         <FormField
           control={form.control}
@@ -138,9 +148,14 @@ function BillingSettingsForm({
             </FormItem>
           )}
         />
-        <ActionButton pending={updateSettings.isPending} className="self-end">
-          Save
-        </ActionButton>
+        <div className="flex justify-end gap-2">
+          <DialogClose asChild>
+            <Button type="button" variant="outline">
+              Cancel
+            </Button>
+          </DialogClose>
+          <ActionButton pending={updateSettings.isPending}>Save</ActionButton>
+        </div>
       </form>
     </Form>
   );

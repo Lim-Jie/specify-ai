@@ -30,7 +30,6 @@ function project(id: string) {
     id,
     name: id,
     domain: `${id}.test`,
-    _count: { feedback: 1, reviewers: 2 },
   };
 }
 
@@ -62,7 +61,7 @@ describe("getUsageOverview", () => {
     expect(days).toHaveLength(31);
     expect(days.find(({ day }) => day === "2026-12-19")?.cost).toBeCloseTo(3);
     expect(projects).toEqual([
-      expect.objectContaining({ id: "busy", tokens: 220, reviewerCount: 2 }),
+      expect.objectContaining({ id: "busy", tokens: 220 }),
       expect.objectContaining({ id: "quiet", tokens: 0, cost: 0 }),
     ]);
     expect(projects[0]?.cost).toBeCloseTo(3);
