@@ -17,6 +17,7 @@ function subscription(
   limit: "allowed" | "rejected" = "allowed",
 ): Connection["claudeSubscription"] {
   return {
+    isRemoved: false,
     status,
     planUsage: { status: limit, windows: [] },
     planUsageAt: null,
@@ -105,5 +106,11 @@ describe("describeClaudeStatus", () => {
       description: "An owner or admin can add one.",
       action: "View",
     });
+  });
+
+  it("reads a removed subscription as no connection", () => {
+    expect(
+      describeFor({ claudeSubscription: { isRemoved: true } }),
+    ).toMatchObject({ icon: "noKey", title: "No Claude API key" });
   });
 });

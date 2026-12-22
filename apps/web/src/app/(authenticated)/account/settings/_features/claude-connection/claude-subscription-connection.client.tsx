@@ -13,6 +13,7 @@ import { CopyableText } from "@workspace/ui/components/copyable-text";
 import { ClaudeCodeIcon } from "@workspace/ui/components/icons/claude-code-icon";
 import {
   Item,
+  ItemActions,
   ItemContent,
   ItemDescription,
   ItemMedia,
@@ -25,9 +26,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { GetClaudeConnectionOutput } from "../../_services/get-claude-connection";
 import { ApiKeyDialog } from "./api-key-dialog.client";
+import { RemoveClaudeSubscriptionButton } from "./claude-subscription-buttons.client";
 
-type Subscription = NonNullable<
-  GetClaudeConnectionOutput["claudeSubscription"]
+type Subscription = Extract<
+  NonNullable<GetClaudeConnectionOutput["claudeSubscription"]>,
+  { isRemoved: false }
 >;
 
 type ClaudeSubscriptionConnectionProps = {
@@ -77,12 +80,22 @@ export function ClaudeSubscriptionConnection({
             {describeSignIn(status)}
             {status?.isSignedIn && (
               <InfoTipInline label="How this sign-in is used">
-                Used when no API key is saved here or set on the voice server.
+                Used while no API key is saved here, and only while Specify runs
+                on this computer. Under Anthropic&apos;s terms, a subscription
+                is for your own use: never for other people or a public site.
                 Specify never sees the sign-in.
               </InfoTipInline>
             )}
           </ItemDescription>
         </ItemContent>
+        {canUpdate && (
+          <ItemActions>
+            <RemoveClaudeSubscriptionButton
+              organizationId={organizationId}
+              organizationName={organizationName}
+            />
+          </ItemActions>
+        )}
       </Item>
 
       {!status && (

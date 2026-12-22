@@ -4,6 +4,7 @@ import {
   isAnthropicKeyStorageConfigured,
 } from "@/app/_domains/voice/_services/anthropic-key-crypto";
 import { ForbiddenError } from "@/server/errors/domain-errors";
+import { isLocalInstance } from "@/utils/environment/is-local-instance";
 import { prisma } from "@workspace/db";
 import { execFile } from "node:child_process";
 import { readClaudeAuthStatus } from "../_helpers/read-claude-auth-status";
@@ -13,7 +14,7 @@ const CLAUDE_CODE_TIMEOUT_MS = 5_000;
 
 /**
  * What the voice assistant of an Organization runs on: the Organization's own
- * API key or, outside production, the Claude Code sign-in of the computer
+ * API key or, on a local instance, the Claude Code sign-in of the computer
  * Specify runs on. Neither the key nor the sign-in leaves this function.
  */
 export async function getClaudeConnection(
@@ -29,14 +30,23 @@ export async function getClaudeConnection(
     throw new ForbiddenError("Access denied.");
   }
 
-  const [key, claudeSubscription] = await Promise.all([
+  const [key, organization] = await Promise.all([
     db.anthropicApiKey.findUnique({
       where: { organizationId },
       select: { ciphertext: true, lastFour: true, updatedAt: true },
     }),
-    // Production never falls back on a sign-in, so it is not asked for one.
-    process.env.NODE_ENV === "production" ? null : readClaudeSubscription(db),
+    db.organization.findUnique({
+      where: { id: organizationId },
+      select: { claudeSubscriptionRemovedAt: true },
+    }),
   ]);
+  // A server never runs on a subscription, so it is not asked for one.
+  const claudeSubscription = isLocalInstance()
+    ? await readClaudeSubscription(
+        { isRemoved: Boolean(organization?.claudeSubscriptionRemovedAt) },
+        db,
+      )
+    : null;
 
   return {
     // The key always comes before the sign-in.
@@ -57,7 +67,12 @@ export type GetClaudeConnectionOutput = Awaited<
   ReturnType<typeof getClaudeConnection>
 >;
 
-async function readClaudeSubscription(db: typeof prisma) {
+async function readClaudeSubscription(
+  { isRemoved }: { isRemoved: boolean },
+  db: typeof prisma,
+) {
+  if (isRemoved) return { isRemoved: true } as const;
+
   const [output, settings] = await Promise.all([
     runClaudeCode(["auth", "status", "--json"]),
     db.voiceSettings.findUnique({
@@ -67,6 +82,7 @@ async function readClaudeSubscription(db: typeof prisma) {
   ]);
 
   return {
+    isRemoved: false as const,
     // Null when Claude Code is missing or gave no status.
     status: readClaudeAuthStatus(output),
     planUsage: readPlanUsage(settings?.planUsage),

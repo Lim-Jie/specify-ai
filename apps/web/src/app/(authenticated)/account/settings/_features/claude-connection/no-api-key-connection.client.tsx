@@ -12,6 +12,7 @@ import {
 import { KeyRound } from "lucide-react";
 import type { GetClaudeConnectionOutput } from "../../_services/get-claude-connection";
 import { ApiKeyForm } from "./api-key-form.client";
+import { UseClaudeSubscriptionButton } from "./claude-subscription-buttons.client";
 import { KeyStorageOffAlert } from "./key-storage-off-alert";
 
 type NoApiKeyConnectionProps = {
@@ -20,10 +21,10 @@ type NoApiKeyConnectionProps = {
   connection: GetClaudeConnectionOutput;
 };
 
-/** In production, with no key saved for the Organization. */
+/** No key saved for the Organization, and no subscription in use. */
 export function NoApiKeyConnection({
   organizationId,
-  connection: { canUpdate, canStore },
+  connection: { canUpdate, canStore, claudeSubscription },
 }: NoApiKeyConnectionProps) {
   return (
     <div className="flex flex-col gap-4">
@@ -52,6 +53,10 @@ export function NoApiKeyConnection({
         ) : (
           <KeyStorageOffAlert />
         ))}
+      {/* Only a local instance offers it, once it has been removed. */}
+      {canUpdate && claudeSubscription?.isRemoved && (
+        <UseClaudeSubscriptionButton organizationId={organizationId} />
+      )}
     </div>
   );
 }

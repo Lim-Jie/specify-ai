@@ -35,12 +35,18 @@ const storedKey = () => ({
 function fakeDb({
   role = "owner" as string | null,
   key = null as ReturnType<typeof storedKey> | null,
+  subscriptionRemovedAt = null as Date | null,
 } = {}) {
   return {
     member: {
       findFirst: vi.fn().mockResolvedValue(role ? { role } : null),
     },
     anthropicApiKey: { findUnique: vi.fn().mockResolvedValue(key) },
+    organization: {
+      findUnique: vi.fn().mockResolvedValue({
+        claudeSubscriptionRemovedAt: subscriptionRemovedAt,
+      }),
+    },
     voiceSettings: {
       findUnique: vi
         .fn()
@@ -64,6 +70,9 @@ function claudeCodePrints(output: string, fails = false) {
 describe("getClaudeConnection", () => {
   beforeEach(() => {
     vi.stubEnv("VOICE_TOKEN_ENCRYPTION_KEY", "ab".repeat(32));
+    // A local instance, as `pnpm dev:all` runs it.
+    vi.stubEnv("BASE_URL", "http://localhost:3100");
+    vi.stubEnv("NEXT_PUBLIC_IS_CLOUD", "false");
     claudeCodePrints('{"loggedIn":true,"subscriptionType":"max"}');
   });
   afterEach(() => {
@@ -107,6 +116,7 @@ describe("getClaudeConnection", () => {
   it("asks Claude Code for the sign-in, and gives the plan's usage", async () => {
     const { claudeSubscription } = await getClaudeConnection(input, fakeDb());
     expect(claudeSubscription).toEqual({
+      isRemoved: false,
       status: { isSignedIn: true, plan: "Max" },
       planUsage: PLAN,
       planUsageAt: REPORTED_AT,
@@ -126,10 +136,26 @@ describe("getClaudeConnection", () => {
     expect(execFile).not.toHaveBeenCalled();
   });
 
+  it("does not ask Claude Code on a server, whatever its build", async () => {
+    vi.stubEnv("BASE_URL", "https://specify.example.com");
+    const { claudeSubscription } = await getClaudeConnection(input, fakeDb());
+    expect(claudeSubscription).toBeNull();
+    expect(execFile).not.toHaveBeenCalled();
+  });
+
+  it("says the subscription was removed, without asking Claude Code", async () => {
+    const db = fakeDb({ subscriptionRemovedAt: savedAt });
+    const { claudeSubscription } = await getClaudeConnection(input, db);
+    expect(claudeSubscription).toEqual({ isRemoved: true });
+    expect(execFile).not.toHaveBeenCalled();
+  });
+
   it("reads a signed-out status that comes with a failing exit", async () => {
     claudeCodePrints('{"loggedIn":false}', true);
     const { claudeSubscription } = await getClaudeConnection(input, fakeDb());
-    expect(claudeSubscription?.status).toEqual({
+    expect(
+      claudeSubscription?.isRemoved === false && claudeSubscription.status,
+    ).toEqual({
       isSignedIn: false,
       plan: null,
     });
@@ -138,6 +164,6 @@ describe("getClaudeConnection", () => {
   it("has no status when Claude Code is missing", async () => {
     claudeCodePrints("", true);
     const { claudeSubscription } = await getClaudeConnection(input, fakeDb());
-    expect(claudeSubscription?.status).toBeNull();
+    expect(claudeSubscription).toMatchObject({ status: null });
   });
 });

@@ -85,7 +85,7 @@ function ClaudeConnection({
       if (connection.apiKey) {
         return <ApiKeyConnection {...common} apiKey={connection.apiKey} />;
       }
-      if (connection.claudeSubscription) {
+      if (connection.claudeSubscription?.isRemoved === false) {
         return (
           <ClaudeSubscriptionConnection
             {...common}
