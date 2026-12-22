@@ -14,3 +14,7 @@ These folders are under the MIT License instead. Each has its own LICENSE file:
   packages/widget-react
   packages/widget-svelte
   packages/widget-vue
+
+One file in packages/assistant is not: src/voice/orb.ts, a port of React Bits,
+is under MIT + Commons Clause. It is only in the voice file the dashboard
+serves, not in the npm package. See packages/assistant/THIRD_PARTY_LICENSES.md.

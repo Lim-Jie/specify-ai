@@ -11,7 +11,6 @@ import { clearSession, readSession, writeSession } from "../session-store.js";
 import type { StoredSession, TranscriptLine } from "../session-store.js";
 import type { AssistantInput } from "../start.js";
 import { createElement } from "../dom.js";
-import { BALL_PALETTES, createBall } from "./ball.js";
 import { createChangeQuestion } from "./change-question.js";
 import { createDrafts } from "./drafts.js";
 import type { Draft } from "./drafts.js";
@@ -21,6 +20,7 @@ import type { CommentSubject } from "./feedback.js";
 import { createLevels } from "./levels.js";
 import type { Meter } from "./levels.js";
 import { startAddress } from "./link-guard.js";
+import { createOrb, ORB_PALETTES } from "./orb.js";
 import { createPageHandlers } from "./page-handlers.js";
 import { createPageRpc } from "./page-rpc.js";
 import { createPanel } from "./panel.js";
@@ -45,7 +45,7 @@ const USER_SWELL = 0.3;
 const SPEECH_PAUSE_MS = 700;
 /** Longer than this is work, not a pause between sentences. */
 const SILENCE_MS = 1200;
-/** How much the ball moves while nobody is heard. */
+/** How much the orb moves while nobody is heard. */
 const RESTING_MOTION: Record<VoiceState, number> = {
   connecting: 0.35,
   listening: 0.35,
@@ -169,7 +169,7 @@ export function startVoice({
     },
   });
   // One face, in the panel or on the button.
-  const ball = createBall({ palette: BALL_PALETTES.blue });
+  const orb = createOrb({ palette: ORB_PALETTES.blue });
 
   const sendComment = createCommentSender({
     projectId,
@@ -245,7 +245,7 @@ export function startVoice({
     if (!open) setLogOpen(false);
     panel.setOpen(open);
     launcher.setExpanded(open);
-    (open ? panel.face : launcher.slot).append(ball.element);
+    (open ? panel.face : launcher.slot).append(orb.element);
     launcher.setLive(!open);
     if (!open && hadFocus) launcher.focus();
     save();
@@ -328,7 +328,7 @@ export function startVoice({
     // A slow breath, while there is nothing to hear yet.
     const pulse = thinking ? 0.14 * (1 + Math.sin(now / 350)) : 0;
     panel.setAudible(now - heardAt < SPEECH_PAUSE_MS);
-    ball.setLevel({
+    orb.setLevel({
       motion: Math.max(assistant, user, RESTING_MOTION[roomState]),
       size: Math.max(assistant, user * USER_SWELL, pulse),
     });
@@ -562,7 +562,7 @@ export function startVoice({
     cancelAnimationFrame(drawing);
     clearTimeout(reconnectTimer);
     clearTimeout(steadyTimer);
-    ball.destroy();
+    orb.destroy();
     listening.abort();
     levels.close();
     question.destroy();

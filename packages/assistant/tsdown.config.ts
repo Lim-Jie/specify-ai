@@ -1,4 +1,4 @@
-import { copyFileSync, readFileSync } from "node:fs";
+import { copyFileSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -16,6 +16,23 @@ function report(outDir: string, fileName: string, maxBytes: number) {
     throw new Error(
       `[assistant] ${fileName} is ${file.byteLength} bytes minified, above the ${maxBytes} byte ceiling in tsdown.config.ts.`,
     );
+  }
+}
+
+// The orb is used under React Bits' licence, which forbids redistributing it:
+// the dashboard serves it, the npm package must never hold it.
+function refuseOrb(outDir: string) {
+  for (const fileName of readdirSync(outDir)) {
+    if (!fileName.endsWith(".js") || fileName.endsWith(".iife.js")) continue;
+    if (
+      /Strands by React Bits|createOrb/.test(
+        readFileSync(join(outDir, fileName), "utf8"),
+      )
+    ) {
+      throw new Error(
+        `[assistant] ${fileName} holds the React Bits orb, which may not be published on npm.`,
+      );
+    }
   }
 }
 
@@ -45,6 +62,9 @@ export default defineConfig([
       // One file, where its npm package would install 9 MB. Bundling anything
       // else fails the build: add its notice to THIRD_PARTY_LICENSES.md.
       onlyBundle: ["@rrweb/record"],
+    },
+    onSuccess(config) {
+      refuseOrb(config.outDir);
     },
   },
   {
