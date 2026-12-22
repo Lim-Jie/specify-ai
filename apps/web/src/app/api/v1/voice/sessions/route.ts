@@ -11,6 +11,7 @@ const REFUSAL_STATUS = {
   VOICE_DISABLED: 403,
   VOICE_NOT_CONFIGURED: 503,
   DAILY_LIMIT_REACHED: 429,
+  MONTHLY_LIMIT_REACHED: 429,
   SUBSCRIPTION_LIMIT_REACHED: 429,
 };
 
@@ -56,6 +57,7 @@ export async function POST(req: NextRequest) {
   try {
     const opened = await openVoiceSession({
       projectId: project.id,
+      organizationId: project.organizationId,
       widgetConfig: project.widgetConfig,
       reviewerId: reviewer.id,
       reviewerName: reviewer.name,

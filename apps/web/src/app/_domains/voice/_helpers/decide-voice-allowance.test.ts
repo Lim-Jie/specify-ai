@@ -5,7 +5,25 @@ const NOW = new Date("2026-03-03T10:00:00.000Z");
 const LATER = "2026-03-03T14:05:00.000Z";
 const EARLIER = "2026-03-03T09:59:00.000Z";
 
-const facts = { dailyTurnLimit: 300, turnsToday: 0, planUsage: null, now: NOW };
+const facts = {
+  dailyTurnLimit: 300,
+  turnsToday: 0,
+  planUsage: null,
+  usageLimit: null,
+  now: NOW,
+};
+const PERIOD = {
+  from: new Date("2026-03-01T00:00:00.000Z"),
+  to: new Date("2026-04-01T00:00:00.000Z"),
+};
+const monthly = (costUsd: number) => ({
+  ...facts,
+  usageLimit: {
+    limits: { costUsd: 50, inputTokens: null, outputTokens: null },
+    used: { costUsd, inputTokens: 0, outputTokens: 0 },
+    period: PERIOD,
+  },
+});
 const rejected = (
   ...windows: { name: string; utilization: number; resetsAt: string | null }[]
 ) => ({ ...facts, planUsage: { status: "rejected" as const, windows } });
@@ -68,6 +86,22 @@ describe("decideVoiceAllowance", () => {
       ).allowed,
     ).toBe(true);
     expect(decideVoiceAllowance(rejected()).allowed).toBe(true);
+  });
+
+  it("refuses once the Organization's month is used up, and says when it ends", () => {
+    expect(decideVoiceAllowance(monthly(49.99)).allowed).toBe(true);
+    expect(decideVoiceAllowance(monthly(50))).toEqual({
+      allowed: false,
+      code: "MONTHLY_LIMIT_REACHED",
+      reason:
+        "The assistant has reached its limit for this billing month. Try again after 00:00 UTC on Apr 1.",
+    });
+  });
+
+  it("names the Organization's limit before the instance's daily one", () => {
+    expect(decideVoiceAllowance({ ...monthly(50), turnsToday: 300 }).code).toBe(
+      "MONTHLY_LIMIT_REACHED",
+    );
   });
 
   it("allows a plan that is only close to its limit", () => {

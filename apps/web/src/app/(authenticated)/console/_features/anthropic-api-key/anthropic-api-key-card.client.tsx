@@ -39,7 +39,7 @@ export function AnthropicApiKeyCard({
   );
 
   return (
-    <Card id={ANCHOR} className="scroll-mt-20 lg:max-w-lg">
+    <Card id={ANCHOR} className="scroll-mt-20">
       <CardHeader>
         <CardTitle>Anthropic API key</CardTitle>
         <CardDescription>

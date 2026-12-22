@@ -20,6 +20,7 @@ const LOCK_OPTIONS = { maxWait: 10_000, timeout: 25_000 };
 
 type OpenVoiceSessionInput = StartSession & {
   projectId: string;
+  organizationId: string;
   widgetConfig: { enabled: boolean; voiceEnabled: boolean } | null;
   reviewerId: string;
   reviewerName: string;
@@ -35,6 +36,7 @@ type OpenVoiceSessionResult =
           | "VOICE_DISABLED"
           | "VOICE_NOT_CONFIGURED"
           | "DAILY_LIMIT_REACHED"
+          | "MONTHLY_LIMIT_REACHED"
           | "SUBSCRIPTION_LIMIT_REACHED";
       };
     };
@@ -47,6 +49,7 @@ type OpenVoiceSessionResult =
 export async function openVoiceSession(
   {
     projectId,
+    organizationId,
     widgetConfig,
     reviewerId,
     reviewerName,
@@ -77,7 +80,7 @@ export async function openVoiceSession(
     };
   }
 
-  const allowance = await getVoiceAllowance(db);
+  const allowance = await getVoiceAllowance({ organizationId }, db);
   if (!allowance.allowed) {
     return {
       session: null,

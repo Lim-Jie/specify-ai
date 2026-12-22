@@ -28,7 +28,11 @@ function fakeDb({ stored = 1, turnsToday = 1, isKnown = true } = {}) {
     voiceConversation: {
       findUnique: vi
         .fn()
-        .mockResolvedValue(isKnown ? { projectId: "project_1" } : null),
+        .mockResolvedValue(
+          isKnown
+            ? { projectId: "project_1", project: { organizationId: "org_1" } }
+            : null,
+        ),
     },
     voiceUsage: {
       createMany: vi.fn().mockResolvedValue({ count: stored }),
@@ -38,6 +42,7 @@ function fakeDb({ stored = 1, turnsToday = 1, isKnown = true } = {}) {
       upsert: vi.fn(),
       findUnique: vi.fn().mockResolvedValue(null),
     },
+    usageSettings: { findUnique: vi.fn().mockResolvedValue(null) },
     $transaction: (run: (tx: unknown) => unknown) => run(client),
   };
   return client;

@@ -71,6 +71,7 @@ export const SessionRefusalSchema = z.object({
       "VOICE_DISABLED",
       "VOICE_NOT_CONFIGURED",
       "DAILY_LIMIT_REACHED",
+      "MONTHLY_LIMIT_REACHED",
       "SUBSCRIPTION_LIMIT_REACHED",
     ])
     .optional(),

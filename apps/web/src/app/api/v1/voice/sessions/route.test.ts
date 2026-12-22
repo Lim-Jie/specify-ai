@@ -24,6 +24,7 @@ const voiceDb = vi.hoisted(() => ({
   },
   voiceSettings: { findUnique: vi.fn() },
   voiceUsage: { count: vi.fn() },
+  usageSettings: { findUnique: vi.fn() },
 }));
 
 vi.mock("@workspace/db", async () => {
@@ -85,6 +86,7 @@ beforeEach(() => {
   voiceDb.voiceConversation.create.mockResolvedValue({ id: "conversation_1" });
   voiceDb.voiceSettings.findUnique.mockResolvedValue(null);
   voiceDb.voiceUsage.count.mockResolvedValue(0);
+  voiceDb.usageSettings.findUnique.mockResolvedValue(null);
   livekit.deleteRoom.mockResolvedValue(undefined);
 });
 

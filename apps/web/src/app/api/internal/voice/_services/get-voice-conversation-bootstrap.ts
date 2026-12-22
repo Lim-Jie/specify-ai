@@ -43,7 +43,7 @@ export async function getVoiceConversationBootstrap(
       where: { organizationId },
       select: { ciphertext: true },
     }),
-    getVoiceAllowance(db),
+    getVoiceAllowance({ organizationId }, db),
     db.feedback.findMany({
       where: {
         projectId: conversation.project.id,

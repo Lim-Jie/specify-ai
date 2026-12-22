@@ -25,6 +25,8 @@ const REFUSALS = {
   VOICE_DISABLED: "The assistant is turned off for this project.",
   VOICE_NOT_CONFIGURED: "The assistant is not set up yet.",
   DAILY_LIMIT_REACHED: "Today's limit is reached. Try again tomorrow.",
+  MONTHLY_LIMIT_REACHED:
+    "This month's limit is reached. Try again when it resets.",
   SUBSCRIPTION_LIMIT_REACHED:
     "The assistant has reached its usage limit. Try again later.",
 } as const;

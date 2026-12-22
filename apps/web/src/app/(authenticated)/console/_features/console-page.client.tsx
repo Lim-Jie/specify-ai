@@ -12,6 +12,7 @@ import { BillingSettingsDialog } from "./billing-settings/billing-settings-dialo
 import { ConsoleError } from "./console-error";
 import { ConsoleSkeleton } from "./console-skeleton";
 import { ConsoleUsage } from "./console-usage.client";
+import { UsageLimitsCard } from "./usage-limits/usage-limits-card.client";
 
 export function ConsolePage() {
   const { data: organization } = useActiveOrganization();
@@ -63,7 +64,10 @@ function Console({ organizationId, settings }: ConsoleProps) {
         )}
       </div>
       <ConsoleUsage organizationId={organizationId} period={period} />
-      <AnthropicApiKeyCard organizationId={organizationId} />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <UsageLimitsCard organizationId={organizationId} />
+        <AnthropicApiKeyCard organizationId={organizationId} />
+      </div>
     </div>
   );
 }

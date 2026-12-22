@@ -120,8 +120,15 @@ model UsageSettings {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Every billing month starts on this day of the month, at this time.
-  billingStartsAt DateTime
+  // Every billing month starts on this day of the month, at this time. Null
+  // while unset: a billing month is then a calendar month.
+  billingStartsAt DateTime?
+
+  // Caps on one billing month of the Organization's voice usage, each null
+  // while unset. Tokens in count cached tokens too.
+  costLimitUsd     Float?
+  inputTokenLimit  BigInt?
+  outputTokenLimit BigInt?
 
   @@map("usage_settings")
 }

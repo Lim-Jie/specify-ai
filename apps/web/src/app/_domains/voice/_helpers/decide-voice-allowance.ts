@@ -1,11 +1,15 @@
 import type { PlanUsage } from "./read-plan-usage";
+import { isUsageLimitReached, type UsageLimitStatus } from "./usage-limits";
 
 export type VoiceAllowance =
   | { allowed: true; reason: null; code: null }
   | {
       allowed: false;
       reason: string;
-      code: "DAILY_LIMIT_REACHED" | "SUBSCRIPTION_LIMIT_REACHED";
+      code:
+        | "DAILY_LIMIT_REACHED"
+        | "MONTHLY_LIMIT_REACHED"
+        | "SUBSCRIPTION_LIMIT_REACHED";
     };
 
 type VoiceAllowanceFacts = {
@@ -13,14 +17,20 @@ type VoiceAllowanceFacts = {
   dailyTurnLimit: number | null;
   turnsToday: number;
   planUsage: PlanUsage | null;
+  /** The Organization's own limits, or null when it has set none. */
+  usageLimit: UsageLimitStatus | null;
   now: Date;
 };
 
-/** Whether another turn may run, the plan's own limit first. */
+/**
+ * Whether another turn may run: the plan's own limit first, then the
+ * Organization's limits for the billing month, then the instance's daily one.
+ */
 export function decideVoiceAllowance({
   dailyTurnLimit,
   turnsToday,
   planUsage,
+  usageLimit,
   now,
 }: VoiceAllowanceFacts): VoiceAllowance {
   const resetsAt = findPlanReset(planUsage);
@@ -29,6 +39,14 @@ export function decideVoiceAllowance({
       allowed: false,
       reason: `The assistant has reached its usage limit. Try again after ${formatReset(resetsAt, now)}.`,
       code: "SUBSCRIPTION_LIMIT_REACHED",
+    };
+  }
+
+  if (usageLimit && isUsageLimitReached(usageLimit)) {
+    return {
+      allowed: false,
+      reason: `The assistant has reached its limit for this billing month. Try again after ${formatReset(usageLimit.period.to, now)}.`,
+      code: "MONTHLY_LIMIT_REACHED",
     };
   }
 

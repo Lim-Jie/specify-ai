@@ -9,18 +9,27 @@ import {
   VOICE_SETTINGS_DEFAULTS,
   VOICE_SETTINGS_ID,
 } from "../_helpers/voice-settings-defaults";
+import { getUsageLimitStatus } from "./get-usage-limit-status";
 
-/** Whether the instance may run another turn, for every Project together. */
+/**
+ * Whether a Project of this Organization may run another turn: the instance's
+ * limits count every Project together, the Organization's only its own.
+ */
 export async function getVoiceAllowance(
-  db: Pick<typeof prisma, "voiceSettings" | "voiceUsage"> = prisma,
+  { organizationId }: { organizationId: string },
+  db: Pick<
+    typeof prisma,
+    "voiceSettings" | "voiceUsage" | "usageSettings"
+  > = prisma,
 ): Promise<VoiceAllowance> {
   const now = new Date();
-  const [settings, turnsToday] = await Promise.all([
+  const [settings, turnsToday, usageLimit] = await Promise.all([
     db.voiceSettings.findUnique({
       where: { id: VOICE_SETTINGS_ID },
       select: { dailyTurnLimit: true, planUsage: true },
     }),
     db.voiceUsage.count({ where: { createdAt: { gte: startOfUtcDay(now) } } }),
+    getUsageLimitStatus({ organizationId }, db),
   ]);
 
   return decideVoiceAllowance({
@@ -29,6 +38,7 @@ export async function getVoiceAllowance(
       : VOICE_SETTINGS_DEFAULTS.dailyTurnLimit,
     turnsToday,
     planUsage: readPlanUsage(settings?.planUsage),
+    usageLimit,
     now,
   });
 }

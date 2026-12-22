@@ -31,6 +31,7 @@ const USER = { identity: userIdentityFor("conversation_1"), kind: 0 };
 
 const input = {
   projectId: "project_1",
+  organizationId: "org_1",
   widgetConfig: { enabled: true, voiceEnabled: true },
   reviewerId: "reviewer_1",
   reviewerName: "Dana",
@@ -42,11 +43,14 @@ const create = vi.fn();
 const update = vi.fn();
 const count = vi.fn();
 const findSettings = vi.fn();
+const findUsageSettings = vi.fn();
+const aggregate = vi.fn();
 
 const client = {
   voiceConversation: { findFirst, create, update },
-  voiceUsage: { count },
+  voiceUsage: { count, aggregate },
   voiceSettings: { findUnique: findSettings },
+  usageSettings: { findUnique: findUsageSettings },
   $executeRaw: vi.fn(),
   $transaction: (run: (tx: unknown) => unknown) => run(client),
 };
@@ -69,6 +73,7 @@ beforeEach(() => {
   create.mockResolvedValue({ id: "conversation_new" });
   count.mockResolvedValue(0);
   findSettings.mockResolvedValue(null);
+  findUsageSettings.mockResolvedValue(null);
   livekit.listRooms.mockResolvedValue([]);
   livekit.listDispatch.mockResolvedValue([]);
 });
@@ -125,6 +130,22 @@ describe("openVoiceSession refusals", () => {
     });
     const { refusal } = await openVoiceSession(input, db);
     expect(refusal?.code).toBe("SUBSCRIPTION_LIMIT_REACHED");
+  });
+
+  it("refuses once the Organization's monthly limit is used up", async () => {
+    findUsageSettings.mockResolvedValue({
+      billingStartsAt: null,
+      costLimitUsd: null,
+      inputTokenLimit: null,
+      outputTokenLimit: BigInt(1000),
+    });
+    aggregate.mockResolvedValue({ _sum: { outputTokens: 1000 } });
+    const { refusal } = await openVoiceSession(input, db);
+    expect(refusal?.code).toBe("MONTHLY_LIMIT_REACHED");
+    expect(findUsageSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { organizationId: "org_1" } }),
+    );
+    expect(create).not.toHaveBeenCalled();
   });
 });
 

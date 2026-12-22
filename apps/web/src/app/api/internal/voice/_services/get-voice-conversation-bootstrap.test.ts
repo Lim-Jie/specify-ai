@@ -32,6 +32,7 @@ function fakeDb({
     voiceSettings: { findUnique: vi.fn().mockResolvedValue(settings) },
     anthropicApiKey: { findUnique: vi.fn().mockResolvedValue(apiKey) },
     voiceUsage: { count: vi.fn().mockResolvedValue(0) },
+    usageSettings: { findUnique: vi.fn().mockResolvedValue(null) },
     feedback: {
       findMany: vi.fn().mockResolvedValue([
         {
