@@ -139,7 +139,7 @@ export function OrganizationSwitcher() {
               <DropdownMenuItem asChild>
                 <Link href="/organization" className="flex items-center">
                   <Settings2 className="mr-2 size-4" />
-                  Settings
+                  Organization settings
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>

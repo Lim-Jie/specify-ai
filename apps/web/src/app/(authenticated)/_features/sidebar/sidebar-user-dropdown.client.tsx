@@ -27,10 +27,9 @@ import { Skeleton } from "@workspace/ui/components/skeleton";
 import { Facehash } from "facehash";
 import {
   ChevronsUpDown,
-  CreditCard,
   LayoutDashboard,
   LogOut,
-  Settings2,
+  UserRoundCog,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -134,15 +133,8 @@ export function SidebarUserDropdown() {
             <DropdownMenuGroup>
               <DropdownMenuItem asChild>
                 <Link href="/account/settings" className="flex items-center">
-                  <Settings2 className="mr-2 size-4" />
-                  <span>Settings</span>
-                </Link>
-              </DropdownMenuItem>
-
-              <DropdownMenuItem asChild>
-                <Link href="/account/billing" className="flex items-center">
-                  <CreditCard className="mr-2 size-4" />
-                  <span>Billing</span>
+                  <UserRoundCog className="mr-2 size-4" />
+                  <span>Account settings</span>
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
@@ -153,7 +145,7 @@ export function SidebarUserDropdown() {
                 <DropdownMenuItem asChild>
                   <Link href="/admin" className="flex items-center">
                     <LayoutDashboard className="mr-2 size-4" />
-                    <span>Dashboard Admin</span>
+                    <span>Site admin</span>
                   </Link>
                 </DropdownMenuItem>
               </>
