@@ -5,7 +5,7 @@ const AuthStatusSchema = z.object({
   subscriptionType: z.string().nullish(),
 });
 
-/** All the Console shows of a sign-in: never its email or organization. */
+/** All the dashboard shows of a sign-in: never its email or organization. */
 export type ClaudeAuthStatus = {
   isSignedIn: boolean;
   /** As in "Max", or null when Claude Code names none. */

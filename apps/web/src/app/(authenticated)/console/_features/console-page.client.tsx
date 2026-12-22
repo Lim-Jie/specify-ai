@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CreateProjectDialog } from "@/app/(authenticated)/_features/sidebar/project/create-project-dialog.client";
 import { Button } from "@workspace/ui/components/button";
 import { Plus } from "lucide-react";
+import { ClaudeStatus } from "./claude-status.client";
 import { ConsoleError } from "./console-error";
 import { ConsoleSkeleton } from "./console-skeleton";
 import { NoProjects } from "./no-projects";
@@ -61,36 +62,41 @@ function Console({ organizationId, settings }: ConsoleProps) {
     }),
   );
 
-  return matchQueryStatus(projectsQuery, {
-    Loading: <ConsoleSkeleton />,
-    Errored: (error) => <ConsoleError error={error} />,
-    Empty: <NoProjects />,
-    Success: ({ data: projects }) =>
-      projects.length === 0 ? (
-        <NoProjects />
-      ) : (
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <h2 className="text-sm font-medium">
-                Projects{" "}
-                <span className="text-muted-foreground tabular-nums">
-                  {projects.length}
-                </span>
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Tokens and cost for {formatBillingPeriod(month)}.
-              </p>
+  return (
+    <div className="flex flex-col gap-6">
+      <ClaudeStatus organizationId={organizationId} />
+      {matchQueryStatus(projectsQuery, {
+        Loading: <ConsoleSkeleton />,
+        Errored: (error) => <ConsoleError error={error} />,
+        Empty: <NoProjects />,
+        Success: ({ data: projects }) =>
+          projects.length === 0 ? (
+            <NoProjects />
+          ) : (
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="flex flex-col gap-1">
+                  <h2 className="text-sm font-medium">
+                    Projects{" "}
+                    <span className="text-muted-foreground tabular-nums">
+                      {projects.length}
+                    </span>
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Tokens and cost for {formatBillingPeriod(month)}.
+                  </p>
+                </div>
+                <CreateProjectDialog>
+                  <Button size="sm" variant="outline">
+                    <Plus />
+                    New project
+                  </Button>
+                </CreateProjectDialog>
+              </div>
+              <ProjectCards projects={projects} />
             </div>
-            <CreateProjectDialog>
-              <Button size="sm" variant="outline">
-                <Plus />
-                New project
-              </Button>
-            </CreateProjectDialog>
-          </div>
-          <ProjectCards projects={projects} />
-        </div>
-      ),
-  });
+          ),
+      })}
+    </div>
+  );
 }
