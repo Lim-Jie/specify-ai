@@ -1,5 +1,6 @@
 "use client";
 
+import { ApiKeyLink } from "../_components/claude-access-links";
 import { GuideSection } from "../_components/guide-text";
 import { GuidePage } from "../_components/guide-page";
 import type { GuideProject } from "../_types/guide-project";
@@ -26,7 +27,12 @@ export function CloudGuide({
   return (
     <GuidePage
       title="Cloud"
-      intro="Use the hosted dashboard. Your organization's Anthropic API key pays for the voice assistant."
+      intro={
+        <>
+          Use the hosted dashboard. The voice assistant runs on your
+          organization&apos;s <ApiKeyLink>Anthropic API key</ApiKeyLink>.
+        </>
+      }
     >
       <GuideSection title="Add it to your site">
         <OtherDashboardNotice guide="cloud" dashboardOrigin={dashboardOrigin} />

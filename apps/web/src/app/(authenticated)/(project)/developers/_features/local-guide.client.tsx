@@ -8,6 +8,10 @@ import {
   GuideStep,
   GuideSteps,
 } from "../_components/guide-text";
+import {
+  ApiKeyLink,
+  ClaudeSubscriptionLink,
+} from "../_components/claude-access-links";
 import { GuidePage } from "../_components/guide-page";
 import { buildLocalAgentPrompt } from "../_helpers/build-local-agent-prompt";
 import { CLONE_COMMAND } from "../_helpers/clone-command";
@@ -39,7 +43,14 @@ export function LocalGuide({
   return (
     <GuidePage
       title="Local"
-      intro="Run all of Specify on your computer, to try it yourself. The voice assistant runs on your own Claude subscription, so there is no API key to add."
+      intro={
+        <>
+          Run all of Specify on your computer to try it yourself. The voice
+          assistant runs on your{" "}
+          <ClaudeSubscriptionLink>Claude subscription</ClaudeSubscriptionLink>,
+          or on an <ApiKeyLink>Anthropic API key</ApiKeyLink> if you add one.
+        </>
+      }
     >
       <GuideSection title="Run Specify">
         <GuideSteps>
@@ -87,9 +98,7 @@ export function LocalGuide({
         <p className="text-sm text-muted-foreground">
           Under Anthropic&apos;s terms, a Claude subscription is for your own
           use: internal testing on this computer, never other people or a
-          production site. For a site that others review, use Cloud or
-          Self-hosted, which run on an API key only. Remove the subscription any
-          time in Account settings.
+          production site. Remove the subscription any time in Account settings.
         </p>
       </GuideSection>
       <GuideSection title="Add it to your site">
