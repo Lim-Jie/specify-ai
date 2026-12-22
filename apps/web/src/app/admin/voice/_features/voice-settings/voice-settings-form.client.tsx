@@ -100,7 +100,7 @@ function VoiceSettingsFields({ settings }: VoiceSettingsFieldsProps) {
       effort: settings.effort,
       dailyTurnLimit: settings.dailyTurnLimit,
     },
-    // Saving a token refetches the settings, which must not undo typed edits.
+    // A refetch of the settings, as after a save, must not undo typed edits.
     resetOptions: { keepDirtyValues: true },
   });
 
