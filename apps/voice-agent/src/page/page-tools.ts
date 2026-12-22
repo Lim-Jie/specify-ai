@@ -276,7 +276,7 @@ function nextStep(draft: { hasChanges: boolean; isSpectating: boolean }) {
   }
   const seen = draft.isSpectating
     ? "Say in one short sentence what they see now"
-    : "They are not in the Spectator view, so they only have the picture on the draft. Say in one short sentence what you made and that Spectate shows it full screen";
+    : "They are not in the Spectator view, so they only have the picture on the draft. Say in one short sentence what you made and that AI view in the Menu shows it full screen";
   return `The draft is on the user's screen with a picture. Nothing is sent yet. ${seen}, ask whether to change anything else or send it, and stop there.`;
 }
 
