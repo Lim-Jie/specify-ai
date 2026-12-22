@@ -63,14 +63,20 @@ describe("getGuideAddresses", () => {
         instanceOrigin: "http://localhost:3000",
         voiceUrl: "ws://localhost:7880",
       }),
-    ).toEqual({ origin: "http://localhost:3000", voiceAddress: null });
+    ).toEqual({
+      origin: "http://localhost:3000",
+      voiceAddress: "ws://localhost:7880",
+    });
     expect(
       getGuideAddresses({
         hosting: "local",
         instanceOrigin: "https://specify.ai",
-        voiceUrl: null,
-      }).origin,
-    ).toBe("http://localhost:3100");
+        voiceUrl: "wss://voice.specify.ai",
+      }),
+    ).toEqual({
+      origin: "http://localhost:3100",
+      voiceAddress: "ws://localhost:7880",
+    });
   });
 });
 

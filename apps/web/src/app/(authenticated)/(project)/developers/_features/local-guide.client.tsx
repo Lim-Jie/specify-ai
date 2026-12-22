@@ -9,8 +9,10 @@ import {
   GuideSteps,
 } from "../_components/guide-text";
 import { GuidePage } from "../_components/guide-page";
+import { buildLocalAgentPrompt } from "../_helpers/build-local-agent-prompt";
 import { CLONE_COMMAND } from "../_helpers/clone-command";
 import type { GuideProject } from "../_types/guide-project";
+import { CopyAgentPrompt } from "./copy-agent-prompt.client";
 import { DevelopmentGuide } from "./development-guide.client";
 import { OtherDashboardNotice } from "./other-dashboard-notice";
 
@@ -19,6 +21,8 @@ const CLAUDE_CODE_SETUP_URL = "https://code.claude.com/docs/en/setup";
 type LocalGuideProps = {
   project: GuideProject;
   origin: string;
+  /** Where browsers reach the local voice server. */
+  voiceAddress: string | null;
   /** The origin of the dashboard showing the guide. */
   dashboardOrigin: string;
 };
@@ -26,6 +30,7 @@ type LocalGuideProps = {
 export function LocalGuide({
   project,
   origin,
+  voiceAddress,
   dashboardOrigin,
 }: LocalGuideProps) {
   return (
@@ -83,6 +88,14 @@ export function LocalGuide({
       </GuideSection>
       <GuideSection title="Add it to your site">
         <OtherDashboardNotice guide="local" dashboardOrigin={dashboardOrigin} />
+        <CopyAgentPrompt
+          prompt={buildLocalAgentPrompt({
+            projectName: project.name,
+            projectId: project.publicId,
+            origin,
+            voiceAddress,
+          })}
+        />
         <DevelopmentGuide project={project} origin={origin} />
       </GuideSection>
     </GuidePage>

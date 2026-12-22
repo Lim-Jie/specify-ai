@@ -139,6 +139,7 @@ function ProjectGuide({ projectId, hosting, voiceUrl }: ProjectGuideProps) {
             <LocalGuide
               project={project}
               origin={origin}
+              voiceAddress={voiceAddress}
               dashboardOrigin={dashboardOrigin}
             />
           );

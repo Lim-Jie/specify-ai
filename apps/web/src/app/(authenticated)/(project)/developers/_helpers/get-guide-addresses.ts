@@ -7,8 +7,9 @@ export type Hosting = "cloud" | "self-hosted" | "local";
 // Stand in for a server the reader has not set up yet, as in .env.docker.example.
 const SELF_HOSTED_ORIGIN = "https://specify.example.com";
 const SELF_HOSTED_VOICE = "wss://livekit.example.com";
-// Where `pnpm dev:all` opens the dashboard.
+// Where `pnpm dev:all` opens the dashboard and runs LiveKit.
 const LOCAL_ORIGIN = "http://localhost:3100";
+const LOCAL_VOICE = "ws://localhost:7880";
 const CLOUD_VOICE = PRODUCT_ORIGIN.replace("https://", "wss://*.");
 
 /** Who runs the dashboard at an origin, or null for the server render, which has none. */
@@ -54,14 +55,12 @@ export function getGuideAddresses({
             voiceAddress: publicVoice ?? SELF_HOSTED_VOICE,
           }
         : { origin: SELF_HOSTED_ORIGIN, voiceAddress: SELF_HOSTED_VOICE };
-    case "local":
-      // A site on localhost sends no security policy, so it needs no voice address.
+    case "local": {
+      const isLocal = getDashboardHosting(instanceOrigin) === "local";
       return {
-        origin:
-          getDashboardHosting(instanceOrigin) === "local"
-            ? instanceOrigin
-            : LOCAL_ORIGIN,
-        voiceAddress: null,
+        origin: isLocal ? instanceOrigin : LOCAL_ORIGIN,
+        voiceAddress: isLocal && voiceUrl ? voiceUrl : LOCAL_VOICE,
       };
+    }
   }
 }
