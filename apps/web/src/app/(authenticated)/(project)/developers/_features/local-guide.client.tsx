@@ -25,6 +25,8 @@ type LocalGuideProps = {
   voiceAddress: string | null;
   /** The origin of the dashboard showing the guide. */
   dashboardOrigin: string;
+  /** The folder Specify runs from, when the dashboard can tell. */
+  checkoutPath: string | null;
 };
 
 export function LocalGuide({
@@ -32,6 +34,7 @@ export function LocalGuide({
   origin,
   voiceAddress,
   dashboardOrigin,
+  checkoutPath,
 }: LocalGuideProps) {
   return (
     <GuidePage
@@ -94,6 +97,7 @@ export function LocalGuide({
             projectId: project.publicId,
             origin,
             voiceAddress,
+            checkoutPath,
           })}
         />
         <DevelopmentGuide project={project} origin={origin} />

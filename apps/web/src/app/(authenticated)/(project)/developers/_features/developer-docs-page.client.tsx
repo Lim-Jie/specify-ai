@@ -35,11 +35,14 @@ type DeveloperDocsPageProps = {
   hosting: Hosting;
   /** Where browsers reach this dashboard's voice server, if it has one. */
   voiceUrl: string | null;
+  /** The folder a dashboard in development runs from, for the Local guide. */
+  checkoutPath?: string | null;
 };
 
 export function DeveloperDocsPage({
   hosting,
   voiceUrl,
+  checkoutPath = null,
 }: DeveloperDocsPageProps) {
   const { activeProject, isPending } = useActiveProject();
 
@@ -72,6 +75,7 @@ export function DeveloperDocsPage({
         projectId={activeProject.id}
         hosting={hosting}
         voiceUrl={voiceUrl}
+        checkoutPath={checkoutPath}
       />
     </DashboardPageContent>
   );
@@ -81,9 +85,15 @@ type ProjectGuideProps = {
   projectId: string;
   hosting: Hosting;
   voiceUrl: string | null;
+  checkoutPath: string | null;
 };
 
-function ProjectGuide({ projectId, hosting, voiceUrl }: ProjectGuideProps) {
+function ProjectGuide({
+  projectId,
+  hosting,
+  voiceUrl,
+  checkoutPath,
+}: ProjectGuideProps) {
   const trpc = useTRPC();
   const dashboardOrigin = useInstanceOrigin();
   const { origin, voiceAddress } = getGuideAddresses({
@@ -141,6 +151,7 @@ function ProjectGuide({ projectId, hosting, voiceUrl }: ProjectGuideProps) {
               origin={origin}
               voiceAddress={voiceAddress}
               dashboardOrigin={dashboardOrigin}
+              checkoutPath={checkoutPath}
             />
           );
       }
