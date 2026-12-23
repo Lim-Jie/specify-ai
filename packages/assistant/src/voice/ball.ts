@@ -83,7 +83,7 @@ export function createBall({ palette }: { palette: BallPalette }): Ball {
 
   /** Without WebGL: the same colours, standing still. */
   function paintFlat() {
-    element.style.background = `linear-gradient(${palette.light} 12%, ${palette.sky} 52%, ${palette.deep})`;
+    canvas.style.background = `linear-gradient(${palette.light} 12%, ${palette.sky} 52%, ${palette.deep})`;
   }
 
   function draw() {

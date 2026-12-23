@@ -64,7 +64,7 @@ describe("createPanelTranscript", () => {
     drag(300, -900);
     expect(transcript.element.style.height).toBe("340px");
     drag(300, 1500);
-    expect(transcript.element.style.height).toBe("48px");
+    expect(transcript.element.style.height).toBe("78px");
   });
 
   it("grows the other way at the top of the window", () => {

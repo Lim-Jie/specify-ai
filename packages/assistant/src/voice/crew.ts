@@ -1,4 +1,5 @@
 import { createElement } from "../dom.js";
+import { addPath, createSvg } from "../menu-art.js";
 import { BALL_PALETTES, createBall } from "./ball.js";
 import type { Ball } from "./ball.js";
 
@@ -7,11 +8,15 @@ const MEMBERS = {
     name: "Consultant",
     role: "Talks with you and writes the comments.",
     palette: BALL_PALETTES.blue,
+    eyes: "M5.3 8.6q1.9-1.5 3.8 0M14.9 8.6q1.9-1.5 3.8 0",
+    mouth: "M14.3 12.6a2.9 2.9 0 1 0 0 4.4",
   },
   developer: {
     name: "Developer",
     role: "Makes live edits, seen in the AI view.",
     palette: BALL_PALETTES.orange,
+    eyes: "M4.9 8.2h0M7.2 8.2h2.1M14.7 8.2h2.1M19.1 8.2h0",
+    mouth: "M10.1 12v5.6h1.5a2.8 2.8 0 0 0 0-5.6z",
   },
 } as const;
 
@@ -23,8 +28,14 @@ const MOVE_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 const NEXT_LEAVES_AFTER_MS = 240;
 
 function createMember(member: CrewMember) {
-  const { name, role, palette } = MEMBERS[member];
+  const { name, role, palette, eyes, mouth } = MEMBERS[member];
   const ball = createBall({ palette });
+  // Who it is while it waits: the face that the dashboard's icon for a user
+  // gives this name, which is its eyes over its first letter.
+  const marks = createSvg("marks", 24);
+  addPath(marks, "eyes", eyes);
+  addPath(marks, "mouth", mouth);
+  ball.element.append(marks);
   const place = createElement("span", { className: "crew-place" });
   const item = createElement(
     "li",
@@ -86,9 +97,9 @@ function createGlide(balls: readonly Ball[]) {
 }
 
 /**
- * Who there is: a ball each. They wait in a row without their colour, and the
- * one at work comes down to be the assistant's face, while the row closes over
- * its place. That is the Consultant whenever nobody else works, as it is the
+ * Who there is: a ball each. They wait in a column without their colour, and
+ * the one at work comes down to be the assistant's face, while the column closes
+ * over its place. That is the Consultant whenever nobody else works, as it is the
  * one who listens.
  */
 export function createCrew() {

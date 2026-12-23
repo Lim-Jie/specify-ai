@@ -64,7 +64,7 @@ const ART = {
 
 export type ArtName = keyof typeof ART;
 
-function createSvg(className: string, size: number) {
+export function createSvg(className: string, size: number) {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("class", className);
   svg.setAttribute("viewBox", "0 0 24 24");
@@ -74,7 +74,7 @@ function createSvg(className: string, size: number) {
   return svg;
 }
 
-function addPath(svg: SVGElement, className: string, d: string) {
+export function addPath(svg: SVGElement, className: string, d: string) {
   const path = document.createElementNS(SVG_NS, "path");
   path.setAttribute("class", className);
   path.setAttribute("d", d);

@@ -75,10 +75,14 @@ export function createPanel(
   /** For the change that waits for an answer. */
   const changeSlot = createElement("div", { className: "panel-change" });
 
-  const head = createElement("header", { className: "panel-head" }, [
+  // Who waits stands over who is at work, with what is said beside them.
+  const top = createElement("div", { className: "panel-top" }, [
     crew.element,
-    log,
-    createIconButton("collapse", "Hide the assistant", actions.onCollapse),
+    transcript.element,
+    createElement("div", { className: "panel-tools" }, [
+      createIconButton("collapse", "Hide the assistant", actions.onCollapse),
+      log,
+    ]),
   ]);
   const talk = createElement("div", { className: "talk" }, [
     createElement("div", { className: "stage" }, [face]),
@@ -89,7 +93,7 @@ export function createPanel(
   const element = createElement(
     "section",
     { className: "panel", attributes: { "aria-label": "Assistant" } },
-    [transcript.handle, changeSlot, head, transcript.element, noticeLine, talk],
+    [transcript.handle, changeSlot, top, noticeLine, talk],
   );
 
   let current: VoiceState = "connecting";

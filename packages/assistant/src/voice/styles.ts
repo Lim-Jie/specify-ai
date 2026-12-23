@@ -56,10 +56,10 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
     animation: panel-in 0.26s cubic-bezier(0.2, 0.9, 0.25, 1);
   }
   @keyframes panel-in { from { opacity: 0; transform: scale(0.9); } }
-  .panel-head { display: flex; align-items: center; gap: 2px; padding: 4px 0 10px 6px; }
-  .panel-head .icon-button { width: 32px; height: 32px; color: var(--muted); }
-  .panel-head .icon-button:hover, .panel-head .icon-button:focus-visible { color: var(--text); }
-  .panel-head .crew { margin-right: auto; }
+  .panel-top { display: flex; align-items: stretch; gap: 6px; padding-top: 4px; }
+  .panel-tools { display: grid; flex: none; align-content: start; gap: 2px; }
+  .panel-tools .icon-button { width: 32px; height: 32px; color: var(--muted); }
+  .panel-tools .icon-button:hover, .panel-tools .icon-button:focus-visible { color: var(--text); }
   .who { display: grid; flex: 1; min-width: 0; padding-left: 4px; line-height: 18px; }
   .who strong { font-weight: 600; }
   .state { color: var(--muted); font-size: 13px; }
@@ -83,18 +83,23 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   .model-row[aria-checked="true"] svg { visibility: visible; }
   .model-row .model-time { font-weight: 400; }
 
-  .crew { display: flex; gap: 10px; min-height: 30px; padding: 0; list-style: none; }
+  /* As wide as the stage under it. Room for one more, who comes back before the next one leaves. */
+  .crew { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; width: 56px; min-height: 78px; padding: 0; list-style: none; }
   .crew-member { position: relative; border-radius: 50%; }
   .crew-member:focus-visible { box-shadow: 0 0 0 2px var(--text); }
-  .crew-place { display: block; width: 30px; height: 30px; }
-  .panel .ball { position: relative; z-index: 1; transition: filter 0.45s, opacity 0.45s; }
+  .crew-place { display: block; width: 34px; height: 34px; }
+  .panel .ball { position: relative; z-index: 1; }
   /* Faded into the panel, whatever its colour is there. */
-  .crew-place .ball { opacity: 0.17; filter: grayscale(1); }
+  .crew-place .ball canvas { opacity: 0.17; filter: grayscale(1); animation: ball-rest 0.45s ease-out; }
+  @keyframes ball-rest { from { opacity: 1; filter: none; } }
+  .marks { display: none; }
+  .crew-place .marks { position: absolute; inset: 0; display: block; width: 100%; height: 100%; fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; animation: marks-in 0.45s ease-out; }
+  @keyframes marks-in { from { opacity: 0; } }
   .crew-role {
     position: absolute;
     z-index: 2;
-    bottom: calc(100% + 14px);
-    left: 0;
+    bottom: 0;
+    left: calc(100% + 12px);
     display: grid;
     gap: 1px;
     width: 200px;
@@ -136,12 +141,14 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   .panel-handle::before { content: ""; width: 36px; height: 4px; border-radius: 2px; background: var(--line-strong); transition: background-color 0.15s, width 0.15s; }
   .panel-handle::after { content: ""; position: absolute; inset: -10px 0 -2px; }
   .panel-handle:hover::before, .panel-handle:focus-visible::before { width: 48px; background: var(--text); }
-  .panel .entries { flex: none; gap: 8px; max-height: 120px; padding: 12px 6px 6px; mask-image: linear-gradient(transparent, #000 12px); scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  .panel .entries { flex: 1; min-width: 0; gap: 8px; max-height: 120px; padding: 12px 4px 8px; mask-image: linear-gradient(transparent, #000 12px); scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  /* Next to who said it, until there is more than fits. */
+  .panel .entries > :first-child { margin-top: auto; }
   .panel .entries[data-sized] { max-height: 45vh; }
   .panel .entry, .panel .entry.user { max-width: none; }
   .panel .entry.user { align-self: stretch; padding: 0; background: none; color: var(--body); }
   /* The answer comes first, and the last words are still there. */
-  .panel:has(.change-row:not([hidden])) .entries:not([data-sized]) { max-height: 58px; }
+  .panel:has(.change-row:not([hidden])) .entries:not([data-sized]) { max-height: 78px; }
   .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Words still being said. */
   .live::after {

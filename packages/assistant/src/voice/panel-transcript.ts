@@ -2,7 +2,8 @@ import { createElement } from "../dom.js";
 import { createEntries } from "./entries.js";
 import type { Message } from "./transcript.js";
 
-const LEAST_HEIGHT = 48;
+/** As tall as the two places of the agents beside it. */
+const LEAST_HEIGHT = 78;
 const MOST_HEIGHT = 340;
 /** The page behind it stays in sight. */
 const MOST_OF_WINDOW = 0.45;
