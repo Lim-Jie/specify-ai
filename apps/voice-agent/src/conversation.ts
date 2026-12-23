@@ -626,7 +626,9 @@ function createSession(input: Parameters<typeof createStt>[0]) {
     vad: new inference.VAD({ model: "silero" }),
     turnHandling: {
       turnDetection: new inference.TurnDetector({ version: "v1-mini" }),
-      interruption: { mode: "vad" },
+      // One word over a reply, such as an "okay" while the Developer works,
+      // goes unheard: it would stop both Claudes.
+      interruption: { mode: "vad", minWords: 2 },
       // It would send Claude the same words twice.
       preemptiveGeneration: { enabled: false },
     },
