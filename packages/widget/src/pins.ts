@@ -77,7 +77,13 @@ export function resolveTarget(
 ) {
   const strategies = item.metadata?.selectors as SelectorStrategies | undefined;
   if (!item.selector && !strategies) return null;
-  return resolveElement(item.selector, strategies, page);
+  const description = item.metadata?.elementDescription;
+  return resolveElement(
+    item.selector,
+    strategies,
+    page,
+    typeof description === "string" ? description : undefined,
+  );
 }
 
 /**

@@ -34,6 +34,21 @@ function describeElement(el: Element): string {
   return desc;
 }
 
+const squash = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/**
+ * Whether the element still fits a description `describeElement` wrote, runs
+ * of white space counting as one. A bare tag name, as the assistant writes for
+ * text the site keeps private, needs only the tag.
+ */
+export function fitsDescription(element: Element, description: string) {
+  const wanted = squash(description);
+  return (
+    wanted === element.tagName.toLowerCase() ||
+    wanted === squash(describeElement(element))
+  );
+}
+
 /**
  * Collects text content from the element and its immediate siblings,
  * separated by " | ", truncated to maxLength.

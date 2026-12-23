@@ -1,6 +1,12 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { hasSelection, numberPins, readPinArea } from "./pins.js";
+import {
+  hasSelection,
+  numberPins,
+  readPinArea,
+  resolveTarget,
+} from "./pins.js";
 
 describe("numberPins", () => {
   it("numbers the pins from 1 in creation order, whatever the list order", () => {
@@ -91,5 +97,33 @@ describe("hasSelection", () => {
     expect(
       hasSelection({ ...none, metadata: { selectors: { css: ".toast" } } }),
     ).toBe(true);
+  });
+});
+
+describe("resolveTarget", () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ width: 100, height: 20 }),
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = "";
+  });
+
+  it("finds nothing where the remembered position now holds another element", () => {
+    document.body.innerHTML = `<ul><li>Banana</li><li>Cherry</li></ul>`;
+    const position = "body > ul > li:nth-of-type(2)";
+
+    const target = resolveTarget({
+      selector: position,
+      metadata: {
+        elementDescription: 'li "Banana"',
+        selectors: { nthOfType: position },
+      },
+    });
+
+    expect(target).toBeNull();
   });
 });

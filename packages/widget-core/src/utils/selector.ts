@@ -1,3 +1,5 @@
+import { fitsDescription } from "./element-context.js";
+
 export type SelectorStrategies = {
   dataTestId?: string;
   name?: string;
@@ -236,25 +238,39 @@ export function generateSelector(el: Element): string {
 /**
  * Tries to find an element using the primary selector first, then falls back
  * to each strategy in priority order. Returns null if nothing matches. `page`
- * is the document to look in, such as that of a frame.
+ * is the document to look in, such as that of a frame. `description` is the
+ * `elementDescription` saved with the selectors.
+ *
+ * The nth-of-type path, or a selector that several visible elements fit, says
+ * little once the page has changed, so it finds only the one match that fits
+ * `description`, and nothing when none or several do. Without a description,
+ * several matches find nothing.
  */
 export function resolveElement(
   primarySelector: string | null,
   strategies?: SelectorStrategies,
   page: Document = document,
+  description?: string,
 ): Element | null {
   let hiddenFallback: Element | null = null;
 
   function resolveSelector(selector: string): Element | null {
     try {
       const matches = Array.from(page.querySelectorAll(selector));
-      if (matches.length === 0) return null;
+      const visible = matches.filter(isVisibleElement);
+      if (visible.length === 0) {
+        hiddenFallback ??= matches[0] ?? null;
+        return null;
+      }
 
-      const visibleMatch = matches.find(isVisibleElement) ?? null;
-      if (visibleMatch) return visibleMatch;
-
-      hiddenFallback ??= matches[0] ?? null;
-      return null;
+      if (visible.length === 1 && selector !== strategies?.nthOfType) {
+        return visible[0] ?? null;
+      }
+      const described = visible.filter(
+        (match) =>
+          description === undefined || fitsDescription(match, description),
+      );
+      return described.length === 1 ? (described[0] ?? null) : null;
     } catch {
       return null;
     }

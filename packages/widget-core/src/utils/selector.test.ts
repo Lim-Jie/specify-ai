@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { captureElementContext } from "./element-context.js";
 import {
   generateSelectors,
   isGeneratedId,
@@ -142,5 +143,96 @@ describe("generateSelectors with ids", () => {
 
     expect(best).toBe("body > nav:nth-of-type(2) > a:nth-of-type(2)");
     expect(resolveElement(best)).toBe(about);
+  });
+});
+
+describe("resolveElement after the page changed", () => {
+  function remember(selector: string) {
+    const element = elementOf(selector);
+    const { best, strategies } = generateSelectors(element);
+    const { elementDescription } = captureElementContext(element, strategies);
+    return { best, strategies, elementDescription };
+  }
+
+  it("finds nothing at a position that now holds another element", () => {
+    showPage(`<ul><li>Apple</li><li>Banana</li></ul>`);
+    const banana = remember("li + li");
+
+    showPage(`<ul><li>Banana</li><li>Cherry</li></ul>`);
+
+    expect(
+      resolveElement(
+        banana.best,
+        banana.strategies,
+        document,
+        banana.elementDescription,
+      ),
+    ).toBeNull();
+  });
+
+  it("finds the element at its position while it is still the one described", () => {
+    showPage(`<ul><li>Apple</li><li>Banana</li></ul>`);
+    const banana = remember("li + li");
+
+    showPage(`<ul><li>Apricot</li><li>Banana</li></ul>`);
+
+    expect(
+      resolveElement(
+        banana.best,
+        banana.strategies,
+        document,
+        banana.elementDescription,
+      ),
+    ).toBe(elementOf("li + li"));
+  });
+
+  it("accepts a bare tag name, as written for private text", () => {
+    showPage(`<ul><li>Apple</li><li>Banana</li></ul>`);
+    const { best, strategies } = remember("li + li");
+
+    expect(resolveElement(best, strategies, document, "li")).toBe(
+      elementOf("li + li"),
+    );
+  });
+
+  it("finds nothing where several visible elements fit and none is described", () => {
+    showPage(`<p class="note">One</p><p class="note">Two</p>`);
+
+    expect(resolveElement("p.note")).toBeNull();
+    expect(resolveElement("p.note", undefined, document, 'p "Three"')).toBe(
+      null,
+    );
+  });
+
+  it("picks the one of several visible elements that is described", () => {
+    showPage(`<p class="note">One</p><p class="note">Two</p>`);
+
+    expect(resolveElement("p.note", undefined, document, 'p "Two"')).toBe(
+      elementOf("p + p"),
+    );
+  });
+
+  it("prefers the visible twin over a hidden one", () => {
+    showPage(
+      `<p class="note" style="display: none">One</p><p class="note">Two</p>`,
+    );
+
+    expect(resolveElement("p.note")).toBe(elementOf("p + p"));
+  });
+
+  it("finds an element by a stable selector after its text changed", () => {
+    showPage(`<h1 class="hero-title">Welcome</h1>`);
+    const title = remember("h1");
+
+    showPage(`<h1 class="hero-title">Hello</h1>`);
+
+    expect(
+      resolveElement(
+        title.best,
+        title.strategies,
+        document,
+        title.elementDescription,
+      ),
+    ).toBe(elementOf("h1"));
   });
 });
