@@ -479,3 +479,37 @@ export async function createJiraIssue(
     statusCategory: detail.fields.status.statusCategory.key,
   };
 }
+
+/**
+ * Attaches a file to an issue. Jira blocks a multipart request without the
+ * `X-Atlassian-Token: no-check` header, and reads the file from the `file`
+ * part only. A file over the site's limit answers 413.
+ */
+export async function addJiraIssueAttachment(
+  accessToken: string,
+  cloudId: string,
+  issueId: string,
+  input: { file: Buffer; name: string; mimeType: string },
+): Promise<void> {
+  const path = `/rest/api/3/issue/${encodeURIComponent(issueId)}/attachments`;
+  const form = new FormData();
+  form.append(
+    "file",
+    new Blob([new Uint8Array(input.file)], { type: input.mimeType }),
+    input.name,
+  );
+
+  const res = await fetch(`${JIRA_API_GATEWAY}/${cloudId}${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: "application/json",
+      "X-Atlassian-Token": "no-check",
+    },
+    body: form,
+  });
+
+  if (!res.ok) {
+    throw new JiraRequestError(res.status, await res.text(), path);
+  }
+}

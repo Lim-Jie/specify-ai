@@ -10,7 +10,7 @@ import {
   readTitleFirstSentence,
 } from "@/app/_domains/feedback";
 import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
-import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
+import { buildScreenshotLink } from "../../_helpers/screenshot-link";
 import { buildFeedbackDashboardUrl } from "../../_helpers/build-feedback-dashboard-url";
 import { findAwaitedFeedback } from "../../_helpers/find-awaited-feedback";
 import { isNarratedRecordingRemoved } from "../../_helpers/is-narrated-recording-removed";
@@ -78,12 +78,12 @@ export const createGitHubIssue = inngest.createFunction(
     const installation = gitHubLink.gitHubInstallation;
     const octokit = getInstallationOctokit(installation.installationId);
 
-    let screenshotUrl: string | null = null;
-    if (feedback.screenshot) {
-      screenshotUrl = await getSignedAssetUrl(feedback.screenshot, 3600);
-    }
+    // Lasting links rather than signed URLs, which stop opening after an hour.
+    const screenshotUrl = feedback.screenshot
+      ? buildScreenshotLink(feedback.id, "before")
+      : null;
     const screenshotAfterUrl = feedback.screenshotAfter
-      ? await getSignedAssetUrl(feedback.screenshotAfter, 3600)
+      ? buildScreenshotLink(feedback.id, "after")
       : null;
 
     const dashboardUrl = buildFeedbackDashboardUrl(feedback);
