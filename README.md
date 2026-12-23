@@ -29,6 +29,17 @@ Specify runs three ways, and the dashboard has a guide for each under **Develope
 
 On each, create a project, turn the voice assistant on in its settings, and copy the snippet into your site's root layout. Then add a user and send them their invite: the site's address with `/?specify`, and a PIN. `apps/web/.env.example` and `apps/voice-agent/.env.example` explain each setting. Without a speech key, listening and speaking run on your machine.
 
+### Update a self-hosted server
+
+Back up first: each start applies the new version's database changes. The second line copies the uploaded files, and is not needed when they are kept in S3.
+
+```bash
+docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > specify-$(date +%F).dump
+docker compose cp app:/data/storage ./storage-$(date +%F)
+git pull
+docker compose up -d --build
+```
+
 ## Layout
 
 | Path                      | What it is                                                                  |
