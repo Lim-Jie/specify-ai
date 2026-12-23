@@ -34,10 +34,10 @@ model JiraInstallation {
   reconnectNotifiedAt DateTime?
 
   // Addresses this installation's inbound webhook endpoint (/api/webhooks/jira/{token}).
-  // Jira Cloud dynamic webhooks are unsigned, so an unguessable URL is the only
-  // thing standing between the endpoint and the open internet — hence a secret
-  // random value rather than the installation id. Nullable because it is minted
-  // on the first registration, not at install time.
+  // A secret random value rather than the installation id, so the address names
+  // the installation without being guessable; each delivery also carries a JWT
+  // signed with the client secret. Nullable because it is minted on the first
+  // registration, not at install time.
   webhookToken String? @unique
 
   installedById String?

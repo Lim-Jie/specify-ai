@@ -286,9 +286,9 @@ export async function transitionJiraIssue(
  * Reads an issue's current status straight from Jira. Returns null when the issue
  * is gone (404) — the inbound sync path treats that as a deletion.
  *
- * This is the "re-fetch before apply" primitive: Jira webhook payloads are
- * unsigned, so the payload is only ever used to learn *which* issue to look at,
- * never what its status is (ADR 0008 / PRD #7).
+ * This is the "re-fetch before apply" primitive: a webhook payload is only
+ * ever used to learn *which* issue to look at, never what its status is, so a
+ * delivery from a leaked address cannot set a status (ADR 0008 / PRD #7).
  */
 export async function fetchJiraIssueStatus(
   accessToken: string,

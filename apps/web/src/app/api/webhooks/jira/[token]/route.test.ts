@@ -5,10 +5,12 @@
  * responses only, never on how the handler reaches them.
  *
  * A test here that has to change is a broken contract, not a test to update: a
- * newly rejected delivery starts a retry storm on Jira's side.
+ * newly rejected delivery starts a retry storm on Jira's side. The one change
+ * so far is the bearer JWT Atlassian documents for OAuth 2.0 app webhooks,
+ * which every delivery below now carries.
  */
 
-import { createHash } from "crypto";
+import { createHash, createHmac } from "crypto";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,6 +19,10 @@ const DELIVERY_ID = "delivery_1";
 const INSTALLATION_ID = "installation-1";
 const ISSUE_ID = "10001";
 const ROUTE_URL = "https://app.test/api/webhooks/jira";
+const CLIENT_SECRET = "jira-client-secret";
+const CLOUD_ID = "cloud-1";
+
+vi.stubEnv("JIRA_CLIENT_SECRET", CLIENT_SECRET);
 
 const jiraWebhookPrisma = {
   rateLimit: { create: vi.fn() },
@@ -37,17 +43,47 @@ type WebhookRequestInit = {
   token?: string;
   deliveryId?: string | null;
   rawBody?: string;
+  authorization?: string | null;
 };
+
+function signedJwt(
+  claims: Record<string, unknown>,
+  secret = CLIENT_SECRET,
+): string {
+  const encode = (part: unknown) =>
+    Buffer.from(JSON.stringify(part)).toString("base64url");
+  const unsigned = `${encode({ alg: "HS256", typ: "JWT" })}.${encode(claims)}`;
+  const signature = createHmac("sha256", secret)
+    .update(unsigned)
+    .digest("base64url");
+  return `${unsigned}.${signature}`;
+}
+
+function bearer(claims: Record<string, unknown> = {}, secret?: string) {
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  return `Bearer ${signedJwt(
+    {
+      iss: "jira-client-id",
+      iat: nowSeconds,
+      exp: nowSeconds + 180,
+      context: { cloudId: CLOUD_ID },
+      ...claims,
+    },
+    secret,
+  )}`;
+}
 
 function webhookRequest(init: WebhookRequestInit = {}) {
   const {
     token = WEBHOOK_TOKEN,
     deliveryId = DELIVERY_ID,
     rawBody = issuePayload("jira:issue_updated"),
+    authorization = bearer(),
   } = init;
 
   const headers = new Headers({ "content-type": "application/json" });
   if (deliveryId) headers.set("x-atlassian-webhook-identifier", deliveryId);
+  if (authorization) headers.set("authorization", authorization);
 
   const request = new NextRequest(`${ROUTE_URL}/${token}`, {
     method: "POST",
@@ -66,6 +102,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   jiraWebhookPrisma.jiraInstallation.findUnique.mockResolvedValue({
     id: INSTALLATION_ID,
+    cloudId: CLOUD_ID,
   });
   jiraWebhookPrisma.rateLimit.create.mockResolvedValue({});
   inngestSendDouble.mockResolvedValue(undefined);
@@ -90,8 +127,42 @@ describe("POST /api/webhooks/jira/[token]", () => {
 
     expect(jiraWebhookPrisma.jiraInstallation.findUnique).toHaveBeenCalledWith({
       where: { webhookToken: WEBHOOK_TOKEN },
-      select: { id: true },
+      select: { id: true, cloudId: true },
     });
+  });
+
+  it.each([
+    ["carries no bearer token", null],
+    ["is signed with another secret", bearer({}, "another-secret")],
+    ["has expired", bearer({ exp: Math.floor(Date.now() / 1000) - 3600 })],
+    [
+      "was issued for another Jira site",
+      bearer({ context: { cloudId: "cloud-2" } }),
+    ],
+    ["is not a JWT", "Bearer not-a-jwt"],
+  ])("refuses a delivery whose token %s", async (_, authorization) => {
+    const response = await POST(...webhookRequest({ authorization }));
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toEqual({
+      error: "Invalid signature",
+    });
+    expect(jiraWebhookPrisma.rateLimit.create).not.toHaveBeenCalled();
+    expect(inngestSendDouble).not.toHaveBeenCalled();
+  });
+
+  it("refuses to read deliveries while the client secret is not configured", async () => {
+    vi.stubEnv("JIRA_CLIENT_SECRET", "");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const response = await POST(...webhookRequest());
+
+      expect(response.status).toBe(500);
+      expect(inngestSendDouble).not.toHaveBeenCalled();
+    } finally {
+      vi.stubEnv("JIRA_CLIENT_SECRET", CLIENT_SECRET);
+    }
   });
 
   it("rejects a body it cannot read as JSON", async () => {
