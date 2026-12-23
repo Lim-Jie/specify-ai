@@ -48,4 +48,25 @@ describe("generateSelectors of the assistant", () => {
 
     expect(best).toBe("body > div:nth-of-type(2)");
   });
+
+  it("starts no path at an id React generated", () => {
+    const page = framePage(`<div id="_r_1_"><p>One</p><p>Two</p></div>`);
+
+    const { best, strategies } = generateSelectors(elementOf(page, "p + p"));
+
+    expect(strategies.id).toBeUndefined();
+    expect(best).toBe("body > div > p:nth-of-type(2)");
+  });
+
+  it("starts the path only at an id the page uses once", () => {
+    const page = framePage(`
+      <nav id="menu"><a>Home</a><a>About</a></nav>
+      <nav id="menu"><a>Home</a><a>About</a></nav>`);
+    const about = elementOf(page, "nav + nav > a + a");
+
+    const { best } = generateSelectors(about);
+
+    expect(best).toBe("body > nav:nth-of-type(2) > a:nth-of-type(2)");
+    expect([...page.querySelectorAll(best)]).toEqual([about]);
+  });
 });

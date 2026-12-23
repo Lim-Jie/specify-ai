@@ -76,6 +76,8 @@ export {
 export {
   generateSelector,
   generateSelectors,
+  isGeneratedId,
+  isUniqueIn,
   isUnstableClass,
   resolveElement,
 } from "./utils/selector.js";
