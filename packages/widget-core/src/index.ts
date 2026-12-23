@@ -79,6 +79,7 @@ export {
   isGeneratedId,
   isUniqueIn,
   isUnstableClass,
+  nthOfTypeStep,
   resolveElement,
 } from "./utils/selector.js";
 export type { SelectorStrategies } from "./utils/selector.js";

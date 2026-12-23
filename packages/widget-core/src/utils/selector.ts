@@ -10,10 +10,42 @@ export type SelectorStrategies = {
   nthOfType?: string;
 };
 
-/** Whether a selector matches exactly one element of `page`. */
+/**
+ * Whether React keeps the element out of sight but in the page: it hides an
+ * `<Activity mode="hidden">` with an inline `display: none !important`, and
+ * Next.js Cache Components keep up to two earlier pages that way, after the
+ * current one.
+ */
+function isHiddenByReact(element: Element) {
+  const view = element.ownerDocument.defaultView;
+  if (!view || !(element instanceof view.HTMLElement)) return false;
+  const { style } = element;
+  return (
+    style.getPropertyValue("display") === "none" &&
+    style.getPropertyPriority("display") === "important"
+  );
+}
+
+/** Whether the element is in a copy of a page that React keeps hidden. */
+function isInHiddenCopy(element: Element) {
+  for (
+    let current: Element | null = element;
+    current;
+    current = current.parentElement
+  ) {
+    if (isHiddenByReact(current)) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether a selector matches exactly one element of `page`, leaving out the
+ * copies React keeps hidden, which a fresh load of the page does not have.
+ */
 export function isUniqueIn(page: Document, selector: string) {
   try {
-    return page.querySelectorAll(selector).length === 1;
+    const matches = Array.from(page.querySelectorAll(selector));
+    return matches.filter((match) => !isInHiddenCopy(match)).length === 1;
   } catch {
     return false;
   }
@@ -90,6 +122,24 @@ export function isGeneratedId(id: string) {
   );
 }
 
+/**
+ * The `:nth-of-type()` step of an element among its siblings. It counts from
+ * the end when a copy React keeps hidden comes before the element and none
+ * after it, so it fits the page with and without those copies.
+ */
+export function nthOfTypeStep(element: Element) {
+  const twins = Array.from(element.parentElement?.children ?? []).filter(
+    (child) => child.tagName === element.tagName,
+  );
+  if (twins.length < 2) return "";
+  const at = twins.indexOf(element);
+  const hasCopyBefore = twins.slice(0, at).some(isHiddenByReact);
+  const hasCopyAfter = twins.slice(at + 1).some(isHiddenByReact);
+  return hasCopyBefore && !hasCopyAfter
+    ? `:nth-last-of-type(${twins.length - at})`
+    : `:nth-of-type(${at + 1})`;
+}
+
 function isVisibleElement(el: Element): boolean {
   const view = el.ownerDocument.defaultView;
   if (!view || !(el instanceof view.HTMLElement)) return true;
@@ -108,28 +158,14 @@ function buildNthOfTypePath(el: Element): string {
   let current: Element | null = el;
 
   while (current && current !== document.documentElement) {
-    let selector = current.tagName.toLowerCase();
-
     const idSelector = current.id && `#${CSS.escape(current.id)}`;
     if (idSelector && !isGeneratedId(current.id) && isUnique(idSelector)) {
       parts.unshift(idSelector);
       break;
     }
 
-    const parent: Element | null = current.parentElement;
-    if (parent) {
-      const tag = current.tagName;
-      const siblings = Array.from(parent.children).filter(
-        (child) => child.tagName === tag,
-      );
-      if (siblings.length > 1) {
-        const index = siblings.indexOf(current) + 1;
-        selector += `:nth-of-type(${index})`;
-      }
-    }
-
-    parts.unshift(selector);
-    current = parent;
+    parts.unshift(`${current.tagName.toLowerCase()}${nthOfTypeStep(current)}`);
+    current = current.parentElement;
   }
 
   return parts.join(" > ");

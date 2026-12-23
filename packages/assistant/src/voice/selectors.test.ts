@@ -69,4 +69,23 @@ describe("generateSelectors of the assistant", () => {
     expect(best).toBe("body > nav:nth-of-type(2) > a:nth-of-type(2)");
     expect([...page.querySelectorAll(best)]).toEqual([about]);
   });
+
+  it("leaves pages React keeps hidden out of the unique test and the position", () => {
+    const hiddenPage = (html: string) =>
+      `<div style="display: none !important">${html}</div>`;
+    const page = framePage(`
+      <div><h1 data-testid="title">Pricing</h1></div>
+      ${hiddenPage(`<h1 data-testid="title">Home</h1>`)}
+      <div><a>Contact</a></div>`);
+    const contact = elementOf(page, "a");
+
+    const { best } = generateSelectors(contact);
+
+    expect(generateSelectors(elementOf(page, "h1")).best).toBe(
+      '[data-testid="title"]',
+    );
+    expect([...page.querySelectorAll(best)]).toEqual([contact]);
+    page.body.innerHTML = `<div><h1>Pricing</h1></div><div><a>Contact</a></div>`;
+    expect([...page.querySelectorAll(best)]).toEqual([elementOf(page, "a")]);
+  });
 });

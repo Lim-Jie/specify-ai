@@ -236,3 +236,35 @@ describe("resolveElement after the page changed", () => {
     ).toBe(elementOf("h1"));
   });
 });
+
+describe("generateSelectors beside pages React keeps hidden", () => {
+  // Next.js Cache Components keep earlier pages after the current one, each
+  // hidden the way React hides an `<Activity mode="hidden">`.
+  const hiddenPage = (html: string) =>
+    `<div style="display: none !important">${html}</div>`;
+
+  it("leaves a hidden earlier page out of the unique test", () => {
+    showPage(`
+      <div><h1 data-testid="title">Pricing</h1></div>
+      ${hiddenPage(`<h1 data-testid="title">Home</h1>`)}`);
+
+    expect(generateSelectors(elementOf("h1")).best).toBe(
+      '[data-testid="title"]',
+    );
+  });
+
+  it("writes a position after the pages that fits with and without them", () => {
+    showPage(`
+      <div><p>Pricing</p></div>
+      ${hiddenPage(`<p>Home</p>`)}
+      ${hiddenPage(`<p>About</p>`)}
+      <div><a>Contact</a></div>`);
+    const contact = elementOf("a");
+
+    const { best } = generateSelectors(contact);
+
+    expect(resolveElement(best)).toBe(contact);
+    showPage(`<div><p>Pricing</p></div><div><a>Contact</a></div>`);
+    expect(resolveElement(best)).toBe(elementOf("a"));
+  });
+});

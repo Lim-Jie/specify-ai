@@ -2,6 +2,7 @@ import {
   isGeneratedId,
   isUniqueIn,
   isUnstableClass,
+  nthOfTypeStep,
 } from "@workspace/widget-core";
 import type { SelectorStrategies } from "@workspace/widget-core";
 
@@ -17,18 +18,13 @@ function nthOfTypePath(element: Element) {
     current && current !== page.documentElement;
     current = current.parentElement
   ) {
-    const { id, tagName, parentElement } = current;
+    const { id, tagName } = current;
     const idSelector = id && `#${CSS.escape(id)}`;
     if (idSelector && !isGeneratedId(id) && isUniqueIn(page, idSelector)) {
       parts.unshift(idSelector);
       break;
     }
-    const twins = [...(parentElement?.children ?? [])].filter(
-      (child) => child.tagName === tagName,
-    );
-    const nth =
-      twins.length > 1 ? `:nth-of-type(${twins.indexOf(current) + 1})` : "";
-    parts.unshift(`${tagName.toLowerCase()}${nth}`);
+    parts.unshift(`${tagName.toLowerCase()}${nthOfTypeStep(current)}`);
   }
   return parts.join(" > ");
 }
