@@ -1,6 +1,5 @@
-import { withoutAccessParam } from "@workspace/widget-core";
+import { isSamePage, withoutAccessParam } from "@workspace/widget-core";
 
-import { isSamePage } from "../page-url.js";
 import { briefChanges } from "./brief-changes.js";
 import type { createDrafts } from "./drafts.js";
 import { summarize } from "./element-summary.js";
