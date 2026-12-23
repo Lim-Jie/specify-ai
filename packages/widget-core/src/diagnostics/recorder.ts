@@ -50,8 +50,8 @@ export type DiagnosticsRecorderOptions = {
 
 /**
  * Framework-agnostic recorder that patches `console`, `fetch` and
- * `XMLHttpRequest` to keep a bounded, in-memory tail of console and network
- * activity. The React layer owns its lifecycle (start on mount, stop on
+ * `XMLHttpRequest`, and listens for errors nobody caught, to keep a bounded,
+ * in-memory tail of console and network activity. The React layer owns its lifecycle (start on mount, stop on
  * unmount). Recording failures are always swallowed — instrumentation must
  * never break the host page.
  */
@@ -132,9 +132,33 @@ export function createDiagnosticsRecorder(
     { method: string; url: string }
   >();
 
+  // As the browser's console words them. An uncaught error never passes
+  // through `console`, nor does one React reports from a render.
+  function recordUncaught(prefix: string, value: unknown) {
+    try {
+      pushConsole({
+        level: "error",
+        message: serializeArgs([prefix, value], maxMessageBytes),
+        timestamp: Date.now(),
+      });
+    } catch {
+      // Recording must never break the host page.
+    }
+  }
+  const onError = (event: ErrorEvent) => {
+    // Without the error itself, as for a script of another origin.
+    recordUncaught("Uncaught", event.error ?? event.message);
+  };
+  const onRejection = (event: PromiseRejectionEvent) => {
+    recordUncaught("Uncaught (in promise)", event.reason);
+  };
+
   function start() {
     if (started || typeof window === "undefined") return;
     started = true;
+
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onRejection);
 
     for (const level of CONSOLE_LEVELS) {
       const original = consoleTarget[level];
@@ -219,6 +243,9 @@ export function createDiagnosticsRecorder(
   function stop() {
     if (!started) return;
     started = false;
+
+    window.removeEventListener("error", onError);
+    window.removeEventListener("unhandledrejection", onRejection);
 
     for (const [level, original] of originalConsole) {
       consoleTarget[level] = original;
