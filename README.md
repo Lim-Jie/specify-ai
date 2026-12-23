@@ -31,7 +31,7 @@ On each, create a project, turn the voice assistant on in its settings, and copy
 
 ### Update a self-hosted server
 
-Back up first: each start applies the new version's database changes. The second line copies the uploaded files, and is not needed when they are kept in S3.
+Back up first: each start applies the new version's database changes. The second line copies the uploaded files, and is not needed when they are kept in S3. The last one waits up to 8 minutes for open voice conversations to end.
 
 ```bash
 docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > specify-$(date +%F).dump

@@ -108,6 +108,9 @@ services:
     restart: unless-stopped
     logging: *logging
     init: true
+    # A stop waits for open conversations to end, up to the drain timeout in
+    # apps/voice-agent/src/main.ts. Docker's own 10 seconds would cut them off.
+    stop_grace_period: 10m
     depends_on:
       app:
         condition: service_started

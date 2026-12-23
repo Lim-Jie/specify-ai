@@ -13,6 +13,12 @@ import { registerLocalModels } from "./speech/register-models.js";
 const MAX_CONVERSATIONS = 10;
 /** The longest wait for open conversations to close. */
 const CLOSE_MS = 10_000;
+/**
+ * How long a stop waits for open conversations to end before it closes them.
+ * Two minutes short of stop_grace_period in docker-compose.yml, after which
+ * Docker kills the process.
+ */
+const DRAIN_MS = 8 * 60_000;
 
 const config = readConfigOrExit();
 
@@ -54,6 +60,8 @@ cli.runApp(
     numIdleProcesses: 1,
     // LiveKit's ten seconds were not enough on a busy machine.
     initializeProcessTimeout: 60_000,
+    // LiveKit's own is an hour.
+    drainTimeout: DRAIN_MS,
     // LiveKit's own measure is the CPU of the machine, which one sentence of
     // local speech fills for a moment.
     loadFunc: (server) => {

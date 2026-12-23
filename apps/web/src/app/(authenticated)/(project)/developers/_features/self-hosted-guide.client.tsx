@@ -23,6 +23,7 @@ const UPDATE_COMMANDS = [
   `docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > specify-$(date +%F).dump`,
   "docker compose cp app:/data/storage ./storage-$(date +%F)",
   "git pull",
+  "# Waits up to 8 minutes for open voice conversations to end.",
   "docker compose up -d --build",
 ].join("\n");
 
