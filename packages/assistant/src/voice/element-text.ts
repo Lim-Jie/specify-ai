@@ -143,16 +143,20 @@ function fileName(element: Element) {
   return name ?? "";
 }
 
+/** The text of the first `<label>` of a field or a button. */
+function readLabel(element: Element) {
+  const labels =
+    "labels" in element ? (element.labels as NodeList | null) : null;
+  return labels?.[0] ? readText(labels[0] as Element) : "";
+}
+
 /** What a field is called, never what is in it. */
 export function readFieldName(element: Element) {
   if (isMasked(element)) return MASKED;
-  const labels =
-    "labels" in element ? (element.labels as NodeList | null) : null;
-  const label = labels?.[0] ? readText(labels[0] as Element) : "";
   return (
     labelledBy(element) ||
     readAttribute(element, ["aria-label"]) ||
-    label ||
+    readLabel(element) ||
     readAttribute(element, ["placeholder", "title", "name"])
   );
 }
@@ -182,6 +186,8 @@ export function readName(element: Element) {
     readAttribute(element, ["aria-label"]) ||
     readText(element) ||
     (image && !isPrivate ? readAlternative(image) : "") ||
+    // A checkbox or switch made of a button, named by the label beside it.
+    readLabel(element) ||
     readAttribute(element, ["title"])
   );
 }

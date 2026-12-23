@@ -93,7 +93,9 @@ export function kindOf(element: Element): ElementKind | null {
 
   if (tag === "input") return inputKind(element);
   if (tag === "textarea") return { role: "input", type: "field" };
-  if (tag === "select") return { role: "select", type: "field" };
+  if (tag === "select" || role === "combobox") {
+    return { role: "select", type: "field" };
+  }
   // An editor, with whatever it allows.
   if (element.matches(FIELDS)) return { role: "input", type: "field" };
 

@@ -68,6 +68,42 @@ describe("readOutline", () => {
     expect(outline).not.toContain("Shop");
   });
 
+  describe("a form whose controls are buttons, as Radix makes them", () => {
+    const FORM = `
+      <label for="size">Size</label>
+      <button type="button" role="combobox" id="size"><span>Large</span><svg></svg></button>
+      <button type="button" role="checkbox" id="terms"><svg></svg></button>
+      <label for="terms">Accept terms</label>
+      <button type="button" role="switch" id="mode"><span></span></button>
+      <label for="mode">Dark mode</label>`;
+
+    it("names each control by its label, never by the value picked", () => {
+      const { outline } = read(FORM);
+      for (const line of [
+        'select "Size"',
+        'checkbox "Accept terms"',
+        'switch "Dark mode"',
+      ]) {
+        expect(outline).toContain(line);
+      }
+      expect(outline).not.toContain("Large");
+    });
+
+    it("finds a control by its label", () => {
+      const { outline } = read(FORM, { query: "accept terms" });
+      expect(outline).toContain('checkbox "Accept terms"');
+    });
+  });
+
+  it("keeps the text of a label that names nothing it is for", () => {
+    const { outline } = read(`
+      <label for="nowhere">Shipping</label>
+      <label for="q">Find a product</label><input id="q" aria-label="Search">`);
+    expect(outline).toContain('text "Shipping"');
+    expect(outline).toContain('text "Find a product"');
+    expect(outline).toContain('input "Search"');
+  });
+
   it("says so when a query finds nothing", () => {
     const { outline } = read("<p>Text</p>", { query: "zebra" });
     expect(outline).toContain('Nothing on this page matches "zebra"');

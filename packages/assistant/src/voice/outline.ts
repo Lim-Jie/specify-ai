@@ -63,6 +63,14 @@ function describe(element: Element, context: VisitContext) {
   return { ...kind, text: readGroupName(element) };
 }
 
+/** Whether a label is the name of the control it is for, which tells its text. */
+function namesItsControl(label: Element, context: VisitContext) {
+  const control = "control" in label ? (label.control as Element | null) : null;
+  return (
+    control !== null && describe(control, context)?.text === readText(label)
+  );
+}
+
 function createVisitor() {
   let visited = 0;
 
@@ -109,8 +117,7 @@ function createVisitor() {
     }
     if (element.tagName === "svg") return [];
 
-    // The name of its field says the same.
-    if (element.tagName === "LABEL" && "control" in element) {
+    if (element.tagName === "LABEL" && namesItsControl(element, inner)) {
       return visitChildren(element, { ...inner, told: "all" });
     }
     if (told === "none" && hasOwnText(element)) {

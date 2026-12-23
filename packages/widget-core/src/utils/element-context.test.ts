@@ -30,6 +30,10 @@ describe("captureElementContext", () => {
     ["<p data-specify-block>Siti</p><p id='target'>Name</p>", "#target"],
     ["<div id='target' contenteditable='true'><p>Siti</p></div>", "#target"],
     ["<textarea id='target'>Siti</textarea>", "#target"],
+    [
+      "<button id='target' role='combobox'><span>Siti</span></button>",
+      "#target",
+    ],
     ["<p id='target'>Note</p><div><textarea>Siti</textarea></div>", "#target"],
     [
       "<img id='target' data-specify-mask alt='Photo of Siti' src='/a.jpg'>",

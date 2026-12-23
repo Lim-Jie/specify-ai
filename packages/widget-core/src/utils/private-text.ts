@@ -7,9 +7,12 @@ export const BLOCK_ATTRIBUTE = "data-specify-block";
 export const MASK_ATTRIBUTE = "data-specify-mask";
 export const MASKED = "[masked]";
 
-/** What a User typed is never read, whatever the field. */
+/**
+ * What a User typed or picked is never read, whatever the field. A select of
+ * its own, such as the one of Radix, shows the picked value as its text.
+ */
 export const FIELDS =
-  'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+  'input, textarea, select, [role="combobox"], [contenteditable]:not([contenteditable="false"])';
 
 const PRIVATE = `[${MASK_ATTRIBUTE}], [${BLOCK_ATTRIBUTE}]`;
 
