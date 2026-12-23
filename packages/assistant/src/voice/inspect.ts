@@ -1,7 +1,13 @@
 import { TRIAL_STYLE_PROPERTIES } from "@workspace/voice-protocol";
 
 import { labelOf } from "./element-summary.js";
-import { isMasked, MASKED, readText, styleOf } from "./element-text.js";
+import {
+  isInField,
+  isMasked,
+  MASKED,
+  readText,
+  styleOf,
+} from "./element-text.js";
 import type { ElementRefs } from "./element-refs.js";
 import { readLook } from "./trial-edits.js";
 import { toHex } from "./colour.js";
@@ -10,6 +16,8 @@ const MAX_HTML_LENGTH = 3000;
 const MAX_DEPTH = 4;
 const MAX_THEME_COLOURS = 30;
 const SHOWN_ATTRIBUTES = ["class", "role", "aria-label", "placeholder", "type"];
+// They say what is inside, which a masked element keeps to itself.
+const NAMING_ATTRIBUTES = new Set(["aria-label", "placeholder"]);
 // What nearly every element has, so it says nothing about this one.
 const USUAL_LOOKS = new Set([
   "none",
@@ -45,12 +53,16 @@ const UNSEEN = "script, style, link, meta, noscript, template";
 /** The HTML as a developer would sketch it, without anything private. */
 function sketch(element: Element, refs: ElementRefs, depth: number): string {
   const tag = element.localName;
+  const masked = isMasked(element);
   const attributes = SHOWN_ATTRIBUTES.flatMap((name) => {
-    const value = element.getAttribute(name);
+    const value =
+      masked && NAMING_ATTRIBUTES.has(name) ? null : element.getAttribute(name);
     return value ? [` ${name}="${value.slice(0, 200)}"`] : [];
   }).join("");
   const open = `<${tag} ref=${refs.refOf(element)}${attributes}>`;
-  if (isMasked(element)) return `${open}${MASKED}</${tag}>`;
+  if (masked) return `${open}${MASKED}</${tag}>`;
+  // What a User typed is never read, whatever the field.
+  if (isInField(element)) return `${open}</${tag}>`;
   if (tag === "svg") return `${open}…</svg>`;
   if (element.children.length === 0 || depth === 0) {
     return `${open}${readText(element)}</${tag}>`;

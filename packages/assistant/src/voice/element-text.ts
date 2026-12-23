@@ -39,6 +39,11 @@ export function isMasked(element: Element) {
   return element.closest(PRIVATE) !== null;
 }
 
+/** Whether the element is a field or sits in one, such as a paragraph of an editor. */
+export function isInField(element: Element) {
+  return element.closest(FIELDS) !== null;
+}
+
 /** Whether the raw text of an element holds something that must not leave the page. */
 export function holdsPrivateText(element: Element) {
   const selector = `${PRIVATE}, ${FIELDS}`;
@@ -120,7 +125,7 @@ function squash(text: string) {
 
 /** The visible text of an element, or only the part on its own lines. */
 export function readText(element: Element, { inlineOnly = false } = {}) {
-  if (element.matches(FIELDS)) return "";
+  if (isInField(element)) return "";
   if (isMasked(element)) return MASKED;
   const parts: string[] = [];
   collect(element, parts, inlineOnly);
