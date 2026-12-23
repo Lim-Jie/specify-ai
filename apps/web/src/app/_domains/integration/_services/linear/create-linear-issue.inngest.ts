@@ -3,7 +3,7 @@ import {
   formatIssueTitle,
 } from "../../_helpers/github/format-issue-body";
 import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
-import { decryptToken } from "./token-crypto";
+import { getValidLinearAccessToken } from "./token-access";
 import { getLinearClient } from "./linear-client";
 import { getFeedbackStateId } from "./get-feedback-state-id";
 import { isLinearStateTypeMirroring } from "../../_helpers/linear/state-mapping";
@@ -24,6 +24,7 @@ import {
 } from "@/app/_domains/feedback";
 import { prisma } from "@workspace/db";
 import { inngest } from "@/server/inngest";
+import { rethrowDomainErrorsAsNonRetriable } from "@/server/errors/non-retriable";
 import {
   feedbackCreatedEvent,
   feedbackIntegrationIssueRequestedEvent,
@@ -75,7 +76,11 @@ export const createLinearIssue = inngest.createFunction(
       return { skipped: "linear_issue_already_exists" };
     }
 
-    const accessToken = decryptToken(link.linearInstallation.accessToken);
+    // A disconnected or refused Installation is a fact about the data, so the
+    // next attempt reads the same row; a Linear outage still retries.
+    const accessToken = await getValidLinearAccessToken(
+      link.linearInstallation.organizationId,
+    ).catch(rethrowDomainErrorsAsNonRetriable);
     const client = getLinearClient(accessToken);
 
     const status = FeedbackStatusEnum.parse(feedback.status);
