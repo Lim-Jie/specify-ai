@@ -19,17 +19,57 @@ function isUnique(selector: string): boolean {
   }
 }
 
+/** Words for how an element is at the moment, which a site sets and clears. */
+const STATE_WORDS = new Set([
+  "active",
+  "checked",
+  "closed",
+  "collapsed",
+  "current",
+  "disabled",
+  "expanded",
+  "focus",
+  "focused",
+  "hidden",
+  "hover",
+  "hovered",
+  "inactive",
+  "invisible",
+  "loading",
+  "next",
+  "open",
+  "opened",
+  "pressed",
+  "prev",
+  "previous",
+  "selected",
+  "show",
+  "shown",
+  "visible",
+]);
+
 /**
- * Returns true if a CSS class name looks auto-generated (CSS modules hash,
- * Tailwind JIT bracket syntax, etc.) and should not be used for stable selectors.
+ * Whether a class name should stay out of a selector: one a tool generated
+ * (a CSS module or CSS-in-JS hash, a Tailwind arbitrary value), or one that
+ * names a state, which later fits another element, such as another slide.
  */
-function isGeneratedClass(cls: string): boolean {
-  if (cls.startsWith("_")) return true;
-  // CSS module hash suffix: 5+ alphanumeric chars after a separator
-  if (/[_-][a-z0-9]{5,}$/i.test(cls)) return true;
-  // Tailwind arbitrary value syntax
-  if (cls.startsWith("[") || cls.includes(":[")) return true;
-  return false;
+export function isUnstableClass(name: string) {
+  if (name.startsWith("_") || name.startsWith("[") || name.includes(":[")) {
+    return true;
+  }
+  const words = name.split(/[-_]+/);
+  // A hash follows an authored name, and holds a digit or both cases, unlike
+  // the `title` of `hero-title`.
+  const isHash = (word: string) =>
+    /^[a-z\d]{5,}$/i.test(word) &&
+    (/\d/.test(word) || (/[a-z]/.test(word) && /[A-Z]/.test(word)));
+  if (words.slice(1).some(isHash)) return true;
+  const lastWord = name
+    .replace(/([a-z\d])([A-Z])/g, "$1-$2")
+    .toLowerCase()
+    .split(/[-_]+/)
+    .at(-1);
+  return STATE_WORDS.has(lastWord ?? "");
 }
 
 /**
@@ -147,7 +187,7 @@ export function generateSelectors(el: Element): {
 
   // 6. Stable CSS classes
   const stableClasses = Array.from(el.classList).filter(
-    (cls) => !isGeneratedClass(cls),
+    (cls) => !isUnstableClass(cls),
   );
   if (stableClasses.length > 0) {
     const tag = el.tagName.toLowerCase();

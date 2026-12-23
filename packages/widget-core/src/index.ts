@@ -76,6 +76,7 @@ export {
 export {
   generateSelector,
   generateSelectors,
+  isUnstableClass,
   resolveElement,
 } from "./utils/selector.js";
 export type { SelectorStrategies } from "./utils/selector.js";

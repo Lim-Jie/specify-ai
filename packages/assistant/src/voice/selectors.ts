@@ -1,17 +1,9 @@
+import { isUnstableClass } from "@workspace/widget-core";
 import type { SelectorStrategies } from "@workspace/widget-core";
 
 // `generateSelectors` of `@workspace/widget-core` tests a selector against the global
 // document, which is the User's page and not the assistant's copy. This is the
 // same list of strategies, in the same order, for the element's own document.
-
-function isGeneratedClass(name: string) {
-  return (
-    name.startsWith("_") ||
-    /[_-][a-z0-9]{5,}$/i.test(name) ||
-    name.startsWith("[") ||
-    name.includes(":[")
-  );
-}
 
 function isUnique(page: Document, selector: string) {
   try {
@@ -62,7 +54,7 @@ export function generateSelectors(element: Element): {
   const placeholder = isField ? attribute("placeholder") : null;
   const ariaLabel = attribute("aria-label");
   const classes = [...element.classList]
-    .filter((className) => !isGeneratedClass(className))
+    .filter((className) => !isUnstableClass(className))
     .map((className) => `.${CSS.escape(className)}`)
     .join("");
 
