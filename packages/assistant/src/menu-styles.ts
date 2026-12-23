@@ -65,10 +65,10 @@ export const menuCss = (position: WidgetPosition) => `
   .main-slot { flex: none; width: 28px; height: 28px; overflow: hidden; border-radius: 50%; }
   .main-slot:empty { display: none; }
   .main-slot .ball, .main-slot canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
-  .still-ball .sky { fill: #7dbbff; }
-  .still-ball .shine { fill: #fff; opacity: 0.55; }
-  .still-ball .water { fill: #2f7bf6; opacity: 0.85; }
-  .still-ball .deep { fill: #1a44c9; }
+  /* The picture of the assistant's ball, which only the second file can draw. */
+  .still-ball { border-radius: 50%; background: radial-gradient(90% 62% at 50% 104%, #1f66f6 45%, #1f66f600), linear-gradient(#f8fbff 18%, #a6d2ff 50%); }
+  .still-ball .fold { fill: #3d6af2; }
+  .still-ball .glint { fill: #3fdcf4; }
 
   .art { display: block; flex: none; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
   .art-line, .art-card { stroke: currentColor; }

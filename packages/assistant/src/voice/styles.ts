@@ -64,7 +64,6 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   .who strong { font-weight: 600; }
   .state { color: var(--muted); font-size: 13px; }
   /* One question at a time: the change takes the place of who is at work. */
-  .panel:has(.change-row:not([hidden])) .panel-head { display: none; }
   .panel-change:has(> :not([hidden])) { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
   h2, p, ol, ul { margin: 0; }
 
@@ -84,12 +83,10 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   .model-row[aria-checked="true"] svg { visibility: visible; }
   .model-row .model-time { font-weight: 400; }
 
-  .crew { display: flex; gap: 10px; padding: 0; list-style: none; }
+  .crew { display: flex; gap: 10px; min-height: 30px; padding: 0; list-style: none; }
   .crew-member { position: relative; border-radius: 50%; }
   .crew-member:focus-visible { box-shadow: 0 0 0 2px var(--text); }
-  /* An empty ring while its ball is at work below. */
-  .crew-place { display: block; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
-  .crew-place:has(.ball) { box-shadow: none; }
+  .crew-place { display: block; width: 30px; height: 30px; }
   .panel .ball { position: relative; z-index: 1; transition: filter 0.45s, opacity 0.45s; }
   /* Faded into the panel, whatever its colour is there. */
   .crew-place .ball { opacity: 0.32; filter: grayscale(1) brightness(1.5); }

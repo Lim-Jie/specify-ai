@@ -133,7 +133,7 @@ export function Widget({
         className="absolute right-3 bottom-3 flex gap-1.5 text-[9px] font-semibold"
       >
         <span className="flex h-8 items-center gap-1.5 rounded-full bg-[#0e1628] pr-3 pl-2 text-white shadow-md">
-          <span className="size-4 rounded-full bg-linear-to-b from-[#7dbbff] via-[#2f7bf6] to-[#1a44c9]" />
+          <span className="size-4 rounded-full bg-linear-to-b from-[#f8fbff] from-20% via-[#a6d2ff] via-50% to-[#1f66f6] to-80%" />
           Speak with AI
         </span>
         <Pressed

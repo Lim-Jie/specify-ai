@@ -93,9 +93,11 @@ export function createArt(name: ArtName, size: number) {
 /** The assistant's ball at rest, until the one that moves takes its place. */
 export function createStillBall() {
   const svg = createSvg("still-ball", 28);
-  addPath(svg, "sky", "M0 0h24v24H0z");
-  addPath(svg, "shine", "M8.5 1.5a5.5 4 0 1 0 .01 0z");
-  addPath(svg, "water", "M0 11c4-3.5 8-1.5 12 .3s8 2 12-1.3v14H0z");
-  addPath(svg, "deep", "M0 16.5c4.5 1.8 7-1.5 12-1.3s8 2.6 12 .8v8H0z");
+  addPath(
+    svg,
+    "fold",
+    "M1 12.6C5 9 9 9.4 12.5 12s7 1.6 10.5 0c-4 3.4-8 3-11.5 1S5 10.8 1 12.6z",
+  );
+  addPath(svg, "glint", "M3 13.2c3.5 2.6 6.5 2.2 9.5-.2-3 .8-6 1-9.5.2z");
   return svg;
 }

@@ -13,7 +13,7 @@ const PANEL_WIDTH = 372;
 /** The line over the Spectator view that says what it is. */
 export const SPECTATOR_BAR = 40;
 /** What a change that waits for an answer adds to the panel. */
-export const CHANGE_CARD = 84;
+export const CHANGE_CARD = 124;
 
 type Placement = {
   /** The panel. */
