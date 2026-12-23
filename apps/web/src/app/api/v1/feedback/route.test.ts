@@ -548,6 +548,7 @@ describe("POST /api/v1/feedback", () => {
     expect(inngestSendDouble).toHaveBeenCalledWith({
       name: "feedback/created",
       data: { feedbackId: "feedback_1" },
+      id: "feedback-created-feedback_1",
     });
   });
 
@@ -564,6 +565,7 @@ describe("POST /api/v1/feedback", () => {
     expect(inngestSendDouble).toHaveBeenCalledWith({
       name: "feedback/created",
       data: { feedbackId: "feedback_1", recordingFollows: true },
+      id: "feedback-created-feedback_1",
     });
   });
 
@@ -580,6 +582,7 @@ describe("POST /api/v1/feedback", () => {
     expect(inngestSendDouble).toHaveBeenCalledWith({
       name: "feedback/created",
       data: { feedbackId: "feedback_1" },
+      id: "feedback-created-feedback_1",
     });
   });
 

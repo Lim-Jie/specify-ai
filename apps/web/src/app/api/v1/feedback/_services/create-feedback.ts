@@ -1,6 +1,5 @@
 import { readSuggestedChanges } from "@/app/_domains/feedback";
-import { inngest } from "@/server/inngest";
-import { buildEvent, feedbackCreatedEvent } from "@/server/inngest/events";
+import { sendFeedbackCreatedEvent } from "@/app/_domains/feedback/_services/send-feedback-created-event";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
 import { normalizeCustomMetadata } from "@workspace/widget-core";
 import { prisma } from "@workspace/db";
@@ -70,6 +69,7 @@ export async function createFeedback({
       // Left unset (stored as null) when it is blank.
       currentState: data.currentState?.length ? data.currentState : undefined,
       voiceConversationId: voiceConversation?.id,
+      createdEventPendingSince: new Date(),
     },
     include: {
       reviewer: { select: { id: true, name: true } },
@@ -78,16 +78,12 @@ export async function createFeedback({
     },
   });
 
-  // Fire-and-forget: a Tracker or a Notification channel that is slow or down
-  // must not hold up the widget's answer.
-  inngest
-    .send(
-      buildEvent(feedbackCreatedEvent, {
-        feedbackId: feedback.id,
-        ...(data.recordingFollows && { recordingFollows: true }),
-      }),
-    )
-    .catch(() => {});
+  // Not awaited: a Tracker or a Notification channel that is slow or down
+  // must not hold up the widget's answer. A failed send is sent again later.
+  void sendFeedbackCreatedEvent({
+    feedbackId: feedback.id,
+    ...(data.recordingFollows && { recordingFollows: true }),
+  });
 
   const suggestedChanges = readSuggestedChanges(feedback.suggestedChanges);
   const [screenshotUrl, screenshotAfterUrl] = await Promise.all([

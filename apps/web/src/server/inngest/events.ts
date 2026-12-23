@@ -179,6 +179,8 @@ type AnyEventType = EventType<
 type EventData<TEvent extends AnyEventType> =
   TEvent["schema"] extends StandardSchemaV1<infer TData> ? TData : never;
 
+export type FeedbackCreatedEventData = EventData<typeof feedbackCreatedEvent>;
+
 /**
  * Builds a `{ name, data }` payload for `inngest.send`, type-checked against
  * the event's schema. Not `EventType.create`: that one attaches a `validate`

@@ -1,6 +1,5 @@
 import type { CreateVideoFeedbackInput } from "@/app/_domains/feedback/_services/create-video-feedback.schema";
-import { inngest } from "@/server/inngest";
-import { buildEvent, feedbackCreatedEvent } from "@/server/inngest/events";
+import { sendFeedbackCreatedEvent } from "@/app/_domains/feedback/_services/send-feedback-created-event";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
 import { prisma } from "@workspace/db";
 import {
@@ -50,15 +49,14 @@ export async function createVideoFeedback({
       viewportWidth: data.viewportWidth,
       viewportHeight: data.viewportHeight,
       screenshotId,
+      createdEventPendingSince: new Date(),
     },
     select: reviewFeedbackSelect,
   });
 
-  // Fire-and-forget: a Tracker or a Notification channel that is slow or down
-  // must not hold up the page's answer.
-  inngest
-    .send(buildEvent(feedbackCreatedEvent, { feedbackId: row.id }))
-    .catch(() => {});
+  // Not awaited: a Tracker or a Notification channel that is slow or down
+  // must not hold up the page's answer. A failed send is sent again later.
+  void sendFeedbackCreatedEvent({ feedbackId: row.id });
 
   return toReviewFeedbackItem(
     row,

@@ -237,12 +237,20 @@ model Feedback {
   rank            FeedbackRank?
   webhookEvents   WebhookEvent[]
 
+  // Set when the Feedback is recorded, cleared once its `feedback/created`
+  // event has reached the job queue. A scheduled job sends the event again for
+  // a Feedback still marked a few minutes later, so a queue outage delays the
+  // Integrations instead of skipping them. Null on every Feedback recorded
+  // before the column existed.
+  createdEventPendingSince DateTime?
+
   @@unique([projectId, recordingClientId])
   @@index([projectId])
   @@index([reviewerId])
   @@index([assigneeId])
   @@index([videoId])
   @@index([voiceConversationId])
+  @@index([createdEventPendingSince])
   @@map("feedback")
 }
 
