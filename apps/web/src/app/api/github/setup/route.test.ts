@@ -1,13 +1,13 @@
 /**
  * Characterization tests: they pin what a User coming back from the GitHub App
- * installation observes today (status, redirect target, error query parameter)
- * on every refusal path, so moving the Member check and the Installation upsert
+ * installation observes (status, redirect target, error query parameter) on
+ * every refusal path, so moving the Member check and the Installation upsert
  * behind services can be proven behaviour-preserving. They assert on responses
  * only, never on how the handler reaches them.
  *
  * A test here that has to change is a broken contract: the setup URL is
- * registered in the GitHub App and its redirect targets are what the
- * integrations screen reads to tell the User what happened.
+ * registered in the GitHub App as its Callback URL and its redirect targets
+ * are what the integrations screen reads to tell the User what happened.
  */
 
 import { NextRequest } from "next/server";
@@ -18,6 +18,7 @@ const INSTALLATION_ID = 42;
 const ORGANIZATION_ID = "org_1";
 const USER_ID = "user_1";
 const MEMBER_ID = "member_1";
+const CODE = "oauth_code";
 
 const setupPrisma = {
   member: { findFirst: vi.fn() },
@@ -27,6 +28,8 @@ const setupPrisma = {
 const getSessionDouble = vi.fn();
 const getFullOrganizationDouble = vi.fn();
 const octokitRequestDouble = vi.fn();
+const getUserOctokitDouble = vi.fn();
+const userRequestDouble = vi.fn();
 
 vi.mock("@workspace/db", () => ({ prisma: setupPrisma }));
 
@@ -41,6 +44,7 @@ vi.mock("@/server/auth", () => ({
 
 vi.mock("@/app/_domains/integration/_services/github/github-app", () => ({
   getAppOctokit: () => ({ request: octokitRequestDouble }),
+  getUserOctokit: getUserOctokitDouble,
 }));
 
 const { GET } = await import("./route");
@@ -48,21 +52,36 @@ const { GET } = await import("./route");
 type SetupRequestInit = {
   installationId?: string | null;
   setupAction?: string | null;
+  code?: string | null;
 };
 
 function setupRequest(init: SetupRequestInit = {}) {
-  const { installationId = String(INSTALLATION_ID), setupAction = "install" } =
-    init;
+  const {
+    installationId = String(INSTALLATION_ID),
+    setupAction = "install",
+    code = CODE,
+  } = init;
 
   const url = new URL(`${BASE_URL}/api/github/setup`);
   if (installationId) url.searchParams.set("installation_id", installationId);
   if (setupAction) url.searchParams.set("setup_action", setupAction);
+  if (code) url.searchParams.set("code", code);
 
   return new NextRequest(url, { method: "GET" });
 }
 
 function location(response: Response) {
   return response.headers.get("location");
+}
+
+function userInstallations(ids: number[]) {
+  return {
+    data: { total_count: ids.length, installations: ids.map((id) => ({ id })) },
+  };
+}
+
+function refusedCodeError() {
+  return Object.assign(new Error("bad_verification_code"), { status: 400 });
 }
 
 beforeEach(() => {
@@ -72,6 +91,8 @@ beforeEach(() => {
   getFullOrganizationDouble.mockResolvedValue({ id: ORGANIZATION_ID });
   setupPrisma.member.findFirst.mockResolvedValue({ id: MEMBER_ID });
   setupPrisma.gitHubInstallation.upsert.mockResolvedValue({});
+  getUserOctokitDouble.mockResolvedValue({ request: userRequestDouble });
+  userRequestDouble.mockResolvedValue(userInstallations([7, INSTALLATION_ID]));
   octokitRequestDouble.mockResolvedValue({
     data: {
       account: {
@@ -106,7 +127,7 @@ describe("GET /api/github/setup", () => {
     expect(response.status).toBe(307);
     expect(location(response)).toBe(
       `${BASE_URL}/login?nextUrl=${encodeURIComponent(
-        `${BASE_URL}/api/github/setup?installation_id=${INSTALLATION_ID}&setup_action=install`,
+        `${BASE_URL}/api/github/setup?installation_id=${INSTALLATION_ID}&setup_action=install&code=${CODE}`,
       )}`,
     );
     expect(setupPrisma.gitHubInstallation.upsert).not.toHaveBeenCalled();
@@ -119,8 +140,85 @@ describe("GET /api/github/setup", () => {
 
     expect(location(response)).toBe(
       `${BASE_URL}/login?nextUrl=${encodeURIComponent(
-        `${BASE_URL}/api/github/setup?installation_id=${INSTALLATION_ID}&setup_action=install`,
+        `${BASE_URL}/api/github/setup?installation_id=${INSTALLATION_ID}&setup_action=install&code=${CODE}`,
       )}`,
+    );
+  });
+
+  it("refuses a callback that carries no authorization code", async () => {
+    const response = await GET(setupRequest({ code: null }));
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(
+      `${BASE_URL}/integrations?github=unverified`,
+    );
+    expect(getSessionDouble).not.toHaveBeenCalled();
+    expect(setupPrisma.gitHubInstallation.upsert).not.toHaveBeenCalled();
+  });
+
+  it("refuses an installation the authorizing User cannot access", async () => {
+    userRequestDouble.mockResolvedValue(userInstallations([7, 8]));
+
+    const response = await GET(setupRequest());
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(
+      `${BASE_URL}/integrations?github=unverified`,
+    );
+    expect(setupPrisma.gitHubInstallation.upsert).not.toHaveBeenCalled();
+  });
+
+  it("checks the installations of the User the code belongs to", async () => {
+    await GET(setupRequest());
+
+    expect(getUserOctokitDouble).toHaveBeenCalledWith(CODE);
+  });
+
+  it("refuses a code GitHub does not accept", async () => {
+    getUserOctokitDouble.mockRejectedValue(refusedCodeError());
+
+    const response = await GET(setupRequest());
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(
+      `${BASE_URL}/integrations?github=unverified`,
+    );
+    expect(setupPrisma.gitHubInstallation.upsert).not.toHaveBeenCalled();
+  });
+
+  it("fails without saving when the App's client credentials are missing", async () => {
+    getUserOctokitDouble.mockRejectedValue(
+      new Error("Missing environment variable: GITHUB_CLIENT_ID"),
+    );
+
+    await expect(GET(setupRequest())).rejects.toThrow("GITHUB_CLIENT_ID");
+    expect(setupPrisma.gitHubInstallation.upsert).not.toHaveBeenCalled();
+  });
+
+  it("refuses an installation id that is not a number", async () => {
+    const response = await GET(setupRequest({ installationId: "abc" }));
+
+    expect(location(response)).toBe(
+      `${BASE_URL}/integrations?github=unverified`,
+    );
+    expect(setupPrisma.gitHubInstallation.upsert).not.toHaveBeenCalled();
+  });
+
+  it("finds the installation on a later page of the User's installations", async () => {
+    const fullPage = Array.from({ length: 100 }, (_, index) => index + 1000);
+    userRequestDouble
+      .mockResolvedValueOnce(userInstallations(fullPage))
+      .mockResolvedValueOnce(userInstallations([INSTALLATION_ID]));
+
+    const response = await GET(setupRequest());
+
+    expect(location(response)).toBe(
+      `${BASE_URL}/integrations?github=connected`,
+    );
+    expect(userRequestDouble).toHaveBeenNthCalledWith(
+      2,
+      "GET /user/installations",
+      { per_page: 100, page: 2 },
     );
   });
 

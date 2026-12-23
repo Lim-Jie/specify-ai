@@ -3,9 +3,21 @@
 import { Button } from "@workspace/ui/components/button";
 import { GithubIcon } from "@workspace/ui/components/icons/github-icon";
 
-export function GitHubNotConnected() {
+type GitHubNotConnectedProps = {
+  setupUnverified: boolean;
+};
+
+export function GitHubNotConnected({
+  setupUnverified,
+}: GitHubNotConnectedProps) {
   return (
     <div className="flex flex-col gap-4">
+      {setupUnverified ? (
+        <p className="rounded-md border p-3 text-sm text-muted-foreground">
+          GitHub did not confirm that your account can access this installation.
+          Nothing was connected.
+        </p>
+      ) : null}
       <p className="text-sm text-muted-foreground">
         No GitHub account connected. Install the Specify GitHub App to enable
         automatic issue creation from feedback.
