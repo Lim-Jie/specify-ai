@@ -17,8 +17,9 @@ import {
   spreadPins,
 } from "./pin-placement.js";
 
-// Hydration and lazy rendering on the host page settle at unknown times.
-const RETRY_DELAYS = [100, 300, 600, 1200, 2500];
+// Finding the elements again costs more than reading where they are, so it is
+// done less often than every frame, which is still soon for one shown late.
+const FIND_EVERY_MS = 250;
 const EXCERPT_LENGTH = 50;
 
 export type PinLayer = {
@@ -128,10 +129,11 @@ export function readPinBox(
 }
 
 /**
- * Pins for Feedback items, each on the element it was left on, kept in place
- * as the page resizes, loads and changes. Pointing at a pin darkens the page
- * around its element with `shade`, and draws the area of an area Feedback in
- * `areaFrame`.
+ * Pins for Feedback items, each on the element it was left on, placed again
+ * every frame while they are shown, so they follow a box that scrolls, a page
+ * that moves and an element that shows late. Pointing at a pin darkens the
+ * page around its element with `shade`, and draws the area of an area Feedback
+ * in `areaFrame`.
  */
 export function createPinLayer(
   document: Document,
@@ -145,29 +147,33 @@ export function createPinLayer(
   layer.className = "pins";
   container.appendChild(layer);
 
-  let pins: { item: FeedbackItem; flag: Flag }[] = [];
+  let pins: { item: FeedbackItem; flag: Flag; target: Element | null }[] = [];
   let active: FeedbackItem | null = null;
-  let retryTimers: ReturnType<typeof setTimeout>[] = [];
+  let foundAt = -Infinity;
   let frame: number | null = null;
 
-  function update() {
+  function find(now: number) {
+    for (const pin of pins) pin.target = resolveTarget(pin.item);
+    foundAt = now;
+  }
+
+  function place() {
     const view = {
       width: window.innerWidth,
       height: window.innerHeight,
       scrollX: window.scrollX,
       scrollY: window.scrollY,
     };
-    const positions = pins.map(({ item }) => {
-      const target = resolveTarget(item);
-      return placePin(
+    const positions = pins.map(({ item, target }) =>
+      placePin(
         item,
         target && {
           rect: target.getBoundingClientRect(),
           readTargetKind: () => getViewportAnchoringKind(target),
         },
         view,
-      );
-    });
+      ),
+    );
     spreadPins(positions, view).forEach((position, index) => {
       const element = pins[index]?.flag.element;
       if (!element) return;
@@ -182,11 +188,24 @@ export function createPinLayer(
     });
   }
 
-  function clearSchedule() {
-    retryTimers.forEach(clearTimeout);
-    retryTimers = [];
-    if (frame !== null) window.cancelAnimationFrame(frame);
-    frame = null;
+  function draw(now: number) {
+    frame = window.requestAnimationFrame(draw);
+    const isTargetGone = pins.some(
+      ({ target }) => target?.isConnected === false,
+    );
+    if (isTargetGone || now - foundAt >= FIND_EVERY_MS) find(now);
+    place();
+  }
+
+  /** Draws while pins are shown, and stops when there are none to see. */
+  function keepDrawing() {
+    const isWanted = !layer.hidden && pins.length > 0;
+    if (isWanted && frame === null) {
+      frame = window.requestAnimationFrame(draw);
+    } else if (!isWanted && frame !== null) {
+      window.cancelAnimationFrame(frame);
+      frame = null;
+    }
   }
 
   function outline(item: FeedbackItem | null) {
@@ -235,19 +254,8 @@ export function createPinLayer(
     return flag;
   }
 
-  const listening = new AbortController();
-  window.addEventListener("resize", update, {
-    passive: true,
-    signal: listening.signal,
-  });
-  window.addEventListener("load", update, { signal: listening.signal });
-  // Dialog portals and client-rendered sections come and go as body children.
-  const observer = new MutationObserver(update);
-  observer.observe(document.body, { childList: true });
-
   return {
     render(items) {
-      clearSchedule();
       // Kept by id so an open pin popover stays anchored across list reloads.
       const existing = new Map(pins.map(({ item, flag }) => [item.id, flag]));
       const numbers = numberPins(items);
@@ -258,12 +266,13 @@ export function createPinLayer(
           item,
           numbers.get(item.id),
         ),
+        target: null,
       }));
       layer.replaceChildren(...pins.map(({ flag }) => flag.element));
       outline(active);
-      update();
-      frame = window.requestAnimationFrame(update);
-      retryTimers = RETRY_DELAYS.map((delay) => setTimeout(update, delay));
+      find(performance.now());
+      place();
+      keepDrawing();
     },
     pinOf(id) {
       return pins.find(({ item }) => item.id === id)?.flag.element ?? null;
@@ -271,6 +280,7 @@ export function createPinLayer(
     setShown(shown) {
       layer.hidden = !shown;
       if (!shown) outline(null);
+      keepDrawing();
     },
     setActive(item) {
       active = item;
@@ -283,9 +293,8 @@ export function createPinLayer(
       outline(item);
     },
     destroy() {
-      clearSchedule();
-      listening.abort();
-      observer.disconnect();
+      pins = [];
+      keepDrawing();
       outline(null);
       layer.remove();
     },

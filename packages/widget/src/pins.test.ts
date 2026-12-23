@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
+import { DEFAULT_LABELS } from "@workspace/widget-core";
+import type { FeedbackItem } from "@workspace/widget-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  createPinLayer,
   hasSelection,
   numberPins,
   readPinArea,
@@ -100,6 +103,36 @@ describe("hasSelection", () => {
   });
 });
 
+/** A box at `top`, which a test moves as scrolling would. */
+function placeAt(element: Element, top: number) {
+  const box = { top };
+  vi.spyOn(element, "getBoundingClientRect").mockImplementation(() =>
+    DOMRect.fromRect({ x: 50, y: box.top, width: 100, height: 20 }),
+  );
+  return box;
+}
+
+function feedback(overrides: Partial<FeedbackItem>): FeedbackItem {
+  return {
+    id: "fb_1",
+    status: "new",
+    comment: "Move this up",
+    pageUrl: "https://example.com/",
+    clickX: null,
+    clickY: null,
+    selector: null,
+    screenshotUrl: null,
+    reviewer: { id: "rv_1", name: "Ada" },
+    createdAt: "2026-09-01T10:00:00.000Z",
+    ...overrides,
+  };
+}
+
+const ON_ELEMENT = {
+  pinAnchor: { x: 0, y: 0 },
+  pinPlacement: { mode: "document", targetKind: "normal" },
+};
+
 describe("resolveTarget", () => {
   beforeEach(() => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
@@ -125,5 +158,72 @@ describe("resolveTarget", () => {
     });
 
     expect(target).toBeNull();
+  });
+});
+
+describe("createPinLayer", () => {
+  function showPins() {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const layer = createPinLayer(
+      document,
+      host.attachShadow({ mode: "open" }),
+      DEFAULT_LABELS,
+      { elements: [], follow: vi.fn(), hide: vi.fn() },
+      {
+        element: document.createElement("div"),
+        draw: vi.fn(),
+        follow: vi.fn(),
+        track: vi.fn(),
+        hide: vi.fn(),
+      },
+      vi.fn(),
+    );
+    return layer;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    document.body.innerHTML = "";
+  });
+
+  it("moves a pin with its element when a box scrolls, with no event on the window", () => {
+    document.body.innerHTML = `<div class="box"><p id="target">Hello</p></div>`;
+    const box = placeAt(document.querySelector("#target")!, 300);
+    const layer = showPins();
+    layer.render([feedback({ selector: "#target", metadata: ON_ELEMENT })]);
+    const pin = layer.pinOf("fb_1");
+    expect(pin?.style.top).toBe("300px");
+    vi.advanceTimersByTime(3000);
+
+    box.top = 120;
+    vi.advanceTimersToNextFrame();
+
+    expect(pin?.style.top).toBe("120px");
+    layer.destroy();
+  });
+
+  it("shows a pin once its element appears deep in the page", () => {
+    document.body.innerHTML = `<main><section></section></main>`;
+    const layer = showPins();
+    layer.render([feedback({ selector: "#late", metadata: ON_ELEMENT })]);
+    const pin = layer.pinOf("fb_1");
+    expect(pin?.hidden).toBe(true);
+    vi.advanceTimersByTime(3000);
+
+    const late = document.createElement("p");
+    late.id = "late";
+    placeAt(late, 200);
+    document.querySelector("section")!.append(late);
+    vi.advanceTimersByTime(300);
+
+    expect(pin?.hidden).toBe(false);
+    expect(pin?.style.top).toBe("200px");
+    layer.destroy();
   });
 });
