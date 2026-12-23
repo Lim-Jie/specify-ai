@@ -20,6 +20,8 @@ export const PAGE_SESSION_TAG = "specify/page-session";
 // rrweb's EventType values; `@rrweb/types` is a types-only dependency here.
 const FULL_SNAPSHOT = 2;
 const CUSTOM = 5;
+// rrweb's IncrementalSource of a DOM mutation.
+const MUTATION_SOURCE = 0;
 
 export type PageSessionEvent = {
   type: typeof CUSTOM;
@@ -94,9 +96,15 @@ export function markPageSessions<E extends { type: number; timestamp: number }>(
   };
 }
 
-// Only rrweb's mutation data carries `adds`.
+// By its source: a style rule a page inserts carries `adds` too, and no
+// `removes`. A throw here would make rrweb skip the page's own `insertRule`.
 function isMutation(data: unknown): data is mutationData {
-  return typeof data === "object" && data !== null && "adds" in data;
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "source" in data &&
+    data.source === MUTATION_SOURCE
+  );
 }
 
 /** Nodes added, removed or changed by a mutation event; zero for any other. */

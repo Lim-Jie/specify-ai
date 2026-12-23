@@ -112,6 +112,19 @@ describe("countMutations", () => {
     expect(countMutations(scroll)).toBe(0);
     expect(countMutations(meta)).toBe(0);
   });
+
+  it("counts nothing for a style rule the page inserts, which also carries adds", () => {
+    const insertRule = {
+      type: 3,
+      timestamp: 0,
+      data: {
+        source: 8,
+        id: 4,
+        adds: [{ rule: ".a { color: red; }", index: 0 }],
+      },
+    } as unknown as eventWithTime;
+    expect(countMutations(insertRule)).toBe(0);
+  });
 });
 
 describe("markPageSessions", () => {
