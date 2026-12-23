@@ -10,34 +10,58 @@ function normalizeParam(name: string): string {
 
 const REDACT_SET = new Set(DIAGNOSTICS_REDACT_PARAMS.map(normalizeParam));
 
+// As in `reset_token` or `new_password`. Not a name that only contains one,
+// such as `tokenCount`, and never by `code`, which `postcode` ends with too.
+const SENSITIVE_ENDINGS = ["token", "secret", "password"];
+
 /** Whether a name matches the Diagnostic Trail's sensitive-parameter denylist. */
 export function isSensitiveParam(name: string): boolean {
-  return REDACT_SET.has(normalizeParam(name));
+  const key = normalizeParam(name);
+  return (
+    REDACT_SET.has(key) ||
+    SENSITIVE_ENDINGS.some((ending) => key.endsWith(ending))
+  );
+}
+
+/** The parameters with each sensitive value hidden, or null when none is. */
+function redactParams(query: string) {
+  const params = [...new URLSearchParams(query)];
+  if (!params.some(([name]) => isSensitiveParam(name))) return null;
+  return new URLSearchParams(
+    params.map(([name, value]) => [
+      name,
+      isSensitiveParam(name) ? REDACTED : value,
+    ]),
+  ).toString();
+}
+
+// Parameters after the `#`, as a sign-in returns `#access_token=…`, or in the
+// query of a route, as in `#/reset?token=…`. Without `=`, it is an anchor.
+function redactFragment(fragment: string) {
+  const at = fragment.indexOf("?");
+  const query = fragment.slice(at + 1);
+  if (!query.includes("=")) return null;
+  const redacted = redactParams(query);
+  return redacted === null ? null : `${fragment.slice(0, at + 1)}${redacted}`;
 }
 
 /**
- * Strip the *values* of sensitive query params from a URL while keeping the
- * keys, scheme, host and path. Done client-side so secrets never leave the
- * host page. Best-effort: an unparseable URL is returned unchanged.
+ * Strip the *values* of sensitive params, in the query and after the `#`,
+ * from a URL while keeping the keys, scheme, host and path. Done client-side
+ * so secrets never leave the host page. Best-effort: an unparseable URL is
+ * returned unchanged.
  */
 export function redactUrl(rawUrl: string): string {
   try {
     const base =
       typeof window !== "undefined" ? window.location.href : undefined;
     const url = new URL(rawUrl, base);
-
-    // Snapshot keys first — mutating searchParams while iterating its live
-    // key iterator can skip entries.
-    const keys = [...url.searchParams.keys()];
-    let changed = false;
-    for (const key of keys) {
-      if (isSensitiveParam(key)) {
-        url.searchParams.set(key, REDACTED);
-        changed = true;
-      }
-    }
-
-    return changed ? url.toString() : rawUrl;
+    const search = redactParams(url.search.slice(1));
+    const hash = redactFragment(url.hash.slice(1));
+    if (search === null && hash === null) return rawUrl;
+    if (search !== null) url.search = search;
+    if (hash !== null) url.hash = hash;
+    return url.toString();
   } catch {
     return rawUrl;
   }
