@@ -14,6 +14,7 @@ import {
   FormMessage,
 } from "@workspace/ui/components/form";
 import { Textarea } from "@workspace/ui/components/textarea";
+import { isComposing } from "@workspace/widget-core";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 
@@ -46,7 +47,9 @@ export function EditFeedbackForm({
         className="space-y-2"
         onSubmit={form.handleSubmit(onSave)}
         onKeyDown={(event) => {
-          if (event.key === "Escape") onCancel();
+          if (event.key === "Escape" && !isComposing(event.nativeEvent)) {
+            onCancel();
+          }
         }}
       >
         <FormField

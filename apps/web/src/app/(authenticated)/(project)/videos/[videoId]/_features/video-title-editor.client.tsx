@@ -10,6 +10,7 @@ import {
   FormMessage,
 } from "@workspace/ui/components/form";
 import { Input } from "@workspace/ui/components/input";
+import { isComposing } from "@workspace/widget-core";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -88,7 +89,9 @@ function TitleForm({ title, isSaving, onRename, onDone }: TitleFormProps) {
         className="min-w-0 flex-1"
         onSubmit={form.handleSubmit(handleSubmit)}
         onKeyDown={(event) => {
-          if (event.key === "Escape") onDone();
+          if (event.key === "Escape" && !isComposing(event.nativeEvent)) {
+            onDone();
+          }
         }}
       >
         <FormField

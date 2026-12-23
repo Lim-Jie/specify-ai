@@ -74,6 +74,7 @@ export {
   withoutAccessParam,
 } from "./utils/token.js";
 export { isSamePage, redactPageUrl } from "./utils/page-url.js";
+export { isComposing } from "./utils/keyboard.js";
 export {
   generateSelector,
   generateSelectors,

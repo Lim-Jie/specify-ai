@@ -1,3 +1,4 @@
+import { isComposing } from "@workspace/widget-core";
 import type { WidgetPosition } from "@workspace/widget-core";
 
 import { createElement } from "../dom.js";
@@ -38,7 +39,7 @@ export function createSheet(
 
   // Wherever the focus is, and before the site's own shortcuts.
   function closeOnEscape(event: KeyboardEvent) {
-    if (event.key !== "Escape" || isCovered?.()) return;
+    if (event.key !== "Escape" || isComposing(event) || isCovered?.()) return;
     event.stopImmediatePropagation();
     onClose();
   }

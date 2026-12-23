@@ -2,6 +2,7 @@
 
 import { Button } from "@workspace/ui/components/button";
 import { Textarea } from "@workspace/ui/components/textarea";
+import { isComposing } from "@workspace/widget-core";
 import { XIcon } from "lucide-react";
 import type { CommentDraft } from "../../_helpers/comment-draft";
 import { formatFeedbackTime } from "@/app/_domains/video/_helpers/format-timecode";
@@ -33,7 +34,9 @@ export function FeedbackComposer({
         onPost();
       }}
       onKeyDown={(event) => {
-        if (event.key === "Escape") onDiscard();
+        if (event.key === "Escape" && !isComposing(event.nativeEvent)) {
+          onDiscard();
+        }
       }}
     >
       <div className="flex items-center gap-2 text-xs">
