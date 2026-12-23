@@ -81,6 +81,8 @@ export default defineConfig([
         "modern-screenshot",
       ],
     },
+    // Rolldown only warns of such a dependency (MISSING_GLOBAL_NAME).
+    failOnWarn: true,
     onSuccess(config) {
       checkCeiling(config.outDir, "widget.iife.js", IIFE_MAX_BYTES);
     },
@@ -88,14 +90,17 @@ export default defineConfig([
   {
     // The recorder file, `dist/recorder.iife.js`, which the script inserts for
     // a Reviewer only. A framework Embed reaches the same code through the ESM
-    // build's dynamic `import()` instead.
+    // build's dynamic `import()` instead. Self-contained like the script: a
+    // dependency left out here throws on load and no Recording starts.
     entry: { recorder: "./src/recorder/script.ts" },
     format: "iife",
     dts: false,
     clean: false,
     minify: true,
     platform: "browser",
-    deps: { alwaysBundle: ["@rrweb/record"] },
+    deps: { alwaysBundle: ["@rrweb/record", "@workspace/widget-core"] },
+    // Fails the build on such a dependency, as for the script.
+    failOnWarn: true,
     onSuccess(config) {
       checkCeiling(config.outDir, "recorder.iife.js", RECORDER_MAX_BYTES);
     },
