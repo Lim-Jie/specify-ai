@@ -41,6 +41,12 @@ describe("buildTrialElements", () => {
     expect(build(html)).toEqual(expected);
   });
 
+  it("keeps a class or label that holds words such as image or url", () => {
+    const card =
+      '<div class="hero-image curly"><button aria-label="Upload image" title="Hourly rates" type="button">+</button></div>';
+    expect(build(card)).toEqual([card]);
+  });
+
   it("says what it can't use when nothing is left", () => {
     for (const tag of ["img", "script", "style", "iframe"]) {
       expect(() => build(`<${tag}></${tag}>`)).toThrow(`${tag} can't be used`);

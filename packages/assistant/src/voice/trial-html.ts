@@ -39,6 +39,8 @@ const MAX_ELEMENTS = 200;
 
 // `url(` would load a file, and an escape can spell it another way.
 const LOADS_A_FILE = /url|image|src|\\/i;
+// The only attributes allowed that take `url(`: a class or a label never loads.
+const PAINTS = new Set(["fill", "stroke"]);
 
 const IMPORTANT = /\s*!\s*important$/i;
 
@@ -106,7 +108,7 @@ export function buildTrialElements(html: string, page: Document) {
       ? page.createElementNS(SVG_NS, tag as "svg")
       : page.createElement(tag);
     for (const { name, value } of source.attributes) {
-      if (ATTRIBUTES.has(name) && isSafeValue(value)) {
+      if (ATTRIBUTES.has(name) && (!PAINTS.has(name) || isSafeValue(value))) {
         element.setAttribute(name, value);
       }
     }
