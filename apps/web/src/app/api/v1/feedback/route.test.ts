@@ -602,6 +602,46 @@ describe("POST /api/v1/feedback", () => {
     );
   });
 
+  it("tells the integrations a Screenshot follows when the widget declares one", async () => {
+    const response = await POST(
+      submitRequest(
+        feedbackFormData({
+          data: { ...validFeedbackPayload, screenshotFollows: true },
+        }),
+      ),
+    );
+
+    expect(response.status).toBe(201);
+    expect(inngestSendDouble).toHaveBeenCalledWith({
+      name: "feedback/created",
+      data: { feedbackId: "feedback_1", screenshotFollows: true },
+      id: "feedback-created-feedback_1",
+    });
+    expect(widgetApiPrisma.feedback.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.not.objectContaining({ screenshotFollows: true }),
+      }),
+    );
+  });
+
+  it("tells nothing of a declared Screenshot that came with the feedback", async () => {
+    const response = await POST(
+      submitRequest(
+        feedbackFormData({
+          data: { ...validFeedbackPayload, screenshotFollows: true },
+          screenshot: screenshotFile(),
+        }),
+      ),
+    );
+
+    expect(response.status).toBe(201);
+    expect(inngestSendDouble).toHaveBeenCalledWith({
+      name: "feedback/created",
+      data: { feedbackId: "feedback_1" },
+      id: "feedback-created-feedback_1",
+    });
+  });
+
   it("stores an allowed screenshot and answers with its signed url", async () => {
     widgetApiPrisma.feedback.create.mockResolvedValue(listedFeedbackRow);
 

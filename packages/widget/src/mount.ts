@@ -497,7 +497,11 @@ export function mountWidget({
       // Compressed while the Reviewer typed, so this is settled in practice.
       const recordingFile = await selection.recording;
       const created = await client.createFeedback(
-        recordingFile ? { ...payload, recordingFollows: true } : payload,
+        {
+          ...payload,
+          ...(recordingFile && { recordingFollows: true }),
+          ...(screenshot && { screenshotFollows: true }),
+        },
         reviewerToken,
       );
       // Without a capture, the fallback must not run either: it would take one.

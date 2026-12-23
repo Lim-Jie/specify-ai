@@ -12,6 +12,9 @@ export const feedbackCreatedEvent = eventType("feedback/created", {
     feedbackId: z.string(),
     // Set when the Widget declared at creation that a Recording upload follows.
     recordingFollows: z.literal(true).optional(),
+    // Set when the Widget declared at creation that a Screenshot upload
+    // follows.
+    screenshotFollows: z.literal(true).optional(),
     // Set when the Feedback was created with its narrated Recording, already
     // stored: nothing follows.
     narratedRecording: z.literal(true).optional(),
@@ -22,6 +25,13 @@ export const feedbackCreatedEvent = eventType("feedback/created", {
 // so a function holding back an Issue or an announcement can go on.
 export const feedbackRecordingAttachedEvent = eventType(
   "feedback/recording-attached",
+  { schema: z.object({ feedbackId: z.string() }) },
+);
+
+// Emitted once a Screenshot uploaded after creation is linked to its Feedback,
+// so a function holding back an Issue or an announcement can go on.
+export const feedbackScreenshotAttachedEvent = eventType(
+  "feedback/screenshot-attached",
   { schema: z.object({ feedbackId: z.string() }) },
 );
 

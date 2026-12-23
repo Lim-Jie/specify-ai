@@ -83,6 +83,8 @@ export async function createFeedback({
   void sendFeedbackCreatedEvent({
     feedbackId: feedback.id,
     ...(data.recordingFollows && { recordingFollows: true }),
+    // A Screenshot sent with the Feedback is already stored.
+    ...(data.screenshotFollows && !screenshotId && { screenshotFollows: true }),
   });
 
   const suggestedChanges = readSuggestedChanges(feedback.suggestedChanges);

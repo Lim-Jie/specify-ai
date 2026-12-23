@@ -174,6 +174,8 @@ export type CreateFeedbackData = {
   customMetadata?: CustomMetadata;
   /** Declares that a Recording upload follows the creation. */
   recordingFollows?: boolean;
+  /** Declares that a Screenshot upload follows the creation. */
+  screenshotFollows?: boolean;
   /** How it is now, in a sentence of at most 1,000 characters. */
   currentState?: string;
   /** At most 40. Shown to the team beside the page before and after them. */
