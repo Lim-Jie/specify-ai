@@ -1,5 +1,6 @@
 "use client";
 
+import { escapeSpreadsheetFormulas } from "@/utils/text/escape-spreadsheet-formulas";
 import { Button } from "@workspace/ui/components/button";
 import { Download } from "lucide-react";
 import * as React from "react";
@@ -24,7 +25,7 @@ export function DataTableExportButton({
       }
 
       // Create worksheet from data
-      const ws = XLSX.utils.json_to_sheet(data);
+      const ws = XLSX.utils.json_to_sheet(escapeSpreadsheetFormulas(data));
 
       // Create workbook
       const wb = XLSX.utils.book_new();
@@ -53,7 +54,7 @@ export function DataTableExportButton({
       className="gap-2"
     >
       <Download className="size-4" />
-      Exporter
+      Export
     </Button>
   );
 }
