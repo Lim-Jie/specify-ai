@@ -20,7 +20,7 @@ const SKIPPED = [
 ].join(",");
 
 // What a User typed is never read, whatever the field.
-const FIELDS =
+export const FIELDS =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
 const PRIVATE = `[${MASK_ATTRIBUTE}], [${BLOCK_ATTRIBUTE}]`;

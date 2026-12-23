@@ -76,7 +76,7 @@ describe("readOutline", () => {
 
 describe("what stays private", () => {
   const SECRETS =
-    /Siti|private@|hunter2|4111|typed note|rich secret|blocked words|masked alt|siti-nurhaliza|Private choice/;
+    /Siti|private@|hunter2|4111|typed note|rich secret|plain secret|blocked words|masked alt|siti-nurhaliza|Private choice/;
   const PAGE = `
     <section id="all">
       <p data-specify-mask>Account of Siti</p>
@@ -91,6 +91,7 @@ describe("what stays private", () => {
       <select data-specify-mask name="choice"><option>Private choice</option></select>
       <div contenteditable="true">rich secret</div>
       <div contenteditable="plaintext-only">rich secret</div>
+      <div contenteditable="plaintext-only"><p>plain secret</p></div>
     </section>`;
 
   it("never shows in the outline", () => {
@@ -98,6 +99,13 @@ describe("what stays private", () => {
     expect(outline).toContain("[masked]");
     expect(outline).toContain('input "pw"');
     expect(outline).not.toMatch(SECRETS);
+  });
+
+  it("reads an editor as a field, whatever it holds", () => {
+    const { outline } = read(`
+      <div contenteditable="plaintext-only" aria-label="Note"><p>plain secret</p></div>`);
+    expect(outline).toContain('input "Note"');
+    expect(outline).not.toContain("plain secret");
   });
 
   it("tells the choices of a field, never the one made", () => {

@@ -1,5 +1,7 @@
 // What an element is to somebody describing the page aloud.
 
+import { FIELDS } from "./element-text.js";
+
 export type ElementKind = {
   role: string;
   /**
@@ -92,9 +94,8 @@ export function kindOf(element: Element): ElementKind | null {
   if (tag === "input") return inputKind(element);
   if (tag === "textarea") return { role: "input", type: "field" };
   if (tag === "select") return { role: "select", type: "field" };
-  if (element.matches('[contenteditable=""], [contenteditable="true"]')) {
-    return { role: "input", type: "field" };
-  }
+  // An editor, with whatever it allows.
+  if (element.matches(FIELDS)) return { role: "input", type: "field" };
 
   if (NAMED_ROLES.includes(role)) return { role, type: "name" };
   if (tag === "a" && element.hasAttribute("href")) {
