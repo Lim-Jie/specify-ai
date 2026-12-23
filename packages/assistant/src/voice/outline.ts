@@ -1,11 +1,11 @@
 import { MAX_RPC_PAYLOAD_BYTES } from "@workspace/voice-protocol";
+import { isMasked } from "@workspace/widget-core";
 
 import { kindOf } from "./element-kind.js";
 import type { ElementRefs } from "./element-refs.js";
 import {
   hasOwnText,
   isInline,
-  isMasked,
   readFieldName,
   readGroupName,
   readMediaName,

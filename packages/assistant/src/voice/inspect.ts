@@ -1,13 +1,8 @@
 import { TRIAL_STYLE_PROPERTIES } from "@workspace/voice-protocol";
+import { isInField, isMasked, MASKED } from "@workspace/widget-core";
 
 import { labelOf } from "./element-summary.js";
-import {
-  isInField,
-  isMasked,
-  MASKED,
-  readText,
-  styleOf,
-} from "./element-text.js";
+import { readText, styleOf } from "./element-text.js";
 import type { ElementRefs } from "./element-refs.js";
 import { readLook } from "./trial-edits.js";
 import { toHex } from "./colour.js";

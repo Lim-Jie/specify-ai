@@ -1,3 +1,4 @@
+import { BLOCK_ATTRIBUTE } from "@workspace/widget-core";
 import type { PictureBox as Box } from "@workspace/widget-core";
 import { focusPicture } from "@workspace/widget/internal";
 import { createContext, destroyContext, domToCanvas } from "modern-screenshot";
@@ -5,7 +6,6 @@ import type { Context } from "modern-screenshot";
 
 import { createElement } from "../dom.js";
 import { WIDGET_ATTRIBUTE } from "../host.js";
-import { BLOCK_ATTRIBUTE } from "./element-text.js";
 import { embedFonts } from "./fonts.js";
 
 // The capture follows `captureViewportScreenshot` of `@workspace/widget`,

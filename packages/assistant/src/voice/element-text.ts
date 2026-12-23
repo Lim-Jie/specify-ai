@@ -1,10 +1,13 @@
 // The only place page text is read, so the masking rules hold everywhere.
 
-/** Set by the site: nothing inside is ever read or captured. */
-export const BLOCK_ATTRIBUTE = "data-specify-block";
-/** Set by the site: the text inside is private. */
-export const MASK_ATTRIBUTE = "data-specify-mask";
-export const MASKED = "[masked]";
+import {
+  BLOCK_ATTRIBUTE,
+  FIELDS,
+  isInField,
+  isMasked,
+  MASK_ATTRIBUTE,
+  MASKED,
+} from "@workspace/widget-core";
 
 const SKIPPED = [
   "script",
@@ -19,12 +22,6 @@ const SKIPPED = [
   `[${BLOCK_ATTRIBUTE}]`,
 ].join(",");
 
-// What a User typed is never read, whatever the field.
-export const FIELDS =
-  'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
-
-const PRIVATE = `[${MASK_ATTRIBUTE}], [${BLOCK_ATTRIBUTE}]`;
-
 /** What a box with nothing of its own is there for, such as the link in a list item. */
 export function coreOf(element: Element): Element {
   const [only, ...others] = element.children;
@@ -33,24 +30,6 @@ export function coreOf(element: Element): Element {
     return element;
   }
   return coreOf(only);
-}
-
-export function isMasked(element: Element) {
-  return element.closest(PRIVATE) !== null;
-}
-
-/** Whether the element is a field or sits in one, such as a paragraph of an editor. */
-export function isInField(element: Element) {
-  return element.closest(FIELDS) !== null;
-}
-
-/** Whether the raw text of an element holds something that must not leave the page. */
-export function holdsPrivateText(element: Element) {
-  const selector = `${PRIVATE}, ${FIELDS}`;
-  return (
-    element.closest(selector) !== null ||
-    element.querySelector(selector) !== null
-  );
 }
 
 export type Visibility = "shown" | "faded" | "self-hidden" | "hidden";
@@ -197,7 +176,7 @@ export function readMediaName(element: Element) {
 export function readName(element: Element) {
   if (isMasked(element)) return MASKED;
   const image = element.querySelector("img[alt], svg");
-  const isPrivate = image?.closest(PRIVATE);
+  const isPrivate = image !== null && isMasked(image);
   return (
     labelledBy(element) ||
     readAttribute(element, ["aria-label"]) ||

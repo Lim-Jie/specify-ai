@@ -1,16 +1,10 @@
 import type { SuggestedChange, TrialEdit } from "@workspace/voice-protocol";
 import { MAX_ADDED_HTML_LENGTH } from "@workspace/voice-protocol";
+import { holdsPrivateText, isMasked, MASKED } from "@workspace/widget-core";
 
 import { toHex } from "./colour.js";
 import { labelOf } from "./element-summary.js";
-import {
-  holdsPrivateText,
-  isInline,
-  isMasked,
-  MASKED,
-  readText,
-  styleOf,
-} from "./element-text.js";
+import { isInline, readText, styleOf } from "./element-text.js";
 import { PageError } from "./rpc-reply.js";
 import { buildTrialElements, isSafeValue } from "./trial-html.js";
 

@@ -1,3 +1,4 @@
+import { holdsPrivateText, isMasked, MASKED } from "./private-text.js";
 import type { SelectorStrategies } from "./selector.js";
 
 export type ElementContext = {
@@ -8,6 +9,20 @@ export type ElementContext = {
   selectors: SelectorStrategies;
 };
 
+/** What the element is called, without anything the site or a User keeps private. */
+function labelOf(el: Element) {
+  // The names a private element carries may say what is in it.
+  if (isMasked(el)) return "";
+  return (
+    el.getAttribute("aria-label") ??
+    // Only form controls have `placeholder`; on any other element it is undefined
+    (el as Partial<HTMLInputElement>).placeholder ??
+    el.getAttribute("alt") ??
+    el.getAttribute("title") ??
+    (holdsPrivateText(el) ? "" : el.textContent.trim().slice(0, 50))
+  );
+}
+
 /**
  * Builds a human-readable description of an element,
  * e.g. `button "Save Changes"` or `input[type="email"]`.
@@ -15,13 +30,7 @@ export type ElementContext = {
 function describeElement(el: Element): string {
   const tag = el.tagName.toLowerCase();
 
-  const label =
-    el.getAttribute("aria-label") ??
-    // Only form controls have `placeholder`; on any other element it is undefined
-    (el as Partial<HTMLInputElement>).placeholder ??
-    el.getAttribute("alt") ??
-    el.getAttribute("title") ??
-    el.textContent.trim().slice(0, 50);
+  const label = labelOf(el);
 
   const typeAttr = el.getAttribute("type");
   const roleAttr = el.getAttribute("role");
@@ -49,6 +58,12 @@ export function fitsDescription(element: Element, description: string) {
   );
 }
 
+/** The raw text of an element, or `[masked]` when some of it is private. */
+function textOf(el: Element | null) {
+  const text = el?.textContent.trim() ?? "";
+  return text && el && holdsPrivateText(el) ? MASKED : text;
+}
+
 /**
  * Collects text content from the element and its immediate siblings,
  * separated by " | ", truncated to maxLength.
@@ -56,13 +71,13 @@ export function fitsDescription(element: Element, description: string) {
 function collectNearbyText(el: Element, maxLength = 200): string {
   const parts: string[] = [];
 
-  const prev = el.previousElementSibling?.textContent.trim();
+  const prev = textOf(el.previousElementSibling);
   if (prev) parts.push(prev);
 
-  const self = el.textContent.trim();
+  const self = textOf(el);
   if (self) parts.push(self);
 
-  const next = el.nextElementSibling?.textContent.trim();
+  const next = textOf(el.nextElementSibling);
   if (next) parts.push(next);
 
   const joined = parts.join(" | ");

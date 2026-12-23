@@ -1,6 +1,6 @@
 // What an element is to somebody describing the page aloud.
 
-import { FIELDS } from "./element-text.js";
+import { FIELDS } from "@workspace/widget-core";
 
 export type ElementKind = {
   role: string;
