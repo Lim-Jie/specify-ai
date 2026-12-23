@@ -13,7 +13,7 @@ export function KanbanCardImage({ feedback }: KanbanCardImageProps) {
   const src = screenshotAfterUrl ?? screenshotUrl;
   if (!src) return null;
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- screenshots come from the deployment's own storage host, which is not in the static remotePatterns allowlist
+    // eslint-disable-next-line @next/next/no-img-element -- screenshots come from the deployment's own storage host, and image optimization is off in next.config.mjs
     <img
       src={src}
       alt={

@@ -118,7 +118,7 @@ function VideoPoster({ posterUrl }: VideoPosterProps) {
   }
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- Posters come from the deployment's own storage host, which is not in the static remotePatterns allowlist
+    // eslint-disable-next-line @next/next/no-img-element -- Posters come from the deployment's own storage host, and image optimization is off in next.config.mjs
     <img
       src={posterUrl}
       alt=""
