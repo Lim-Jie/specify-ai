@@ -26,6 +26,18 @@ describe("inspectElement", () => {
     }
   });
 
+  it("tells the colours a site names in a layer, as Tailwind v4 does", () => {
+    showPage(`
+      <style>@layer theme { :root { --color-brand: #1d4ed8; } }</style>
+      <p id="text">Hello</p>`);
+    // jsdom applies no rule inside a layer, where a browser does.
+    document.documentElement.style.setProperty("--color-brand", "#1d4ed8");
+    const { description } = inspectElement(pick("#text"), createElementRefs());
+    expect(description).toContain(
+      "Colours the site has names for: --color-brand: #1D4ED8",
+    );
+  });
+
   it("still shows what a field is for", () => {
     showPage('<input id="email" type="email" placeholder="Email address">');
     const { description } = inspectElement(pick("#email"), createElementRefs());
