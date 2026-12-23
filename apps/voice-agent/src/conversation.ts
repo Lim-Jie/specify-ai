@@ -323,7 +323,9 @@ class Conversation {
   /** It then expects "yes, send it", and knows its echo from the User's voice. */
   #tellRecogniserWhatIsSaid() {
     const { stt, output } = this.#session;
-    if (!this.#parts.config.soniox.enableAgentTextInput) return;
+    const { config } = this.#parts;
+    if (config.stt.provider !== "soniox") return;
+    if (!config.soniox.enableAgentTextInput) return;
     if (!(stt instanceof MeteredStt) || !output.audio) return;
     followSpokenText(output.audio, stt.pushAgentText);
   }
