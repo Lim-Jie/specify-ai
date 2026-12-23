@@ -5,6 +5,9 @@ name: specify
 services:
   postgres:
     image: postgres:17-alpine
+    # The tag moves to each 17.x release, but Compose pulls a cached tag only
+    # when asked: this has `up` look for a newer one once a day.
+    pull_policy: daily
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-specify}
