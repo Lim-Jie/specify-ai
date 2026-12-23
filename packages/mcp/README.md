@@ -15,17 +15,19 @@ Build it once, from the root of this repository:
 pnpm turbo run build --filter=@workspace/mcp
 ```
 
-Then add it to your coding agent. In Claude Code:
+Then add it to your coding agent. In Claude Code, from the root of your project:
 
 ```bash
-claude mcp add specify -s project \
+claude mcp add specify \
   --env SPECIFY_URL=https://your-dashboard.example.com \
   --env SPECIFY_TOKEN=specify_agent_xxx \
   --env SPECIFY_PROJECT=proj_xxx \
   -- node /path/to/this/repository/packages/mcp/dist/index.mjs
 ```
 
-In an editor that reads a JSON file, such as Cursor (`.cursor/mcp.json`):
+This uses Claude Code's default local scope, which keeps the token in your own `~/.claude.json`. Leave out `--scope project`: it writes the token to `.mcp.json` in the project, a file meant to be committed.
+
+In an editor that reads a JSON file, such as Cursor (`.cursor/mcp.json`), add it as below, then add that file to your `.gitignore` so the token is never committed:
 
 ```json
 {
