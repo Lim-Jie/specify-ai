@@ -10,7 +10,7 @@ Claude is paid for in two ways. On a server, each organization brings its own An
 
 ## Quick start
 
-You need Node.js 22 or newer, pnpm 10, Docker, and Claude Code signed in to your Claude subscription with `claude auth login`.
+You need Node.js 22.22.1 or newer, pnpm 10, Docker, and Claude Code signed in to your Claude subscription with `claude auth login`.
 
 ```bash
 pnpm install

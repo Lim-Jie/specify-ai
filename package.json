@@ -41,7 +41,7 @@
   },
   "packageManager": "pnpm@10.4.1",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.22.1"
   },
   "pnpm": {
     "overrides": {
