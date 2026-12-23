@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ALLOWED_ORIGIN,
   blockRateLimit,
+  blockRateLimitFor,
   createAssetDouble,
   feedbackFormData,
   getSignedAssetUrlDouble,
@@ -854,6 +855,22 @@ describe("GET /api/v1/feedback", () => {
     await expect(response.json()).resolves.toEqual({
       error: "Rate limit exceeded. Try again later.",
     });
+  });
+
+  it("keeps listing for a Reviewer when the project's other readers used up theirs", async () => {
+    blockRateLimitFor(PROJECT_ID);
+
+    const response = await GET(widgetRequest(ROUTE_URL));
+
+    expect(response.status).toBe(200);
+  });
+
+  it("refuses a Reviewer who used up their own reads", async () => {
+    blockRateLimitFor(REVIEWER_ID);
+
+    const response = await GET(widgetRequest(ROUTE_URL));
+
+    expect(response.status).toBe(429);
   });
 
   it("answers an empty project with an empty list", async () => {

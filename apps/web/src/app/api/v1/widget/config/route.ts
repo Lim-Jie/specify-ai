@@ -25,17 +25,19 @@ export async function GET(req: NextRequest) {
   }
 
   const reviewerToken = req.headers.get("x-reviewer-token");
-  if (
-    reviewerToken &&
-    !(await findReviewerByToken(reviewerToken, project.id))
-  ) {
+  const reviewer = reviewerToken
+    ? await findReviewerByToken(reviewerToken, project.id)
+    : null;
+  if (reviewerToken && !reviewer) {
     return NextResponse.json(
       { error: "Invalid reviewer token" },
       { status: 403 },
     );
   }
 
-  const { allowed } = await checkRateLimit(project.id, "read");
+  // Counted per Reviewer, so neither another Reviewer's reads nor requests
+  // anyone can send without a token use up theirs and hide their Widget.
+  const { allowed } = await checkRateLimit(reviewer?.id ?? project.id, "read");
   if (!allowed) {
     return NextResponse.json(
       { error: "Rate limit exceeded. Try again later." },
