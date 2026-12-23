@@ -1,6 +1,7 @@
 import type {
   McpSdkServerConfigWithInstance,
   Query,
+  SDKAssistantMessage,
   SDKMessage,
   SDKResultMessage,
   SDKUserMessage,
@@ -314,10 +315,19 @@ export class ClaudeBrain {
     }
     if (message.type === "stream_event") readStreamEvent(turn, message.event);
     if (message.type === "assistant") {
-      if (message.error) turn.failure = message.error;
+      if (message.error) this.#onError(turn, message.error, message);
       else readWholeMessage(turn, message);
     }
     if (message.type === "result") this.#onResult(turn, message);
+  }
+
+  /** The User hears what to do about it, and the owner finds why here. */
+  #onError(turn: Turn, error: TurnFailure, { message }: SDKAssistantMessage) {
+    turn.failure = error;
+    const text = message.content
+      .flatMap((block) => (block.type === "text" ? [block.text] : []))
+      .join(" ");
+    this.#input.onLog(`Claude answered with ${error}: ${text}`);
   }
 
   #checkTools(

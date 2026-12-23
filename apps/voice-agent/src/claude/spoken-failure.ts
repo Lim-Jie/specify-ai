@@ -25,6 +25,9 @@ const SPOKEN: Partial<Record<TurnFailure, string>> = {
   server_error: BUSY_PROBLEM,
   model_not_found:
     "The Claude model chosen for this project isn't available. Please ask the site's owner to check it in the dashboard.",
+  // The same request would be refused again, and the log says why.
+  invalid_request:
+    "Claude refused the request as invalid, so I can't answer. Please tell the site's owner to check the voice agent.",
   unsafe:
     "I can't run safely right now. Please tell the site's owner to check the voice agent.",
 };

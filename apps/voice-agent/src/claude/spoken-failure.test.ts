@@ -27,6 +27,12 @@ describe("spokenFailure", () => {
     expect(spokenFailure("rate_limit", "api-key")).not.toMatch(/subscription/);
   });
 
+  it("does not ask for a request again that Claude refused as invalid", () => {
+    const spoken = spokenFailure("invalid_request", "api-key");
+    expect(spoken).toMatch(/tell the site's owner/);
+    expect(spoken).not.toMatch(/again/);
+  });
+
   it("says the same about Claude itself whatever the sign-in", () => {
     expect(spokenFailure("overloaded", "api-key")).toBe(
       spokenFailure("overloaded", "local"),
