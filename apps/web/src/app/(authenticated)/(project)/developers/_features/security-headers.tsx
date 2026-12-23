@@ -41,7 +41,8 @@ export function SecurityHeaders({
             term: "X-Frame-Options",
             description: (
               <>
-                <Code>SAMEORIGIN</Code>, not <Code>DENY</Code>.
+                <Code>SAMEORIGIN</Code>, not <Code>DENY</Code>. Browsers ignore
+                it when the policy has <Code>frame-ancestors</Code>.
               </>
             ),
           },
