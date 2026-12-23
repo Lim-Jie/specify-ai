@@ -95,6 +95,7 @@ export function startVoice({
   reviewerName,
   settings,
   startsWithChats,
+  readDiagnosticTrail,
   openSpectator,
   letGo,
   onEnd,
@@ -190,6 +191,7 @@ export function startVoice({
     apiOrigin,
     reviewerToken,
     conversationId: () => session.conversationId,
+    readDiagnosticTrail,
   });
   const drafts = createDrafts<CommentSubject>({
     save: sendComment,

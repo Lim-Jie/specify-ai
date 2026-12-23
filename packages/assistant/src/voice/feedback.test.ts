@@ -1,0 +1,84 @@
+import type { DiagnosticTrail } from "@workspace/widget-core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createCommentSender } from "./feedback.js";
+import type { CommentSubject } from "./feedback.js";
+
+const TRAIL: DiagnosticTrail = {
+  console: [{ level: "error", message: "Checkout failed", timestamp: 1 }],
+  network: [],
+};
+
+const SUBJECT: CommentSubject = {
+  data: { pageUrl: "https://site.test/checkout" },
+  target: null,
+  element: null,
+  selection: null,
+  said: { originalRequest: "The button does nothing" },
+  screenshot: Promise.resolve(null),
+  suggestion: null,
+};
+
+const CONTENT = {
+  title: "Pay does nothing",
+  comment: "Pressing Pay leaves the page as it was.",
+  requestType: "backend",
+} as const;
+
+const fetchDouble = vi.fn((_url: string, _init: RequestInit) =>
+  Promise.resolve(
+    new Response(JSON.stringify({ id: "fb_1" }), { status: 201 }),
+  ),
+);
+
+/** The fields of the comment the dashboard received. */
+function sentComment() {
+  const body = fetchDouble.mock.lastCall?.[1].body;
+  const data = body instanceof FormData ? body.get("data") : null;
+  if (typeof data !== "string") throw new Error("No comment was sent.");
+  return JSON.parse(data) as Record<string, unknown>;
+}
+
+function send(readDiagnosticTrail?: () => DiagnosticTrail | undefined) {
+  const save = createCommentSender({
+    projectId: "proj_1",
+    apiOrigin: "https://hub.test",
+    reviewerToken: "token",
+    conversationId: () => "conversation_1",
+    readDiagnosticTrail,
+  });
+  return save(SUBJECT, CONTENT);
+}
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", fetchDouble);
+});
+
+afterEach(() => {
+  fetchDouble.mockClear();
+  vi.unstubAllGlobals();
+});
+
+describe("createCommentSender", () => {
+  it("sends the page's console and network, as a typed comment does", async () => {
+    await expect(send(() => TRAIL)).resolves.toBe("fb_1");
+
+    expect(sentComment()).toMatchObject({
+      comment: "Pay does nothing\n\nPressing Pay leaves the page as it was.",
+      voiceConversationId: "conversation_1",
+      diagnosticTrail: TRAIL,
+    });
+  });
+
+  it("sends the comment without them where the site turned them off", async () => {
+    await send(() => undefined);
+
+    expect(sentComment()).not.toHaveProperty("diagnosticTrail");
+  });
+
+  it("sends the comment without them from an older specify-ai", async () => {
+    await send();
+
+    expect(sentComment()).not.toHaveProperty("diagnosticTrail");
+  });
+});

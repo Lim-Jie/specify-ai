@@ -4,7 +4,11 @@ import {
   SpecifyClient,
   WIDGET_POSITIONS,
 } from "@workspace/widget-core";
-import type { FeedbackItem, WidgetPosition } from "@workspace/widget-core";
+import type {
+  DiagnosticTrail,
+  FeedbackItem,
+  WidgetPosition,
+} from "@workspace/widget-core";
 import { hasOpenPin, openAccess } from "@workspace/widget/internal";
 import type {
   CreateWidgetOptions,
@@ -34,6 +38,12 @@ export type AssistantInput = {
   reviewerName: string;
   settings: SettingsStore;
   widget: HostedWidget;
+  /**
+   * The page's console and network, as the Widget keeps them for its own
+   * comments. Absent from a first file older than the voice file, which the
+   * dashboard serves to every version of specify-ai.
+   */
+  readDiagnosticTrail?: () => DiagnosticTrail | undefined;
 };
 
 export type Assistant = {
@@ -176,6 +186,7 @@ function offerAssistant({
           reviewerName,
           settings,
           widget: onPage,
+          readDiagnosticTrail: onPage.readDiagnosticTrail,
         });
         press(assistant);
       } catch (error) {

@@ -9,6 +9,7 @@ import type {
 } from "@workspace/widget-core";
 import type { ElementSummary } from "@workspace/voice-protocol";
 
+import type { AssistantInput } from "../start.js";
 import type { Band } from "./capture.js";
 import { holdsPrivateText, MASKED } from "./element-text.js";
 import type { DraftContent } from "./drafts.js";
@@ -138,6 +139,7 @@ type Sender = {
   apiOrigin: string;
   reviewerToken: string;
   conversationId: () => string;
+  readDiagnosticTrail?: AssistantInput["readDiagnosticTrail"];
 };
 
 /** Saves a comment through the Widget's own API and answers its Feedback id. */
@@ -146,6 +148,7 @@ export function createCommentSender({
   apiOrigin,
   reviewerToken,
   conversationId,
+  readDiagnosticTrail,
 }: Sender) {
   const client = new SpecifyClient({ apiKey: projectId, apiOrigin });
   return async (
@@ -159,6 +162,7 @@ export function createCommentSender({
       requestType,
       ...said,
       voiceConversationId: conversationId(),
+      diagnosticTrail: readDiagnosticTrail?.(),
       ...(suggestion && {
         suggestedChanges: suggestion.changes,
         metadata: { ...data.metadata, [MADE_ON]: suggestion.madeOn },
