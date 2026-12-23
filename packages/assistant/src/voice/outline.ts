@@ -83,7 +83,7 @@ function createVisitor() {
     if (visited > MAX_VISITED) return [];
     const style = styleOf(element);
     const visibility = visibilityOf(element, style);
-    if (visibility === "hidden") return [];
+    if (visibility === "hidden" || visibility === "clipped") return [];
 
     const inline = isInline(style);
     const told = context.told === "inline" && !inline ? "none" : context.told;

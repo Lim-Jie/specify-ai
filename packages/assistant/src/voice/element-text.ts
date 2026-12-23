@@ -32,7 +32,13 @@ export function coreOf(element: Element): Element {
   return coreOf(only);
 }
 
-export type Visibility = "shown" | "faded" | "self-hidden" | "hidden";
+/** `clipped`: hidden in a box of a pixel, such as text for screen readers only. */
+export type Visibility =
+  | "shown"
+  | "faded"
+  | "self-hidden"
+  | "clipped"
+  | "hidden";
 
 /** How much of an element a person looking at the page can see. */
 export function visibilityOf(
@@ -51,7 +57,7 @@ export function visibilityOf(
     // Clipped to nothing: a closed accordion, or text for screen readers only.
     return style.overflow === "visible" || style.overflow === ""
       ? "self-hidden"
-      : "hidden";
+      : "clipped";
   }
   if (style.visibility === "hidden" || style.visibility === "collapse") {
     return "self-hidden";
@@ -69,12 +75,19 @@ export function isInline(style: CSSStyleDeclaration) {
   return style.display.startsWith("inline");
 }
 
-function collect(node: Node, parts: string[], inlineOnly: boolean) {
+type ReadOptions = {
+  /** Only the part on its own lines. */
+  inlineOnly?: boolean;
+  /** With what is clipped out of sight, which screen readers still read. */
+  withClipped?: boolean;
+};
+
+function collect(node: Node, parts: string[], options: ReadOptions) {
   for (const child of node.childNodes) {
     if (child.nodeType === Node.TEXT_NODE) {
       parts.push(child.nodeValue ?? "");
     } else if (child.nodeType === Node.ELEMENT_NODE) {
-      collectElement(child as Element, parts, inlineOnly);
+      collectElement(child as Element, parts, options);
     }
   }
 }
@@ -82,18 +95,21 @@ function collect(node: Node, parts: string[], inlineOnly: boolean) {
 function collectElement(
   element: Element,
   parts: string[],
-  inlineOnly: boolean,
+  options: ReadOptions,
 ) {
   if (element.matches(FIELDS)) return;
   const style = styleOf(element);
   const visibility = visibilityOf(element, style);
-  if (visibility === "hidden" || element.tagName === "svg") return;
+  const isOutOfSight =
+    visibility === "hidden" ||
+    (visibility === "clipped" && !options.withClipped);
+  if (isOutOfSight || element.tagName === "svg") return;
   const inline = isInline(style);
   if (!inline) parts.push(" ");
-  if (inlineOnly && !inline && style.display !== "contents") return;
+  if (options.inlineOnly && !inline && style.display !== "contents") return;
   if (element.hasAttribute(MASK_ATTRIBUTE)) parts.push(MASKED);
   else if (visibility !== "self-hidden" || style.display === "contents") {
-    collect(element, parts, inlineOnly);
+    collect(element, parts, options);
   }
   if (!inline) parts.push(" ");
 }
@@ -103,11 +119,11 @@ function squash(text: string) {
 }
 
 /** The visible text of an element, or only the part on its own lines. */
-export function readText(element: Element, { inlineOnly = false } = {}) {
+export function readText(element: Element, options: ReadOptions = {}) {
   if (isInField(element)) return "";
   if (isMasked(element)) return MASKED;
   const parts: string[] = [];
-  collect(element, parts, inlineOnly);
+  collect(element, parts, options);
   return squash(parts.join(""));
 }
 
@@ -185,6 +201,8 @@ export function readName(element: Element) {
     labelledBy(element) ||
     readAttribute(element, ["aria-label"]) ||
     readText(element) ||
+    // An icon button, named for screen readers only.
+    readText(element, { withClipped: true }) ||
     (image && !isPrivate ? readAlternative(image) : "") ||
     // A checkbox or switch made of a button, named by the label beside it.
     readLabel(element) ||

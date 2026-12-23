@@ -95,6 +95,26 @@ describe("readOutline", () => {
     });
   });
 
+  it("names an icon button by its text for screen readers, which it leaves out elsewhere", () => {
+    showPage(`
+      <button><svg></svg><span class="sr-only">Close</span></button>
+      <h2 class="sr-only">Navigation</h2>`);
+    // Clipped to a pixel, as the class does on a real page.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const size = this.matches(".sr-only") ? 1 : 30;
+        return DOMRect.fromRect({ width: size, height: size });
+      },
+    );
+    for (const element of document.querySelectorAll(".sr-only")) {
+      (element as HTMLElement).style.overflow = "hidden";
+    }
+    const refs = createElementRefs();
+    const found = readOutline(document, refs, { query: "close" }).outline;
+    expect(found).toContain('button "Close"');
+    expect(readOutline(document, refs).outline).not.toContain("Navigation");
+  });
+
   it("keeps the text of a label that names nothing it is for", () => {
     const { outline } = read(`
       <label for="nowhere">Shipping</label>
