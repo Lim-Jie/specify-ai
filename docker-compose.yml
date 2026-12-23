@@ -2,6 +2,15 @@
 # in, then run `docker compose up -d --build`. The README lists the ports to open.
 name: specify
 
+# Docker keeps every line a container logs unless told otherwise, so each
+# service keeps 3 files of 10 MB at most. The driver is named too: under
+# another default driver set on the host, these options would be refused.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -9,6 +18,7 @@ services:
     # when asked: this has `up` look for a newer one once a day.
     pull_policy: daily
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-specify}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -24,6 +34,7 @@ services:
   inngest:
     image: inngest/inngest:v1.51.0
     restart: unless-stopped
+    logging: *logging
     # Polling re-syncs the app's functions after each restart or upgrade.
     command: >-
       inngest start
@@ -49,6 +60,7 @@ services:
         NEXT_PUBLIC_GITHUB_APP_NAME: ${NEXT_PUBLIC_GITHUB_APP_NAME:-}
         STORAGE_BUCKET_NAME: ${STORAGE_BUCKET_NAME:-}
     restart: unless-stopped
+    logging: *logging
     init: true
     depends_on:
       postgres:
@@ -94,6 +106,7 @@ services:
       context: .
       dockerfile: apps/voice-agent/Dockerfile
     restart: unless-stopped
+    logging: *logging
     init: true
     depends_on:
       app:
@@ -128,6 +141,7 @@ services:
     image: livekit/livekit-server:v1.14.1
     profiles: ["livekit"]
     restart: unless-stopped
+    logging: *logging
     environment:
       LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
       # The voice agent reaches it on the internal address, browsers on the
