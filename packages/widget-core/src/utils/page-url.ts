@@ -1,4 +1,14 @@
+import { redactUrl } from "../diagnostics/redact.js";
 import { withoutAccessParam } from "./token.js";
+
+/**
+ * A page address as Specify saves, records or sends it: without the
+ * parameter that asked for a PIN, and with the values of secret parameters
+ * hidden, as a reset, invite or sign-in link carries them.
+ */
+export function redactPageUrl(href: string) {
+  return redactUrl(withoutAccessParam(href));
+}
 
 // A site that routes with the fragment shows another page for each one.
 function isRoute(fragment: string) {
@@ -13,7 +23,8 @@ function isTrackingParam(name: string) {
 /** What two addresses of one page share, or the address itself when it is not one. */
 function pageKey(href: string) {
   try {
-    const url = new URL(withoutAccessParam(href));
+    // A saved address has its secrets hidden, the page's own still has them.
+    const url = new URL(redactPageUrl(href));
     const params = [...url.searchParams].filter(
       ([name]) => !isTrackingParam(name),
     );

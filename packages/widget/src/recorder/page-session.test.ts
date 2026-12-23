@@ -7,6 +7,7 @@ import {
   PAGE_SESSION_TAG,
   readPageSessionMarker,
   withPageSessionMarker,
+  withRedactedHref,
 } from "./page-session.js";
 
 const ORIGIN = "https://shop.example";
@@ -169,5 +170,33 @@ describe("markPageSessions", () => {
         },
       },
     ]);
+  });
+});
+
+describe("withRedactedHref", () => {
+  it("hides the secret in the page address of a meta event", () => {
+    const meta = {
+      type: 4,
+      timestamp: 1,
+      data: { href: `${ORIGIN}/reset?token=abc&step=2`, width: 1, height: 1 },
+    };
+    expect(withRedactedHref(meta)).toEqual({
+      ...meta,
+      data: {
+        ...meta.data,
+        href: `${ORIGIN}/reset?token=%5Bredacted%5D&step=2`,
+      },
+    });
+  });
+
+  it("passes any other event through as it is", () => {
+    const meta = {
+      type: 4,
+      timestamp: 1,
+      data: { href: `${ORIGIN}/cart`, width: 1, height: 1 },
+    };
+    const custom = { type: 5, timestamp: 1, data: { tag: "x", payload: {} } };
+    expect(withRedactedHref(meta)).toBe(meta);
+    expect(withRedactedHref(custom)).toBe(custom);
   });
 });

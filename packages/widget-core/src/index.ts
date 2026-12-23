@@ -73,7 +73,7 @@ export {
   storeReviewerToken,
   withoutAccessParam,
 } from "./utils/token.js";
-export { isSamePage } from "./utils/page-url.js";
+export { isSamePage, redactPageUrl } from "./utils/page-url.js";
 export {
   generateSelector,
   generateSelectors,

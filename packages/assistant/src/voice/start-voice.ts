@@ -1,6 +1,7 @@
 import {
   DEFAULT_LABELS,
   FEEDBACK_ADDED_EVENT,
+  redactPageUrl,
   withoutAccessParam,
 } from "@workspace/widget-core";
 import { createPictureViewer } from "@workspace/widget/internal";
@@ -454,7 +455,7 @@ export function startVoice({
     try {
       const { data: model } = ModelSchema.safeParse(settings.current.model);
       const started = await api.start({
-        pageUrl: withoutAccessParam(window.location.href),
+        pageUrl: redactPageUrl(window.location.href),
         ...(model && { model }),
         ...(session.conversationId && {
           conversationId: session.conversationId,

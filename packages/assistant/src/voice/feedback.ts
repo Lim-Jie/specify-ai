@@ -2,6 +2,7 @@ import {
   captureElementContext,
   SpecifyClient,
   getBrowserInfo,
+  redactPageUrl,
 } from "@workspace/widget-core";
 import type {
   CreateFeedbackData,
@@ -109,7 +110,7 @@ export function describeSubject(
   element: Element | null,
   selection: ElementSelectionGeometry | null,
 ): CommentSubject["data"] {
-  const data = { pageUrl, ...getBrowserInfo() };
+  const data = { pageUrl: redactPageUrl(pageUrl), ...getBrowserInfo() };
   const view = element?.ownerDocument.defaultView;
   if (!element || !view) return data;
   const { best, strategies } = generateSelectors(element);

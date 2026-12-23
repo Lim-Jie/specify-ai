@@ -1,4 +1,8 @@
-import { isSamePage, withoutAccessParam } from "@workspace/widget-core";
+import {
+  isSamePage,
+  redactPageUrl,
+  withoutAccessParam,
+} from "@workspace/widget-core";
 
 import { briefChanges } from "./brief-changes.js";
 import type { createDrafts } from "./drafts.js";
@@ -12,6 +16,7 @@ import { PageError } from "./rpc-reply.js";
 import { bringToCentre, findScroller, isAtBottom } from "./scrolling.js";
 import type { Spectator } from "./spectator.js";
 import type { TryOut } from "./try-out.js";
+import type { PageInfo } from "./view.js";
 
 type HandlersInput = {
   spectator: Spectator;
@@ -38,6 +43,12 @@ async function settleScreen(page: Document) {
     Promise.all(loading.map((image) => image.decode().catch(() => null))),
     wait(loading.length ? IMAGES_WAIT_MS : 0),
   ]);
+}
+
+// Claude reads the address and the conversation keeps it. The view itself
+// stays on the page as it is.
+function shown(info: PageInfo) {
+  return { ...info, url: redactPageUrl(info.url) };
 }
 
 function requireAllowed(check: LinkCheck) {
@@ -73,7 +84,7 @@ export function createPageHandlers({
     if (tryOut.hasChanges()) {
       throw new PageError("unsent_changes", "Unsent changes are on show.");
     }
-    return spectator.open(url, timeoutMs, link);
+    return shown(await spectator.open(url, timeoutMs, link));
   }
 
   return {
@@ -84,9 +95,9 @@ export function createPageHandlers({
       const userUrl = withoutAccessParam(userPage.URL);
       return {
         mode: view.mode,
-        userUrl,
+        userUrl: redactPageUrl(userUrl),
         userTitle: userPage.title,
-        aiUrl: url,
+        aiUrl: redactPageUrl(url),
         aiTitle: title,
         samePage: isSamePage(url, userUrl),
         viewportWidth: window.innerWidth,
@@ -101,7 +112,7 @@ export function createPageHandlers({
       const within = ref ? find(ref) : undefined;
       if (within) await view.pointAt(within);
       const read = readOutline(view.page, refs, { query, within });
-      return { ...view.info, ...read };
+      return { ...shown(view.info), ...read };
     },
 
     async scroll({ ref, direction }) {
@@ -147,12 +158,12 @@ export function createPageHandlers({
       const { userPage } = spectator;
       const userUrl = withoutAccessParam(userPage.URL);
       if (view.mode === "shared_page" || userPage === view.page) {
-        return view.info;
+        return shown(view.info);
       }
       // Read first: opening the page takes the one they look at away.
       const { scrollTop } = findScroller(userPage);
       const info = isSamePage(userUrl, view.info.url)
-        ? view.info
+        ? shown(view.info)
         : await open(requireAllowed(checkUrl(userUrl, userUrl)), timeoutMs);
       // What the User calls "this" is most likely what they have on screen.
       findScroller(view.page).scrollTo({

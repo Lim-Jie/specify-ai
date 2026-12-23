@@ -12,6 +12,7 @@ import {
   markPageSessions,
   readPageSessionMarker,
   withPageSessionMarker,
+  withRedactedHref,
 } from "./page-session.js";
 import type { PageSessionMarker } from "./page-session.js";
 import { createRecordingBuffer } from "./recording-buffer.js";
@@ -87,7 +88,10 @@ export function startRecording(): PageRecording {
     const stopRecord = record({
       emit: (emitted) => {
         // The stop and discard clicks, among others, name the Widget.
-        const event = withoutWidgetTargets(emitted, isPageNode);
+        const event = withoutWidgetTargets(
+          withRedactedHref(emitted),
+          isPageNode,
+        );
         if (!event) return;
         if (narratedSink) narratedSink(event);
         else if (!suspended) buffer.add(event);
