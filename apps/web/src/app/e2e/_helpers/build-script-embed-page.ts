@@ -45,8 +45,6 @@ const HOSTILE_CSS = `
   *, *::before, *::after { box-sizing: border-box !important; }
   * { font-family: "Comic Sans MS", "Comic Sans", cursive !important; }
   button { all: unset !important; }
-  /* Matches the Widget's host, which has no children outside its shadow root. */
-  div:empty { display: none; }
 `;
 
 // Distinct solid colours, so a blank or offset capture of a scrolled viewport stands out.

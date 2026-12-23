@@ -150,6 +150,21 @@ test.describe("script embed style and labels", () => {
     );
   });
 
+  // The host has no children outside its shadow root, so the site's rule
+  // matches it. Here and not in the fixture's stylesheet, which would hide
+  // the empty boxes other specs add to the page.
+  test("stays on the page when the site hides empty divs", async ({ page }) => {
+    await stubWidgetApi(page);
+    await page.goto(FIXTURE_PATH);
+    await page.addStyleTag({ content: "div:empty { display: none; }" });
+
+    const start = page.getByRole("button", { name: "Start feedback" });
+    await expect(start).toBeVisible();
+    await start.click();
+    await page.locator("h1").click();
+    await expect(page.locator('[part="popover"]')).toBeVisible();
+  });
+
   // The system fonts of a developer machine and of CI differ, so the Widget
   // renders its text in a font committed to the repo; the hostile stylesheet
   // still forces its own font on every page element.
