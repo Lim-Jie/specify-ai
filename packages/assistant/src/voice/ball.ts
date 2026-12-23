@@ -4,18 +4,18 @@ import type { BallPalette } from "./ball-picture.js";
 
 export const BALL_PALETTES = {
   blue: {
-    light: "#f8fbff",
-    sky: "#a6d2ff",
-    deep: "#1f66f6",
-    fold: "#3d6af2",
-    glint: "#3fdcf4",
+    light: "#a4c8f4",
+    sky: "#4a8ae2",
+    deep: "#0b38a8",
+    fold: "#1a37b0",
+    glint: "#36c2e8",
   },
   orange: {
-    light: "#fffaf5",
-    sky: "#ffcf9f",
-    deep: "#f4700a",
-    fold: "#f04e23",
-    glint: "#ffd02e",
+    light: "#ffc48c",
+    sky: "#ec8234",
+    deep: "#a83a00",
+    fold: "#a82a0a",
+    glint: "#ffb42c",
   },
 } as const satisfies Record<string, BallPalette>;
 

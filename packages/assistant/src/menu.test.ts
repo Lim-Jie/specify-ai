@@ -77,8 +77,8 @@ describe("createMenu", () => {
   it("has a button for the assistant, and its chats in the menu", () => {
     const { menu, names, press } = setUp();
     const { onChats, onTalk } = offer(menu);
-    expect(names()).toEqual(["Speak with AI", "Open the menu"]);
-    press("Speak with AI");
+    expect(names()).toEqual(["Talk to AI", "Open the menu"]);
+    press("Talk to AI");
     expect(onTalk).toHaveBeenCalledOnce();
     press("Open the menu");
     expect(names().slice(2)).toEqual([
@@ -90,7 +90,7 @@ describe("createMenu", () => {
     ]);
     press("Chats");
     expect(onChats).toHaveBeenCalledOnce();
-    expect(names()).toEqual(["Speak with AI", "Open the menu"]);
+    expect(names()).toEqual(["Talk to AI", "Open the menu"]);
   });
 
   /** A panel that opens and closes on a press, as the assistant has it. */
@@ -108,7 +108,7 @@ describe("createMenu", () => {
   it("folds the assistant while it is open, and gives it back after", () => {
     const { menu, names, press } = setUp();
     const { isOpen } = offerPanel(menu);
-    press("Speak with AI");
+    press("Talk to AI");
     expect(names()).toEqual(["Open the menu"]);
     press("Open the menu");
     expect(isOpen()).toBe(false);
@@ -127,7 +127,7 @@ describe("createMenu", () => {
   it("leaves the assistant folded while the User points at something", () => {
     const { menu, press } = setUp();
     const { isOpen } = offerPanel(menu);
-    press("Speak with AI");
+    press("Talk to AI");
     press("Open the menu");
     press("Select component");
     expect(isOpen()).toBe(false);

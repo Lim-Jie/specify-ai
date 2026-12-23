@@ -8,11 +8,9 @@ type Shape = ["line" | "tone" | "card" | "cut", string];
 
 // 24 by 24. Each has one part in the accent, which tells them apart at a glance.
 const ART = {
-  logo: [
-    [
-      "tone",
-      "M6 3.5h12A3 3 0 0 1 21 6.5v8a3 3 0 0 1-3 3H8.6l-3.9 3.3A1 1 0 0 1 3 20V6.5a3 3 0 0 1 3-3z",
-    ],
+  menu: [
+    ["line", "M4 6.5h16M4 12h16"],
+    ["tone", "M4.2 16.4h7.6a1.1 1.1 0 0 1 0 2.2H4.2a1.1 1.1 0 0 1 0-2.2z"],
   ],
   chats: [
     [

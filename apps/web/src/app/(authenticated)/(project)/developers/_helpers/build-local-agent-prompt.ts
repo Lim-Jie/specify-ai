@@ -58,11 +58,11 @@ function buildServiceChecks(origin: string, voiceAddress: string | null) {
     // `ws:` becomes `http:`, and `wss:` becomes `https:`.
     const voiceServer = voiceAddress.replace(/^ws/, "http");
     checks.push(
-      `- ${voiceServer}, the voice server, which answers OK. Without it the widget works, but Speak with AI cannot connect. \`pnpm dev:all\` runs it in Docker, so Docker may have stopped.`,
+      `- ${voiceServer}, the voice server, which answers OK. Without it the widget works, but Talk to AI cannot connect. \`pnpm dev:all\` runs it in Docker, so Docker may have stopped.`,
     );
   }
   checks.push(
-    `- ${LOCAL_VOICE_AGENT}, the voice agent, which answers OK. Without it Speak with AI connects, but nobody answers. "not connected to livekit" means the voice server is down. "inference process not running" means Specify needs a restart.`,
+    `- ${LOCAL_VOICE_AGENT}, the voice agent, which answers OK. Without it Talk to AI connects, but nobody answers. "not connected to livekit" means the voice server is down. "inference process not running" means Specify needs a restart.`,
   );
   return checks.join("\n");
 }

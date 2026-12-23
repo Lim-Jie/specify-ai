@@ -44,7 +44,7 @@ export function VisitSiteScene({
 }: VisitSiteSceneProps) {
   return (
     <SceneStage
-      caption={`${host}${suffix} asks for a PIN, then shows two buttons in the bottom right corner. Menu adds a comment to the page.`}
+      caption={`${host}${suffix} asks for a PIN, then shows two buttons in the bottom right corner. The one on the right opens a menu, where you comment on the page.`}
       duration={DURATION}
       finishedAt={RESET - 200}
       cursorPath={CURSOR_PATH}

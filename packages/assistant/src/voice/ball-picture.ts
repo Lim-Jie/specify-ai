@@ -94,7 +94,7 @@ void main() {
   float rim = smoothstep(0.955, 1.0, r);
   colour = mix(colour, mix(sky, fold, 0.5), rim * 0.75);
   float shoulder = smoothstep(0.5, 0.0, length((p - vec2(-0.16, 0.62)) * vec2(0.75, 1.3)));
-  colour = mix(colour, vec3(1.0), shoulder * 0.55);
+  colour = mix(colour, vec3(1.0), shoulder * 0.28);
 
   float shape = smoothstep(1.0, 1.0 - pixel * 1.5, r);
   gl_FragColor = vec4(colour * shape, shape);

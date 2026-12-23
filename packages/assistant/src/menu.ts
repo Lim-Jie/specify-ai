@@ -111,7 +111,7 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
   );
   const speakText = createElement("span", {
     className: "launch-text",
-    text: "Speak with AI",
+    text: "Talk to AI",
   });
   const still = createElement("span", { className: "main-slot" }, [
     createStillBall(),
@@ -191,13 +191,11 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
 
   function renderMain() {
     const isOpen = view !== "closed";
-    menuText.textContent = isSelecting ? "Stop selecting" : "Menu";
-    main.toggleAttribute(
-      "data-compact",
-      !isSelecting && (isPanelOpen || isLive),
-    );
+    menuText.textContent = isSelecting ? "Stop selecting" : "";
+    main.toggleAttribute("data-compact", !isSelecting);
+    main.title = isSelecting || isOpen ? "" : "Menu";
     main.replaceChildren(
-      isSelecting || isOpen ? createIcon("close", 22) : createArt("logo", 22),
+      isSelecting || isOpen ? createIcon("close", 22) : createArt("menu", 22),
       menuText,
     );
     const name = isOpen ? "Close the menu" : "Open the menu";
@@ -212,7 +210,7 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
     still.hidden = isLive;
     speak.setAttribute(
       "aria-label",
-      isLive ? "Show the assistant" : "Speak with AI",
+      isLive ? "Show the assistant" : "Talk to AI",
     );
     speak.title = isLive ? "Show the assistant" : "";
   }

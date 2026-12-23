@@ -3,9 +3,11 @@ import type { WidgetPosition } from "@workspace/widget-core";
 export const MENU_BUTTON = 48;
 export const MENU_GAP = 8;
 /** The ground of all that belongs to the assistant. */
-export const ASSISTANT_INK = "#0e1628";
+export const ASSISTANT_INK = "#161616";
+/** On a dark page it stands out a little less from black. */
+export const ASSISTANT_INK_DARK = "#1f1f1f";
 /** The most the two buttons take side by side, with their longest words. */
-export const BUTTONS_WIDTH = 290;
+export const BUTTONS_WIDTH = 206;
 
 function placeDialog(position: WidgetPosition) {
   const side = position.includes("right") ? "right" : "left";
@@ -53,10 +55,10 @@ export const menuCss = (position: WidgetPosition) => `
   .specify .launch.main { border-color: var(--line); background: var(--specify-background); color: var(--specify-foreground); }
   .specify .launch.main:hover, .specify .launch.main:focus-visible { border-color: var(--line-strong); }
   /* The assistant has colours of its own, the same in both themes. */
-  .specify .launch.speak { padding-left: 10px; background: ${ASSISTANT_INK}; color: #f3f6fc; }
-  .specify .launch.speak:hover, .specify .launch.speak:focus-visible { background: #1b2740; }
-  :host([data-theme="dark"]) .specify .launch.speak { background: #172d63; }
-  :host([data-theme="dark"]) .specify .launch.speak:hover, :host([data-theme="dark"]) .specify .launch.speak:focus-visible { background: #233d7d; }
+  .specify .launch.speak { padding-left: 10px; background: ${ASSISTANT_INK}; color: #f5f5f5; }
+  .specify .launch.speak:hover, .specify .launch.speak:focus-visible { background: #2a2a2a; }
+  :host([data-theme="dark"]) .specify .launch.speak { border-color: #3a3a3a; background: ${ASSISTANT_INK_DARK}; }
+  :host([data-theme="dark"]) .specify .launch.speak:hover, :host([data-theme="dark"]) .specify .launch.speak:focus-visible { background: #303030; }
   .specify .launch[data-compact] { justify-content: center; width: ${MENU_BUTTON}px; padding: 0; }
   .launch[data-compact] .launch-text { position: absolute; opacity: 0; pointer-events: none; }
   .specify .launch[aria-busy="true"] { cursor: progress; }
@@ -66,9 +68,9 @@ export const menuCss = (position: WidgetPosition) => `
   .main-slot:empty { display: none; }
   .main-slot .ball, .main-slot canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
   /* The picture of the assistant's ball, which only the second file can draw. */
-  .still-ball { border-radius: 50%; background: radial-gradient(90% 62% at 50% 104%, #1f66f6 45%, #1f66f600), linear-gradient(#f8fbff 18%, #a6d2ff 50%); }
-  .still-ball .fold { fill: #3d6af2; }
-  .still-ball .glint { fill: #3fdcf4; }
+  .still-ball { border-radius: 50%; background: radial-gradient(90% 62% at 50% 104%, #0b38a8 45%, #0b38a800), linear-gradient(#a4c8f4 12%, #4a8ae2 50%); }
+  .still-ball .fold { fill: #1a37b0; }
+  .still-ball .glint { fill: #36c2e8; }
 
   .art { display: block; flex: none; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
   .art-line, .art-card { stroke: currentColor; }

@@ -3,7 +3,7 @@
 import {
   AppWindow,
   List,
-  MessageSquare,
+  Menu,
   MessagesSquare,
   SlidersHorizontal,
   SquareDashedMousePointer,
@@ -132,14 +132,14 @@ export function Widget({
         until={until}
         className="absolute right-3 bottom-3 flex gap-1.5 text-[9px] font-semibold"
       >
-        <span className="flex h-8 items-center gap-1.5 rounded-full bg-[#0e1628] pr-3 pl-2 text-white shadow-md">
-          <span className="size-4 rounded-full bg-linear-to-b from-[#f8fbff] from-20% via-[#a6d2ff] via-50% to-[#1f66f6] to-80%" />
-          Speak with AI
+        <span className="flex h-8 items-center gap-1.5 rounded-full bg-[#161616] pr-3 pl-2 text-white shadow-md">
+          <span className="size-4 rounded-full bg-linear-to-b from-[#a4c8f4] via-[#4a8ae2] to-[#0b38a8] to-85%" />
+          Talk to AI
         </span>
         <Pressed
           at={openedAt}
           target="widget"
-          className="flex h-8 items-center gap-1.5 rounded-full border bg-popover pr-3 pl-2 shadow-md"
+          className="grid size-8 place-items-center rounded-full border bg-popover shadow-md"
         >
           <span className="grid size-3.5 text-primary">
             <Shown
@@ -147,7 +147,7 @@ export function Widget({
               until={openedAt}
               className="col-start-1 row-start-1"
             >
-              <MessageSquare className="size-3.5 fill-current" />
+              <Menu className="size-3.5" />
             </Shown>
             <Shown
               from={openedAt}
@@ -161,10 +161,9 @@ export function Widget({
               until={until + FADE}
               className="col-start-1 row-start-1"
             >
-              <MessageSquare className="size-3.5 fill-current" />
+              <Menu className="size-3.5" />
             </Shown>
           </span>
-          Menu
         </Pressed>
       </Popped>
     </>

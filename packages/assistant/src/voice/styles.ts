@@ -1,4 +1,4 @@
-import { ASSISTANT_INK } from "../menu-styles.js";
+import { ASSISTANT_INK, ASSISTANT_INK_DARK } from "../menu-styles.js";
 import type { WidgetPosition } from "@workspace/widget-core";
 import {
   COMPARE_CARD_CSS,
@@ -19,25 +19,25 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
      it is never taken for the menu. */
   .panel, .view-bar {
     --surface: ${ASSISTANT_INK};
-    --text: #f3f6fc;
-    --body: #c6d0e4;
-    --muted: #95a3bf;
-    --line: #24304a;
-    --line-strong: #5a6a8a;
-    --fill: #1b2740;
-    --lift: #283756;
+    --text: #f5f5f5;
+    --body: #cccccc;
+    --muted: #9c9c9c;
+    --line: #2e2e2e;
+    --line-strong: #666666;
+    --fill: #272727;
+    --lift: #363636;
     --danger: #ff9a9a;
     --user: #7db2ff;
     --sent: #22a35a;
     color-scheme: dark;
   }
-  /* Bluer there, or it would pass for the dark menu. */
+  /* Lighter there, or it would sink into a black page. */
   :host([data-theme="dark"]) .panel, :host([data-theme="dark"]) .view-bar {
-    --surface: #172d63;
-    --muted: #a9b9dc;
-    --line: #2c4585;
-    --fill: #233d7d;
-    --lift: #305099;
+    --surface: ${ASSISTANT_INK_DARK};
+    --muted: #a8a8a8;
+    --line: #383838;
+    --fill: #303030;
+    --lift: #3f3f3f;
   }
 
   .dock {
@@ -89,7 +89,7 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   .crew-place { display: block; width: 30px; height: 30px; }
   .panel .ball { position: relative; z-index: 1; transition: filter 0.45s, opacity 0.45s; }
   /* Faded into the panel, whatever its colour is there. */
-  .crew-place .ball { opacity: 0.32; filter: grayscale(1) brightness(1.5); }
+  .crew-place .ball { opacity: 0.17; filter: grayscale(1); }
   .crew-role {
     position: absolute;
     z-index: 2;
@@ -403,7 +403,7 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   .view-button { display: flex; flex: none; align-items: center; gap: 6px; height: 28px; margin: 0; padding: 0 11px 0 9px; border: 0; border-radius: 9px; background: var(--fill); color: inherit; font: 600 13px/18px var(--font); cursor: pointer; }
   .view-button:hover, .view-button:focus-visible { background: var(--lift); }
 
-  :host([data-theme="dark"]) .view[data-spectating]::after { border-color: #172d63; }
+  :host([data-theme="dark"]) .view[data-spectating]::after { border-color: ${ASSISTANT_INK_DARK}; }
 
   ${FLAG_CSS}
   .flags { --pin-font: var(--font); position: absolute; inset: 0; }
