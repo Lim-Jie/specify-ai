@@ -13,6 +13,7 @@ import { query } from "@anthropic-ai/claude-agent-sdk";
 
 import type { UsageTotals } from "./claude-usage.js";
 import type { TurnFailure } from "./spoken-failure.js";
+import type { TurnText } from "./turn-text.js";
 import {
   assertOnlyPageTools,
   buildClaudeOptions,
@@ -24,6 +25,7 @@ import {
   usageSince,
   usageTotals,
 } from "./claude-usage.js";
+import { readStreamEvent, readWholeMessage } from "./turn-text.js";
 
 /** Claude Code has this long to wind down a turn before it is restarted. */
 const INTERRUPT_TIMEOUT_MS = 5_000;
@@ -64,9 +66,7 @@ export type TurnOutcome =
   | { kind: "interrupted" }
   | { kind: "failed"; failure: TurnFailure };
 
-type Turn = Pick<Ask, "onText" | "onToolStart"> & {
-  startedAt: number;
-  firstTextMs: number | null;
+type Turn = TurnText & {
   failure: TurnFailure | null;
   finish: () => void;
 };
@@ -148,6 +148,7 @@ export class ClaudeBrain {
       ...callbacks,
       startedAt: Date.now(),
       firstTextMs: null,
+      streamed: new Set(),
       failure: null,
       finish: () => {
         finished.resolve(undefined);
@@ -311,9 +312,10 @@ export class ClaudeBrain {
         running.close();
       });
     }
-    if (message.type === "stream_event") onStreamEvent(turn, message.event);
-    if (message.type === "assistant" && message.error) {
-      turn.failure = message.error;
+    if (message.type === "stream_event") readStreamEvent(turn, message.event);
+    if (message.type === "assistant") {
+      if (message.error) turn.failure = message.error;
+      else readWholeMessage(turn, message);
     }
     if (message.type === "result") this.#onResult(turn, message);
   }
@@ -360,22 +362,6 @@ export class ClaudeBrain {
     this.#turn = null;
     turn.finish();
   }
-}
-
-type StreamEvent = Extract<SDKMessage, { type: "stream_event" }>["event"];
-
-function onStreamEvent(turn: Turn, event: StreamEvent) {
-  if (event.type === "content_block_start") {
-    if (event.content_block.type === "tool_use") turn.onToolStart();
-    // Text after a tool call is a new sentence.
-    const isMoreText = event.content_block.type === "text" && turn.firstTextMs;
-    if (isMoreText) turn.onText(" ");
-    return;
-  }
-  if (event.type !== "content_block_delta") return;
-  if (event.delta.type !== "text_delta") return;
-  turn.firstTextMs ??= Date.now() - turn.startedAt;
-  turn.onText(event.delta.text);
 }
 
 /** Read through a call, since the signal changes while a turn awaits. */
