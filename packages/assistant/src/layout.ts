@@ -9,11 +9,11 @@ const PAST_BUTTON = EDGE + MENU_BUTTON + MENU_GAP;
 const PAST_OLD_BUTTON = 88;
 const OLD_BUTTONS_WIDTH = 236;
 const PHONE_EDGE = 12;
-const PANEL_WIDTH = 372;
+const PANEL_WIDTH = 400;
 /** The line over the Spectator view that says what it is. */
 export const SPECTATOR_BAR = 40;
 /** What a change that waits for an answer adds to the panel. */
-export const CHANGE_CARD = 124;
+export const CHANGE_CARD = 96;
 
 type Placement = {
   /** The panel. */

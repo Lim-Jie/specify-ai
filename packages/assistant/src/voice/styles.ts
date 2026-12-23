@@ -19,6 +19,7 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
      it is never taken for the menu. */
   .panel, .view-bar {
     --surface: ${ASSISTANT_INK};
+    --side: #0c0c0c;
     --text: #f5f5f5;
     --body: #cccccc;
     --muted: #9c9c9c;
@@ -34,6 +35,7 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   /* Lighter there, or it would sink into a black page. */
   :host([data-theme="dark"]) .panel, :host([data-theme="dark"]) .view-bar {
     --surface: ${ASSISTANT_INK_DARK};
+    --side: #151515;
     --muted: #a8a8a8;
     --line: #383838;
     --fill: #303030;
@@ -46,7 +48,7 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
     ${place.dock}
   }
   .panel {
-    padding: 8px;
+    display: flex;
     border-radius: 24px;
     background: var(--surface);
     color: var(--text);
@@ -56,13 +58,25 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
     animation: panel-in 0.26s cubic-bezier(0.2, 0.9, 0.25, 1);
   }
   @keyframes panel-in { from { opacity: 0; transform: scale(0.9); } }
-  .panel-top { display: flex; align-items: stretch; gap: 6px; padding-top: 4px; }
-  .panel-tools { display: grid; flex: none; align-content: start; gap: 2px; }
-  .panel-tools .icon-button { width: 32px; height: 32px; color: var(--muted); }
-  .panel-tools .icon-button:hover, .panel-tools .icon-button:focus-visible { color: var(--text); }
-  .who { display: grid; flex: 1; min-width: 0; padding-left: 4px; line-height: 18px; }
+  /* The agents, one under the other, with the one at work marked. */
+  .panel-side { position: relative; z-index: 1; display: flex; flex: none; flex-direction: column; gap: 8px; padding: 10px 8px 8px; border-right: 1px solid var(--line); border-radius: 24px 0 0 24px; background: var(--side); }
+  .panel-main { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 8px; }
+  .window-dots { display: flex; justify-content: center; margin: 0 -8px; }
+  .window-dot { display: grid; place-items: center; width: 20px; height: 24px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+  .window-sign { border-radius: 50%; background: var(--dot); fill: none; stroke: transparent; stroke-width: 2.6; stroke-linecap: round; }
+  .window-dot.close { --dot: #ed6a5e; }
+  .window-dot.minimise { --dot: #f5bf4f; }
+  .window-dot.expand { --dot: #61c554; }
+  .window-dots:hover .window-sign, .window-dot:focus-visible .window-sign { stroke: rgba(0, 0, 0, 0.6); }
+  .window-dot:focus-visible .window-sign { box-shadow: 0 0 0 2px var(--side), 0 0 0 4px var(--text); }
+  /* No pointer to find out with what each one does, and a finger to hit it. */
+  @media (hover: none) {
+    .window-dot { width: 24px; height: 28px; }
+    .window-sign { stroke: rgba(0, 0, 0, 0.6); }
+  }
+  .who { display: grid; flex: 1; min-width: 0; padding-left: 6px; line-height: 18px; }
   .who strong { font-weight: 600; }
-  .state { color: var(--muted); font-size: 13px; }
+  .state { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
   /* One question at a time: the change takes the place of who is at work. */
   .panel-change:has(> :not([hidden])) { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
   h2, p, ol, ul { margin: 0; }
@@ -83,23 +97,20 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   .model-row[aria-checked="true"] svg { visibility: visible; }
   .model-row .model-time { font-weight: 400; }
 
-  /* As wide as the stage under it. Room for one more, who comes back before the next one leaves. */
-  .crew { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; width: 56px; min-height: 78px; padding: 0; list-style: none; }
+  /* Room for one more, who comes back before the next one leaves. */
+  .crew { display: grid; flex: 1; align-content: start; justify-items: center; gap: 8px; min-height: 84px; padding: 0; list-style: none; }
   .crew-member { position: relative; border-radius: 50%; }
   .crew-member:focus-visible { box-shadow: 0 0 0 2px var(--text); }
-  .crew-place { display: block; width: 34px; height: 34px; }
+  .crew-place { display: block; width: 38px; height: 38px; }
   .panel .ball { position: relative; z-index: 1; }
-  /* Faded into the panel, whatever its colour is there. */
-  .crew-place .ball canvas { opacity: 0.17; filter: grayscale(1); animation: ball-rest 0.45s ease-out; }
-  @keyframes ball-rest { from { opacity: 1; filter: none; } }
   .marks { display: none; }
-  .crew-place .marks { position: absolute; inset: 0; display: block; width: 100%; height: 100%; fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; animation: marks-in 0.45s ease-out; }
+  .crew-place .marks { position: absolute; inset: 0; display: block; width: 100%; height: 100%; fill: none; stroke: #101010; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; animation: marks-in 0.45s ease-out; }
   @keyframes marks-in { from { opacity: 0; } }
   .crew-role {
     position: absolute;
     z-index: 2;
-    bottom: 0;
-    left: calc(100% + 12px);
+    top: 0;
+    left: calc(100% + 16px);
     display: grid;
     gap: 1px;
     width: 200px;
@@ -117,9 +128,9 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   .crew-role strong { color: var(--text); font-size: 13px; font-weight: 600; }
   .crew-member:hover .crew-role, .crew-member:focus .crew-role { visibility: visible; }
 
-  .talk { display: flex; align-items: center; gap: 6px; }
+  .talk { display: flex; align-items: center; gap: 6px; height: 56px; }
   /* Room for the ball at its widest, so nothing around it moves. */
-  .stage { display: grid; flex: none; place-items: center; width: 56px; height: 56px; }
+  .stage { display: grid; flex: none; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--fill); }
   .face {
     display: block;
     width: 42px;
@@ -141,8 +152,8 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   .panel-handle::before { content: ""; width: 36px; height: 4px; border-radius: 2px; background: var(--line-strong); transition: background-color 0.15s, width 0.15s; }
   .panel-handle::after { content: ""; position: absolute; inset: -10px 0 -2px; }
   .panel-handle:hover::before, .panel-handle:focus-visible::before { width: 48px; background: var(--text); }
-  .panel .entries { flex: 1; min-width: 0; gap: 8px; max-height: 120px; padding: 12px 4px 8px; mask-image: linear-gradient(transparent, #000 12px); scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
-  /* Next to who said it, until there is more than fits. */
+  .panel .entries { flex: 1 0 auto; gap: 8px; max-height: 124px; padding: 12px 8px 8px 6px; mask-image: linear-gradient(transparent, #000 12px); scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  /* Over who said it, until there is more than fits. */
   .panel .entries > :first-child { margin-top: auto; }
   .panel .entries[data-sized] { max-height: 45vh; }
   .panel .entry, .panel .entry.user { max-width: none; }
@@ -481,6 +492,7 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
 
   @media (max-width: 480px) {
     .dock { ${place.phoneDock} }
+    .talk .icon-button { width: 36px; height: 36px; }
     /* Smaller text makes iOS zoom into the page on focus. */
     .field { font-size: 16px; }
   }

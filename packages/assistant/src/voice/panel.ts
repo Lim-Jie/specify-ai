@@ -8,6 +8,7 @@ import { createCrew } from "./crew.js";
 import type { CrewMember } from "./crew.js";
 import { createPanelTranscript } from "./panel-transcript.js";
 import type { MicrophoneState, VoiceState } from "./room.js";
+import { createWindowDot } from "./window-dots.js";
 
 type PanelActions = {
   onCollapse: () => void;
@@ -68,24 +69,14 @@ export function createPanel(
   const notices = new Map<NoticeKey, Notice>();
 
   const mute = createIconButton("microphone", "Mute", actions.onMute);
-  const log = createIconButton("log", "Show the conversation", actions.onLog);
+  const expand = createWindowDot("expand", "Open the chat", actions.onLog);
 
   const crew = createCrew();
   const name = createElement("strong", { text: crew.activeName });
   /** For the change that waits for an answer. */
   const changeSlot = createElement("div", { className: "panel-change" });
 
-  // Who waits stands over who is at work, with what is said beside them.
-  const top = createElement("div", { className: "panel-top" }, [
-    crew.element,
-    transcript.element,
-    createElement("div", { className: "panel-tools" }, [
-      createIconButton("collapse", "Hide the assistant", actions.onCollapse),
-      log,
-    ]),
-  ]);
   const talk = createElement("div", { className: "talk" }, [
-    createElement("div", { className: "stage" }, [face]),
     createElement("div", { className: "who" }, [name, state]),
     mute,
     createIconButton("hangUp", "End the conversation", actions.onEnd, "end"),
@@ -93,7 +84,25 @@ export function createPanel(
   const element = createElement(
     "section",
     { className: "panel", attributes: { "aria-label": "Assistant" } },
-    [transcript.handle, changeSlot, top, noticeLine, talk],
+    [
+      // Who waits, and under them who is at work, next to its name.
+      createElement("div", { className: "panel-side" }, [
+        createElement("div", { className: "window-dots" }, [
+          createWindowDot("close", "Close and end", actions.onEnd),
+          createWindowDot("minimise", "Hide the assistant", actions.onCollapse),
+          expand,
+        ]),
+        crew.element,
+        createElement("div", { className: "stage" }, [face]),
+      ]),
+      createElement("div", { className: "panel-main" }, [
+        transcript.handle,
+        changeSlot,
+        transcript.element,
+        noticeLine,
+        talk,
+      ]),
+    ],
   );
 
   let current: VoiceState = "connecting";
@@ -134,7 +143,7 @@ export function createPanel(
       if (open) transcript.pin();
     },
     focus: () => mute.focus(),
-    focusLog: () => log.focus(),
+    focusLog: () => expand.focus(),
     setState(next: VoiceState) {
       current = next;
       showState();
