@@ -40,7 +40,10 @@ const IIFE_MAX_BYTES = 152_000;
 // Raised to 98,000 for Safari's back/forward cache, at 95,114 bytes with the
 // voice asked for again on a restored page, with room for the Diagnostic
 // Trail across page loads.
-const RECORDER_MAX_BYTES = 98_000;
+// Raised to 100,000 for the secrets hidden in the page address it records, at
+// 98,165 bytes with the redaction it bundles from widget-core, with room for
+// small fixes.
+const RECORDER_MAX_BYTES = 100_000;
 
 function checkCeiling(outDir: string, fileName: string, maxBytes: number) {
   const file = readFileSync(join(outDir, fileName));
