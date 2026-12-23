@@ -1,12 +1,17 @@
 name: CI
 
-# Runs on pull requests and by hand only: this private fork pays for its minutes.
+# Runs on pull requests, on every push to main, since commits also land there
+# directly, and by hand.
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
+# A newer push to a pull request replaces its run. head_ref is empty on other
+# events, so every commit on main gets a run of its own.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
