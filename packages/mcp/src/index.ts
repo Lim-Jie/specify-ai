@@ -1,26 +1,9 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { SpecifyClient } from "./api-client";
 import { loadConfig } from "./config";
-import { registerCreateFeedbacks } from "./tools/create-feedbacks";
-import { registerGetFeedback } from "./tools/get-feedback";
-import { registerListFeedbacks } from "./tools/list-feedbacks";
-import { registerListVideos } from "./tools/list-videos";
-import { registerUpdateFeedbackStatus } from "./tools/update-feedback-status";
+import { createServer } from "./server";
 
 const { token, project, baseUrl } = loadConfig();
 
-const client = new SpecifyClient(baseUrl, token, project);
-const server = new McpServer({
-  name: "specify",
-  version: "0.0.1",
-});
-
-registerListFeedbacks(server, client);
-registerGetFeedback(server, client);
-registerListVideos(server, client);
-registerCreateFeedbacks(server, client);
-registerUpdateFeedbackStatus(server, client);
-
-const transport = new StdioServerTransport();
-await server.connect(transport);
+const server = createServer(new SpecifyClient(baseUrl, token, project));
+await server.connect(new StdioServerTransport());
