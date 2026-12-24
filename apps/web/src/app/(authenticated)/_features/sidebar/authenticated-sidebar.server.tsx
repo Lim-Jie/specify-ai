@@ -7,8 +7,8 @@ import {
   SidebarHeader,
 } from "@workspace/ui/components/sidebar";
 import * as React from "react";
+import { OrganizationHeading } from "./organization/organization-heading.client";
 import { OrganizationNavigation } from "./organization/organization-navigation.client";
-import { OrganizationSwitcher } from "./organization/organization-switcher.client";
 import { ProjectNavigation } from "./project/project-navigation.client";
 import { SidebarUserDropdown } from "./sidebar-user-dropdown.client";
 
@@ -20,7 +20,7 @@ export async function AuthenticatedSidebar({
       <SidebarHeader>
         <div className="flex items-center gap-2">
           <AppLogoMark className="shrink-0 px-1" />
-          <OrganizationSwitcher />
+          <OrganizationHeading />
         </div>
       </SidebarHeader>
 

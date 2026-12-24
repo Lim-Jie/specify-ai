@@ -1,6 +1,6 @@
 "use client";
 
-import { organization, useListOrganizations } from "@/lib/auth";
+import { useListOrganizations } from "@/lib/auth";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -26,6 +26,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { CreateOrganizationInput } from "@/app/_domains/organization/_services/create-organization.schema";
 import { CreateOrganizationSchema } from "@/app/_domains/organization/_services/create-organization.schema";
+import { useSwitchOrganization } from "./use-switch-organization";
 
 type CreateOrganizationDialogProps = {
   open: boolean;
@@ -38,6 +39,7 @@ export function CreateOrganizationDialog({
 }: CreateOrganizationDialogProps) {
   const trpc = useTRPC();
   const { refetch: refetchOrganizations } = useListOrganizations();
+  const switchOrganization = useSwitchOrganization();
 
   const form = useForm<CreateOrganizationInput>({
     resolver: zodResolver(CreateOrganizationSchema),
@@ -47,10 +49,10 @@ export function CreateOrganizationDialog({
   const createOrganization = useMutation(
     trpc.organization.create.mutationOptions({
       onSuccess: async (data) => {
-        await organization.setActive({ organizationId: data.id });
         await refetchOrganizations();
         toast.success("Organization created successfully");
         handleOpenChange(false);
+        switchOrganization.mutate(data.id);
       },
       onError: (error) => {
         form.setError("root", {
