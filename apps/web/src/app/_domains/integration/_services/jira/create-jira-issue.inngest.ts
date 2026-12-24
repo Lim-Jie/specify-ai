@@ -7,7 +7,8 @@ import {
 import { createJiraIssue as createIssue } from "./jira-rest-client";
 import { isJiraStatusCategoryMirroring } from "../../_helpers/jira/transition-mapping";
 import { getValidJiraAccessToken } from "./token-access";
-import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
+import { buildScreenshotLink } from "../../_helpers/screenshot-link";
+import { createJiraIssueScreenshot } from "./create-jira-issue-screenshot";
 import { buildFeedbackDashboardUrl } from "../../_helpers/build-feedback-dashboard-url";
 import { findAwaitedFeedback } from "../../_helpers/find-awaited-feedback";
 import { isNarratedRecordingRemoved } from "../../_helpers/is-narrated-recording-removed";
@@ -84,12 +85,12 @@ export const createJiraIssue = inngest.createFunction(
       installation.organizationId,
     ).catch(rethrowDomainErrorsAsNonRetriable);
 
-    let screenshotUrl: string | null = null;
-    if (feedback.screenshot) {
-      screenshotUrl = await getSignedAssetUrl(feedback.screenshot, 3600);
-    }
+    // Lasting links rather than signed URLs, which stop opening after an hour.
+    const screenshotUrl = feedback.screenshot
+      ? buildScreenshotLink(feedback.id, "before")
+      : null;
     const screenshotAfterUrl = feedback.screenshotAfter
-      ? await getSignedAssetUrl(feedback.screenshotAfter, 3600)
+      ? buildScreenshotLink(feedback.id, "after")
       : null;
 
     const recording = await refreshIssueRecording(feedback);
@@ -171,6 +172,17 @@ export const createJiraIssue = inngest.createFunction(
       },
     });
 
+    // After the link is stored, so a failed upload can never create the issue
+    // twice. The description links to the pictures either way.
+    for (const screenshot of [feedback.screenshot, feedback.screenshotAfter]) {
+      await createJiraIssueScreenshot({
+        accessToken,
+        cloudId: installation.cloudId,
+        issueId: issue.id,
+        screenshot,
+      });
+    }
+
     if (!mirrored) {
       await convergeTracker(
         { feedbackId: feedback.id },
@@ -194,8 +206,10 @@ function readFeedback(feedbackId: string) {
       },
       reviewer: { select: { name: true } },
       video: { select: { title: true } },
-      screenshot: { select: { key: true, bucket: true } },
-      screenshotAfter: { select: { key: true, bucket: true } },
+      screenshot: { select: { key: true, filename: true, mimeType: true } },
+      screenshotAfter: {
+        select: { key: true, filename: true, mimeType: true },
+      },
       recording: { select: { key: true } },
       jiraIssueLink: { select: { id: true } },
       // The title reads the stored first sentence, never the sentences.

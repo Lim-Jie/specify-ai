@@ -440,4 +440,101 @@ describe("buildFeedbackBlocks", () => {
       expect(JSON.stringify(blocks.at(-1))).toContain('"Play recording"');
     });
   });
+
+  describe("text a Reviewer wrote", () => {
+    function announce(
+      feedback: Partial<Parameters<typeof buildFeedbackBlocks>[0]["feedback"]>,
+    ) {
+      return buildFeedbackBlocks({
+        feedback: {
+          reviewerName: "Ada",
+          comment: "The save button does nothing",
+          pageUrl: "https://example.com/settings",
+          browserName: "Chrome",
+          os: "macOS",
+          ...feedback,
+        },
+        status: "new",
+        actor: "human",
+        dashboardUrl: "https://app.example.com/inbox?feedback=fb_1",
+        screenshotUrl: null,
+      });
+    }
+
+    function contextLine(blocks: Record<string, unknown>[]) {
+      const context = blocks.find((block) => block.type === "context") as
+        | { elements: { text: string }[] }
+        | undefined;
+      return context?.elements[0]?.text;
+    }
+
+    function sectionText(blocks: Record<string, unknown>[]) {
+      const [first] = blocks as [{ text: { text: string } }];
+      return first.text.text;
+    }
+
+    it("escapes Slack's control characters so no mention or tag is read as a command", () => {
+      const { blocks, text } = announce({
+        reviewerName: "<!channel> & co",
+        comment: "The <Button> is too small & <!here> overlaps",
+      });
+
+      expect(sectionText(blocks)).toBe(
+        "*&lt;!channel&gt; &amp; co*\nThe &lt;Button&gt; is too small &amp; &lt;!here&gt; overlaps",
+      );
+      expect(text).toBe(
+        "New feedback from &lt;!channel&gt; &amp; co: The &lt;Button&gt; is too small &amp; &lt;!here&gt; overlaps",
+      );
+      expect(JSON.stringify(blocks)).not.toMatch(/<!(channel|here)>/);
+    });
+
+    it("escapes the page address so it cannot carry a link label of its own", () => {
+      const { blocks } = announce({
+        pageUrl: "https://example.com/?q=<!channel>&next=a|Click here",
+      });
+
+      expect(contextLine(blocks)).toBe(
+        "<https://example.com/?q=&lt;!channel&gt;&amp;next=a%7CClick here|https://example.com/?q=&lt;!channel&gt;&amp;next=a|Click here>",
+      );
+    });
+
+    it("escapes the video title", () => {
+      const { blocks } = announce({
+        pageUrl: null,
+        videoId: "video_1",
+        videoTitle: "Launch <draft> & notes",
+        startMs: 0,
+        endMs: null,
+      });
+
+      expect(contextLine(blocks)).toContain("Launch &lt;draft&gt; &amp; notes");
+    });
+
+    it("fits a very long comment in one section, ending it with an ellipsis", () => {
+      const { blocks, text } = announce({ comment: "word ".repeat(1_000) });
+
+      const section = sectionText(blocks);
+      expect(section.length).toBe(3000);
+      expect(section.startsWith("*Ada*\nword word")).toBe(true);
+      expect(section.endsWith("…")).toBe(true);
+      expect(text.endsWith("…")).toBe(true);
+    });
+
+    it("never cuts through an escaped character", () => {
+      // The cut falls inside the 2,994th character's `&amp;`.
+      const { blocks } = announce({ comment: `${"a".repeat(2_990)}&&&&` });
+
+      const section = sectionText(blocks);
+      expect(section.length).toBeLessThanOrEqual(3000);
+      expect(section).toMatch(/(a|&amp;)…$/);
+    });
+
+    it("keeps a comment that fits as it is", () => {
+      const comment = "x".repeat(3000 - "*Ada*\n".length);
+
+      expect(sectionText(announce({ comment }).blocks)).toBe(
+        `*Ada*\n${comment}`,
+      );
+    });
+  });
 });

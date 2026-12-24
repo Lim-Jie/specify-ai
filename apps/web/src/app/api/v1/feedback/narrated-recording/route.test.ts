@@ -533,6 +533,7 @@ describe("POST /api/v1/feedback/narrated-recording", () => {
     expect(inngestSendDouble).toHaveBeenCalledWith({
       name: "feedback/created",
       data: { feedbackId: "feedback_narrated_1", narratedRecording: true },
+      id: "feedback-created-feedback_narrated_1",
     });
   });
 

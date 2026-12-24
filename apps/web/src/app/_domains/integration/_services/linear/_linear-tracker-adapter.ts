@@ -1,4 +1,5 @@
 import { InvalidInputLinearError } from "@linear/sdk";
+import { rethrowDomainErrorsAsNonRetriable } from "@/server/errors/non-retriable";
 import { prisma } from "@workspace/db";
 import {
   feedbackStatusFromLinearStateType,
@@ -9,7 +10,7 @@ import type { TrackerWriter } from "../converge-tracker";
 import { getFeedbackStateId } from "./get-feedback-state-id";
 import { getLinearClient } from "./linear-client";
 import { LinearRequestError } from "./linear-request-error";
-import { decryptToken } from "./token-crypto";
+import { getValidLinearAccessToken } from "./token-access";
 
 /** Linear behind Status convergence: one Status per state type (ADR-0025). */
 export function linearTrackerAdapter(
@@ -25,14 +26,17 @@ export function linearTrackerAdapter(
             id: true,
             teamId: true,
             defaultStateId: true,
-            linearInstallation: { select: { accessToken: true } },
+            linearInstallation: { select: { organizationId: true } },
           },
         },
       },
     });
-    const client = getLinearClient(
-      decryptToken(link.projectLinearLink.linearInstallation.accessToken),
-    );
+    // A disconnected or refused Installation is a fact about the data, so the
+    // next attempt reads the same row; a Linear outage still retries.
+    const accessToken = await getValidLinearAccessToken(
+      link.projectLinearLink.linearInstallation.organizationId,
+    ).catch(rethrowDomainErrorsAsNonRetriable);
+    const client = getLinearClient(accessToken);
 
     return { link, client };
   }

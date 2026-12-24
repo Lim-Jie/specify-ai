@@ -2,6 +2,7 @@ import {
   formatIssueBody,
   formatIssueTitle,
 } from "../../_helpers/github/format-issue-body";
+import { escapeIssueHtml } from "../../_helpers/github/escape-issue-html";
 import { isGitHubIssueStateMirroring } from "../../_helpers/github/status-mapping";
 import { getInstallationOctokit } from "./github-app";
 import {
@@ -10,7 +11,7 @@ import {
   readTitleFirstSentence,
 } from "@/app/_domains/feedback";
 import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
-import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
+import { buildScreenshotLink } from "../../_helpers/screenshot-link";
 import { buildFeedbackDashboardUrl } from "../../_helpers/build-feedback-dashboard-url";
 import { findAwaitedFeedback } from "../../_helpers/find-awaited-feedback";
 import { isNarratedRecordingRemoved } from "../../_helpers/is-narrated-recording-removed";
@@ -78,12 +79,12 @@ export const createGitHubIssue = inngest.createFunction(
     const installation = gitHubLink.gitHubInstallation;
     const octokit = getInstallationOctokit(installation.installationId);
 
-    let screenshotUrl: string | null = null;
-    if (feedback.screenshot) {
-      screenshotUrl = await getSignedAssetUrl(feedback.screenshot, 3600);
-    }
+    // Lasting links rather than signed URLs, which stop opening after an hour.
+    const screenshotUrl = feedback.screenshot
+      ? buildScreenshotLink(feedback.id, "before")
+      : null;
     const screenshotAfterUrl = feedback.screenshotAfter
-      ? await getSignedAssetUrl(feedback.screenshotAfter, 3600)
+      ? buildScreenshotLink(feedback.id, "after")
       : null;
 
     const dashboardUrl = buildFeedbackDashboardUrl(feedback);
@@ -94,39 +95,42 @@ export const createGitHubIssue = inngest.createFunction(
       recordingDurationMs: feedback.recordingDurationMs,
       firstSentence: readTitleFirstSentence(feedback.transcript),
     });
-    const body = formatIssueBody({
-      id: feedback.id,
-      comment: feedback.comment,
-      currentState: feedback.currentState,
-      pageUrl: feedback.pageUrl,
-      selector: feedback.selector,
-      clickX: feedback.clickX,
-      clickY: feedback.clickY,
-      browserName: feedback.browserName,
-      browserVersion: feedback.browserVersion,
-      os: feedback.os,
-      viewportWidth: feedback.viewportWidth,
-      viewportHeight: feedback.viewportHeight,
-      screenshotUrl,
-      screenshotAfterUrl,
-      suggestedChanges: feedback.suggestedChanges,
-      reviewerName: feedback.reviewer.name,
-      metadata: feedback.metadata as Record<string, unknown> | null,
-      diagnosticTrail: feedback.diagnosticTrail as DiagnosticTrail | null,
-      customMetadata: feedback.customMetadata as CustomMetadata | null,
-      projectId: feedback.projectId,
-      dashboardUrl,
-      videoId: feedback.videoId,
-      videoTitle: feedback.video?.title,
-      startMs: feedback.startMs,
-      endMs: feedback.endMs,
-      frameX: feedback.frameX,
-      frameY: feedback.frameY,
-      frameWidth: feedback.frameWidth,
-      frameHeight: feedback.frameHeight,
-      recording,
-      narratedRecordingRemoved: isNarratedRecordingRemoved(feedback),
-    });
+    // GitHub drops HTML it does not know, such as a `<Button>` in a comment.
+    const body = formatIssueBody(
+      escapeIssueHtml({
+        id: feedback.id,
+        comment: feedback.comment,
+        currentState: feedback.currentState,
+        pageUrl: feedback.pageUrl,
+        selector: feedback.selector,
+        clickX: feedback.clickX,
+        clickY: feedback.clickY,
+        browserName: feedback.browserName,
+        browserVersion: feedback.browserVersion,
+        os: feedback.os,
+        viewportWidth: feedback.viewportWidth,
+        viewportHeight: feedback.viewportHeight,
+        screenshotUrl,
+        screenshotAfterUrl,
+        suggestedChanges: feedback.suggestedChanges,
+        reviewerName: feedback.reviewer.name,
+        metadata: feedback.metadata as Record<string, unknown> | null,
+        diagnosticTrail: feedback.diagnosticTrail as DiagnosticTrail | null,
+        customMetadata: feedback.customMetadata as CustomMetadata | null,
+        projectId: feedback.projectId,
+        dashboardUrl,
+        videoId: feedback.videoId,
+        videoTitle: feedback.video?.title,
+        startMs: feedback.startMs,
+        endMs: feedback.endMs,
+        frameX: feedback.frameX,
+        frameY: feedback.frameY,
+        frameWidth: feedback.frameWidth,
+        frameHeight: feedback.frameHeight,
+        recording,
+        narratedRecordingRemoved: isNarratedRecordingRemoved(feedback),
+      }),
+    );
 
     const response = await octokit.request(
       "POST /repos/{owner}/{repo}/issues",

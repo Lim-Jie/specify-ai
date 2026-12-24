@@ -41,6 +41,8 @@ export function LinearConnected({ installation }: LinearConnectedProps) {
     }),
   );
 
+  const needsReconnect = installation.healthState === "reconnect_required";
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col">
@@ -58,6 +60,22 @@ export function LinearConnected({ installation }: LinearConnectedProps) {
           })}
         </span>
       </div>
+
+      {needsReconnect ? (
+        <div className="flex flex-col gap-2 rounded-md border border-destructive/50 p-3">
+          <span className="text-sm font-medium text-destructive">
+            Reconnection required
+          </span>
+          <span className="text-sm text-muted-foreground">
+            Linear refused to renew the authorization, likely because access was
+            revoked or it went unused for 30 days. Reconnect to resume syncing.
+            Your linked projects are kept.
+          </span>
+          <Button size="sm" className="self-start" asChild>
+            <a href="/api/linear/install">Reconnect</a>
+          </Button>
+        </div>
+      ) : null}
 
       <div className="flex gap-2">
         <Button variant="outline" size="sm" asChild>

@@ -1,7 +1,7 @@
+import { sendFeedbackCreatedEvent } from "@/app/_domains/feedback/_services/send-feedback-created-event";
 import { inngest } from "@/server/inngest";
 import {
   buildEvent,
-  feedbackCreatedEvent,
   narratedRecordingLimitReachedEvent,
 } from "@/server/inngest/events";
 import { isTranscriptionEnabled } from "@/server/transcription/config";
@@ -89,29 +89,32 @@ export async function createNarratedRecordingFeedback({
         transcript: isTranscriptionEnabled()
           ? { create: { state: "pending" } }
           : undefined,
+        createdEventPendingSince: new Date(),
       },
       include: { reviewer: { select: { id: true, name: true } } },
     }),
     prisma.narratedRecordingUsage.create({ data: { organizationId } }),
   ]);
 
-  // Fire-and-forget, as on creation: a slow Integration must not hold up the
-  // Widget's answer.
-  inngest
-    .send(
-      buildEvent(feedbackCreatedEvent, {
-        feedbackId: feedback.id,
-        narratedRecording: true,
-      }),
-    )
-    .catch(() => {});
+  // Not awaited, as on creation: a slow Integration must not hold up the
+  // Widget's answer. A failed send is sent again later, and with it the
+  // preparation of the audio, which the transcript waits on.
+  void sendFeedbackCreatedEvent({
+    feedbackId: feedback.id,
+    narratedRecording: true,
+  });
 
   // The owners' email is sent in the background, so the upload never waits on
   // the mailer; a lost event only costs that email.
   if (reachesCount) {
     inngest
       .send(buildEvent(narratedRecordingLimitReachedEvent, { organizationId }))
-      .catch(() => {});
+      .catch((error: unknown) => {
+        console.error(
+          `[feedback] narrated Recording limit email for ${organizationId} not sent:`,
+          error,
+        );
+      });
   }
 
   return formatCreatedFeedback(feedback);

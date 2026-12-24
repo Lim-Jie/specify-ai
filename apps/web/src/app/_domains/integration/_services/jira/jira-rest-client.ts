@@ -286,9 +286,9 @@ export async function transitionJiraIssue(
  * Reads an issue's current status straight from Jira. Returns null when the issue
  * is gone (404) — the inbound sync path treats that as a deletion.
  *
- * This is the "re-fetch before apply" primitive: Jira webhook payloads are
- * unsigned, so the payload is only ever used to learn *which* issue to look at,
- * never what its status is (ADR 0008 / PRD #7).
+ * This is the "re-fetch before apply" primitive: a webhook payload is only
+ * ever used to learn *which* issue to look at, never what its status is, so a
+ * delivery from a leaked address cannot set a status (ADR 0008 / PRD #7).
  */
 export async function fetchJiraIssueStatus(
   accessToken: string,
@@ -478,4 +478,38 @@ export async function createJiraIssue(
     key: created.key,
     statusCategory: detail.fields.status.statusCategory.key,
   };
+}
+
+/**
+ * Attaches a file to an issue. Jira blocks a multipart request without the
+ * `X-Atlassian-Token: no-check` header, and reads the file from the `file`
+ * part only. A file over the site's limit answers 413.
+ */
+export async function addJiraIssueAttachment(
+  accessToken: string,
+  cloudId: string,
+  issueId: string,
+  input: { file: Buffer; name: string; mimeType: string },
+): Promise<void> {
+  const path = `/rest/api/3/issue/${encodeURIComponent(issueId)}/attachments`;
+  const form = new FormData();
+  form.append(
+    "file",
+    new Blob([new Uint8Array(input.file)], { type: input.mimeType }),
+    input.name,
+  );
+
+  const res = await fetch(`${JIRA_API_GATEWAY}/${cloudId}${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: "application/json",
+      "X-Atlassian-Token": "no-check",
+    },
+    body: form,
+  });
+
+  if (!res.ok) {
+    throw new JiraRequestError(res.status, await res.text(), path);
+  }
 }

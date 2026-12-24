@@ -72,10 +72,12 @@ function readFeedback(feedbackId: string) {
   return prisma.feedback.findUnique({
     where: { id: feedbackId },
     select: {
-      // What the wait reads: a declared Recording, and a title to wait for.
+      // What the wait reads: a declared Recording or Screenshot, and a title
+      // to wait for.
       comment: true,
       recording: { select: { key: true } },
       recordingForm: true,
+      screenshot: { select: { key: true } },
       transcript: { select: { state: true } },
       trelloIssueLink: { select: { id: true } },
       project: {

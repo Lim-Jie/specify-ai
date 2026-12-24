@@ -62,6 +62,7 @@ function readAwaitableFeedback(feedbackId: string) {
       comment: true,
       recordingForm: true,
       recording: { select: { id: true } },
+      screenshot: { select: { id: true } },
       transcript: { select: { state: true } },
     },
   });

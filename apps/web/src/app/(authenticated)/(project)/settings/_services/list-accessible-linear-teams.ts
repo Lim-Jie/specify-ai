@@ -1,6 +1,6 @@
 import { auth } from "@/server/auth";
 import { BadRequestError, ForbiddenError } from "@/server/errors/domain-errors";
-import { decryptToken } from "@/app/_domains/integration/_services/linear/token-crypto";
+import { getValidLinearAccessToken } from "@/app/_domains/integration/_services/linear/token-access";
 import { getLinearClient } from "@/app/_domains/integration/_services/linear/linear-client";
 import { prisma } from "@workspace/db";
 
@@ -30,14 +30,16 @@ export async function listAccessibleLinearTeams(
 
   const installation = await db.linearInstallation.findUnique({
     where: { organizationId: activeOrganization.id },
-    select: { accessToken: true },
+    select: { id: true },
   });
 
   // An Organization with no installation has no team to offer, and the section
   // renders its connect prompt instead of an error.
   if (!installation) return [];
 
-  const client = getLinearClient(decryptToken(installation.accessToken));
+  const client = getLinearClient(
+    await getValidLinearAccessToken(activeOrganization.id),
+  );
   const teams = await client.teams();
   return teams.nodes.map((t) => ({
     id: t.id,

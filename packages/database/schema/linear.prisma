@@ -15,6 +15,11 @@ model LinearInstallation {
   tokenScope     String
   tokenExpiresAt DateTime?
 
+  // "connected" | "reconnect_required". reconnect_required: Linear refused to
+  // renew the token (access revoked, or the refresh token lapsed), so the
+  // Installation needs re-authorization. Mirrors JiraInstallation.healthState.
+  healthState String @default("connected")
+
   installedById String?
   installedBy   Member? @relation(fields: [installedById], references: [id], onDelete: SetNull)
 

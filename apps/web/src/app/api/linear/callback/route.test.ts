@@ -257,6 +257,7 @@ describe("GET /api/linear/callback", () => {
       refreshToken: "encrypted:refresh_token_value",
       tokenScope: "read,write",
       tokenExpiresAt: new Date("2026-01-01T01:00:00.000Z"),
+      healthState: "connected",
       installedById: MEMBER_ID,
     };
 
