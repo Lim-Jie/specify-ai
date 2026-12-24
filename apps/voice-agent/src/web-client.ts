@@ -11,6 +11,13 @@ import {
 
 const ATTEMPTS = 3;
 const FIRST_RETRY_MS = 300;
+const LONGEST_RETRY_MS = 5_000;
+/**
+ * Usage counts toward the limit, and the next visit resumes the Claude session
+ * an update names, so both are tried again for as long as a restart of the
+ * dashboard takes. The dashboard keeps a turn or an end it gets twice once.
+ */
+const PATIENCE_MS = 120_000;
 const TIMEOUT_MS = 5_000;
 
 export type LoggedMessage = LogMessages["messages"][number];
@@ -43,7 +50,10 @@ export class WebClient {
     return ConversationBootstrapSchema.parse(await response.json());
   }
 
-  /** A failed write is reported and dropped: it never stops the conversation. */
+  /**
+   * A write that still fails in the end is reported and dropped: it never
+   * stops the conversation. A line of the log gets a few tries only.
+   */
   logMessage(message: LoggedMessage) {
     this.#write("log a message", async () => {
       await this.#send("POST", "/messages", { messages: [message] });
@@ -51,14 +61,16 @@ export class WebClient {
   }
 
   update(change: UpdateConversation) {
+    const retryUntil = Date.now() + PATIENCE_MS;
     this.#write("update the conversation", async () => {
-      await this.#send("PATCH", "", change);
+      await this.#send("PATCH", "", change, retryUntil);
     });
   }
 
   recordUsage(usage: RecordUsage, onAllowance: (next: Allowance) => void) {
+    const retryUntil = Date.now() + PATIENCE_MS;
     this.#write("record the usage", async () => {
-      const response = await this.#send("POST", "/usage", usage);
+      const response = await this.#send("POST", "/usage", usage, retryUntil);
       onAllowance(RecordedUsageSchema.parse(await response.json()).allowance);
     });
   }
@@ -74,18 +86,22 @@ export class WebClient {
     });
   }
 
-  async #send(method: string, path: string, body?: object) {
-    let lastError: unknown;
-    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-      if (attempt > 0) await sleep(FIRST_RETRY_MS * 2 ** (attempt - 1));
+  /** Tried `ATTEMPTS` times, and then for as long as `retryUntil` allows. */
+  async #send(method: string, path: string, body?: object, retryUntil = 0) {
+    for (let attempt = 1; ; attempt++) {
       try {
         return await this.#sendOnce(method, path, body);
       } catch (error) {
         if (error instanceof RefusedError) throw error;
-        lastError = error;
+        const waitMs = Math.min(
+          FIRST_RETRY_MS * 2 ** (attempt - 1),
+          LONGEST_RETRY_MS,
+        );
+        const isLast = attempt >= ATTEMPTS && Date.now() + waitMs > retryUntil;
+        if (isLast) throw error;
+        await sleep(waitMs);
       }
     }
-    throw lastError;
   }
 
   async #sendOnce(method: string, path: string, body?: object) {

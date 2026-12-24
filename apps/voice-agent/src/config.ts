@@ -11,6 +11,9 @@ const PROVIDER_KEYS = {
   cartesia: "CARTESIA_API_KEY",
 } as const;
 
+/** In the United States. A key works only in the region of its project. */
+const SONIOX_URL = "wss://stt-rt.soniox.com/transcribe-websocket";
+
 // A hosting panel stores a variable left empty as "", which means "not set".
 const unset = (value: unknown) => (value === "" ? undefined : value);
 const optional = z.preprocess(unset, z.string().optional());
@@ -42,6 +45,10 @@ const EnvSchema = z
     // The plugin's own default is an older model.
     SONIOX_STT_MODEL: z.preprocess(unset, z.string().default("stt-rt-v6")),
     SONIOX_LANGUAGE_HINTS: list("en"),
+    SONIOX_BASE_URL: z.preprocess(
+      unset,
+      z.url({ protocol: /^wss$/ }).default(SONIOX_URL),
+    ),
     DEEPGRAM_API_KEY: optional,
     OPENAI_API_KEY: optional,
     CARTESIA_API_KEY: optional,
@@ -82,6 +89,8 @@ export type Config = {
     languageHints: string[];
     /** Whether Soniox is told, as text, what the assistant says. */
     enableAgentTextInput: boolean;
+    /** Where the voice goes: the host of the region of the Soniox project. */
+    baseUrl: string;
   };
   tts: { provider: TtsProvider; voice: string | undefined };
   /** The key of this server, used for Organizations without one of their own. */
@@ -127,6 +136,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
       languageHints: values.SONIOX_LANGUAGE_HINTS,
       // Older models refuse the whole stream when this is on.
       enableAgentTextInput: values.SONIOX_STT_MODEL.startsWith("stt-rt-v6"),
+      baseUrl: values.SONIOX_BASE_URL,
     },
     tts: { provider: values.TTS_PROVIDER, voice: values.TTS_VOICE },
     anthropicApiKey: values.ANTHROPIC_API_KEY,

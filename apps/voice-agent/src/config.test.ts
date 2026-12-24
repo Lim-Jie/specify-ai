@@ -49,13 +49,24 @@ describe("readConfig", () => {
       SONIOX_API_KEY: "key",
       SONIOX_STT_MODEL: "",
       SONIOX_LANGUAGE_HINTS: "",
+      SONIOX_BASE_URL: "",
     });
     expect(stt.provider).toBe("soniox");
     expect(soniox).toEqual({
       model: "stt-rt-v6",
       languageHints: ["en"],
       enableAgentTextInput: true,
+      baseUrl: "wss://stt-rt.soniox.com/transcribe-websocket",
     });
+  });
+
+  it("sends the voice to the Soniox host of the project's region", () => {
+    const eu = "wss://stt-rt.eu.soniox.com/transcribe-websocket";
+    const env = { ...ENV, SONIOX_API_KEY: "key", SONIOX_BASE_URL: eu };
+    expect(readConfig(env).soniox.baseUrl).toBe(eu);
+    expect(() =>
+      readConfig({ ...env, SONIOX_BASE_URL: "https://stt-rt.eu.soniox.com" }),
+    ).toThrow(/SONIOX_BASE_URL/);
   });
 
   it("tells the assistant's words only to a model that takes them", () => {

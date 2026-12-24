@@ -25,33 +25,44 @@ const SPOKEN: Partial<Record<TurnFailure, string>> = {
   server_error: BUSY_PROBLEM,
   model_not_found:
     "The Claude model chosen for this project isn't available. Please ask the site's owner to check it in the dashboard.",
+  // The same request would be refused again, and the log says why.
+  invalid_request:
+    "Claude refused the request as invalid, so I can't answer. Please tell the site's owner to check the voice agent.",
   unsafe:
     "I can't run safely right now. Please tell the site's owner to check the voice agent.",
 };
 
+const KEY_RATE_LIMIT =
+  "Claude is getting too many requests right now. Please try again in a moment.";
+
+const onSignInFailure = (spoken: string) =>
+  Object.fromEntries(SIGN_IN_FAILURES.map((failure) => [failure, spoken]));
+
 // A key is billed per use; the local sign-in is its owner's own subscription.
+// The dashboard shows the Organization's key, and never the server's.
 const BY_LOGIN: Record<
   ClaudeLogin["kind"],
   Partial<Record<TurnFailure, string>>
 > = {
   "api-key": {
-    ...Object.fromEntries(
-      SIGN_IN_FAILURES.map((failure) => [
-        failure,
-        "I can't sign in to Claude. Please ask the site's owner to check the Claude API key in the Specify dashboard.",
-      ]),
+    ...onSignInFailure(
+      "I can't sign in to Claude. Please ask the site's owner to check the Claude API key in the Specify dashboard.",
     ),
     billing_error:
       "The Anthropic account behind this site has run out of credit, so I can't answer right now. Please tell the site's owner.",
-    rate_limit:
-      "Claude is getting too many requests right now. Please try again in a moment.",
+    rate_limit: KEY_RATE_LIMIT,
+  },
+  "server-key": {
+    ...onSignInFailure(
+      "I can't sign in to Claude. Please ask the site's owner to check the Claude API key set on the Specify server.",
+    ),
+    billing_error:
+      "The Anthropic account behind this Specify server has run out of credit, so I can't answer right now. Please tell the site's owner.",
+    rate_limit: KEY_RATE_LIMIT,
   },
   local: {
-    ...Object.fromEntries(
-      SIGN_IN_FAILURES.map((failure) => [
-        failure,
-        "I can't sign in to Claude. On the computer running Specify, run claude auth login, then try again.",
-      ]),
+    ...onSignInFailure(
+      "I can't sign in to Claude. On the computer running Specify, run claude auth login, then try again.",
     ),
     billing_error:
       "The Claude subscription has reached its usage limit, so I can't answer right now. Please try again later.",

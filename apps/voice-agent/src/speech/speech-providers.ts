@@ -45,7 +45,11 @@ type SttInput = {
   listening: Listening;
 };
 
-/** The plugins read their own key variable, which the config made sure is set. */
+/**
+ * The plugins read their own key variable, which the config made sure is set.
+ * A provider's recogniser is metered: when it fails, the conversation goes on
+ * typed, where LiveKit would end it.
+ */
 export function createStt(input: SttInput): stt.STT {
   const { models, projectName, listening } = input;
   const { stt: config, soniox: sonioxConfig } = input.config;
@@ -72,9 +76,9 @@ export function createStt(input: SttInput): stt.STT {
         listening,
       );
     case "deepgram":
-      return new deepgram.STT(model);
+      return new MeteredStt(new deepgram.STT(model), listening);
     case "openai":
-      return new openai.STT(model);
+      return new MeteredStt(new openai.STT(model), listening);
   }
 }
 
