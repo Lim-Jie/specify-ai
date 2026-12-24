@@ -30,7 +30,12 @@ const feedbackItem = {
  * A database with room left under the plan: no subscription row (Free plan),
  * an existing import reviewer, and a transaction that resolves its writes.
  */
-function fakeDb(overrides: { feedbackCount?: number[] } = {}) {
+function fakeDb(
+  overrides: {
+    feedbackCount?: number[];
+    reviewer?: { id: string; name: string; isActive: boolean };
+  } = {},
+) {
   const counts = overrides.feedbackCount ?? [0, 0];
   const count = vi.fn();
   counts.forEach((value) => count.mockResolvedValueOnce(value));
@@ -43,11 +48,13 @@ function fakeDb(overrides: { feedbackCount?: number[] } = {}) {
       create: vi.fn().mockResolvedValue(createdRow),
     },
     reviewer: {
-      findFirst: vi.fn().mockResolvedValue({
-        id: REVIEWER_ID,
-        name: "Imported feedback",
-        isActive: true,
-      }),
+      findFirst: vi.fn().mockResolvedValue(
+        overrides.reviewer ?? {
+          id: REVIEWER_ID,
+          name: "Imported feedback",
+          isActive: true,
+        },
+      ),
       create: vi.fn(),
       update: vi.fn(),
     },
@@ -160,6 +167,31 @@ describe("createFeedbacks", () => {
           status: "new",
           metadata: { source: "bugherd" },
         }),
+      }),
+    );
+  });
+
+  it("attaches the batch to a revoked reviewer of that name without restoring their access", async () => {
+    const db = fakeDb({
+      reviewer: { id: REVIEWER_ID, name: "Ana", isActive: false },
+    });
+
+    const result = await createFeedbacks(
+      {
+        project: "proj_public_1",
+        organizationId: ORGANIZATION_ID,
+        organizationProjects: ORGANIZATION_PROJECTS,
+        reviewerName: "Ana",
+        feedbacks: [feedbackItem],
+      },
+      db,
+    );
+
+    expect(result).toMatchObject({ reviewer: { id: REVIEWER_ID } });
+    expect(db.reviewer.update).not.toHaveBeenCalled();
+    expect(db.feedback.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ reviewerId: REVIEWER_ID }),
       }),
     );
   });

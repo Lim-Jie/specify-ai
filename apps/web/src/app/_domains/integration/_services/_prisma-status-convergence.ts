@@ -168,8 +168,14 @@ export function prismaStatusConvergence(
         await sent;
         return;
       }
-      // Fire-and-forget: a failed send never fails a User's Status change.
-      sent.catch(() => {});
+      // Fire-and-forget: a failed send never fails a User's Status change,
+      // but it leaves the Trackers behind, so it is logged.
+      sent.catch((error: unknown) => {
+        console.error(
+          `[feedback] feedback/status-changed not sent for ${events.map((data) => data.feedbackId).join(", ")}:`,
+          error,
+        );
+      });
     },
   };
 }

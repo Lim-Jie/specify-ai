@@ -36,6 +36,8 @@ export async function upsertLinearInstallation({
     tokenExpiresAt: tokens.expires_in
       ? new Date(Date.now() + tokens.expires_in * 1000)
       : null,
+    // A re-authorization is how an Installation Linear refused recovers.
+    healthState: "connected",
     installedById,
   };
 

@@ -39,6 +39,7 @@ export async function getLinearInstallation(
     linearOrgId: installation.linearOrgId,
     linearOrgName: installation.linearOrgName,
     linearOrgUrlKey: installation.linearOrgUrlKey,
+    healthState: installation.healthState,
     installedByName: installation.installedBy?.user.name ?? null,
     createdAt: installation.createdAt,
   };

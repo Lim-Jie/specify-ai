@@ -53,10 +53,10 @@ describe("buildLocalAgentPrompt", () => {
         "- http://localhost:3100/specify.js, the dashboard.",
       );
       expect(prompt).toContain(
-        "- http://localhost:7880, the voice server, which answers OK. Without it the widget works, but Speak with AI cannot connect.",
+        "- http://localhost:7880, the voice server, which answers OK. Without it the widget works, but Talk to AI cannot connect.",
       );
       expect(prompt).toContain(
-        "- http://localhost:3102, the voice agent, which answers OK. Without it Speak with AI connects, but nobody answers.",
+        "- http://localhost:3102, the voice agent, which answers OK. Without it Talk to AI connects, but nobody answers.",
       );
     });
 

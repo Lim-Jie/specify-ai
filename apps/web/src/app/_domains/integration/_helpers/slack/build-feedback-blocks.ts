@@ -9,6 +9,30 @@ import { describeVideoLocation } from "../github/format-issue-body";
 // than depending on the full Block Kit type surface.
 type SlackBlock = Record<string, unknown>;
 
+// Slack refuses a section whose text is longer, and the message with it.
+const SECTION_TEXT_MAX_LENGTH = 3000;
+
+/**
+ * Slack reads `&`, `<` and `>` as control characters in mrkdwn: unescaped, a
+ * Reviewer's `<!channel>` notifies the whole channel and `<Button>` vanishes.
+ */
+function escapeSlackText(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+// Cut to `maxLength` with an ellipsis, never through an entity the escape
+// wrote or through an emoji: the message links to the full Feedback.
+function truncateSlackText(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  return `${text
+    .slice(0, maxLength - 1)
+    .replace(/&[a-z]{0,3}$/, "")
+    .replace(/[\uD800-\uDBFF]$/, "")}…`;
+}
+
 /**
  * Identifies who moved a feedback to its current status. The "agent" actor lets
  * us distinguish automated resolutions from human ones in the badge.
@@ -91,8 +115,12 @@ export function buildFeedbackBlocks({
   playerUrl = null,
   screenshotUrl,
 }: BuildFeedbackBlocksParams): BuildFeedbackBlocksResult {
-  const reviewerName = feedback.reviewerName ?? "Anonymous";
-  const comment = formatSlackTitle(feedback);
+  const reviewerName = escapeSlackText(feedback.reviewerName ?? "Anonymous");
+  const heading = `*${reviewerName}*\n`;
+  const comment = truncateSlackText(
+    escapeSlackText(formatSlackTitle(feedback)),
+    SECTION_TEXT_MAX_LENGTH - heading.length,
+  );
   const narrated = feedback.recordingForm === "narrated";
 
   const blocks: SlackBlock[] = [
@@ -100,7 +128,7 @@ export function buildFeedbackBlocks({
       type: "section",
       text: {
         type: "mrkdwn",
-        text: `*${reviewerName}*\n${comment}`,
+        text: `${heading}${comment}`,
       },
     },
   ];
@@ -112,17 +140,20 @@ export function buildFeedbackBlocks({
   if (feedback.videoId) {
     contextElements.push({
       type: "mrkdwn",
-      text: describeVideoLocation(feedback).join(" · "),
+      text: describeVideoLocation(feedback).map(escapeSlackText).join(" · "),
     });
   } else if (feedback.pageUrl) {
+    // A `|` would end the address and start the link's label.
+    const address = escapeSlackText(feedback.pageUrl.replace(/\|/g, "%7C"));
     contextElements.push({
       type: "mrkdwn",
-      text: `<${feedback.pageUrl}|${feedback.pageUrl}>`,
+      text: `<${address}|${escapeSlackText(feedback.pageUrl)}>`,
     });
   }
 
   const environment = [feedback.browserName, feedback.os]
     .filter((part): part is string => Boolean(part))
+    .map(escapeSlackText)
     .join(" · ");
 
   if (environment) {

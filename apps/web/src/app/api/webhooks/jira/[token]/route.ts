@@ -1,5 +1,6 @@
 import { findJiraInstallationByWebhookToken } from "@/app/_domains/integration/_services/jira/find-jira-installation-by-webhook-token";
 import { handleJiraWebhook } from "@/app/_domains/integration/_services/jira/handle-jira-webhook";
+import { verifyJiraWebhookToken } from "@/app/_domains/integration/_helpers/jira/verify-webhook-token";
 import { type NextRequest, NextResponse } from "next/server";
 
 type RouteParams = { params: Promise<{ token: string }> };
@@ -7,11 +8,12 @@ type RouteParams = { params: Promise<{ token: string }> };
 /**
  * Inbound Jira Cloud webhooks.
  *
- * Jira dynamic webhooks carry no signature, so authenticity rests entirely on the
- * unguessable per-installation token in the path (ADR-0008) and, because a URL can
- * leak, on the receiver treating the body as an untrusted hint. The route owns that
- * token check and the HTTP mapping; everything after it belongs to the
- * orchestration service.
+ * A delivery is authentic when the unguessable per-installation token in the
+ * path names an Installation and the bearer JWT Atlassian sends verifies
+ * against the client secret. The receiver still treats the body as an
+ * untrusted hint and reads the issue back from Jira. The route owns both checks
+ * and the HTTP mapping; everything after them belongs to the orchestration
+ * service.
  */
 export async function POST(req: NextRequest, { params }: RouteParams) {
   const { token } = await params;
@@ -20,6 +22,23 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
 
   if (!installation) {
     return NextResponse.json({ error: "Unknown webhook" }, { status: 401 });
+  }
+
+  let tokenValid: boolean;
+  try {
+    tokenValid = verifyJiraWebhookToken(
+      req.headers.get("authorization"),
+      installation.cloudId,
+    );
+  } catch (e) {
+    console.error("[jira-webhook] verifier threw", e);
+    return NextResponse.json(
+      { error: "webhook secret not configured" },
+      { status: 500 },
+    );
+  }
+  if (!tokenValid) {
+    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
   const rawBody = await req.text();

@@ -33,5 +33,10 @@ export async function updateFeedbackRecording({
   // Issue held back for this Recording goes out at the end of its delay.
   inngest
     .send(buildEvent(feedbackRecordingAttachedEvent, { feedbackId }))
-    .catch(() => {});
+    .catch((error: unknown) => {
+      console.error(
+        `[feedback] feedback/recording-attached for ${feedbackId} not sent:`,
+        error,
+      );
+    });
 }

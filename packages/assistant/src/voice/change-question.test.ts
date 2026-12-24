@@ -65,9 +65,7 @@ describe("createChangeQuestion", () => {
     question.render(draft());
     expect(question.row.hidden).toBe(false);
     expect(row(".change-title")?.textContent).toBe("Make the button green");
-    expect(row(".change-about")?.textContent).toBe(
-      "Give it a solid green background.",
-    );
+    expect(row(".change-note")?.textContent).toBe("See the whole change");
     expect(row(".change-picture")?.hidden).toBe(true);
   });
 
@@ -79,33 +77,38 @@ describe("createChangeQuestion", () => {
     await vi.waitFor(() =>
       expect(question.sheet.element.textContent).toContain("It is white."),
     );
-    press("Send", question.sheet.element);
+    press("Accept", question.sheet.element);
     expect(actions.onSend).toHaveBeenCalledWith("d1");
   });
 
   it("says why it could not be sent, until it is tried again", async () => {
     actions.onSend.mockRejectedValueOnce(new PageError("failed", "No room."));
     question.render(draft());
-    press("Send");
+    press("Accept");
     await vi.waitFor(() =>
-      expect(row(".change-about")?.textContent).toBe("No room."),
+      expect(row(".change-note")?.textContent).toBe("No room."),
     );
     question.render(draft({ status: "saving" }));
-    expect(row(".change-about")?.textContent).toBe("Sending");
+    expect(row(".change-note")?.textContent).toBe("Sending");
   });
 
   it("closes both when the change is discarded, by voice too", () => {
+    vi.useFakeTimers();
     question.render(draft());
     row(".change-open")?.click();
     question.render(draft({ status: "discarded" }));
-    expect(question.row.hidden).toBe(true);
     expect(question.sheet.isOpen).toBe(false);
+    expect(row(".change-note")?.textContent).toBe("Change discarded");
+    expect(row(".change-answers")?.hidden).toBe(true);
+    vi.runAllTimers();
+    expect(question.row.hidden).toBe(true);
+    vi.useRealTimers();
   });
 
   it("leaves a moment after it was sent, unless another one came", () => {
     vi.useFakeTimers();
     question.render(draft({ status: "saved" }));
-    expect(row(".change-about")?.textContent).toBe("Sent");
+    expect(row(".change-note")?.textContent).toBe("Accepted and sent");
     question.render(draft({ id: "d2" }));
     vi.runAllTimers();
     expect(question.row.hidden).toBe(false);

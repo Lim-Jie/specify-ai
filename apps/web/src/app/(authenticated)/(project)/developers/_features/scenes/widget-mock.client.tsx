@@ -1,9 +1,10 @@
 "use client";
 
 import {
-  AudioLines,
+  AppWindow,
   List,
-  MessageSquare,
+  Menu,
+  MessagesSquare,
   SlidersHorizontal,
   SquareDashedMousePointer,
   X,
@@ -65,22 +66,23 @@ export function PinBox({ from, until, typedAt }: PinBoxProps) {
   );
 }
 
-const TILES = [
-  { label: "Speak with AI", icon: AudioLines },
+const ITEMS = [
+  { label: "Chats", icon: MessagesSquare },
+  { label: "AI view", icon: AppWindow },
   { label: "Select component", icon: SquareDashedMousePointer },
   { label: "List changes", icon: List },
   { label: "Settings", icon: SlidersHorizontal },
 ] as const;
 
 type WidgetProps = Span & {
-  /** When its button, and then "Select component" in its menu, is pressed. */
+  /** When Menu, and then "Select component" in it, is pressed. */
   openedAt: number;
   selectedAt: number;
   /** When the comment is there. */
   commentedAt: number;
 };
 
-/** The button in the corner of the site, and the menu it opens. */
+/** The two buttons in the corner of the site, and the menu one of them opens. */
 export function Widget({
   from,
   until,
@@ -93,17 +95,17 @@ export function Widget({
       <Popped
         from={openedAt + 40}
         until={selectedAt + 60}
-        className="absolute right-3 bottom-14 grid w-40 grid-cols-2 gap-1.5 border bg-popover p-2 shadow-lg"
+        className="absolute right-3 bottom-13 grid w-36 rounded-xl border bg-popover p-1 shadow-lg"
       >
-        {TILES.map(({ label, icon: Icon }) => {
-          const tile = (
+        {ITEMS.map(({ label, icon: Icon }) => {
+          const item = (
             <>
-              <Icon className="size-4" />
+              <Icon className="size-3 text-primary" />
               <span className="text-[9px] leading-3 font-medium">{label}</span>
             </>
           );
           const className =
-            "relative flex h-15 flex-col items-center justify-center gap-1.5 border px-1 text-center";
+            "relative flex h-6 items-center gap-2 rounded-lg px-2";
           return label === "Select component" ? (
             <Pressed
               key={label}
@@ -114,44 +116,54 @@ export function Widget({
               <Shown
                 from={selectedAt - 280}
                 until={until}
-                className="absolute -inset-px border border-foreground/40 bg-foreground/5"
+                className="absolute inset-0 rounded-lg bg-foreground/5"
               />
-              {tile}
+              {item}
             </Pressed>
           ) : (
             <span key={label} className={className}>
-              {tile}
+              {item}
             </span>
           );
         })}
       </Popped>
-      <Popped from={from} until={until} className="absolute right-3 bottom-3">
+      <Popped
+        from={from}
+        until={until}
+        className="absolute right-3 bottom-3 flex gap-1.5 text-[9px] font-semibold"
+      >
+        <span className="flex h-8 items-center gap-1.5 rounded-full bg-[#161616] pr-3 pl-2 text-white shadow-md">
+          <span className="size-4 rounded-full bg-linear-to-b from-[#a4c8f4] via-[#4a8ae2] to-[#0b38a8] to-85%" />
+          Talk to AI
+        </span>
         <Pressed
           at={openedAt}
           target="widget"
-          className="grid size-9 place-items-center bg-primary text-primary-foreground shadow-md"
+          className="grid size-8 place-items-center rounded-full border bg-popover shadow-md"
         >
-          <Shown
-            from={from}
-            until={openedAt}
-            className="col-start-1 row-start-1"
-          >
-            <MessageSquare className="size-4" />
-          </Shown>
-          <Shown
-            from={openedAt}
-            until={commentedAt}
-            className="col-start-1 row-start-1"
-          >
-            <X className="size-4" />
-          </Shown>
-          <Shown
-            from={commentedAt}
-            until={until + FADE}
-            className="col-start-1 row-start-1"
-          >
-            <MessageSquare className="size-4" />
-          </Shown>
+          <span className="grid size-3.5 text-primary">
+            <Shown
+              from={from}
+              until={openedAt}
+              className="col-start-1 row-start-1"
+            >
+              <Menu className="size-3.5" />
+            </Shown>
+            <Shown
+              from={openedAt}
+              until={commentedAt}
+              className="col-start-1 row-start-1 text-foreground"
+            >
+              <X className="size-3.5" />
+            </Shown>
+            <Shown
+              from={commentedAt}
+              until={until + FADE}
+              className="col-start-1 row-start-1"
+            >
+              <Menu className="size-3.5" />
+            </Shown>
+          </span>
         </Pressed>
       </Popped>
     </>

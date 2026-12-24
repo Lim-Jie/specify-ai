@@ -6,7 +6,9 @@ export const DEFAULT_IMPORT_REVIEWER_NAME = "Imported feedback";
 
 /**
  * The Reviewer an import attributes its Feedback to: the existing one under
- * that name, reactivated if it had been deactivated, or a new one.
+ * that name, or a new one. A revoked Reviewer stays revoked: the name may be a
+ * real person's, and reactivating them would bring back their link, browsers
+ * and PIN.
  *
  * Named `upsert-` rather than `get-or-create-`: it writes, and a read verb
  * promises it does not.
@@ -22,15 +24,7 @@ export async function upsertImportReviewer(
   const existing = await db.reviewer.findFirst({
     where: { projectId, name },
   });
-  if (existing) {
-    if (!existing.isActive) {
-      return db.reviewer.update({
-        where: { id: existing.id },
-        data: { isActive: true },
-      });
-    }
-    return existing;
-  }
+  if (existing) return existing;
 
   const rawToken = `imported_${crypto.randomUUID()}`;
   const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");

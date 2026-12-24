@@ -36,7 +36,7 @@ export function ScreenshotDialog({
       <Dialog>
         <DialogTrigger asChild>
           <button type="button" className="relative cursor-zoom-in">
-            {/* eslint-disable-next-line @next/next/no-img-element -- screenshots come from the deployment's own storage host, which is not in the static remotePatterns allowlist */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- screenshots come from the deployment's own storage host, and image optimization is off in next.config.mjs */}
             <img src={src} alt={alt} className="w-full rounded-md border" />
             {visibleOverlay}
             {badge}
@@ -57,7 +57,7 @@ export function ScreenshotDialog({
           <div className="flex min-h-0 flex-1 items-center justify-center">
             {/* The wrapper shrinks to the image, so the frame's percentages map onto its pixels. */}
             <div className="relative max-h-full max-w-full">
-              {/* eslint-disable-next-line @next/next/no-img-element -- screenshots come from the deployment's own storage host, which is not in the static remotePatterns allowlist */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- screenshots come from the deployment's own storage host, and image optimization is off in next.config.mjs */}
               <img
                 src={src}
                 alt={alt}

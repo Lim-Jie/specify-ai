@@ -63,6 +63,8 @@ export const CreateFeedbackSchema = z.object({
   customMetadata: z.record(z.string(), z.unknown()).optional(),
   // The Widget's word that a Recording upload follows; never stored.
   recordingFollows: z.boolean().optional(),
+  // The Widget's word that a Screenshot upload follows; never stored.
+  screenshotFollows: z.boolean().optional(),
   // Set by the voice assistant on the comments it writes.
   requestType: RequestTypeEnum.optional(),
   originalRequest: z.string().max(4000).optional(),

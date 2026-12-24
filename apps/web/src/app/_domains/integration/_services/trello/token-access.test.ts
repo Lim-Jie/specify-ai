@@ -33,7 +33,22 @@ const prismaDouble: PrismaDouble = {
     update: installationUpdate,
   },
   $queryRaw: queryRaw,
-  $transaction: (run) => run(prismaDouble),
+  // Like Postgres: a write made inside the transaction is kept only when the
+  // transaction resolves, and dropped when it throws.
+  $transaction: async (run) => {
+    const pending: unknown[] = [];
+    const result = await run({
+      ...prismaDouble,
+      trelloInstallation: {
+        ...prismaDouble.trelloInstallation,
+        update: vi.fn(async (args: unknown) => {
+          pending.push(args);
+        }),
+      },
+    });
+    for (const args of pending) await installationUpdate(args);
+    return result;
+  },
 };
 
 const inngestSend = vi.fn();

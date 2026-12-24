@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   findAwaitedFeedback,
   RECORDING_WAIT_TIMEOUT_MS,
+  SCREENSHOT_WAIT_TIMEOUT_MS,
   TRANSCRIPT_WAIT_TIMEOUT_MS,
 } from "./find-awaited-feedback";
 
@@ -10,6 +11,7 @@ type Feedback = {
   comment: string;
   recording: { key: string } | null;
   recordingForm: string | null;
+  screenshot: { key: string } | null;
   transcript: { state: string } | null;
 };
 
@@ -19,6 +21,7 @@ const withoutRecording: Feedback = {
   comment: "The button does nothing",
   recording: null,
   recordingForm: null,
+  screenshot: null,
   transcript: null,
 };
 const withRecording: Feedback = {
@@ -31,16 +34,31 @@ const narratedPending: Feedback = {
   comment: "",
   recording: { key: "feedback-recordings/project_1/n.gz" },
   recordingForm: "narrated",
+  screenshot: null,
   transcript: { state: "pending" },
 };
 const narratedReady: Feedback = {
   ...narratedPending,
   transcript: { state: "ready" },
 };
+const screenshot = { key: "feedback-screenshots/project_1/s.png" };
+const withScreenshot: Feedback = { ...withoutRecording, screenshot };
 
 const createdEvent = {
   name: "feedback/created",
   data: { feedbackId: FEEDBACK_ID, recordingFollows: true as const },
+};
+const screenshotCreatedEvent = {
+  name: "feedback/created",
+  data: { feedbackId: FEEDBACK_ID, screenshotFollows: true as const },
+};
+const bothCreatedEvent = {
+  name: "feedback/created",
+  data: {
+    feedbackId: FEEDBACK_ID,
+    recordingFollows: true as const,
+    screenshotFollows: true as const,
+  },
 };
 const narratedCreatedEvent = {
   name: "feedback/created",
@@ -54,6 +72,12 @@ const attachedEvent = {
   name: "feedback/recording-attached",
   data: { feedbackId: FEEDBACK_ID },
   id: "event_1",
+  ts: 0,
+};
+const screenshotAttachedEvent = {
+  name: "feedback/screenshot-attached",
+  data: { feedbackId: FEEDBACK_ID },
+  id: "event_3",
   ts: 0,
 };
 const settledEvent = {
@@ -80,13 +104,17 @@ function fakeStep(result: { name: string } | null) {
   };
 }
 
-/** Holds the stored Feedback and counts the reads. */
-function fakeDatabase(stored: Feedback | null) {
+/**
+ * Holds the stored Feedback, one per read and the last one from then on, and
+ * counts the reads.
+ */
+function fakeDatabase(...stored: [Feedback | null, ...(Feedback | null)[]]) {
   const db = {
     reads: 0,
     readFeedback: () => {
+      const found = stored[Math.min(db.reads, stored.length - 1)] ?? null;
       db.reads += 1;
-      return Promise.resolve(stored);
+      return Promise.resolve(found);
     },
   };
   return db;
@@ -206,6 +234,129 @@ describe("findAwaitedFeedback, a late automatic Recording", () => {
       },
     ]);
     expect(step.waits[0]?.opts.event.name).toBe("feedback/recording-attached");
+  });
+});
+
+describe("findAwaitedFeedback, a late Screenshot", () => {
+  it("does not wait for an Issue created by hand", async () => {
+    const step = fakeStep(null);
+    const db = fakeDatabase(withScreenshot);
+
+    const feedback = await findAwaitedFeedback({
+      event: { ...requestedEvent, data: screenshotCreatedEvent.data },
+      step,
+      feedback: withoutRecording,
+      readFeedback: db.readFeedback,
+    });
+
+    expect(feedback).toBe(withoutRecording);
+    expect(step.waits).toEqual([]);
+    expect(db.reads).toBe(0);
+  });
+
+  it("does not wait when the Screenshot is already stored", async () => {
+    const step = fakeStep(null);
+    const db = fakeDatabase(withScreenshot);
+
+    const feedback = await findAwaitedFeedback({
+      event: screenshotCreatedEvent,
+      step,
+      feedback: withScreenshot,
+      readFeedback: db.readFeedback,
+    });
+
+    expect(feedback).toBe(withScreenshot);
+    expect(step.waits).toEqual([]);
+    expect(db.reads).toBe(0);
+  });
+
+  it("waits 45 seconds for the attached event of this Feedback", async () => {
+    const step = fakeStep(null);
+
+    await findAwaitedFeedback({
+      event: screenshotCreatedEvent,
+      step,
+      feedback: withoutRecording,
+      readFeedback: fakeDatabase(withoutRecording).readFeedback,
+    });
+
+    expect(SCREENSHOT_WAIT_TIMEOUT_MS).toBe(45_000);
+    expect(step.waits).toEqual([
+      {
+        id: "wait-for-screenshot",
+        opts: expect.objectContaining({
+          timeout: SCREENSHOT_WAIT_TIMEOUT_MS,
+          if: 'async.data.feedbackId == "feedback_1"',
+        }),
+      },
+    ]);
+    expect(step.waits[0]?.opts.event.name).toBe("feedback/screenshot-attached");
+  });
+
+  it("returns the Feedback read again with its Screenshot once it is attached", async () => {
+    const step = fakeStep(screenshotAttachedEvent);
+    const db = fakeDatabase(withScreenshot);
+
+    const feedback = await findAwaitedFeedback({
+      event: screenshotCreatedEvent,
+      step,
+      feedback: withoutRecording,
+      readFeedback: db.readFeedback,
+    });
+
+    expect(feedback).toEqual(withScreenshot);
+    expect(db.reads).toBe(1);
+  });
+
+  it("waits for the Screenshot after the Recording when both follow", async () => {
+    const step = fakeStep(null);
+    const withBoth = { ...withRecording, screenshot };
+    const db = fakeDatabase(withRecording, withBoth);
+
+    const feedback = await findAwaitedFeedback({
+      event: bothCreatedEvent,
+      step,
+      feedback: withoutRecording,
+      readFeedback: db.readFeedback,
+    });
+
+    expect(feedback).toEqual(withBoth);
+    expect(step.waits.map((wait) => wait.id)).toEqual([
+      "wait-for-recording",
+      "wait-for-screenshot",
+    ]);
+    expect(db.reads).toBe(2);
+  });
+
+  it("does not wait for a Screenshot stored during the Recording wait", async () => {
+    const step = fakeStep(null);
+    const withBoth = { ...withRecording, screenshot };
+    const db = fakeDatabase(withBoth);
+
+    const feedback = await findAwaitedFeedback({
+      event: bothCreatedEvent,
+      step,
+      feedback: withoutRecording,
+      readFeedback: db.readFeedback,
+    });
+
+    expect(feedback).toEqual(withBoth);
+    expect(step.waits.map((wait) => wait.id)).toEqual(["wait-for-recording"]);
+    expect(db.reads).toBe(1);
+  });
+
+  it("returns nothing for a Feedback deleted during the Recording wait", async () => {
+    const step = fakeStep(null);
+
+    const feedback = await findAwaitedFeedback({
+      event: bothCreatedEvent,
+      step,
+      feedback: withoutRecording,
+      readFeedback: fakeDatabase(null).readFeedback,
+    });
+
+    expect(feedback).toBeNull();
+    expect(step.waits.map((wait) => wait.id)).toEqual(["wait-for-recording"]);
   });
 });
 

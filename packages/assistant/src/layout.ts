@@ -1,52 +1,67 @@
 import type { WidgetPosition } from "@workspace/widget-core";
 
-import { MENU_BUTTON, MENU_GAP, SPECTATE_WIDTH } from "./menu-styles.js";
+import { BUTTONS_WIDTH, MENU_BUTTON, MENU_GAP } from "./menu-styles.js";
 
-// The main button stands in the corner, and the panel above it.
+// The menu keeps the corner, and the panel stands beside it.
 const EDGE = 20;
-const GAP = 8;
 const PAST_BUTTON = EDGE + MENU_BUTTON + MENU_GAP;
-export const PANEL_WIDTH = 360;
-/** The box on the side of the panel that says who is at work. */
-export const CREW_WIDTH = 57;
+/** `specify-ai` 0.1 has one larger button, and another one beside it. */
+const PAST_OLD_BUTTON = 88;
+const OLD_BUTTONS_WIDTH = 236;
+const PHONE_EDGE = 12;
+const PANEL_WIDTH = 400;
 /** The line over the Spectator view that says what it is. */
-export const SPECTATOR_BAR = 36;
-/** The change that waits for a yes, over the panel. */
-export const CHANGE_ROW = 72;
+export const SPECTATOR_BAR = 40;
+/** What a change that waits for an answer adds to the panel. */
+export const CHANGE_CARD = 96;
 
 type Placement = {
-  /** The column with the panel and the change that waits over it. */
+  /** The panel. */
   dock: string;
-  /** On the panel's side away from the window's edge. */
-  crew: string;
-  /** Further out still, what that box says about one of them. */
-  crewRole: string;
+  /** The same on a phone, over what `dock` says. */
+  phoneDock: string;
   /** Keeps what the Spectator view's bar says clear of the buttons over it. */
   bar: string;
 };
 
-/** The CSS declarations that place each part for one Widget position. */
-export function placeParts(position: WidgetPosition): Placement {
+/**
+ * The CSS declarations that place each part for one Widget position. The site
+ * may have an older `specify-ai` than the dashboard, which serves the panel.
+ */
+export function placeParts(
+  position: WidgetPosition,
+  hasOldButtons = false,
+): Placement {
   const side = position.includes("right") ? "right" : "left";
-  // The panel's own line is between the two.
-  const crew = `${side}: calc(100% + 1px); border-${side}: 0;`;
-  const crewRole = `${side}: calc(100% + ${GAP}px);`;
+  const other = side === "right" ? "left" : "right";
+  const past = hasOldButtons ? PAST_OLD_BUTTON : PAST_BUTTON;
+  const wide = `width: ${PANEL_WIDTH}px;`;
+  const acrossPhone = `${side}: ${PHONE_EDGE}px; ${other}: ${PHONE_EDGE}px; width: auto;`;
   if (position.startsWith("middle")) {
     return {
-      dock: `${side}: ${PAST_BUTTON}px; top: 50%; transform: translateY(-50%);`,
-      crew,
-      crewRole,
+      dock: `${side}: ${past}px; top: 50%; transform: translateY(-50%); ${wide}`,
+      phoneDock: `width: calc(100vw - ${past + PHONE_EDGE}px);`,
       bar: "",
     };
   }
-  const edge = position.startsWith("top") ? "top" : "bottom";
-  return {
-    dock: `${side}: ${EDGE}px; ${edge}: ${PAST_BUTTON}px;`,
-    crew,
-    crewRole,
-    bar:
-      edge === "top"
-        ? `padding-${side}: ${PAST_BUTTON + SPECTATE_WIDTH}px;`
-        : "",
-  };
+  if (position.startsWith("top")) {
+    // Under the button: beside it, the panel would cover the bar's own.
+    const buttons = hasOldButtons ? OLD_BUTTONS_WIDTH : BUTTONS_WIDTH;
+    return {
+      dock: `${side}: ${EDGE}px; top: ${past}px; ${wide}`,
+      phoneDock: acrossPhone,
+      bar: `padding-${side}: ${EDGE + buttons}px;`,
+    };
+  }
+  return hasOldButtons
+    ? {
+        dock: `${side}: ${EDGE}px; bottom: ${past}px; ${wide}`,
+        phoneDock: acrossPhone,
+        bar: "",
+      }
+    : {
+        dock: `${side}: ${past}px; bottom: ${EDGE}px; ${wide}`,
+        phoneDock: `${other}: ${PHONE_EDGE}px; width: auto;`,
+        bar: "",
+      };
 }

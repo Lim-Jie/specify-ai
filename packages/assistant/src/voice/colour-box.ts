@@ -1,4 +1,4 @@
-import { createElement, createIconButton } from "../dom.js";
+import { createButton, createElement, createIconButton } from "../dom.js";
 import { toHex } from "./colour.js";
 import { hasOwnText, styleOf } from "./element-text.js";
 
@@ -40,20 +40,47 @@ function coloursOf(element: Element) {
 
 /**
  * The colours of the element on show, to change them by hand. Costs no Claude:
- * it only paints the assistant's copy of the page.
+ * it only paints the assistant's copy of the page. Folded into its colours
+ * until the User asks for it.
  */
 export function createColourBox({ onPick, onPicked, onUndo }: ColourBoxInput) {
   const rows = createElement("div", { className: "colour-rows" });
+  const dots = createButton(
+    {
+      className: "colour-dots",
+      attributes: { "aria-label": "Edit the colors", title: "Edit the colors" },
+    },
+    () => setOpen(true),
+  );
+  const editor = createElement("div", { className: "colour-editor" }, [
+    rows,
+    createIconButton("undo", "Undo the last change", onUndo),
+  ]);
   const element = createElement(
     "div",
     {
       className: "colour-box",
       attributes: { role: "group", "aria-label": "Colors" },
     },
-    [rows, createIconButton("undo", "Undo the last change", onUndo)],
+    [dots, editor],
   );
   element.hidden = true;
   let shown: Element | null = null;
+
+  // On the window, where the Widget's own guard does not stop the press.
+  function onPressElsewhere(event: PointerEvent) {
+    if (!event.composedPath().includes(element)) setOpen(false);
+  }
+
+  function setOpen(open: boolean) {
+    dots.hidden = open;
+    editor.hidden = !open;
+    window.removeEventListener("pointerdown", onPressElsewhere, true);
+    if (!open) return;
+    window.addEventListener("pointerdown", onPressElsewhere, true);
+    rows.querySelector<HTMLElement>("input")?.focus();
+  }
+  setOpen(false);
 
   function createRow(
     subject: Element,
@@ -106,18 +133,28 @@ export function createColourBox({ onPick, onPicked, onUndo }: ColourBoxInput) {
     element,
     /** Reads the colours again, which an undo or the Developer may have changed. */
     show(subject: Element | null) {
-      shown = subject?.isConnected ? subject : null;
-      element.hidden = !shown;
+      const next = subject?.isConnected ? subject : null;
+      if (next !== shown) setOpen(false);
+      shown = next;
+      element.hidden = !next;
+      const colours = next ? coloursOf(next) : [];
       rows.replaceChildren(
-        ...(shown
-          ? coloursOf(shown).map((colour) =>
-              createRow(shown as Element, colour),
-            )
-          : []),
+        ...(next ? colours.map((colour) => createRow(next, colour)) : []),
+      );
+      dots.replaceChildren(
+        ...colours.map(({ value }) => {
+          const dot = createElement("span", { className: "colour-dot" });
+          if (value) dot.style.background = value;
+          return dot;
+        }),
       );
     },
     get subject() {
       return shown;
+    },
+    destroy() {
+      setOpen(false);
+      element.remove();
     },
   };
 }

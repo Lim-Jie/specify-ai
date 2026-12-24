@@ -3,13 +3,13 @@ import {
   formatIssueTitle,
 } from "../../_helpers/github/format-issue-body";
 import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
-import { decryptToken } from "./token-crypto";
+import { getValidLinearAccessToken } from "./token-access";
 import { getLinearClient } from "./linear-client";
 import { getFeedbackStateId } from "./get-feedback-state-id";
 import { isLinearStateTypeMirroring } from "../../_helpers/linear/state-mapping";
 import { getValidLabelIds } from "./get-valid-label-ids";
 import { LinearRequestError } from "./linear-request-error";
-import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
+import { buildScreenshotLink } from "../../_helpers/screenshot-link";
 import { buildFeedbackDashboardUrl } from "../../_helpers/build-feedback-dashboard-url";
 import { findAwaitedFeedback } from "../../_helpers/find-awaited-feedback";
 import { isNarratedRecordingRemoved } from "../../_helpers/is-narrated-recording-removed";
@@ -24,6 +24,7 @@ import {
 } from "@/app/_domains/feedback";
 import { prisma } from "@workspace/db";
 import { inngest } from "@/server/inngest";
+import { rethrowDomainErrorsAsNonRetriable } from "@/server/errors/non-retriable";
 import {
   feedbackCreatedEvent,
   feedbackIntegrationIssueRequestedEvent,
@@ -75,7 +76,11 @@ export const createLinearIssue = inngest.createFunction(
       return { skipped: "linear_issue_already_exists" };
     }
 
-    const accessToken = decryptToken(link.linearInstallation.accessToken);
+    // A disconnected or refused Installation is a fact about the data, so the
+    // next attempt reads the same row; a Linear outage still retries.
+    const accessToken = await getValidLinearAccessToken(
+      link.linearInstallation.organizationId,
+    ).catch(rethrowDomainErrorsAsNonRetriable);
     const client = getLinearClient(accessToken);
 
     const status = FeedbackStatusEnum.parse(feedback.status);
@@ -95,12 +100,12 @@ export const createLinearIssue = inngest.createFunction(
       link.defaultLabelIds,
     );
 
-    let screenshotUrl: string | null = null;
-    if (feedback.screenshot) {
-      screenshotUrl = await getSignedAssetUrl(feedback.screenshot, 3600);
-    }
+    // Lasting links rather than signed URLs, which stop opening after an hour.
+    const screenshotUrl = feedback.screenshot
+      ? buildScreenshotLink(feedback.id, "before")
+      : null;
     const screenshotAfterUrl = feedback.screenshotAfter
-      ? await getSignedAssetUrl(feedback.screenshotAfter, 3600)
+      ? buildScreenshotLink(feedback.id, "after")
       : null;
 
     const dashboardUrl = buildFeedbackDashboardUrl(feedback);

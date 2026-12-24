@@ -20,6 +20,10 @@ type LockedRow = {
   tokenExpiresAt: Date | null;
 };
 
+type Renewal =
+  | { status: "renewed"; accessToken: string }
+  | { status: "refused"; installationId: string };
+
 // No expiry means Atlassian issued a token that does not expire: only a refused
 // call can tell it has died.
 function isFresh(expiresAt: Date | null): boolean {
@@ -113,8 +117,18 @@ export async function withTrelloAccessToken<T>(
   }
 }
 
-function refreshUnderLock(organizationId: string): Promise<string> {
-  return prisma.$transaction(async (tx) => {
+async function refreshUnderLock(organizationId: string): Promise<string> {
+  const renewal = await renewUnderLock(organizationId);
+  // Thrown only once the transaction has committed: a throw inside it would
+  // roll the reconnect_required flag back with it.
+  if (renewal.status === "refused") {
+    throw new TrelloReauthRequiredError(renewal.installationId);
+  }
+  return renewal.accessToken;
+}
+
+function renewUnderLock(organizationId: string): Promise<Renewal> {
+  return prisma.$transaction(async (tx): Promise<Renewal> => {
     const rows = await tx.$queryRaw<LockedRow[]>`
       SELECT "id", "accessToken", "refreshToken", "tokenExpiresAt"
       FROM "trello_installation"
@@ -126,17 +140,19 @@ function refreshUnderLock(organizationId: string): Promise<string> {
 
     // Another request refreshed while we waited for the lock.
     if (isFresh(row.tokenExpiresAt)) {
-      return decryptToken(row.accessToken);
+      return { status: "renewed", accessToken: decryptToken(row.accessToken) };
     }
 
-    // An expired token with nothing to renew it is a dead grant, not an outage.
-    if (!row.refreshToken) {
+    const refuse = async (): Promise<Renewal> => {
       await tx.trelloInstallation.update({
         where: { id: row.id },
         data: { healthState: "reconnect_required" },
       });
-      throw new TrelloReauthRequiredError(row.id);
-    }
+      return { status: "refused", installationId: row.id };
+    };
+
+    // An expired token with nothing to renew it is a dead grant, not an outage.
+    if (!row.refreshToken) return refuse();
 
     // Decrypted outside the try: a key or payload problem is ours, not a
     // refusal from Atlassian, and must not flip the Installation.
@@ -147,11 +163,7 @@ function refreshUnderLock(organizationId: string): Promise<string> {
       refreshed = await refreshAccessToken(currentRefreshToken);
     } catch (error) {
       if (!isRefusedByAtlassian(error)) throw error;
-      await tx.trelloInstallation.update({
-        where: { id: row.id },
-        data: { healthState: "reconnect_required" },
-      });
-      throw new TrelloReauthRequiredError(row.id);
+      return refuse();
     }
 
     await tx.trelloInstallation.update({
@@ -172,6 +184,6 @@ function refreshUnderLock(organizationId: string): Promise<string> {
       },
     });
 
-    return refreshed.access_token;
+    return { status: "renewed", accessToken: refreshed.access_token };
   });
 }

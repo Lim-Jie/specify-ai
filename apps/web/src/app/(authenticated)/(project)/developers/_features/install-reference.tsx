@@ -47,7 +47,7 @@ export function InstallReference({ origin }: InstallReferenceProps) {
         },
         { term: "Origin not allowed", description: origin },
         {
-          term: "No Speak with AI",
+          term: "No Talk to AI",
           description: <>Turn on the voice assistant in {settings}.</>,
         },
       ]}

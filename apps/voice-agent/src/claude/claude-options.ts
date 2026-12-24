@@ -32,12 +32,13 @@ const PASSED_VARIABLES = [
 ] as const;
 
 /**
- * How Claude signs in: an Anthropic API key, or the Claude Code sign-in of the
- * machine it runs on, which Anthropic's own flow made. Specify never holds a
- * subscription's credentials.
+ * How Claude signs in: the Organization's Anthropic API key, this server's own,
+ * or the Claude Code sign-in of the machine it runs on, which Anthropic's own
+ * flow made. Specify never holds a subscription's credentials.
  */
 export type ClaudeLogin =
   | { kind: "api-key"; apiKey: string }
+  | { kind: "server-key"; apiKey: string }
   | { kind: "local" };
 
 type ClaudeLoginInput = {
@@ -65,7 +66,7 @@ export function chooseClaudeLogin({
   // Both must agree: the dashboard knows the Organization, and this machine
   // knows it is not a production server.
   if (claudeSubscription && canUseLocalLogin) return { kind: "local" };
-  return serverKey ? { kind: "api-key", apiKey: serverKey } : null;
+  return serverKey ? { kind: "server-key", apiKey: serverKey } : null;
 }
 
 type ClaudeEnvInput = {

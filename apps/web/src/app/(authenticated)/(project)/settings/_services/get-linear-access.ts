@@ -1,5 +1,5 @@
 import { BadRequestError, ForbiddenError } from "@/server/errors/domain-errors";
-import { decryptToken } from "@/app/_domains/integration/_services/linear/token-crypto";
+import { getValidLinearAccessToken } from "@/app/_domains/integration/_services/linear/token-access";
 import { getLinearClient } from "@/app/_domains/integration/_services/linear/linear-client";
 import { prisma } from "@workspace/db";
 
@@ -25,7 +25,7 @@ export async function getLinearAccess(
 
   const installation = await db.linearInstallation.findUnique({
     where: { organizationId: member.organizationId },
-    select: { accessToken: true },
+    select: { id: true },
   });
 
   if (!installation) {
@@ -34,7 +34,9 @@ export async function getLinearAccess(
 
   return {
     organizationId: member.organizationId,
-    client: getLinearClient(decryptToken(installation.accessToken)),
+    client: getLinearClient(
+      await getValidLinearAccessToken(member.organizationId),
+    ),
   };
 }
 

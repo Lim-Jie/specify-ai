@@ -5,8 +5,13 @@ function describeKeyProblem(value: string) {
   if (value.startsWith("sk-ant-oat")) {
     return "This is a Claude subscription token. Paste an API key from the Claude Console.";
   }
-  if (!value.startsWith("sk-ant-api")) {
-    return "A Claude API key starts with sk-ant-api.";
+  // Personal and service account keys may not start with sk-ant-api, so any
+  // other Claude key is accepted. An Admin API key cannot call Claude.
+  if (value.startsWith("sk-ant-admin")) {
+    return "This is an Admin API key. Paste an API key from the Claude Console.";
+  }
+  if (!value.startsWith("sk-ant-")) {
+    return "A Claude API key starts with sk-ant-.";
   }
   if (value.length > 500) return "This is too long to be an API key.";
   return null;

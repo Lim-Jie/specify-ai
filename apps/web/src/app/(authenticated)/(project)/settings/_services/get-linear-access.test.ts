@@ -1,11 +1,13 @@
 import { BadRequestError, ForbiddenError } from "@/server/errors/domain-errors";
 import { describe, expect, it, vi } from "vitest";
 
-const decryptToken = vi.fn((payload: string) => `plain:${payload}`);
+const getValidLinearAccessToken = vi.fn(
+  async (organizationId: string) => `valid-token-of:${organizationId}`,
+);
 const getLinearClient = vi.fn((accessToken: string) => ({ accessToken }));
 
-vi.mock("@/app/_domains/integration/_services/linear/token-crypto", () => ({
-  decryptToken,
+vi.mock("@/app/_domains/integration/_services/linear/token-access", () => ({
+  getValidLinearAccessToken,
 }));
 vi.mock("@/app/_domains/integration/_services/linear/linear-client", () => ({
   getLinearClient,
@@ -17,7 +19,7 @@ type FakeDb = NonNullable<Parameters<typeof getLinearAccess>[1]>;
 
 function fakeDb(
   member: { organizationId: string } | null,
-  installation: { accessToken: string } | null = null,
+  installation: { id: string } | null = null,
 ) {
   return {
     member: { findFirst: vi.fn().mockResolvedValue(member) },
@@ -43,7 +45,10 @@ describe("getLinearAccess", () => {
   });
 
   it("only accepts an owner or admin membership", async () => {
-    const db = fakeDb({ organizationId: "org_1" }, { accessToken: "cipher" });
+    const db = fakeDb(
+      { organizationId: "org_1" },
+      { id: "linear_installation_1" },
+    );
 
     await getLinearAccess(input, db);
 
@@ -53,12 +58,15 @@ describe("getLinearAccess", () => {
     });
   });
 
-  it("returns a client built from the decrypted installation token", async () => {
-    const db = fakeDb({ organizationId: "org_1" }, { accessToken: "cipher" });
+  it("returns a client built from a token that is still valid", async () => {
+    const db = fakeDb(
+      { organizationId: "org_1" },
+      { id: "linear_installation_1" },
+    );
 
     await expect(getLinearAccess(input, db)).resolves.toEqual({
       organizationId: "org_1",
-      client: { accessToken: "plain:cipher" },
+      client: { accessToken: "valid-token-of:org_1" },
     });
   });
 });

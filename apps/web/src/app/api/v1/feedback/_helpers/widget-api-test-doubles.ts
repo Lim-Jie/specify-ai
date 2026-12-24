@@ -166,6 +166,21 @@ export function blockRateLimit() {
   widgetApiPrisma.$queryRaw.mockResolvedValue(rateLimitRow(100_000, 1_800_000));
 }
 
+/** Blocks only the counters kept for one bucket, such as a Project or a Reviewer. */
+export function blockRateLimitFor(bucketKey: string) {
+  widgetApiPrisma.$queryRaw.mockImplementation(
+    (_query: TemplateStringsArray, ...values: unknown[]) =>
+      Promise.resolve(
+        values.some(
+          (value) =>
+            typeof value === "string" && value.endsWith(`:${bucketKey}`),
+        )
+          ? rateLimitRow(100_000, 1_800_000)
+          : rateLimitRow(1, 0),
+      ),
+  );
+}
+
 type WidgetRequestInit = {
   method?: string;
   /** Omitted → the Project public ID. `null` → no `x-api-key` header. */

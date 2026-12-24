@@ -119,7 +119,7 @@ describe("chooseClaudeLogin", () => {
         organizationKey: null,
         claudeSubscription: false,
       }),
-    ).toEqual({ kind: "api-key", apiKey: "server" });
+    ).toEqual({ kind: "server-key", apiKey: "server" });
   });
 
   it("never uses the subscription on a production server", () => {
@@ -129,7 +129,7 @@ describe("chooseClaudeLogin", () => {
         organizationKey: null,
         canUseLocalLogin: false,
       }),
-    ).toEqual({ kind: "api-key", apiKey: "server" });
+    ).toEqual({ kind: "server-key", apiKey: "server" });
     expect(
       chooseClaudeLogin({
         organizationKey: null,

@@ -11,8 +11,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockRateLimit,
+  blockRateLimitFor,
   ORGANIZATION_ID,
+  PROJECT_ID,
   projectRow,
+  REVIEWER_ID,
   resetWidgetApiDoubles,
   subscriptionRow,
   widgetApiPrisma,
@@ -102,6 +105,30 @@ describe("GET /api/v1/widget/config", () => {
     await expect(response.json()).resolves.toEqual({
       error: "Rate limit exceeded. Try again later.",
     });
+  });
+
+  it("keeps answering a Reviewer once the reads without a reviewer token are used up", async () => {
+    blockRateLimitFor(PROJECT_ID);
+
+    const response = await GET(configRequest());
+
+    expect(response.status).toBe(200);
+  });
+
+  it("refuses a request without a reviewer token once the project's reads are used up", async () => {
+    blockRateLimitFor(PROJECT_ID);
+
+    const response = await GET(configRequest({ reviewerToken: null }));
+
+    expect(response.status).toBe(429);
+  });
+
+  it("refuses a Reviewer who used up their own reads", async () => {
+    blockRateLimitFor(REVIEWER_ID);
+
+    const response = await GET(configRequest());
+
+    expect(response.status).toBe(429);
   });
 
   it("answers enabled with branding for a project on the free plan", async () => {

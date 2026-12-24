@@ -161,7 +161,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const { allowed } = await checkRateLimit(project.id, "read");
+  const { allowed } = await checkRateLimit(reviewer.id, "read");
   if (!allowed) {
     return NextResponse.json(
       { error: "Rate limit exceeded. Try again later." },

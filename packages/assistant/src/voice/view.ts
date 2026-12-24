@@ -3,11 +3,13 @@ import { AI_VIEW_WINDOW_NAME } from "@workspace/voice-protocol";
 import type { ViewMode } from "@workspace/voice-protocol";
 
 import { createElement } from "../dom.js";
-import { SPECTATOR_BAR } from "../layout.js";
+import { CHANGE_CARD, SPECTATOR_BAR } from "../layout.js";
 import type { ElementRefs } from "./element-refs.js";
 import { pointOn } from "./pointer.js";
 import type { Point } from "./pointer.js";
 import { PageError } from "./rpc-reply.js";
+import { createViewBar } from "./view-bar.js";
+import type { ViewBarActions } from "./view-bar.js";
 import { createViewScroll } from "./view-scroll.js";
 
 const FIRST_LOAD_TIMEOUT_MS = 20_000;
@@ -16,6 +18,8 @@ const POLL_MS = 50;
 const ROUTER_PATIENCE_MS = 2000;
 const QUIET_MS = 300;
 const SETTLE_LIMIT_MS = 3000;
+/** Less than this over the panel is no place to show a change in. */
+const LEAST_ROOM = 140;
 const CURSOR_GLIDE_MS = 500;
 /** Long enough to see what it took hold of. */
 const CURSOR_HOLD_MS = 1500;
@@ -38,8 +42,10 @@ export type View = {
   /** Whether the User sees this copy, over the whole window. */
   readonly isSpectating: boolean;
   setSpectating: (spectating: boolean) => void;
-  /** Says in the bar over the copy what is to be seen on it. */
-  setSummary: (text: string) => void;
+  /** The line over the copy. */
+  bar: ReturnType<typeof createViewBar>;
+  /** How much of the copy, from its top, the panel leaves for this element. */
+  roomFor: (element: Element) => number;
   /** Scrolls the copy back to an element, for a User who scrolled away. */
   goTo: (element: Element) => void;
   scrollBy: (distance: number) => void;
@@ -50,11 +56,13 @@ export type View = {
   destroy: () => void;
 };
 
-type ViewInput = {
+type ViewInput = ViewBarActions & {
   container: ShadowRoot;
   url: string;
   refs: ElementRefs;
   onPage: (url: string) => void;
+  /** The User pressed a link on the copy. */
+  onLink: (link: Element) => void;
 };
 
 function wait(ms: number) {
@@ -136,33 +144,36 @@ function createFrame(url: string) {
  * the size of the User's window but unseen. The Spectator view shows the same
  * frame over the page; it is never moved in the document, which would reload it.
  */
-export function createView({ container, url, refs, onPage }: ViewInput): View {
+export function createView({
+  container,
+  url,
+  refs,
+  onPage,
+  onLink,
+  ...barActions
+}: ViewInput): View {
   const frame = createFrame(withoutAccessParam(url));
   const layer = createElement("div", { className: "view-layer" });
   const scroll = createViewScroll({
     page: frameDocument,
     moved: [frame, layer],
     covered: SPECTATOR_BAR,
+    roomFor,
+    onLink,
   });
   const stage = createElement("div", { className: "view-stage" }, [
     frame,
     scroll.element,
     layer,
   ]);
-  const path = createElement("span", { className: "view-path" });
-  const summary = createElement("span", { className: "view-summary" });
-  const bar = createElement("div", { className: "view-bar" }, [
-    createElement("span", { className: "view-title", text: "Spectating" }),
-    path,
-    summary,
-  ]);
+  const bar = createViewBar(barActions);
   const root = createElement(
     "div",
     {
       className: "view",
-      attributes: { role: "region", "aria-label": "Spectator view" },
+      attributes: { role: "region", "aria-label": "AI view" },
     },
-    [bar, stage],
+    [bar.element, stage],
   );
 
   let mode: ViewMode = "own_view";
@@ -200,9 +211,7 @@ export function createView({ container, url, refs, onPage }: ViewInput): View {
       silence(page);
     }
     const address = new URL(withoutAccessParam(page.URL));
-    const shown = `${address.pathname}${address.search}`;
-    if (path.textContent !== shown) {
-      path.textContent = shown;
+    if (bar.setPath(`${address.pathname}${address.search}`)) {
       onPage(address.toString());
     }
   }
@@ -295,6 +304,18 @@ export function createView({ container, url, refs, onPage }: ViewInput): View {
     );
   }
 
+  /** The panel, with the change that comes to wait over it, hides what is under it. */
+  function roomFor(element: Element) {
+    const whole = window.innerHeight - SPECTATOR_BAR;
+    const dock = container.querySelector(".dock")?.getBoundingClientRect();
+    if (!isSpectating || !dock?.height) return whole;
+    const { left, right } = element.getBoundingClientRect();
+    if (right < dock.left || left > dock.right) return whole;
+    const isCardShown = container.querySelector(".change-row:not([hidden])");
+    const top = dock.top - SPECTATOR_BAR - (isCardShown ? 0 : CHANGE_CARD);
+    return top < LEAST_ROOM ? whole : top;
+  }
+
   /** At the size of the User's window, whatever is seen of it. */
   function layout() {
     const { innerWidth, innerHeight } = window;
@@ -336,9 +357,8 @@ export function createView({ container, url, refs, onPage }: ViewInput): View {
       return isSpectating;
     },
     setSpectating,
-    setSummary(text) {
-      if (summary.textContent !== text) summary.textContent = text;
-    },
+    bar,
+    roomFor,
     goTo: scroll.goTo,
     scrollBy: scroll.scrollBy,
     get cursor() {
@@ -358,6 +378,7 @@ export function createView({ container, url, refs, onPage }: ViewInput): View {
       if (isSpectating) await wait(CURSOR_GLIDE_MS);
     },
     destroy() {
+      bar.destroy();
       scroll.stop();
       window.removeEventListener("resize", layout);
       root.remove();

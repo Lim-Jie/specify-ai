@@ -1,0 +1,270 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { captureElementContext } from "./element-context.js";
+import {
+  generateSelectors,
+  isGeneratedId,
+  isUnstableClass,
+  resolveElement,
+} from "./selector.js";
+
+function showPage(html: string) {
+  document.body.innerHTML = html;
+}
+
+function elementOf(selector: string) {
+  const element = document.querySelector(selector);
+  if (!element) throw new Error(`Nothing matches ${selector}`);
+  return element;
+}
+
+function isLaidOut(element: Element) {
+  for (
+    let current: Element | null = element;
+    current;
+    current = current.parentElement
+  ) {
+    if (getComputedStyle(current).display === "none") return false;
+  }
+  return true;
+}
+
+// jsdom lays nothing out, so every element would have an empty box.
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      return isLaidOut(this)
+        ? DOMRect.fromRect({ width: 100, height: 20 })
+        : DOMRect.fromRect();
+    },
+  );
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.innerHTML = "";
+});
+
+describe("isUnstableClass", () => {
+  it.each([
+    "hero-title",
+    "btn-primary",
+    "card__title",
+    "items-center",
+    "text-white",
+    "swiper-slide",
+    "MuiButton-root",
+    "text-2xl",
+  ])("keeps the authored name %s", (name) => {
+    expect(isUnstableClass(name)).toBe(false);
+  });
+
+  it.each([
+    "Card_title__a1B2c",
+    "page-module__E0kJGG__title",
+    "css-1q2w3e",
+    "sc-bdVaJa",
+    "_title_x7k2p_12",
+    "[mask-type:luminance]",
+    "md:[mask-type:luminance]",
+  ])("leaves out the generated name %s", (name) => {
+    expect(isUnstableClass(name)).toBe(true);
+  });
+
+  it.each([
+    "active",
+    "is-active",
+    "isOpen",
+    "menu--open",
+    "tab_selected",
+    "swiper-slide-active",
+    "swiper-slide-next",
+    "swiper-slide-prev",
+    "is-current",
+    "hidden",
+  ])("leaves out the state %s", (name) => {
+    expect(isUnstableClass(name)).toBe(true);
+  });
+});
+
+describe("generateSelectors with class names", () => {
+  it("picks an authored hyphenated class over the position", () => {
+    showPage(`<h1 class="hero-title">Welcome</h1><h1>Other</h1>`);
+
+    expect(generateSelectors(elementOf(".hero-title")).best).toBe(
+      "h1.hero-title",
+    );
+  });
+
+  it("keeps a state class out, so the slide is found by its position", () => {
+    showPage(`
+      <div class="swiper-slide swiper-slide-active">One</div>
+      <div class="swiper-slide swiper-slide-next">Two</div>
+      <div class="swiper-slide">Three</div>`);
+
+    const { best } = generateSelectors(elementOf(".swiper-slide-next"));
+
+    expect(best).toBe("body > div:nth-of-type(2)");
+  });
+});
+
+describe("generateSelectors with ids", () => {
+  it.each([":r1:", "«r1»", "_r_1_", "_R_2a_", "_R_ab1H2_", "radix-_r_3_"])(
+    "treats the React id %s as generated",
+    (id) => {
+      expect(isGeneratedId(id)).toBe(true);
+    },
+  );
+
+  it.each(["main", "pricing-table", "hero_section", "user_r_1_name"])(
+    "treats %s as written in the app",
+    (id) => {
+      expect(isGeneratedId(id)).toBe(false);
+    },
+  );
+
+  it("starts no path at an id React generated", () => {
+    showPage(`<div id="_r_1_"><p>One</p><p>Two</p></div>`);
+
+    const { best, strategies } = generateSelectors(elementOf("p + p"));
+
+    expect(strategies.id).toBeUndefined();
+    expect(best).toBe("body > div > p:nth-of-type(2)");
+  });
+
+  it("starts the path only at an id the page uses once", () => {
+    showPage(`
+      <nav id="menu"><a>Home</a><a>About</a></nav>
+      <nav id="menu"><a>Home</a><a>About</a></nav>`);
+    const about = elementOf("nav + nav > a + a");
+
+    const { best } = generateSelectors(about);
+
+    expect(best).toBe("body > nav:nth-of-type(2) > a:nth-of-type(2)");
+    expect(resolveElement(best)).toBe(about);
+  });
+});
+
+describe("resolveElement after the page changed", () => {
+  function remember(selector: string) {
+    const element = elementOf(selector);
+    const { best, strategies } = generateSelectors(element);
+    const { elementDescription } = captureElementContext(element, strategies);
+    return { best, strategies, elementDescription };
+  }
+
+  it("finds nothing at a position that now holds another element", () => {
+    showPage(`<ul><li>Apple</li><li>Banana</li></ul>`);
+    const banana = remember("li + li");
+
+    showPage(`<ul><li>Banana</li><li>Cherry</li></ul>`);
+
+    expect(
+      resolveElement(
+        banana.best,
+        banana.strategies,
+        document,
+        banana.elementDescription,
+      ),
+    ).toBeNull();
+  });
+
+  it("finds the element at its position while it is still the one described", () => {
+    showPage(`<ul><li>Apple</li><li>Banana</li></ul>`);
+    const banana = remember("li + li");
+
+    showPage(`<ul><li>Apricot</li><li>Banana</li></ul>`);
+
+    expect(
+      resolveElement(
+        banana.best,
+        banana.strategies,
+        document,
+        banana.elementDescription,
+      ),
+    ).toBe(elementOf("li + li"));
+  });
+
+  it("accepts a bare tag name, as written for private text", () => {
+    showPage(`<ul><li>Apple</li><li>Banana</li></ul>`);
+    const { best, strategies } = remember("li + li");
+
+    expect(resolveElement(best, strategies, document, "li")).toBe(
+      elementOf("li + li"),
+    );
+  });
+
+  it("finds nothing where several visible elements fit and none is described", () => {
+    showPage(`<p class="note">One</p><p class="note">Two</p>`);
+
+    expect(resolveElement("p.note")).toBeNull();
+    expect(resolveElement("p.note", undefined, document, 'p "Three"')).toBe(
+      null,
+    );
+  });
+
+  it("picks the one of several visible elements that is described", () => {
+    showPage(`<p class="note">One</p><p class="note">Two</p>`);
+
+    expect(resolveElement("p.note", undefined, document, 'p "Two"')).toBe(
+      elementOf("p + p"),
+    );
+  });
+
+  it("prefers the visible twin over a hidden one", () => {
+    showPage(
+      `<p class="note" style="display: none">One</p><p class="note">Two</p>`,
+    );
+
+    expect(resolveElement("p.note")).toBe(elementOf("p + p"));
+  });
+
+  it("finds an element by a stable selector after its text changed", () => {
+    showPage(`<h1 class="hero-title">Welcome</h1>`);
+    const title = remember("h1");
+
+    showPage(`<h1 class="hero-title">Hello</h1>`);
+
+    expect(
+      resolveElement(
+        title.best,
+        title.strategies,
+        document,
+        title.elementDescription,
+      ),
+    ).toBe(elementOf("h1"));
+  });
+});
+
+describe("generateSelectors beside pages React keeps hidden", () => {
+  // Next.js Cache Components keep earlier pages after the current one, each
+  // hidden the way React hides an `<Activity mode="hidden">`.
+  const hiddenPage = (html: string) =>
+    `<div style="display: none !important">${html}</div>`;
+
+  it("leaves a hidden earlier page out of the unique test", () => {
+    showPage(`
+      <div><h1 data-testid="title">Pricing</h1></div>
+      ${hiddenPage(`<h1 data-testid="title">Home</h1>`)}`);
+
+    expect(generateSelectors(elementOf("h1")).best).toBe(
+      '[data-testid="title"]',
+    );
+  });
+
+  it("writes a position after the pages that fits with and without them", () => {
+    showPage(`
+      <div><p>Pricing</p></div>
+      ${hiddenPage(`<p>Home</p>`)}
+      ${hiddenPage(`<p>About</p>`)}
+      <div><a>Contact</a></div>`);
+    const contact = elementOf("a");
+
+    const { best } = generateSelectors(contact);
+
+    expect(resolveElement(best)).toBe(contact);
+    showPage(`<div><p>Pricing</p></div><div><a>Contact</a></div>`);
+    expect(resolveElement(best)).toBe(elementOf("a"));
+  });
+});

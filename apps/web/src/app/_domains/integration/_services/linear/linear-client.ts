@@ -55,7 +55,6 @@ export async function exchangeOAuthCode(
   return (await res.json()) as LinearOAuthTokenResponse;
 }
 
-/** @public Not wired yet: no code path refreshes an expired Linear token. */
 export async function refreshAccessToken(
   refreshToken: string,
 ): Promise<LinearOAuthTokenResponse> {
@@ -84,6 +83,7 @@ export async function refreshAccessToken(
     const text = await res.text();
     throw new LinearRequestError(
       `Linear token refresh failed (${res.status}): ${text}`,
+      res.status,
     );
   }
 
