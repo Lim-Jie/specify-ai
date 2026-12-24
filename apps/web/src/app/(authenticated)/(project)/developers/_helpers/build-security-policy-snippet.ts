@@ -8,5 +8,8 @@ export function buildSecurityPolicySnippet(
     `connect-src ${[origin, voiceAddress].filter(Boolean).join(" ")};`,
     // The pictures of a comment come from the dashboard, a new one is a blob.
     `img-src ${origin} data: blob:;`,
+    // The assistant opens its own copy of the page in a frame on the page.
+    "frame-src 'self';",
+    "frame-ancestors 'self';",
   ].join("\n");
 }

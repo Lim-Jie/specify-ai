@@ -18,6 +18,15 @@ import { EnvironmentTabs } from "./environment-tabs.client";
 import { OtherDashboardNotice } from "./other-dashboard-notice";
 import { ProductionGuide } from "./production-guide.client";
 
+const UPDATE_COMMANDS = [
+  "# The database, and the uploaded files unless they are kept in S3.",
+  `docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > specify-$(date +%F).dump`,
+  "docker compose cp app:/data/storage ./storage-$(date +%F)",
+  "git pull",
+  "# Waits up to 8 minutes for open voice conversations to end.",
+  "docker compose up -d --build",
+].join("\n");
+
 type SelfHostedGuideProps = {
   project: GuideProject;
   origin: string;
@@ -103,6 +112,12 @@ export function SelfHostedGuide({
               language="Shell"
               code={'ANTHROPIC_API_KEY="sk-ant-api03-..."'}
             />
+          </GuideStep>
+          <GuideStep
+            title="Update it"
+            sentence="Back up first: each start applies the new version's database changes."
+          >
+            <CodeSnippet language="Shell" code={UPDATE_COMMANDS} />
           </GuideStep>
         </GuideSteps>
       </GuideSection>

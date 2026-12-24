@@ -29,4 +29,13 @@ describe("buildSecurityPolicySnippet", () => {
       readDirective(buildSecurityPolicySnippet(ORIGIN, null), "connect-src"),
     ).toEqual(["connect-src", ORIGIN]);
   });
+
+  it.each(["frame-src", "frame-ancestors"])(
+    "lets the site frame itself in %s",
+    (name) => {
+      expect(
+        readDirective(buildSecurityPolicySnippet(ORIGIN, null), name),
+      ).toEqual([name, "'self'"]);
+    },
+  );
 });
