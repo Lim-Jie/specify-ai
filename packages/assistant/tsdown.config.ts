@@ -56,8 +56,9 @@ export default defineConfig([
     onSuccess(config) {
       // Raised from 150,000 at 153,208 bytes for the menu, its settings and the
       // widget's own growth, then from 160,000 at 164,927 bytes for the box where
-      // a Reviewer types their PIN. No conversation code got in.
-      report(config.outDir, "specify.iife.js", 170_000);
+      // a Reviewer types their PIN, then from 170,000 at 170,139 bytes for the
+      // widget keeping pins on the right element. No conversation code got in.
+      report(config.outDir, "specify.iife.js", 180_000);
       // Served as `/specify-recorder.js`: the Specify recorder, unchanged.
       copyFileSync(
         join(dirname(require.resolve("@workspace/widget")), "recorder.iife.js"),
