@@ -13,10 +13,9 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { BreadcrumbProvider } from "../_components/dashboard/breadcrumb-provider.client";
-import { Breadcrumbs } from "../_components/dashboard/breadcrumbs.client";
 import { ThemeToggle } from "../_components/theme-toggle.client";
 import { FeedbackButton } from "./_features/feedback/feedback-button.client";
-import { HeaderProjectSwitcher } from "./_features/header/header-project-switcher.client";
+import { HeaderPath } from "./_features/header/header-path.client";
 import { ProjectLiveUpdates } from "./_features/live-updates/project-live-updates.client";
 import { AuthenticatedSidebar } from "./_features/sidebar/authenticated-sidebar.server";
 
@@ -47,19 +46,15 @@ export default async function AuthenticatedLayout({ children }: LayoutParams) {
         <BreadcrumbProvider>
           <AuthenticatedSidebar />
 
-          <SidebarInset>
+          <SidebarInset className="min-w-0">
             <header className="flex h-12 shrink-0 items-center justify-between gap-2">
-              <div className="flex w-full items-center justify-between px-4">
-                <div className="flex items-center gap-2">
-                  <SidebarTrigger className="-ml-1" />
-
-                  <HeaderProjectSwitcher />
-                  <div className="hidden md:block">
-                    <Breadcrumbs />
-                  </div>
+              <div className="flex w-full min-w-0 items-center justify-between gap-2 px-4">
+                <div className="flex min-w-0 items-center gap-2">
+                  <SidebarTrigger className="-ml-1 shrink-0" />
+                  <HeaderPath />
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   {isCloud() && <FeedbackButton />}
                   <ThemeToggle variant="ghost" size="icon-sm" />
                 </div>
