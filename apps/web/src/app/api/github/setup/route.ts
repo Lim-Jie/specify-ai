@@ -1,5 +1,6 @@
 import { findInstallingMember } from "@/app/_domains/integration/_services/find-installing-member";
 import { findGitHubInstallationAccount } from "@/app/_domains/integration/_services/github/find-github-installation-account";
+import { hasGitHubInstallationAccess } from "@/app/_domains/integration/_services/github/has-github-installation-access";
 import { upsertGitHubInstallation } from "@/app/_domains/integration/_services/github/upsert-github-installation";
 import { auth } from "@/server/auth";
 import { getAuthBaseUrl } from "@/utils/url/get-auth-base-url";
@@ -10,6 +11,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const installationId = searchParams.get("installation_id");
   const setupAction = searchParams.get("setup_action");
+  const code = searchParams.get("code");
 
   const baseUrl = getAuthBaseUrl();
   const orgSettingsUrl = `${baseUrl}/integrations`;
@@ -20,10 +22,22 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  // The code comes from the User authorization the App requests during an
+  // installation. Without it nothing shows the caller can access the
+  // installation, so nothing is saved.
+  if (!code) {
+    return NextResponse.redirect(`${orgSettingsUrl}?github=unverified`);
+  }
+
   const session = await auth.api.getSession({ headers: req.headers });
   if (!session) {
     // Rebuild the callback URL using baseUrl to avoid protocol/host mismatches from tunnels
-    const callbackUrl = `${baseUrl}/api/github/setup?installation_id=${installationId}&setup_action=${setupAction ?? "install"}`;
+    const callbackParams = new URLSearchParams({
+      installation_id: installationId,
+      setup_action: setupAction ?? "install",
+      code,
+    });
+    const callbackUrl = `${baseUrl}/api/github/setup?${callbackParams.toString()}`;
     return NextResponse.redirect(
       `${baseUrl}/login?nextUrl=${encodeURIComponent(callbackUrl)}`,
     );
@@ -47,6 +61,15 @@ export async function GET(req: NextRequest) {
   }
 
   const numericInstallationId = parseInt(installationId, 10);
+  const hasAccess = await hasGitHubInstallationAccess({
+    code,
+    installationId: numericInstallationId,
+  });
+
+  if (!hasAccess) {
+    return NextResponse.redirect(`${orgSettingsUrl}?github=unverified`);
+  }
+
   const account = await findGitHubInstallationAccount(numericInstallationId);
 
   if (!account) {

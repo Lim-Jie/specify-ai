@@ -34,3 +34,21 @@ export function getInstallationOctokit(installationId: number) {
     auth: { ...getAppAuth(), installationId },
   });
 }
+
+/**
+ * An Octokit acting as the User who authorized the App, from the one-time
+ * `code` GitHub sends back when it asks for that authorization during an
+ * installation.
+ */
+export async function getUserOctokit(code: string) {
+  const { token } = await createAppAuth({
+    ...getAppAuth(),
+    clientId: requireEnv("GITHUB_CLIENT_ID", process.env.GITHUB_CLIENT_ID),
+    clientSecret: requireEnv(
+      "GITHUB_CLIENT_SECRET",
+      process.env.GITHUB_CLIENT_SECRET,
+    ),
+  })({ type: "oauth-user", code });
+
+  return new Octokit({ auth: token });
+}

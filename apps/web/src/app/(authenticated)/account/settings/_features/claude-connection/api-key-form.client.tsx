@@ -88,7 +88,7 @@ export function ApiKeyForm({
               <FormControl>
                 <PasswordInput
                   autoComplete="off"
-                  placeholder="sk-ant-api03-..."
+                  placeholder="sk-ant-..."
                   disabled={updateKey.isPending}
                   {...field}
                 />
@@ -103,7 +103,7 @@ export function ApiKeyForm({
                 >
                   Claude Console
                 </a>
-                .
+                , scoped to one workspace.
               </FormDescription>
               <FormMessage />
             </FormItem>
