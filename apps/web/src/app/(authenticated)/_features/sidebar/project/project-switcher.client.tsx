@@ -28,6 +28,8 @@ export function ProjectSwitcher() {
   const [isCreating, setIsCreating] = React.useState(false);
 
   const handleSwitch = (projectId: string) => {
+    // The menu also reports a click on the current Project.
+    if (projectId === activeProject?.id) return;
     setActiveProject(projectId);
     setOpenMobile(false);
     router.push("/home");
