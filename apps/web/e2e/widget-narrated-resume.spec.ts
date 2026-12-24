@@ -51,7 +51,7 @@ test.describe("a narrated Recording across a full page load", () => {
 
     // Back by itself, the clock counting from the start on the first page.
     await expect(pill).toBeVisible();
-    await expect(page.getByText("Recording resumed.")).toBeVisible();
+    await expect(resumedLine(page)).toBeVisible();
     await expect(pill.getByText(/^0:0[3-9]$/)).toBeVisible();
     expect(
       await page.evaluate(() => document.activeElement === document.body),
@@ -153,7 +153,7 @@ test.describe("the Diagnostic Trail of a narrated Recording across a full page l
         ?.click();
     });
     await page.waitForURL("**/e2e/script-embed/second");
-    await expect(page.getByText("Recording resumed.")).toBeVisible();
+    await expect(resumedLine(page)).toBeVisible();
     await page.evaluate(async () => {
       console.error("trail on the second page");
       await fetch("/e2e-trail/second").catch(() => undefined);
@@ -485,7 +485,7 @@ const PILL_NAME = "Recording the page and your voice";
 // page left within a second keeps no voice (#548).
 async function expectResumed(page: Page) {
   await expect(page.getByRole("group", { name: PILL_NAME })).toBeVisible();
-  await expect(page.getByText("Recording resumed.")).toBeVisible();
+  await expect(resumedLine(page)).toBeVisible();
   await page.waitForTimeout(1_500);
 }
 
@@ -727,6 +727,13 @@ function pausedLine(page: Page) {
   return page.getByText(PAUSED_LINE).and(page.locator(":not([role=status])"));
 }
 
+/** The visible line: the same words are also announced to screen readers. */
+function resumedLine(page: Page) {
+  return page
+    .getByText("Recording resumed.")
+    .and(page.locator(":not([role=status])"));
+}
+
 // Arrives on the second page with the browser still asking: the pill and the
 // paused line show, and the page is still recorded.
 async function arriveWhileAsked(page: Page) {
@@ -772,7 +779,7 @@ test.describe("a narrated Recording when the browser asks for the microphone aga
     await arriveWhileAsked(page);
 
     await answerMicrophone(page, true);
-    await expect(page.getByText("Recording resumed.")).toBeVisible();
+    await expect(resumedLine(page)).toBeVisible();
     await expect(pausedLine(page)).toBeHidden();
     await page.waitForTimeout(1_500);
 
@@ -874,7 +881,7 @@ test.describe("a narrated Recording on a page restored from the back/forward cac
 
     await leaveAndRestoreFromCache(page);
     await expect(page.getByRole("group", { name: PILL_NAME })).toBeVisible();
-    await expect(page.getByText("Recording resumed.")).toBeVisible();
+    await expect(resumedLine(page)).toBeVisible();
     expect(
       await page.evaluate(() => document.activeElement === document.body),
     ).toBe(true);

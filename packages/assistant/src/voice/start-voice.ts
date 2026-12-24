@@ -20,7 +20,6 @@ import type { CommentSubject } from "./feedback.js";
 import { createLevels } from "./levels.js";
 import type { Meter } from "./levels.js";
 import { startAddress } from "./link-guard.js";
-import { createOrb, ORB_PALETTES } from "./orb.js";
 import { createPageHandlers } from "./page-handlers.js";
 import { createPageRpc } from "./page-rpc.js";
 import { createPanel } from "./panel.js";
@@ -45,7 +44,7 @@ const USER_SWELL = 0.3;
 const SPEECH_PAUSE_MS = 700;
 /** Longer than this is work, not a pause between sentences. */
 const SILENCE_MS = 1200;
-/** How much the orb moves while nobody is heard. */
+/** How much the ball moves while nobody is heard. */
 const RESTING_MOTION: Record<VoiceState, number> = {
   connecting: 0.35,
   listening: 0.35,
@@ -66,6 +65,8 @@ const CLOSE_NOTICES: Record<CloseReason, string> = {
 };
 
 type VoiceInput = AssistantInput & {
+  /** Opens what was said before, and speaks once the User goes on with it. */
+  startsWithChats: boolean;
   /** The copy of the site, opened on `url` when there is none yet. */
   openSpectator: (url: string) => Spectator;
   /** This conversation does not need the copy any more. */
@@ -76,6 +77,7 @@ type VoiceInput = AssistantInput & {
 
 export type Voice = {
   togglePanel: () => void;
+  showChats: () => void;
   /** Leaves the page without ending the conversation. */
   destroy: () => void;
 };
@@ -92,6 +94,7 @@ export function startVoice({
   reviewerToken,
   reviewerName,
   settings,
+  startsWithChats,
   openSpectator,
   letGo,
   onEnd,
@@ -123,7 +126,13 @@ export function startVoice({
   const meters: Partial<Record<"user" | "assistant", Meter>> = {};
   const listening = new AbortController();
   const outbox: string[] = [];
-  let isOffline = false;
+  // After a page load it is as the User left it.
+  const wantsView = stored
+    ? stored.watching === true
+    : settings.current.spectate;
+  // Until there is a conversation, as when only the earlier ones are read.
+  let isOffline = true;
+  let isTalking = false;
 
   // Rejoined after a page load, measuring the sound needs a press to start,
   // which may land anywhere on the page.
@@ -138,22 +147,29 @@ export function startVoice({
     if (session.conversationId && !destroyed) writeSession(session);
   }
 
-  const panel = createPanel({
-    onCollapse: () => setOpen(false),
-    onInterrupt: () => room?.interrupt(),
-    onMute: toggleMute,
+  const panel = createPanel(
+    {
+      userName: reviewerName,
+      grows: position.startsWith("top") ? "down" : "up",
+    },
+    {
+      onCollapse: () => setOpen(false),
+      onInterrupt: () => room?.interrupt(),
+      onMute: toggleMute,
+      onLog: () => setLogOpen(true),
+      onEnd: () => void end(),
+    },
+  );
+  const log = createConversationLog(position, reviewerName, {
     onModel(model) {
       settings.set({ model });
-      panel.setModel(model);
+      log.model.setCurrent(model);
       room?.setModel(model);
     },
-    onLog: () => setLogOpen(true),
-    onEnd: () => void end(),
-  });
-  const log = createConversationLog(position, reviewerName, {
     onClose() {
       setLogOpen(false);
-      panel.focusLog();
+      if (isTalking) panel.focusLog();
+      else end();
     },
     onRestart: () => void restart(),
     listPast: () => api.listPast(),
@@ -168,8 +184,6 @@ export function startVoice({
       if (isOffline) void connect();
     },
   });
-  // One face, in the panel or on the button.
-  const orb = createOrb({ palette: ORB_PALETTES.blue });
 
   const sendComment = createCommentSender({
     projectId,
@@ -200,27 +214,28 @@ export function startVoice({
     onEnlarge: (pictures, index) => viewer.open(pictures, index),
     isCovered: () => viewer.isOpen,
   });
-  const dock = createElement("div", { className: "dock" }, [
-    question.row,
-    panel.element,
-  ]);
+  const dock = createElement("div", { className: "dock" }, [panel.element]);
+  panel.changeSlot.append(question.row);
+
+  function showMessages() {
+    const messages = toMessages(session.lines);
+    log.render(messages);
+    panel.showTranscript(messages);
+  }
 
   function addLine(line: TranscriptLine) {
     const now = Date.now();
     const known = session.lines.find(({ id }) => id === line.id);
     if (known) Object.assign(known, line, { until: now });
     else session.lines.push({ ...line, at: now, until: now });
-    const messages = toMessages(session.lines);
-    log.render(messages);
-    const newest = messages.at(-1);
-    if (newest && line.role !== "note") panel.setCaption(newest);
+    showMessages();
     save();
   }
 
   function setLogOpen(open: boolean) {
     log.setOpen(open);
     // Wherever the User is, the change that waits for a yes is in reach.
-    (open ? log.changeSlot : dock).prepend(question.row);
+    (open ? log.changeSlot : panel.changeSlot).append(question.row);
   }
 
   function addNote(text: string) {
@@ -242,17 +257,19 @@ export function startVoice({
   function setOpen(open: boolean) {
     const hadFocus = panel.element.contains(shadow.activeElement);
     session.open = open;
+    isTalking = true;
     if (!open) setLogOpen(false);
     panel.setOpen(open);
     launcher.setExpanded(open);
-    (open ? panel.face : launcher.slot).append(orb.element);
+    panel.crew.setStage(open ? panel.face : launcher.slot);
     launcher.setLive(!open);
     if (!open && hadFocus) launcher.focus();
     save();
   }
 
   function showSpectating(isSpectating: boolean) {
-    panel.setSpectating(isSpectating);
+    session.watching = isSpectating;
+    save();
     // It would lie over what there is to see.
     if (isSpectating) setLogOpen(false);
   }
@@ -261,8 +278,8 @@ export function startVoice({
     if (busy === isDeveloperBusy) return;
     isDeveloperBusy = busy;
     stage?.spectator.setDeveloperBusy(busy);
-    if (!busy) stage?.tryOut.rest();
-    else if (settings.current.spectate) stage?.spectator.turnOn();
+    if (busy) stage?.spectator.turnOn();
+    else stage?.tryOut.rest();
   }
 
   function toggleMute() {
@@ -328,7 +345,7 @@ export function startVoice({
     // A slow breath, while there is nothing to hear yet.
     const pulse = thinking ? 0.14 * (1 + Math.sin(now / 350)) : 0;
     panel.setAudible(now - heardAt < SPEECH_PAUSE_MS);
-    orb.setLevel({
+    panel.crew.setLevel({
       motion: Math.max(assistant, user, RESTING_MOTION[roomState]),
       size: Math.max(assistant, user * USER_SWELL, pulse),
     });
@@ -427,6 +444,7 @@ export function startVoice({
     attempt += 1;
     const mine = attempt;
     const isOver = () => destroyed || mine !== attempt;
+    if (!isTalking) setOpen(true);
     isOffline = false;
     clearTimeout(reconnectTimer);
     panel.setNotice("connection", null);
@@ -444,10 +462,12 @@ export function startVoice({
       });
       if (isOver()) return;
       session.conversationId = started.conversationId;
-      panel.setModel(started.model);
+      log.model.setCurrent(started.model);
       save();
 
+      const isFirst = !stage;
       const { spectator, tryOut } = openStage();
+      if (isFirst && wantsView) spectator.watch();
       const joined = await joinRoom({
         serverUrl: started.serverUrl,
         token: started.token,
@@ -456,7 +476,7 @@ export function startVoice({
         calls: createPageRpc(createPageHandlers({ spectator, drafts, tryOut })),
         onState: (state) => !isOver() && showState(state),
         onDeveloper: (busy) => !isOver() && setDeveloperBusy(busy),
-        onAnswerTime: (time) => !isOver() && panel.setAnswerTime(time),
+        onAnswerTime: (time) => !isOver() && log.model.setTime(time),
         onLine: (line) => !isOver() && addLine(line),
         onMicrophone: (state) => !isOver() && showMicrophone(state),
         onTrack: (role, track) => listenTo(role, isOver() ? null : track),
@@ -479,6 +499,8 @@ export function startVoice({
         onAbsence(absent) {
           if (isOver()) return;
           if (absent) {
+            // Nobody is left to finish the change, which has no way out.
+            setDeveloperBusy(false);
             reconnect("The assistant is not here.");
             return;
           }
@@ -537,8 +559,7 @@ export function startVoice({
 
   async function restart() {
     leaveConversation();
-    log.render([]);
-    panel.setCaption(null);
+    showMessages();
     await connect();
   }
 
@@ -553,7 +574,6 @@ export function startVoice({
       return { ...message, at: time, until: time };
     });
     addNote("You continued this conversation.");
-    panel.setCaption(null);
     void connect();
   }
 
@@ -562,7 +582,6 @@ export function startVoice({
     cancelAnimationFrame(drawing);
     clearTimeout(reconnectTimer);
     clearTimeout(steadyTimer);
-    orb.destroy();
     listening.abort();
     levels.close();
     question.destroy();
@@ -576,6 +595,8 @@ export function startVoice({
   }
 
   function end() {
+    setDeveloperBusy(false);
+    stage?.spectator.turnOff();
     leaveConversation();
     unmount();
     launcher.focus();
@@ -591,17 +612,23 @@ export function startVoice({
     viewer.element,
   );
   for (const line of session.lines) line.live = false;
-  log.render(toMessages(session.lines));
-  setOpen(session.open);
-  if (!stored) panel.focus();
+  showMessages();
+  if (startsWithChats && !stored) {
+    panel.setOpen(false);
+    setLogOpen(true);
+  } else {
+    setOpen(session.open);
+    if (!stored) panel.focus();
+    void connect();
+  }
   followVoices();
-  void connect();
 
   return {
     togglePanel() {
       setOpen(!session.open);
       if (session.open) panel.focus();
     },
+    showChats: () => setLogOpen(true),
     destroy() {
       attempt += 1;
       // Said before leaving: what is stored brings the conversation back.

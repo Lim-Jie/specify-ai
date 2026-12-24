@@ -170,7 +170,9 @@ describe("a change on show", () => {
   it("tells how to see it when the Spectator view is closed", async () => {
     const draft = WITH_CHANGE["comment.draft"];
     const open = setUp(WITH_CHANGE, SHOWN);
-    expect(await open.call("draft_comment", DRAFT)).not.toContain("Spectate");
+    expect(await open.call("draft_comment", DRAFT)).not.toContain(
+      "AI view in the Menu",
+    );
     const closed = setUp({
       ...WITH_CHANGE,
       "comment.draft": {
@@ -178,7 +180,9 @@ describe("a change on show", () => {
         data: { ...draft.data, isSpectating: false },
       },
     });
-    expect(await closed.call("draft_comment", DRAFT)).toContain("Spectate");
+    expect(await closed.call("draft_comment", DRAFT)).toContain(
+      "AI view in the Menu",
+    );
   });
 
   it("takes the draft about it along when it is undone", async () => {

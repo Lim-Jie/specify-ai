@@ -71,11 +71,7 @@ export function createSettingsView({
     createRow("Theme", "", choice),
     createRow("Show comment pins", "", pins),
     createRow("Blur around a selection", "On the page and in pictures.", focus),
-    createRow(
-      "Spectate automatically",
-      "Full screen, when you ask for a live edit.",
-      spectate,
-    ),
+    createRow("Open the AI view", "As soon as you speak with AI.", spectate),
     createRow(
       "Hide this tool",
       "Until the page reloads.",

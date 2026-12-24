@@ -18,8 +18,8 @@ export function init(options: SpecifyOptions): Specify {
   return startSpecify(options, {
     startWidget: (resolved, reviewerToken, controls) =>
       startWidget(resolved, reviewerToken, controls, importRecorder),
-    // From the dashboard, as the script tag loads it: the orb in it is used
-    // under React Bits' licence, which does not allow shipping it on npm.
+    // From the dashboard, as the script tag loads it, so that it is always the
+    // one the dashboard's voice agent knows.
     loadVoice: createScriptLoader<VoiceModule>(
       `${options.apiOrigin.replace(/\/$/, "")}/specify-voice.js`,
       "",

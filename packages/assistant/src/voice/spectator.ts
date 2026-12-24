@@ -9,11 +9,14 @@ import type { HostedWidget } from "@workspace/widget/internal";
 import { SPECTATOR_BAR } from "../layout.js";
 import type { Launcher } from "../menu.js";
 import { isSamePage } from "../page-url.js";
+import { createBrowse } from "./browse.js";
+import type { Browse } from "./browse.js";
 import { createCompiled } from "./compiled.js";
 import type { Compiled } from "./compiled.js";
 import { createElementRefs } from "./element-refs.js";
 import { createFlags } from "./flags.js";
 import { createHighlight } from "./highlight.js";
+import { checkLink } from "./link-guard.js";
 import { spotOf } from "./page-spot.js";
 import { findScroller } from "./scrolling.js";
 import { createTrials } from "./trials.js";
@@ -84,6 +87,7 @@ export function createSpectator({
   const trials = createTrials();
   const listeners = new Set<Listener>();
   const listening = new AbortController();
+  const barActions = { onExit: leave, onBack: follow };
   const view = createView({
     container,
     url,
@@ -91,6 +95,8 @@ export function createSpectator({
     onPage(next) {
       for (const { onPage } of listeners) onPage(next);
     },
+    onLink: (link) => followLink(link),
+    ...barActions,
   });
   const highlight = createHighlight({
     container,
@@ -116,6 +122,9 @@ export function createSpectator({
   let isHeld = false;
   let isReady = false;
   let isDeveloperBusy = false;
+  /** Where the User looks around while the copy has to stay where it is. */
+  let browse: Browse | null = null;
+  let isGoingOver = false;
   let frame = 0;
   let refreshTimer: ReturnType<typeof setInterval> | undefined;
   let isAway = false;
@@ -166,13 +175,92 @@ export function createSpectator({
 
   function draw(now: number) {
     frame = requestAnimationFrame(draw);
-    flags.draw();
-    lookForChanges(now);
-    view.setSummary(summaryOf(compiled, trials.isTrying));
+    if (browse) {
+      browse.view.bar.setSummary(summaryOf(browse.compiled, false));
+      browse.view.bar.setAway(true);
+      if (isFree()) void goOver();
+    } else {
+      flags.draw();
+      lookForChanges(now);
+      view.bar.setSummary(summaryOf(compiled, trials.isTrying));
+      view.bar.setAway(isAway);
+    }
     showState();
   }
 
+  /** Back from another page to the copy the assistant works on. */
+  function comeBack() {
+    if (!browse) return;
+    browse.destroy();
+    browse = null;
+    view.setSpectating(isOn);
+  }
+
+  /** The copy is free again, so it goes to where the User is by now. */
+  async function goOver() {
+    if (isGoingOver || !browse) return;
+    isGoingOver = true;
+    const from = browse;
+    try {
+      await from.view.ready;
+      const page = from.view.loaded;
+      if (page) {
+        await open(new URL(page.URL), OPEN_TIMEOUT_MS);
+        if (browse !== from || !isFree() || !view.loaded) return;
+        findScroller(view.loaded).scrollTo({
+          top: findScroller(page).scrollTop,
+          behavior: "instant",
+        });
+      }
+      if (browse === from) comeBack();
+    } catch {
+      if (browse === from) comeBack();
+    } finally {
+      isGoingOver = false;
+    }
+  }
+
+  /** The User pressed a link on the copy they look at. */
+  function followLink(link: Element) {
+    const shown = browse?.view ?? view;
+    const check = checkLink(link, shown.info.url);
+    if (!check.allowed) {
+      shown.bar.notify("This link does not open here.");
+      return;
+    }
+    const { url: target } = check;
+    if (!browse && !isFree()) {
+      startBrowsing(target.toString());
+      return;
+    }
+    seekUntil = 0;
+    const opening = browse
+      ? browse.open(target, OPEN_TIMEOUT_MS, link)
+      : open(target, OPEN_TIMEOUT_MS, link);
+    opening.catch(() => shown.bar.notify("This page could not be opened."));
+  }
+
+  function startBrowsing(address: string) {
+    flags.close();
+    browse?.destroy();
+    browse = createBrowse({
+      container,
+      url: address,
+      items: () => widget.feedbackItems,
+      onLink: (link) => followLink(link),
+      ...barActions,
+    });
+    browse.view.bar.setFollowing(isDeveloperBusy);
+    view.setSpectating(false);
+  }
+
+  /** The User wants out, which a change that is being made does not allow. */
+  function leave() {
+    if (!isDeveloperBusy) setOn(false);
+  }
+
   function follow() {
+    if (browse) comeBack();
     const next = nearest();
     if (!next) return;
     glidingUntil = performance.now() + GLIDE_MS;
@@ -190,7 +278,9 @@ export function createSpectator({
     const wanted = next && view.mode === "own_view";
     if (wanted === isOn) return;
     isOn = wanted;
+    comeBack();
     view.setSpectating(isOn);
+    launcher.setFollowing?.(isOn && isDeveloperBusy);
     compiled.setShown(isOn || isHeld);
     cancelAnimationFrame(frame);
     clearInterval(refreshTimer);
@@ -299,14 +389,24 @@ export function createSpectator({
       if (!isOn) {
         setOn(true);
         void comeToUser();
-      } else if (isAway) {
+      } else if (isAway || browse || isDeveloperBusy) {
         follow();
       } else {
         setOn(false);
       }
     },
+    /** Opens along with a conversation, on the page the User is on. */
+    watch() {
+      setOn(true);
+      void comeToUser();
+    },
     /** Shows what is being edited, where it is. */
     turnOn: () => setOn(true),
+    comeBack,
+    /** The page the User has before them: their own, or a copy of it. */
+    get userPage() {
+      return isOn ? (browse?.view ?? view).page : document;
+    },
     turnOff: () => setOn(false),
     follow,
     /** Answers false when the Widget is to show the comment itself. */
@@ -314,6 +414,11 @@ export function createSpectator({
       if (!isOn) return false;
       const here = view.loaded?.URL;
       const isHere = here !== undefined && isSamePage(item.pageUrl, here);
+      if (isDeveloperBusy && !isHere) {
+        startBrowsing(item.pageUrl);
+        return true;
+      }
+      comeBack();
       if (trials.isTrying && !isHere) {
         setOn(false);
         return false;
@@ -325,12 +430,16 @@ export function createSpectator({
     },
     /** Opens another page in the copy, as the assistant wants it. */
     async open(target: URL, timeoutMs: number, link?: Element) {
+      comeBack();
       const info = await open(target, timeoutMs, link);
       movedFrom = withoutAccessParam(window.location.href);
       return info;
     },
     setDeveloperBusy(busy: boolean) {
       isDeveloperBusy = busy;
+      view.bar.setFollowing(busy);
+      browse?.view.bar.setFollowing(busy);
+      launcher.setFollowing?.(isOn && busy);
     },
     /**
      * Keeps the changes of the comments on a copy nobody watches, while new
@@ -356,6 +465,7 @@ export function createSpectator({
       clearInterval(refreshTimer);
       listening.abort();
       unsubscribe();
+      browse?.destroy();
       flags.destroy();
       compiled.destroy();
       highlight.destroy();

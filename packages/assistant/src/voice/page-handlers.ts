@@ -65,7 +65,7 @@ export function createPageHandlers({
   }
 
   async function bringIntoView(element: Element) {
-    bringToCentre(element);
+    bringToCentre(element, view.roomFor(element));
     await settleScreen(element.ownerDocument);
     await view.pointAt(element);
   }
@@ -81,11 +81,12 @@ export function createPageHandlers({
     async context() {
       await view.ready;
       const { url, title } = view.info;
-      const userUrl = withoutAccessParam(window.location.href);
+      const { userPage } = spectator;
+      const userUrl = withoutAccessParam(userPage.URL);
       return {
         mode: view.mode,
         userUrl,
-        userTitle: document.title,
+        userTitle: userPage.title,
         aiUrl: url,
         aiTitle: title,
         samePage: isSamePage(url, userUrl),
@@ -144,14 +145,19 @@ export function createPageHandlers({
 
     async goToUser(_params, timeoutMs) {
       await view.ready;
-      const userUrl = withoutAccessParam(window.location.href);
-      if (view.mode === "shared_page") return view.info;
+      const { userPage } = spectator;
+      const userUrl = withoutAccessParam(userPage.URL);
+      if (view.mode === "shared_page" || userPage === view.page) {
+        return view.info;
+      }
+      // Read first: opening the page takes the one they look at away.
+      const { scrollTop } = findScroller(userPage);
       const info = isSamePage(userUrl, view.info.url)
         ? view.info
         : await open(requireAllowed(checkUrl(userUrl, userUrl)), timeoutMs);
       // What the User calls "this" is most likely what they have on screen.
       findScroller(view.page).scrollTo({
-        top: findScroller(document).scrollTop,
+        top: scrollTop,
         behavior: "instant",
       });
       return info;

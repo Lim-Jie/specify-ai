@@ -5,7 +5,7 @@ import { startVoice } from "./start-voice.js";
 import type { Voice } from "./start-voice.js";
 import { voiceCss } from "./styles.js";
 
-const REFUSED = "This site cannot be shown in the Spectator view.";
+const REFUSED = "This site cannot be shown in the AI view.";
 
 /**
  * The conversation and the copy of the site, each of which works without the
@@ -13,7 +13,9 @@ const REFUSED = "This site cannot be shown in the Spectator view.";
  */
 export function createAssistant(input: AssistantInput): Assistant {
   const { shadow, addStyles, launcher, position, widget } = input;
-  addStyles(voiceCss(position));
+  // A menu that cannot be told this is the one of `specify-ai` 0.1.
+  const hasOldButtons = launcher.setFollowing === undefined;
+  addStyles(voiceCss(position, hasOldButtons));
   let voice: Voice | null = null;
   let spectator: Spectator | null = null;
 
@@ -35,13 +37,10 @@ export function createAssistant(input: AssistantInput): Assistant {
     return spectator;
   }
 
-  function talk() {
-    if (voice) {
-      voice.togglePanel();
-      return;
-    }
-    voice = startVoice({
+  function start(startsWithChats: boolean) {
+    return startVoice({
       ...input,
+      startsWithChats,
       openSpectator,
       letGo() {
         if (!spectator?.isOn) dropSpectator();
@@ -50,6 +49,16 @@ export function createAssistant(input: AssistantInput): Assistant {
         voice = null;
       },
     });
+  }
+
+  function talk() {
+    if (voice) voice.togglePanel();
+    else voice = start(false);
+  }
+
+  function chats() {
+    if (voice) voice.showChats();
+    else voice = start(true);
   }
 
   function spectate() {
@@ -64,6 +73,7 @@ export function createAssistant(input: AssistantInput): Assistant {
 
   return {
     talk,
+    chats,
     spectate,
     stopSpectating: () => spectator?.turnOff(),
     showComment: (item) => spectator?.showComment(item) ?? false,

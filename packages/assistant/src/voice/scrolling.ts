@@ -49,15 +49,16 @@ function offsetToCentre(start: number, length: number, size: number) {
 }
 
 /**
- * Centres the element in its own window, unless it is well in view already.
+ * Centres the element in the top `room` of its window, which nothing covers,
+ * unless it is well in there already.
  * `scrollIntoView` would go on to scroll what is around the frame as well,
  * which is the User's page.
  */
-export function bringToCentre(element: Element) {
+export function bringToCentre(element: Element, room = Infinity) {
   const page = element.ownerDocument;
   const view = page.defaultView;
   if (!view) return;
-  const { innerHeight: height } = view;
+  const height = Math.min(room, view.innerHeight);
 
   const root = page.scrollingElement ?? page.documentElement;
   for (

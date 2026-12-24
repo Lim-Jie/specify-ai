@@ -1,3 +1,4 @@
+import { ASSISTANT_INK, ASSISTANT_INK_DARK } from "../menu-styles.js";
 import type { WidgetPosition } from "@workspace/widget-core";
 import {
   COMPARE_CARD_CSS,
@@ -5,98 +6,135 @@ import {
   PICTURE_VIEWER_CSS,
 } from "@workspace/widget/internal";
 
-import {
-  CREW_WIDTH,
-  PANEL_WIDTH,
-  placeParts,
-  CHANGE_ROW,
-  SPECTATOR_BAR,
-} from "../layout.js";
+import { placeParts, SPECTATOR_BAR } from "../layout.js";
 
-/** Everything the second file shows. Flat colours and thin lines; only the orb has depth. */
-export function voiceCss(position: WidgetPosition) {
-  const place = placeParts(position);
+/** Everything the second file shows. Soft corners and flat colours; only the ball has depth. */
+export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
+  const place = placeParts(position, hasOldButtons);
   return `
+  :host { --lift: #e9e9ec; --blue: #4d92ff; --sent: #15803d; --soft-shadow: 0 2px 4px rgba(0, 0, 0, 0.05), 0 14px 40px rgba(0, 0, 0, 0.18); }
+  :host([data-theme="dark"]) { --lift: #29292d; --sent: #22a35a; --soft-shadow: 0 14px 40px rgba(0, 0, 0, 0.5); }
+
+  /* What belongs to the assistant has colours of its own in both themes, so
+     it is never taken for the menu. */
+  .panel, .view-bar {
+    --surface: ${ASSISTANT_INK};
+    --side: #0c0c0c;
+    --text: #f5f5f5;
+    --body: #cccccc;
+    --muted: #9c9c9c;
+    --line: #2e2e2e;
+    --line-strong: #666666;
+    --fill: #272727;
+    --lift: #363636;
+    --danger: #ff9a9a;
+    --user: #7db2ff;
+    --sent: #22a35a;
+    color-scheme: dark;
+  }
+  /* Lighter there, or it would sink into a black page. */
+  :host([data-theme="dark"]) .panel, :host([data-theme="dark"]) .view-bar {
+    --surface: ${ASSISTANT_INK_DARK};
+    --side: #151515;
+    --muted: #a8a8a8;
+    --line: #383838;
+    --fill: #303030;
+    --lift: #3f3f3f;
+  }
+
   .dock {
     position: fixed;
     z-index: var(--z);
     ${place.dock}
-    width: ${PANEL_WIDTH}px;
   }
   .panel {
-    position: relative;
-    border: 1px solid var(--line);
+    display: flex;
+    border-radius: 24px;
     background: var(--surface);
     color: var(--text);
-    font: 14px/1.45 var(--font);
-    text-align: center;
-    box-shadow: var(--shadow);
+    font: 14px/20px var(--font);
+    box-shadow: 0 0 0 1px var(--line), var(--soft-shadow);
+    transform-origin: ${position.includes("left") ? "left" : "right"} bottom;
+    animation: panel-in 0.26s cubic-bezier(0.2, 0.9, 0.25, 1);
   }
-  .panel-body { max-height: calc(100vh - 110px); overflow: hidden auto; }
-  .change-row:not([hidden]) + .panel .panel-body { max-height: calc(100vh - 110px - ${CHANGE_ROW}px); }
+  @keyframes panel-in { from { opacity: 0; transform: scale(0.9); } }
+  /* The agents, one under the other, with the one at work marked. */
+  .panel-side { position: relative; z-index: 1; display: flex; flex: none; flex-direction: column; gap: 8px; padding: 10px 8px 8px; border-right: 1px solid var(--line); border-radius: 24px 0 0 24px; background: var(--side); }
+  .panel-main { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 8px; }
+  .window-dots { display: flex; justify-content: center; margin: 0 -8px; }
+  .window-dot { display: grid; place-items: center; width: 20px; height: 24px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+  .window-sign { border-radius: 50%; background: var(--dot); fill: none; stroke: transparent; stroke-width: 2.6; stroke-linecap: round; }
+  .window-dot.close { --dot: #ed6a5e; }
+  .window-dot.minimise { --dot: #f5bf4f; }
+  .window-dot.expand { --dot: #61c554; }
+  .window-dots:hover .window-sign, .window-dot:focus-visible .window-sign { stroke: rgba(0, 0, 0, 0.6); }
+  .window-dot:focus-visible .window-sign { box-shadow: 0 0 0 2px var(--side), 0 0 0 4px var(--text); }
+  /* No pointer to find out with what each one does, and a finger to hit it. */
+  @media (hover: none) {
+    .window-dot { width: 24px; height: 28px; }
+    .window-sign { stroke: rgba(0, 0, 0, 0.6); }
+  }
+  .who { display: grid; flex: 1; min-width: 0; padding-left: 6px; line-height: 18px; }
+  .who strong { font-weight: 600; }
+  .state { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+  /* One question at a time: the change takes the place of who is at work. */
+  .panel-change:has(> :not([hidden])) { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
   h2, p, ol, ul { margin: 0; }
-  .corner { position: absolute; z-index: 1; top: 8px; right: 8px; display: flex; }
-  .corner .icon-button { color: var(--faint); }
-  .corner .icon-button:hover, .corner .icon-button:focus-visible { color: var(--text); }
 
-  .model { position: absolute; z-index: 2; top: 8px; left: 8px; text-align: left; }
+  .model { position: relative; width: fit-content; margin-top: 6px; text-align: left; }
   .model button { margin: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-  .model .model-open { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 8px; font-size: 13px; }
-  .model-name { font-weight: 600; }
+  .model .model-open { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 9px; border-radius: 10px; color: var(--muted); font-size: 13px; }
+  .model-name { font-weight: 500; }
   .model-time { color: var(--muted); font-variant-numeric: tabular-nums; }
   .model-time:empty { display: none; }
-  .model-open svg { color: var(--muted); }
-  .model .model-open:hover, .model .model-open:focus-visible, .model .model-open[aria-expanded="true"], .model .model-row:hover, .model .model-row:focus-visible { background: var(--fill); }
-  .model-list { position: absolute; top: calc(100% + 4px); left: 0; width: 216px; padding: 4px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
+  .model .model-open:hover, .model .model-open:focus-visible, .model .model-open[aria-expanded="true"] { background: var(--fill); color: var(--text); }
+  .model-list { position: absolute; z-index: 2; bottom: calc(100% + 4px); left: 0; width: 216px; padding: 5px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: var(--soft-shadow); }
   .model-head { display: flex; justify-content: space-between; padding: 6px 8px 4px 30px; color: var(--muted); font-size: 12px; line-height: 16px; }
-  .model .model-row { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 8px; width: 100%; padding: 8px; font-size: 13px; line-height: 18px; text-align: left; }
+  .model .model-row { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 8px; width: 100%; padding: 8px; border-radius: 10px; font-size: 13px; line-height: 18px; text-align: left; }
+  .model .model-row:hover, .model .model-row:focus-visible { background: var(--fill); }
   .model-row svg { visibility: hidden; }
   .model-row[aria-checked="true"] { font-weight: 600; }
   .model-row[aria-checked="true"] svg { visibility: visible; }
   .model-row .model-time { font-weight: 400; }
 
-  .crew {
-    position: absolute;
-    top: -1px;
-    width: ${CREW_WIDTH}px;
-    padding: 0;
-    border: 1px solid var(--line);
-    ${place.crew}
-    background: var(--surface);
-    list-style: none;
-  }
-  .crew-member { position: relative; display: grid; place-items: center; height: 56px; }
-  .crew-member + .crew-member { border-top: 1px solid var(--line); }
-  .crew-member .orb { width: 34px; height: 34px; filter: grayscale(1); opacity: 0.45; transition: filter 0.3s, opacity 0.3s; }
-  .crew-member[data-thinking] .orb { filter: none; opacity: 1; }
-  .crew-member:focus-visible { background: var(--fill); }
+  /* Room for one more, who comes back before the next one leaves. */
+  .crew { display: grid; flex: 1; align-content: start; justify-items: center; gap: 8px; min-height: 84px; padding: 0; list-style: none; }
+  .crew-member { position: relative; border-radius: 50%; }
+  .crew-member:focus-visible { box-shadow: 0 0 0 2px var(--text); }
+  .crew-place { display: block; width: 38px; height: 38px; }
+  .panel .ball { position: relative; z-index: 1; }
+  .marks { display: none; }
+  .crew-place .marks { position: absolute; inset: 0; display: block; width: 100%; height: 100%; fill: none; stroke: #101010; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; animation: marks-in 0.45s ease-out; }
+  @keyframes marks-in { from { opacity: 0; } }
   .crew-role {
     position: absolute;
     z-index: 2;
-    top: 50%;
-    ${place.crewRole}
+    top: 0;
+    left: calc(100% + 16px);
     display: grid;
     gap: 1px;
-    width: 188px;
-    padding: 8px 10px;
+    width: 200px;
+    padding: 9px 12px;
     border: 1px solid var(--line);
+    border-radius: 13px;
     background: var(--surface);
+    box-shadow: var(--soft-shadow);
     color: var(--muted);
     font-size: 12px;
     line-height: 17px;
     text-align: left;
-    transform: translateY(-50%);
     visibility: hidden;
   }
   .crew-role strong { color: var(--text); font-size: 13px; font-weight: 600; }
   .crew-member:hover .crew-role, .crew-member:focus .crew-role { visibility: visible; }
 
-  /* Room for the orb at its widest, so nothing around it moves. */
-  .stage { display: grid; place-items: center; height: 248px; padding-top: 16px; }
+  .talk { display: flex; align-items: center; gap: 6px; height: 56px; }
+  /* Room for the ball at its widest, so nothing around it moves. */
+  .stage { display: grid; flex: none; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--fill); }
   .face {
     display: block;
-    width: 160px;
-    height: 160px;
+    width: 42px;
+    height: 42px;
     margin: 0;
     padding: 0;
     border: 0;
@@ -106,22 +144,22 @@ export function voiceCss(position: WidgetPosition) {
   }
   .face:disabled { cursor: default; }
   .face:focus-visible { filter: brightness(0.9); }
-  .orb { display: block; width: 100%; height: 100%; border-radius: 50%; will-change: transform; }
-  .orb canvas { display: block; width: 100%; height: 100%; }
+  .ball { display: block; width: 100%; height: 100%; border-radius: 50%; will-change: transform; }
+  .ball canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
 
-  .caption {
-    height: 66px;
-    margin: 0 28px;
-    overflow: hidden;
-    font-size: 15px;
-    line-height: 22px;
-    overflow-wrap: anywhere;
-    scroll-behavior: smooth;
-    transition: opacity 0.2s;
-  }
-  .caption[data-full] { mask-image: linear-gradient(transparent, #000 22px); }
-  .caption[data-role="user"] { color: var(--body); }
-  .caption.faded { opacity: 0; transition-duration: 0.8s; }
+  /* Takes the least of the panel, and a little of what is over it to hold. */
+  .panel-handle { position: relative; display: grid; place-items: center; height: 18px; margin: -8px 0 -2px; cursor: ns-resize; touch-action: none; }
+  .panel-handle::before { content: ""; width: 36px; height: 4px; border-radius: 2px; background: var(--line-strong); transition: background-color 0.15s, width 0.15s; }
+  .panel-handle::after { content: ""; position: absolute; inset: -10px 0 -2px; }
+  .panel-handle:hover::before, .panel-handle:focus-visible::before { width: 48px; background: var(--text); }
+  .panel .entries { flex: 1 0 auto; gap: 8px; max-height: 124px; padding: 12px 8px 8px 6px; mask-image: linear-gradient(transparent, #000 12px); scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  /* Over who said it, until there is more than fits. */
+  .panel .entries > :first-child { margin-top: auto; }
+  .panel .entries[data-sized] { max-height: 45vh; }
+  .panel .entry, .panel .entry.user { max-width: none; }
+  .panel .entry.user { align-self: stretch; padding: 0; background: none; color: var(--body); }
+  /* The answer comes first, and the last words are still there. */
+  .panel:has(.change-row:not([hidden])) .entries:not([data-sized]) { max-height: 78px; }
   .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Words still being said. */
   .live::after {
@@ -136,54 +174,40 @@ export function voiceCss(position: WidgetPosition) {
   }
   @keyframes saying { to { opacity: 0.15; } }
 
-  .status {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 34px;
-    margin: 4px 20px 0;
-    color: var(--muted);
-    font-size: 13px;
-  }
-  .notice { display: flex; align-items: center; gap: 2px; }
+  .notice { display: flex; align-items: center; gap: 2px; padding: 2px 6px 6px; color: var(--body); font-size: 13px; line-height: 18px; }
   .notice:empty { display: none; }
   .notice .icon-button { width: 34px; height: 34px; }
 
-  .controls { display: flex; justify-content: center; gap: 16px; padding: 8px 0 22px; }
-  .controls .icon-button { width: 48px; height: 48px; background: var(--fill); }
-  .controls .icon-button:hover, .controls .icon-button:focus-visible { background: var(--line); }
-  /* Out of the way of what there is to see. */
-  .panel[data-spectating] .stage { height: 124px; padding-top: 8px; }
-  .panel[data-spectating] .face { width: 84px; height: 84px; }
-  .panel[data-spectating] .caption { height: 44px; }
-  .panel[data-spectating] .controls { padding-bottom: 14px; }
+  .talk .icon-button { width: 40px; height: 40px; border-radius: 50%; background: var(--fill); }
+  .talk .icon-button:hover, .talk .icon-button:focus-visible { background: var(--lift); }
+  .talk .icon-button.end { background: #d92d3a; color: #fff; }
+  .talk .icon-button.end:hover, .talk .icon-button.end:focus-visible { background: #b8202c; }
 
-  /* One line over the panel, and in the conversation over the text box. */
-  .change-row {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    height: ${CHANGE_ROW}px;
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--text);
-    font: 14px/20px var(--font);
-    box-shadow: var(--shadow);
-  }
-  .dock .change-row:has(+ .panel:not([hidden])) { border-bottom: 0; }
-  .change-open { display: flex; flex: 1; align-items: center; gap: 12px; align-self: stretch; min-width: 0; margin: 0; padding: 8px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .change-row > :last-child { margin-right: 8px; }
-  .change-open:hover, .change-open:focus-visible { background: var(--fill); }
-  .change-picture { position: relative; flex: none; align-self: stretch; width: 78px; overflow: hidden; background: var(--fill); }
+  /* The change that waits for an answer: in the panel, or over the text box. */
+  .change-row button { margin: 0; border: 0; color: inherit; font: inherit; cursor: pointer; }
+  .change-open { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px; border-radius: 16px; background: none; text-align: left; }
+  .change-open:hover:not(:disabled), .change-open:focus-visible { background: var(--fill); }
+  .change-row .change-open:disabled { cursor: default; }
+  .change-look { position: relative; flex: none; }
+  .change-look:not(:has(.change-picture:not([hidden]))) { min-width: 24px; min-height: 24px; }
+  .change-look:not(:has(> :not([hidden]))) { display: none; }
+  .change-picture { position: relative; display: block; width: 64px; height: 48px; overflow: hidden; border-radius: 10px; background: var(--fill); }
   .change-picture img { position: absolute; max-width: none; transition: opacity 0.2s; }
   .change-picture img:not([src]) { display: none; }
   .change-picture[data-old] img { opacity: 0.4; }
-  .change-words { display: grid; flex: 1; min-width: 0; }
-  .change-picture[hidden] + .change-words { padding-left: 6px; }
-  .change-title, .change-about { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .change-title { font-weight: 600; }
-  .change-about { color: var(--muted); font-size: 13px; }
-  .change-about[data-error] { color: var(--danger); white-space: normal; line-height: 17px; }
+  .change-badge { position: absolute; right: -7px; bottom: -7px; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--surface); border-radius: 50%; background: var(--sent); color: #fff; animation: badge-in 0.3s cubic-bezier(0.2, 1.4, 0.4, 1); }
+  .change-row[data-status="discarded"] .change-badge { background: var(--danger); }
+  .change-badge svg { stroke-width: 3.5; }
+  @keyframes badge-in { from { opacity: 0; transform: scale(0.2); } }
+  .change-words { display: grid; flex: 1; gap: 1px; min-width: 0; }
+  .change-title { display: -webkit-box; overflow: hidden; font-weight: 600; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .change-note { color: var(--muted); font-size: 13px; line-height: 18px; }
+  .change-note[data-error] { color: var(--danger); }
+  .change-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .change-answers button { padding: 10px 0; border-radius: 14px; background: var(--fill); font-weight: 600; }
+  .change-answers button:hover, .change-answers button:focus-visible { background: var(--lift); }
+  .change-answers .send { background: var(--text); color: var(--surface); }
+  .change-answers .send:hover, .change-answers .send:focus-visible { background: var(--text); opacity: 0.86; }
 
   /* Over the Specify button too, which stands where the text box is. */
   .sheet-backdrop, .sheet { z-index: 2147483647; }
@@ -196,6 +220,7 @@ export function voiceCss(position: WidgetPosition) {
     display: flex;
     flex-direction: column;
     width: min(420px, 100vw);
+    overflow: hidden;
     background: var(--surface);
     color: var(--text);
     font: 14px/20px var(--font);
@@ -221,14 +246,14 @@ export function voiceCss(position: WidgetPosition) {
     --specify-background: var(--surface);
     --specify-foreground: var(--text);
     --specify-font-family: var(--font);
-    --specify-radius: 0px;
+    --specify-radius: 10px;
     width: min(760px, 100vw);
   }
   .change-body { flex: 1; min-height: 0; padding: 20px; overflow-y: auto; overscroll-behavior: contain; }
   .change-foot { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--line); }
   .change-buttons { display: flex; gap: 8px; }
   .change-error { flex: 1; min-width: 200px; color: var(--danger); font-size: 13px; }
-  .button { margin: 0; padding: 8px 16px; border: 1px solid var(--line); background: none; color: var(--text); font: 500 14px/20px var(--font); cursor: pointer; }
+  .button { margin: 0; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--text); font: 500 14px/20px var(--font); cursor: pointer; }
   .button:hover, .button:focus-visible { border-color: var(--line-strong); background: var(--fill); }
   .button.primary { border-color: transparent; background: var(--accent); color: var(--on-accent); }
   .button.primary:hover { filter: brightness(0.94); }
@@ -236,7 +261,7 @@ export function voiceCss(position: WidgetPosition) {
 
   ${COMPARE_CARD_CSS}
 
-  .picker, .past-row { margin: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .picker, .past-row { margin: 0; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
   .picker:hover, .picker:focus-visible, .past-row:hover, .past-row:focus-visible { background: var(--fill); }
   .picker { display: flex; align-items: center; gap: 6px; min-width: 0; margin-right: auto; padding: 9px 8px; font-weight: 600; }
   .picker svg { flex: none; color: var(--muted); transition: transform 0.15s; }
@@ -263,37 +288,28 @@ export function voiceCss(position: WidgetPosition) {
   }
   .entry { position: relative; flex: none; max-width: 92%; }
   .entry p { overflow-wrap: anywhere; }
-  .entry.user { align-self: flex-end; max-width: 84%; padding: 8px 12px; background: var(--fill); }
+  .entry.user { align-self: flex-end; max-width: 84%; padding: 8px 13px; border-radius: 15px; background: var(--fill); }
   .entry.note { max-width: none; color: var(--muted); font-size: 13px; text-align: center; }
   .log-foot { flex: none; padding: 12px; border-top: 1px solid var(--line); }
   .composer { display: flex; gap: 8px; }
   .log-change:has(> :not([hidden])) { margin-bottom: 12px; }
-  .log-change .change-row { box-shadow: none; }
 
-  .colour-box {
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: flex;
-    align-items: flex-end;
-    gap: 2px;
-    padding: 8px 4px 8px 10px;
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--text);
-    font: 12px/18px var(--font);
-    box-shadow: var(--shadow);
-    pointer-events: auto;
-  }
+  .colour-box { position: absolute; top: 0; left: 0; color: var(--text); font: 12px/18px var(--font); pointer-events: auto; }
+  .colour-editor, .colour-dots { display: flex; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
+  .colour-editor { align-items: flex-end; gap: 2px; padding: 8px 4px 8px 10px; border-radius: 14px; }
+  .colour-dots { align-items: center; margin: 0; padding: 5px; border-radius: 16px; cursor: pointer; }
+  .colour-dots:hover, .colour-dots:focus-visible { border-color: var(--line-strong); }
+  .colour-dot { width: 18px; height: 18px; border: 1px solid rgba(0, 0, 0, 0.16); border-radius: 50%; box-shadow: 0 0 0 2px var(--surface); }
+  .colour-dot + .colour-dot { margin-left: -5px; }
   .colour-rows { display: grid; gap: 4px; }
   .colour-row { display: flex; align-items: center; gap: 6px; }
   .colour-name { width: 76px; color: var(--muted); }
-  .colour-swatch { width: 22px; height: 22px; margin: 0; padding: 0; border: 1px solid var(--line-strong); background: none; cursor: pointer; appearance: none; }
+  .colour-swatch { width: 22px; height: 22px; margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: 7px; background: none; overflow: hidden; cursor: pointer; appearance: none; }
   .colour-swatch::-webkit-color-swatch-wrapper { padding: 0; }
   .colour-swatch::-webkit-color-swatch { border: 0; }
   .colour-swatch::-moz-color-swatch { border: 0; }
   .colour-swatch:focus-visible { border-color: var(--text); }
-  .colour-code { width: 68px; height: 24px; margin: 0; padding: 0 5px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 12px/1 var(--font); font-variant-numeric: tabular-nums; }
+  .colour-code { width: 68px; height: 24px; margin: 0; padding: 0 5px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--text); font: 12px/1 var(--font); font-variant-numeric: tabular-nums; }
   .colour-code:focus { border-color: var(--line-strong); }
   .colour-box .icon-button { width: 26px; height: 26px; }
 
@@ -306,6 +322,7 @@ export function voiceCss(position: WidgetPosition) {
     margin: 0;
     padding: 8px 10px;
     border: 1px solid transparent;
+    border-radius: 12px;
     background: var(--fill);
     color: var(--text);
     font: 14px/1.45 var(--font);
@@ -322,6 +339,7 @@ export function voiceCss(position: WidgetPosition) {
     margin: 0;
     padding: 0;
     border: 0;
+    border-radius: 12px;
     background: none;
     color: var(--body);
     cursor: pointer;
@@ -368,7 +386,7 @@ export function voiceCss(position: WidgetPosition) {
     position: absolute;
     z-index: 1;
     inset: ${SPECTATOR_BAR}px 0 0;
-    border: 4px solid var(--accent);
+    border: 3px solid ${ASSISTANT_INK};
     border-top: 0;
     pointer-events: none;
   }
@@ -381,10 +399,10 @@ export function voiceCss(position: WidgetPosition) {
     align-items: center;
     gap: 10px;
     height: ${SPECTATOR_BAR}px;
-    padding-left: 14px;
+    padding: 0 6px 0 14px;
     ${place.bar}
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--surface);
+    color: var(--text);
     font: 13px/18px var(--font);
   }
   .view-title { flex: none; font-weight: 600; }
@@ -395,12 +413,15 @@ export function voiceCss(position: WidgetPosition) {
     height: 8px;
     margin-right: 8px;
     border-radius: 50%;
-    background: currentColor;
+    background: var(--blue);
     vertical-align: 1px;
     animation: saying 1s ease-in-out infinite alternate;
   }
-  .view-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .view-summary { flex: none; padding-right: 14px; font-variant-numeric: tabular-nums; }
+  .view-summary { flex: 1; color: var(--body); min-width: 0; padding-right: 4px; overflow: hidden; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+  .view-button { display: flex; flex: none; align-items: center; gap: 6px; height: 28px; margin: 0; padding: 0 11px 0 9px; border: 0; border-radius: 9px; background: var(--fill); color: inherit; font: 600 13px/18px var(--font); cursor: pointer; }
+  .view-button:hover, .view-button:focus-visible { background: var(--lift); }
+
+  :host([data-theme="dark"]) .view[data-spectating]::after { border-color: ${ASSISTANT_INK_DARK}; }
 
   ${FLAG_CSS}
   .flags { --pin-font: var(--font); position: absolute; inset: 0; }
@@ -469,38 +490,14 @@ export function voiceCss(position: WidgetPosition) {
     opacity: 0;
   }
 
-  @media (max-width: 759px) {
-    /* Only the buttons, or the panel would hide half of the view. */
-    .panel[data-spectating] .stage, .panel[data-spectating] .caption { display: none; }
-    .panel[data-spectating] .controls { padding-top: 48px; }
-  }
-  /* No room beside the panel, so the box goes in its empty corner. */
-  @media (max-width: 580px) {
-    .crew { top: 8px; right: auto; left: 8px; width: auto; border: 0; background: none; }
-    .crew-member { width: 40px; height: 40px; }
-    .crew-member + .crew-member { border: 0; }
-    .crew-member .orb { width: 28px; height: 28px; }
-    .crew-role { right: auto; left: calc(100% + 4px); }
-    .model { left: 52px; }
-    .model-list { left: -44px; }
-  }
   @media (max-width: 480px) {
-    .dock {
-      top: auto;
-      right: 12px;
-      bottom: 88px;
-      left: 12px;
-      width: auto;
-      transform: none;
-    }
-    .panel-body { max-height: calc(100dvh - 114px); }
-    .stage { height: 216px; }
-    .face { width: 138px; height: 138px; }
+    .dock { ${place.phoneDock} }
+    .talk .icon-button { width: 36px; height: 36px; }
     /* Smaller text makes iOS zoom into the page on focus. */
     .field { font-size: 16px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .live::after { animation: none; }
+    .live::after, .panel, .change-badge { animation: none; }
     .sheet, .sheet.closing, .sheet-backdrop, .sheet-backdrop.closing { animation-duration: 1ms; }
     .view[data-spectating], .view-title::before { animation: none; }
   }

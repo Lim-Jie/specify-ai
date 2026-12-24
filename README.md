@@ -1,10 +1,10 @@
 # Specify
 
-Specify lets people review a website by talking to it. A developer adds one import to a staging site. A reviewer opens the staging link, chooses Speak with AI and speaks. The assistant, Claude, looks around its own copy of the site, highlights what it thinks the reviewer means, reads a clear version of the request back, and saves it only after a yes.
+Specify lets people review a website by talking to it. A developer adds one import to a staging site. A reviewer opens the staging link, chooses Talk to AI and speaks. The assistant, Claude, looks around its own copy of the site, highlights what it thinks the reviewer means, reads a clear version of the request back, and saves it only after a yes.
 
 Each saved comment has a screenshot with everything but the element blurred and darkened, how it is now and how it should be, the page it is about, and a badge for frontend, backend or both. Comments and conversations land in one dashboard, where developers and coding agents pick them up.
 
-The assistant can also show a change before it is sent: another colour, a moved button, a whole new section. It appears on the assistant's copy of the page only. The Spectator view shows that copy full screen, where the reviewer can adjust the change by talking or with a colour picker. The comment then carries a picture of before and after and the exact values, marked as a suggestion.
+The assistant can also show a change before it is sent: another colour, a moved button, a whole new section. It appears on the assistant's copy of the page only. The AI view shows that copy full screen as soon as the conversation starts, where the reviewer can adjust the change by talking or with a colour picker. The comment then carries a picture of before and after and the exact values, marked as a suggestion.
 
 Claude is paid for in two ways. On a server, each organization brings its own Anthropic API key, and Anthropic bills it. On your own computer, the assistant runs on your Claude subscription through Claude Code's own sign-in, which is for your own use only. See [Claude subscription terms](#claude-subscription-terms).
 
@@ -17,7 +17,7 @@ pnpm install
 pnpm dev:all
 ```
 
-It opens on a tab with the dashboard address, a login, the address of a demo shop with a PIN for it, and how Claude is signed in. The dashboard, the voice agent and the demo shop each have their own tab for their log: press 1 to 4 to switch, and look for the red `!` that marks an error. Open the demo shop, type the PIN, press the button in the corner and choose Speak with AI. Ctrl+C stops it, and `pnpm dev:all:stop` stops the Docker services too.
+It opens on a tab with the dashboard address, a login, the address of a demo shop with a PIN for it, and how Claude is signed in. The dashboard, the voice agent and the demo shop each have their own tab for their log: press 1 to 4 to switch, and look for the red `!` that marks an error. Open the demo shop, type the PIN, press the button in the corner and choose Talk to AI. Ctrl+C stops it, and `pnpm dev:all:stop` stops the Docker services too.
 
 ## Set it up
 

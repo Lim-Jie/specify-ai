@@ -5,7 +5,7 @@ import {
   WIDGET_POSITIONS,
 } from "@workspace/widget-core";
 import type { FeedbackItem, WidgetPosition } from "@workspace/widget-core";
-import { openAccess } from "@workspace/widget/internal";
+import { hasOpenPin, openAccess } from "@workspace/widget/internal";
 import type {
   CreateWidgetOptions,
   HostedWidget,
@@ -39,7 +39,12 @@ export type AssistantInput = {
 export type Assistant = {
   /** Starts the conversation, or shows and hides its panel. */
   talk: () => void;
-  /** The button of the Spectator view was pressed. */
+  /**
+   * Opens what was said, now and earlier. Not there while the dashboard, which
+   * serves the assistant, is older than this.
+   */
+  chats?: () => void;
+  /** The Spectator view was chosen in the menu. */
   spectate: () => void;
   stopSpectating: () => void;
   /** Answers whether the comment is shown on the Spectator view. */
@@ -141,6 +146,7 @@ function offerAssistant({
     const unfollow = settings.follow(({ theme }) => host.setTheme(theme));
     const launcher = menu.offerAssistant({
       onTalk: () => void run((one) => one.talk()),
+      onChats: () => void run((one) => (one.chats ?? one.talk)()),
       onSpectate() {
         if (!assistant) launcher.setSpectate("opening");
         void run((one) => one.spectate());
@@ -250,6 +256,14 @@ function mountTools(
     createToolbar: menu.createToolbar,
     isSelectionFocused: () => settings.current.focus,
     showElsewhere: (item) => assistant.showComment(item),
+  });
+  void menu.mounted.then(() => {
+    const onPage = widget.current;
+    if (!onPage) return;
+    const count = () =>
+      menu.setCount(onPage.feedbackItems.filter(hasOpenPin).length);
+    onPage.subscribe(count);
+    count();
   });
   const assistant = offerAssistant({
     options,
