@@ -4,21 +4,20 @@ import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Separator } from "@workspace/ui/components/separator";
 import { Archive, ArrowRight, X } from "lucide-react";
+import {
+  type FeedbackStatus,
+  VisibleFeedbackStatusEnum,
+} from "@/app/_domains/feedback";
+import { getFeedbackStatusLabel } from "@/app/_domains/feedback/_helpers/feedback-status-label";
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
 import { CopySelectedMarkdown } from "./copy-selected-markdown.client";
 
 type BulkActionToolbarProps = {
   selectedItems: ListFeedbackOutput[number][];
-  onMoveToStatus: (status: string) => void;
+  onMoveToStatus: (status: FeedbackStatus) => void;
   onArchive: () => void;
   onClearSelection: () => void;
 };
-
-const STATUS_OPTIONS = [
-  { value: "new", label: "New" },
-  { value: "in_progress", label: "In Progress" },
-  { value: "resolved", label: "Resolved" },
-] as const;
 
 export function BulkActionToolbar({
   selectedItems,
@@ -41,18 +40,18 @@ export function BulkActionToolbar({
         className="ml-2 data-[orientation=vertical]:h-5"
       />
 
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         <span className="ml-2 text-xs text-muted-foreground">Move to:</span>
-        {STATUS_OPTIONS.map((option) => (
+        {VisibleFeedbackStatusEnum.options.map((status) => (
           <Button
-            key={option.value}
+            key={status}
             variant="outline"
             size="sm"
-            onClick={() => onMoveToStatus(option.value)}
+            onClick={() => onMoveToStatus(status)}
             className="h-7 text-xs"
           >
             <ArrowRight className="mr-1 size-3" />
-            {option.label}
+            {getFeedbackStatusLabel(status)}
           </Button>
         ))}
       </div>

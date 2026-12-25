@@ -53,7 +53,8 @@ export function TrelloListMappingFields({
               lists={lists}
             />
             <FormDescription>
-              New cards are created in this list.
+              New cards are created in this list. Approved ones stay in it until
+              work starts.
             </FormDescription>
             <FormMessage />
           </FormItem>
@@ -65,7 +66,7 @@ export function TrelloListMappingFields({
         name="inProgressListId"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>In Progress</FormLabel>
+            <FormLabel>In progress</FormLabel>
             <ListSelect
               value={field.value ?? UNMAPPED_LIST}
               onValueChange={(value) =>

@@ -15,11 +15,13 @@ export type Host = {
 };
 
 // One step under the Specify Widget, so its list and forms open over the
-// panel rather than under it.
-const BASE_CSS = `
+// panel rather than under it. The host has no children of its own, so a page
+// rule such as `div:empty { display: none }` matches it: only `!important`
+// here wins.
+export const BASE_CSS = `
   :host {
     all: initial;
-    display: contents;
+    display: contents !important;
     --z: 2147483646;
     --user: #2563eb;
     --surface: #ffffff;

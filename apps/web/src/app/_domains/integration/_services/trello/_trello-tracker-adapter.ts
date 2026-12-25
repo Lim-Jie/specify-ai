@@ -62,7 +62,7 @@ export function trelloTrackerWriter(
 ): TrackerWriter<"trello"> {
   return {
     tracker: "trello",
-    async writeStatus({ id, issueState }, status) {
+    async writeStatus({ id, issueState, mirroredStatus }, status) {
       const { cardId, projectTrelloLink: link } =
         await db.feedbackTrelloIssueLink.findUniqueOrThrow({
           where: { id },
@@ -79,11 +79,13 @@ export function trelloTrackerWriter(
           },
         });
 
-      // ADR-0024: an open card stays where it is, but an archived one is
-      // still brought back to the board.
-      if (leavesTrelloCardInPlace(status, link) && !issueState.archived) {
-        return "nothing_to_write";
-      }
+      const change = {
+        card: issueState,
+        from: mirroredStatus,
+        to: status,
+        mapping: link,
+      };
+      if (leavesTrelloCardInPlace(change)) return "nothing_to_write";
 
       const card = await withTrelloAccessToken(
         link.trelloInstallation.organizationId,

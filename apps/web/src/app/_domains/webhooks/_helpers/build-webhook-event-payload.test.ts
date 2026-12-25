@@ -1,3 +1,4 @@
+import type { FeedbackStatus } from "@/app/_domains/feedback";
 import { describe, expect, it } from "vitest";
 import { buildTestWebhookEventInput } from "./build-test-webhook-event-input";
 import { buildWebhookEventPayload } from "./build-webhook-event-payload";
@@ -106,8 +107,8 @@ const createdEvent = {
 
 function statusChangedEvent(
   overrides: Partial<{
-    status: "new" | "in_progress" | "resolved" | "closed";
-    previousStatus: "new" | "in_progress" | "resolved" | "closed";
+    status: FeedbackStatus;
+    previousStatus: FeedbackStatus;
     actor: "user" | "agent" | "tracker";
   }> = {},
 ) {
@@ -362,6 +363,33 @@ describe("buildWebhookEventPayload", () => {
       previousStatus: "closed",
     });
   });
+
+  it.each(["approved", "partially_approved", "rejected"] as const)(
+    "publishes the decision %s, for the Status and the previous Status",
+    (decision) => {
+      const decided = build(
+        pageFeedback,
+        statusChangedEvent({ status: decision, previousStatus: "new" }),
+      );
+      const started = build(
+        pageFeedback,
+        statusChangedEvent({
+          status: "in_progress",
+          previousStatus: decision,
+        }),
+      );
+
+      expect(decided).toMatchObject({
+        data: { feedback: { status: decision }, previousStatus: "new" },
+      });
+      expect(started).toMatchObject({
+        data: {
+          feedback: { status: "in_progress" },
+          previousStatus: decision,
+        },
+      });
+    },
+  );
 
   it("publishes the Status the event carries, not a later one the row holds", () => {
     const payload = buildWebhookEventPayload({

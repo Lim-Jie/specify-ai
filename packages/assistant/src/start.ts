@@ -4,7 +4,11 @@ import {
   SpecifyClient,
   WIDGET_POSITIONS,
 } from "@workspace/widget-core";
-import type { FeedbackItem, WidgetPosition } from "@workspace/widget-core";
+import type {
+  DiagnosticTrail,
+  FeedbackItem,
+  WidgetPosition,
+} from "@workspace/widget-core";
 import { hasOpenPin, openAccess } from "@workspace/widget/internal";
 import type {
   CreateWidgetOptions,
@@ -34,6 +38,12 @@ export type AssistantInput = {
   reviewerName: string;
   settings: SettingsStore;
   widget: HostedWidget;
+  /**
+   * The page's console and network, as the Widget keeps them for its own
+   * comments. Absent from a first file older than the voice file, which the
+   * dashboard serves to every version of specify-ai.
+   */
+  readDiagnosticTrail?: () => DiagnosticTrail | undefined;
 };
 
 export type Assistant = {
@@ -176,6 +186,7 @@ function offerAssistant({
           reviewerName,
           settings,
           widget: onPage,
+          readDiagnosticTrail: onPage.readDiagnosticTrail,
         });
         press(assistant);
       } catch (error) {
@@ -291,6 +302,20 @@ function readPosition(position: SpecifyOptions["position"]) {
   return undefined;
 }
 
+/** Anything but an object or a function would keep the Widget off the page. */
+function readCustomMetadata(option: SpecifyOptions["customMetadata"]) {
+  const given: unknown = option;
+  const isObject =
+    typeof given === "object" && given !== null && !Array.isArray(given);
+  if (given === undefined || typeof given === "function" || isObject) {
+    return option;
+  }
+  console.warn(
+    "[specify] `customMetadata` must be an object or a function. Comments are sent without it.",
+  );
+  return undefined;
+}
+
 /**
  * Starts the Specify Widget and the assistant for a Reviewer. For anybody
  * else, or inside the assistant's own copy of the site, nothing happens, except
@@ -311,6 +336,7 @@ export function startSpecify(
   const options = {
     ...input,
     position: readPosition(input.position),
+    customMetadata: readCustomMetadata(input.customMetadata),
     color: input.color ?? THEME_COLOR,
     apiOrigin: input.apiOrigin.replace(/\/$/, ""),
   };

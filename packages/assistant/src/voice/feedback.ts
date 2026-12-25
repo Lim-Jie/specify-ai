@@ -2,6 +2,8 @@ import {
   captureElementContext,
   SpecifyClient,
   getBrowserInfo,
+  isSamePage,
+  redactPageUrl,
 } from "@workspace/widget-core";
 import type {
   CreateFeedbackData,
@@ -9,6 +11,7 @@ import type {
 } from "@workspace/widget-core";
 import type { ElementSummary } from "@workspace/voice-protocol";
 
+import type { AssistantInput } from "../start.js";
 import type { Band } from "./capture.js";
 import type { DraftContent } from "./drafts.js";
 import { generateSelectors } from "./selectors.js";
@@ -108,7 +111,7 @@ export function describeSubject(
   element: Element | null,
   selection: ElementSelectionGeometry | null,
 ): CommentSubject["data"] {
-  const data = { pageUrl, ...getBrowserInfo() };
+  const data = { pageUrl: redactPageUrl(pageUrl), ...getBrowserInfo() };
   const view = element?.ownerDocument.defaultView;
   if (!element || !view) return data;
   const { best, strategies } = generateSelectors(element);
@@ -132,6 +135,7 @@ type Sender = {
   apiOrigin: string;
   reviewerToken: string;
   conversationId: () => string;
+  readDiagnosticTrail: AssistantInput["readDiagnosticTrail"];
 };
 
 /** Saves a comment through the Widget's own API and answers its Feedback id. */
@@ -140,12 +144,15 @@ export function createCommentSender({
   apiOrigin,
   reviewerToken,
   conversationId,
+  readDiagnosticTrail,
 }: Sender) {
   const client = new SpecifyClient({ apiKey: projectId, apiOrigin });
   return async (
     { data, said, screenshot, suggestion }: CommentSubject,
     { title, comment, requestType }: DraftContent,
   ) => {
+    // It is of the page the User has open. The assistant may be on another.
+    const isTheirPage = isSamePage(data.pageUrl, window.location.href);
     const payload = {
       ...data,
       // A Feedback is one text, named by its first line.
@@ -153,6 +160,7 @@ export function createCommentSender({
       requestType,
       ...said,
       voiceConversationId: conversationId(),
+      diagnosticTrail: isTheirPage ? readDiagnosticTrail?.() : undefined,
       ...(suggestion && {
         suggestedChanges: suggestion.changes,
         metadata: { ...data.metadata, [MADE_ON]: suggestion.madeOn },

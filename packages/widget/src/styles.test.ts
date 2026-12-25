@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { accentRule } from "./styles.js";
+import { accentRule, WIDGET_CSS } from "./styles.js";
 
 describe("accentRule", () => {
   it("sets the accent custom property on the host", () => {
@@ -15,4 +15,12 @@ describe("accentRule", () => {
       expect(accentRule(color)).toBe("");
     },
   );
+});
+
+describe("WIDGET_CSS", () => {
+  it("keeps the host in the layout on a page that hides empty elements", () => {
+    // A page rule beats a normal `:host` rule, and the host has no children.
+    const [, host = ""] = /:host \{([^}]*)\}/.exec(WIDGET_CSS) ?? [];
+    expect(host).toContain("display: contents !important;");
+  });
 });

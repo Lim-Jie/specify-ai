@@ -24,10 +24,12 @@ const themeDeclarations = Object.entries(THEME_DEFAULTS)
 
 // `all: initial` stops inherited page styles (fonts, colors, line height) from
 // crossing the shadow boundary; custom properties are not reset by `all`.
+// The host has no children of its own, so a page rule such as
+// `div:empty { display: none }` matches it: only `!important` here wins.
 export const WIDGET_CSS = `
   :host {
     all: initial;
-    display: contents;
+    display: contents !important;
     ${themeDeclarations}
     /* From the two theme colours, so a dark theme needs nothing more. */
     --line: color-mix(in srgb, var(--specify-foreground) 12%, var(--specify-background));
@@ -288,6 +290,16 @@ export const WIDGET_CSS = `
     width: 8px;
     height: 8px;
     border-radius: 50%;
+  }
+
+  .status-name {
+    flex: none;
+    color: var(--specify-foreground);
+    font-size: 12px;
+  }
+
+  .status-name:empty {
+    display: none;
   }
 
   .reviewer {

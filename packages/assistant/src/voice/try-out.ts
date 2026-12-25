@@ -1,3 +1,4 @@
+import { redactPageUrl } from "@workspace/widget-core";
 import type { TrialEdit } from "@workspace/voice-protocol";
 
 import { briefChanges } from "./brief-changes.js";
@@ -150,7 +151,7 @@ export function createTryOut({
     const draft = drafts.current;
     if (draft?.status !== "open" || !draft.subject.suggestion) return;
     const { target, said, data } = draft.subject;
-    if (data.pageUrl !== view.info.url) return;
+    if (data.pageUrl !== redactPageUrl(view.info.url)) return;
     if (trials.list(view.page).length === 0) drafts.discard(draft.id);
     else drafts.revise(describe(target, said));
   }

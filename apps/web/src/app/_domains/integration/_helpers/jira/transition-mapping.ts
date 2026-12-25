@@ -5,6 +5,7 @@
 
 import type { FeedbackStatus } from "@/app/_domains/feedback";
 import type { JiraTransition } from "../../_services/jira/jira-rest-client";
+import { toTrackerStatus } from "../tracker-status";
 
 const CATEGORY_TODO = "new";
 const CATEGORY_IN_PROGRESS = "indeterminate";
@@ -16,7 +17,7 @@ const CATEGORY_DONE = "done";
 const PREFERRED_DONE_STATUS_NAMES = ["done", "closed", "won't do"];
 
 const RESOLVED_RESOLUTION_NAMES = ["Done", "Fixed", "Resolved"];
-const ARCHIVED_RESOLUTION_NAMES = [
+const NOT_DONE_RESOLUTION_NAMES = [
   "Won't Do",
   "Won't Fix",
   "Declined",
@@ -30,15 +31,18 @@ export type JiraIssueState = "done" | "not_done";
 export function resolveJiraStateToWrite(
   status: FeedbackStatus,
 ): JiraIssueState {
-  return status === "resolved" || status === "closed" ? "done" : "not_done";
+  const trackerStatus = toTrackerStatus(status);
+  return trackerStatus === "resolved" || trackerStatus === "closed"
+    ? "done"
+    : "not_done";
 }
 
 function jiraIssueStateOf(statusCategory: string): JiraIssueState {
   return statusCategory === CATEGORY_DONE ? "done" : "not_done";
 }
 
-// One state mirrors several Statuses: Done mirrors Resolved and Archived, not
-// Done mirrors `new` and In progress.
+// One state mirrors several Statuses: Done mirrors Resolved, Rejected and
+// Archived, not Done mirrors the others.
 export function isJiraStatusCategoryMirroring(
   statusCategory: string,
   status: FeedbackStatus,
@@ -61,8 +65,8 @@ function pickResolutionName(
   if (!transition.acceptsResolution) return undefined;
 
   const preferred =
-    feedbackStatus === "closed"
-      ? ARCHIVED_RESOLUTION_NAMES
+    toTrackerStatus(feedbackStatus) === "closed"
+      ? NOT_DONE_RESOLUTION_NAMES
       : RESOLVED_RESOLUTION_NAMES;
 
   // No allowedValues reported means Jira didn't constrain the field; the site's

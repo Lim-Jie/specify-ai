@@ -138,17 +138,25 @@ describe("listVideos", () => {
     ]);
   });
 
-  it("counts new and in progress Feedback only as open", async () => {
+  it("counts new, approved and in progress Feedback only as open", async () => {
     const db = fakeDb({
       videos: [
         videoRow({
-          feedbackStatuses: ["new", "in_progress", "new", "resolved", "closed"],
+          feedbackStatuses: [
+            "new",
+            "approved",
+            "partially_approved",
+            "rejected",
+            "in_progress",
+            "resolved",
+            "closed",
+          ],
         }),
       ],
     });
 
     const [row] = await listVideos(input, db);
-    expect(row?.openFeedbackCount).toBe(3);
+    expect(row?.openFeedbackCount).toBe(4);
   });
 
   it("counts every Feedback of the Video, whatever its Status", async () => {

@@ -4,6 +4,7 @@ import {
   feedbackStatusFromGitHubIssueState,
   isGitHubIssueStateMirroring,
   resolveGitHubStateToWrite,
+  type GitHubIssueState,
   type GitHubStateToWrite,
 } from "../_helpers/github/status-mapping";
 import {
@@ -311,6 +312,19 @@ function fakeGitHubWriter(answer?: "missing") {
   return { writer, writes };
 }
 
+function githubReader(issueState: GitHubIssueState) {
+  return {
+    tracker: "github",
+    readIssue: () => Promise.resolve({ state: { issueState } }),
+    isMirroring: (
+      state: { issueState: GitHubIssueState },
+      status: FeedbackStatus,
+    ) => isGitHubIssueStateMirroring(state.issueState, status),
+    getImpliedStatus: (state: { issueState: GitHubIssueState }) =>
+      feedbackStatusFromGitHubIssueState(state.issueState),
+  } as const;
+}
+
 const linearStates: LinearTeamState[] = [
   { id: "state_backlog", type: "backlog" },
   { id: "state_todo", type: "unstarted" },
@@ -363,8 +377,14 @@ function fakeTrelloWriter(
   const writes: TrelloCardWrites[] = [];
   const writer: TrackerWriter<"trello"> = {
     tracker: "trello",
-    writeStatus({ issueState }, status) {
-      if (leavesTrelloCardInPlace(status, mapping) && !issueState.archived) {
+    writeStatus({ issueState, mirroredStatus }, status) {
+      const change = {
+        card: issueState,
+        from: mirroredStatus,
+        to: status,
+        mapping,
+      };
+      if (leavesTrelloCardInPlace(change)) {
         return Promise.resolve<TrackerWrite<"trello">>("nothing_to_write");
       }
       if (answer) return Promise.resolve(answer);
@@ -443,17 +463,26 @@ describe("convergeTracker on GitHub", () => {
     // The late webhook of that close leaves the Feedback Archived.
     await applyObservedIssueState(
       { reference: githubReference },
-      {
-        tracker: "github",
-        readIssue: () => Promise.resolve({ state: { issueState: "closed" } }),
-        isMirroring: (state, status) =>
-          isGitHubIssueStateMirroring(state.issueState, status),
-        getImpliedStatus: (state) =>
-          feedbackStatusFromGitHubIssueState(state.issueState),
-      },
+      githubReader("closed"),
       convergence,
     );
     expect(convergence.statuses.get("feedback_1")).toBe("closed");
+  });
+
+  it("closes the Issue as not planned for a rejected Feedback, and its late webhook keeps the decision", async () => {
+    const convergence = seedGitHub("rejected", "open", "new");
+    const { writer, writes } = fakeGitHubWriter();
+
+    await convergeTracker({ feedbackId: "feedback_1" }, writer, convergence);
+    await applyObservedIssueState(
+      { reference: githubReference },
+      githubReader("closed"),
+      convergence,
+    );
+
+    expect(writes).toEqual([{ state: "closed", stateReason: "not_planned" }]);
+    expect(convergence.links.get("link_1")?.mirroredStatus).toBe("rejected");
+    expect(convergence.statuses.get("feedback_1")).toBe("rejected");
   });
 
   it("records a closed Issue as converged when Resolved becomes Archived", async () => {
@@ -529,6 +558,19 @@ describe("convergeTracker on Linear", () => {
     expect(convergence.links.get("link_1")?.mirroredStatus).toBe("new");
   });
 
+  it.each(["approved", "partially_approved"] as const)(
+    "leaves an issue in backlog for a Feedback set to %s",
+    async (decision) => {
+      const convergence = seedLinear(decision, "state_backlog", "new");
+      const { writer, writes } = fakeLinearWriter();
+
+      await convergeTracker({ feedbackId: "feedback_1" }, writer, convergence);
+
+      expect(writes).toEqual([]);
+      expect(convergence.links.get("link_1")?.mirroredStatus).toBe(decision);
+    },
+  );
+
   it("records the fallback state as converged on a team with no canceled state", async () => {
     const convergence = seedLinear("closed", "state_done", "resolved");
     const { writer, writes } = fakeLinearWriter();
@@ -586,6 +628,23 @@ describe("convergeTracker on Trello", () => {
     expect(convergence.links.get("link_1")).toMatchObject({
       mirroredStatus: "resolved",
       issueState: { listId: "list_done", archived: false },
+    });
+  });
+
+  it("leaves a card in the unmapped list the team moved it to when the Feedback is approved", async () => {
+    const convergence = seedTrello(
+      "approved",
+      { listId: "list_blocked", archived: false },
+      "new",
+    );
+    const { writer, writes } = fakeTrelloWriter();
+
+    await convergeTracker({ feedbackId: "feedback_1" }, writer, convergence);
+
+    expect(writes).toEqual([]);
+    expect(convergence.links.get("link_1")).toMatchObject({
+      mirroredStatus: "approved",
+      issueState: { listId: "list_blocked", archived: false },
     });
   });
 

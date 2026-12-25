@@ -2,7 +2,6 @@
 
 import { useFeedbackMutations } from "@/app/(authenticated)/(project)/inbox/_features/feedback-mutations/use-feedback-mutations";
 import {
-  closestCorners,
   DndContext,
   type DragEndEvent,
   DragOverlay,
@@ -28,10 +27,22 @@ import {
   type BoardRequestType,
   matchesBoardRequestType,
 } from "../../_helpers/board-request-type";
+import type { FeedbackStatus } from "@/app/_domains/feedback";
+import {
+  BOARD_COLUMNS,
+  type BoardColumnId,
+  type BoardStatus,
+  getBoardColumnId,
+  getDropStatus,
+} from "../../_helpers/board-columns";
 import { BulkActionToolbar } from "../actions-toolbar/bulk-action-toolbar.client";
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
-import { readDropStatus } from "../../_helpers/board-drop-target";
+import {
+  detectDropTarget,
+  readDropColumnId,
+} from "../../_helpers/board-drop-target";
 import { BoardSummaryStrip } from "./board-summary-strip";
+import { DecisionDialog } from "./decision-dialog.client";
 import { KanbanCardOverlay } from "./kanban-card.client";
 import { KanbanColumnBody } from "./kanban-column.client";
 import { KanbanMobile } from "./kanban-mobile.client";
@@ -48,11 +59,11 @@ type KanbanBoardProps = {
   onSelectFeedback: (id: string) => void;
 };
 
-const COLUMNS = [
-  { id: "new", title: "New" },
-  { id: "in_progress", title: "In Progress" },
-  { id: "resolved", title: "Resolved" },
-] as const;
+type CardDrop = {
+  feedbackId: string;
+  /** Null under a date sort, which orders the column itself. */
+  neighbours: ReturnType<typeof resolveDropNeighbours> | null;
+};
 
 // A drop on the column itself rather than on a card lands at the bottom. Within
 // a column the sortable already reports the slot. The target column of a
@@ -85,6 +96,9 @@ export function KanbanBoard({
     useFeedbackMutations();
   const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
   const [activeId, setActiveId] = React.useState<string | null>(null);
+  const [undecidedDrop, setUndecidedDrop] = React.useState<CardDrop | null>(
+    null,
+  );
 
   const sensors = useSensors(
     // The whole card is the drag source, so a click must still open it: the
@@ -103,7 +117,7 @@ export function KanbanBoard({
     () =>
       feedback.filter(
         (f) =>
-          f.status !== "closed" &&
+          getBoardColumnId(f.status) !== null &&
           matchesBoardSource(f, source) &&
           matchesBoardRequestType(f, requestType) &&
           (reviewerId === null || f.reviewer.id === reviewerId),
@@ -112,19 +126,29 @@ export function KanbanBoard({
   );
 
   const grouped = React.useMemo(() => {
-    const map: Record<string, FeedbackItem[]> = {
-      new: [],
-      in_progress: [],
-      resolved: [],
-    };
-    for (const item of filtered) {
-      map[item.status]?.push(item);
-    }
-    for (const [key, items] of Object.entries(map)) {
-      map[key] = sortColumnFeedback(items, sort);
-    }
-    return map;
+    const getItems = (columnId: BoardColumnId) =>
+      sortColumnFeedback(
+        filtered.filter((f) => getBoardColumnId(f.status) === columnId),
+        sort,
+      );
+    return {
+      new: getItems("new"),
+      decision: getItems("decision"),
+      in_progress: getItems("in_progress"),
+      resolved: getItems("resolved"),
+    } satisfies Record<BoardColumnId, FeedbackItem[]>;
   }, [filtered, sort]);
+
+  function placeCard(
+    { feedbackId, neighbours }: CardDrop,
+    status: BoardStatus,
+  ) {
+    if (neighbours) {
+      moveFeedback(feedbackId, status, neighbours.beforeId, neighbours.afterId);
+    } else {
+      updateStatus(feedbackId, status);
+    }
+  }
 
   function handleDragStart(event: DragStartEvent) {
     setActiveId(event.active.id as string);
@@ -134,24 +158,29 @@ export function KanbanBoard({
     setActiveId(null);
     const { active, over } = event;
     const feedbackId = active.id as string;
-    const newStatus = readDropStatus(over);
+    const columnId = readDropColumnId(over);
 
     const item = feedback.find((f) => f.id === feedbackId);
-    if (!item || !over || !newStatus) return;
+    if (!item || !over || !columnId) return;
 
-    const isSameColumn = item.status === newStatus;
+    const isSameColumn = getBoardColumnId(item.status) === columnId;
+    const newStatus = getDropStatus(item.status, columnId);
+
+    // The card stays where it was until the User says which decision it is.
+    const dropCard = (drop: CardDrop) =>
+      newStatus ? placeCard(drop, newStatus) : setUndecidedDrop(drop);
 
     // A date sort orders the column itself, so a drop there only ever changes
     // the Status and a same-column drop does nothing.
     if (sort !== "manual") {
-      if (!isSameColumn) updateStatus(feedbackId, newStatus);
+      if (!isSameColumn) dropCard({ feedbackId, neighbours: null });
       return;
     }
     if (over.id === feedbackId) return;
 
     // Under a filter these are the visible cards, so the card lands
     // between its visible neighbours.
-    const columnIds = (grouped[newStatus] ?? []).map((f) => f.id);
+    const columnIds = grouped[columnId].map((f) => f.id);
     const overIndex = columnIds.indexOf(over.id as string);
     const target = resolveDropNeighbours(
       columnIds,
@@ -173,7 +202,7 @@ export function KanbanBoard({
       }
     }
 
-    moveFeedback(feedbackId, newStatus, target.beforeId, target.afterId);
+    dropCard({ feedbackId, neighbours: target });
   }
 
   function handleDragCancel() {
@@ -209,7 +238,7 @@ export function KanbanBoard({
     });
   }
 
-  function handleBulkAction(status: string) {
+  function handleBulkAction(status: FeedbackStatus) {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
     bulkUpdateStatus(ids, status);
@@ -229,7 +258,7 @@ export function KanbanBoard({
     <div className="flex flex-col gap-4">
       <div className="hidden lg:block">
         <BoardSummaryStrip
-          columns={COLUMNS}
+          columns={BOARD_COLUMNS}
           feedback={filtered}
           selectedIds={selectedIds}
           onToggleSelectAll={handleToggleSelectAll}
@@ -237,7 +266,7 @@ export function KanbanBoard({
       </div>
 
       <KanbanMobile
-        columns={COLUMNS}
+        columns={BOARD_COLUMNS}
         grouped={grouped}
         selectedIds={selectedIds}
         toolbar={bulkToolbar}
@@ -251,17 +280,17 @@ export function KanbanBoard({
       {/* Desktop: columns with DnD */}
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCorners}
+        collisionDetection={detectDropTarget}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
-        <div className="hidden gap-4 lg:grid lg:grid-cols-3">
-          {COLUMNS.map((col) => (
+        <div className="hidden gap-4 lg:grid lg:grid-cols-4">
+          {BOARD_COLUMNS.map((col) => (
             <KanbanColumnBody
               key={col.id}
               id={col.id}
-              items={grouped[col.id] ?? []}
+              items={grouped[col.id]}
               selectedIds={selectedIds}
               isSortable={sort === "manual"}
               onToggleSelect={handleToggleSelect}
@@ -280,6 +309,15 @@ export function KanbanBoard({
           ) : null}
         </DragOverlay>
       </DndContext>
+
+      <DecisionDialog
+        open={undecidedDrop !== null}
+        onDecide={(status) => {
+          if (undecidedDrop) placeCard(undecidedDrop, status);
+          setUndecidedDrop(null);
+        }}
+        onCancel={() => setUndecidedDrop(null)}
+      />
     </div>
   );
 }

@@ -42,7 +42,10 @@ const IIFE_MAX_BYTES = 155_000;
 // Raised to 98,000 for Safari's back/forward cache, at 95,114 bytes with the
 // voice asked for again on a restored page, with room for the Diagnostic
 // Trail across page loads.
-const RECORDER_MAX_BYTES = 98_000;
+// Raised to 100,000 for the secrets hidden in the page address it records, at
+// 98,325 bytes with the redaction it bundles from widget-core, with room for
+// small fixes.
+const RECORDER_MAX_BYTES = 100_000;
 
 function checkCeiling(outDir: string, fileName: string, maxBytes: number) {
   const file = readFileSync(join(outDir, fileName));
@@ -80,6 +83,8 @@ export default defineConfig([
         "modern-screenshot",
       ],
     },
+    // Rolldown only warns of such a dependency (MISSING_GLOBAL_NAME).
+    failOnWarn: true,
     onSuccess(config) {
       checkCeiling(config.outDir, "widget.iife.js", IIFE_MAX_BYTES);
     },
@@ -87,14 +92,17 @@ export default defineConfig([
   {
     // The recorder file, `dist/recorder.iife.js`, which the script inserts for
     // a Reviewer only. A framework Embed reaches the same code through the ESM
-    // build's dynamic `import()` instead.
+    // build's dynamic `import()` instead. Self-contained like the script: a
+    // dependency left out here throws on load and no Recording starts.
     entry: { recorder: "./src/recorder/script.ts" },
     format: "iife",
     dts: false,
     clean: false,
     minify: true,
     platform: "browser",
-    deps: { alwaysBundle: ["@rrweb/record"] },
+    deps: { alwaysBundle: ["@rrweb/record", "@workspace/widget-core"] },
+    // Fails the build on such a dependency, as for the script.
+    failOnWarn: true,
     onSuccess(config) {
       checkCeiling(config.outDir, "recorder.iife.js", RECORDER_MAX_BYTES);
     },

@@ -7,6 +7,7 @@ import {
   PAGE_SESSION_TAG,
   readPageSessionMarker,
   withPageSessionMarker,
+  withoutPageSecrets,
 } from "./page-session.js";
 
 const ORIGIN = "https://shop.example";
@@ -112,6 +113,19 @@ describe("countMutations", () => {
     expect(countMutations(scroll)).toBe(0);
     expect(countMutations(meta)).toBe(0);
   });
+
+  it("counts nothing for a style rule the page inserts, which also carries adds", () => {
+    const insertRule = {
+      type: 3,
+      timestamp: 0,
+      data: {
+        source: 8,
+        id: 4,
+        adds: [{ rule: ".a { color: red; }", index: 0 }],
+      },
+    } as unknown as eventWithTime;
+    expect(countMutations(insertRule)).toBe(0);
+  });
 });
 
 describe("markPageSessions", () => {
@@ -156,5 +170,55 @@ describe("markPageSessions", () => {
         },
       },
     ]);
+  });
+});
+
+describe("withoutPageSecrets", () => {
+  const PAGE = `${ORIGIN}/reset?token=abc&step=2`;
+
+  it("hides the secret in the page address of a meta event", () => {
+    const meta = {
+      type: 4,
+      timestamp: 1,
+      data: { href: PAGE, width: 1, height: 1 },
+    };
+    expect(withoutPageSecrets(meta, PAGE)).toEqual({
+      ...meta,
+      data: {
+        ...meta.data,
+        href: `${ORIGIN}/reset?token=%5Bredacted%5D&step=2`,
+      },
+    });
+  });
+
+  it("hides it in every link of a snapshot that repeats the page address", () => {
+    const link = (href: string) => ({
+      type: 2,
+      tagName: "a",
+      attributes: { href },
+      childNodes: [],
+    });
+    const snapshot = (...hrefs: string[]) => ({
+      type: 2,
+      timestamp: 1,
+      data: { node: { type: 0, childNodes: hrefs.map(link) } },
+    });
+    expect(
+      withoutPageSecrets(snapshot(`${PAGE}#top`, `${ORIGIN}/cart`), PAGE),
+    ).toEqual(
+      snapshot(
+        `${ORIGIN}/reset?token=%5Bredacted%5D&step=2#top`,
+        `${ORIGIN}/cart`,
+      ),
+    );
+  });
+
+  it("passes an event through as it is on a page without a secret", () => {
+    const meta = {
+      type: 4,
+      timestamp: 1,
+      data: { href: `${ORIGIN}/cart?page=2`, width: 1, height: 1 },
+    };
+    expect(withoutPageSecrets(meta, meta.data.href)).toBe(meta);
   });
 });

@@ -815,6 +815,45 @@ for (const fixture of WIDGET_FIXTURES) {
       await expect(row).toBeHidden();
     });
 
+    test("tells the Reviewer what was decided on each item", async ({
+      page,
+      baseURL,
+    }) => {
+      const pageUrl = new URL(fixture.path, baseURL).href;
+      await stubWidgetApi(page, {
+        feedback: [
+          stubbedItem(pageUrl, { status: "approved" }),
+          stubbedItem(pageUrl, {
+            id: "fb_rejected",
+            status: "rejected",
+            comment: "Make the logo bigger",
+          }),
+        ],
+      });
+      await seedReviewerToken(page);
+      await page.goto(fixture.path);
+
+      const pins = page.getByRole("button", { name: /^Feedback: / });
+      await expect(pins).toHaveCount(1);
+      await pins.click();
+      const popover = page.locator(".popover");
+      await expect(
+        popover.getByText("Approved", { exact: true }),
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(popover).toBeHidden();
+
+      await page.getByRole("button", { name: "Start feedback" }).click();
+      await page.getByRole("button", { name: "Show feedback list" }).click();
+      const list = page.getByRole("dialog", { name: "Feedback", exact: true });
+      await expect(list.getByText("Approved", { exact: true })).toBeVisible();
+      const rejected = list.getByText("Rejected", { exact: true });
+      await expect(rejected).toBeHidden();
+
+      await page.getByRole("button", { name: "Show resolved" }).click();
+      await expect(rejected).toBeVisible();
+    });
+
     test("activates a list row of the current page", async ({
       page,
       baseURL,

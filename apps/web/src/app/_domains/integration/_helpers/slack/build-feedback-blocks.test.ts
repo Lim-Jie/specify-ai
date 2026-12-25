@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { buildFeedbackBlocks } from "./build-feedback-blocks";
+import { buildFeedbackBlocks, statusBadge } from "./build-feedback-blocks";
+
+describe("statusBadge", () => {
+  it.each([
+    { status: "approved", badge: "👍 Approved" },
+    { status: "partially_approved", badge: "🌓 Partially approved" },
+    { status: "rejected", badge: "🚫 Rejected" },
+  ] as const)("names a Feedback $status", ({ status, badge }) => {
+    expect(statusBadge(status, "human")).toBe(badge);
+  });
+});
 
 describe("buildFeedbackBlocks", () => {
   it("names a narrated Recording whose note is empty", () => {

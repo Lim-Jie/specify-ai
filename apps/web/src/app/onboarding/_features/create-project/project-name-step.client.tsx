@@ -2,6 +2,7 @@
 
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
+import { isComposing } from "@workspace/widget-core";
 import { ArrowRight } from "lucide-react";
 
 type ProjectNameStepProps = {
@@ -35,7 +36,13 @@ export function ProjectNameStep({
           value={name}
           onChange={(e) => onNameChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && name.trim()) onNext();
+            if (
+              e.key === "Enter" &&
+              !isComposing(e.nativeEvent) &&
+              name.trim()
+            ) {
+              onNext();
+            }
           }}
           autoFocus
         />

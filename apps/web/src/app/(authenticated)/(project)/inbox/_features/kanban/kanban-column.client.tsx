@@ -7,13 +7,14 @@ import {
 } from "@dnd-kit/sortable";
 import { cn } from "@workspace/ui/lib/utils";
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
-import { readDropStatus } from "../../_helpers/board-drop-target";
+import { readDropColumnId } from "../../_helpers/board-drop-target";
+import type { BoardColumnId } from "../../_helpers/board-columns";
 import { KanbanCard } from "./kanban-card.client";
 
 type FeedbackItem = ListFeedbackOutput[number];
 
 type KanbanColumnBodyProps = {
-  id: string;
+  id: BoardColumnId;
   items: FeedbackItem[];
   selectedIds: Set<string>;
   isSortable: boolean;
@@ -29,9 +30,12 @@ export function KanbanColumnBody({
   onToggleSelect,
   onSelectFeedback,
 }: KanbanColumnBodyProps) {
-  const { setNodeRef, over } = useDroppable({ id, data: { status: id } });
+  const { setNodeRef, over } = useDroppable({
+    id,
+    data: { columnId: id },
+  });
   // Hovering one of the column's cards still targets the column.
-  const isOver = readDropStatus(over) === id;
+  const isOver = readDropColumnId(over) === id;
   const itemIds = items.map((feedback) => feedback.id);
 
   return (

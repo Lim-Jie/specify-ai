@@ -328,6 +328,21 @@ function seedGitHub({
 }
 
 describe("applyObservedIssueState on GitHub", () => {
+  it.each(["approved", "partially_approved"] as const)(
+    "resolves a Feedback set to %s when its Issue is closed",
+    async (decision) => {
+      const convergence = seedGitHub({ status: decision, issueState: "open" });
+
+      await applyObservedIssueState(
+        { reference: gitHubReference },
+        fakeGitHubAdapter("closed"),
+        convergence,
+      );
+
+      expect(convergence.statuses.get("feedback_1")).toBe("resolved");
+    },
+  );
+
   it("resolves the Feedback when its Issue is closed", async () => {
     const convergence = seedGitHub({ status: "new", issueState: "open" });
 
@@ -554,6 +569,55 @@ describe("applyObservedIssueState on Linear", () => {
     expect(convergence.events).toEqual([]);
   });
 
+  it.each([
+    { decision: "approved", from: "backlog", to: "unstarted" },
+    { decision: "approved", from: "triage", to: "backlog" },
+    { decision: "partially_approved", from: "unstarted", to: "backlog" },
+  ] as const)(
+    "keeps a Feedback $decision when its issue moves from $from to $to",
+    async ({ decision, from, to }) => {
+      const convergence = seedLinear({
+        status: decision,
+        issueStateType: from,
+      });
+
+      await applyObservedIssueState(
+        { reference: linearReference },
+        fakeLinearAdapter(to),
+        convergence,
+      );
+
+      expect(convergence.statuses.get("feedback_1")).toBe(decision);
+      expect(convergence.links.get("link_1")).toMatchObject({
+        mirroredStatus: decision,
+        issueState: linearState(to),
+      });
+      expect(convergence.events).toEqual([]);
+    },
+  );
+
+  it.each([
+    { decision: "approved", to: "started", status: "in_progress" },
+    { decision: "partially_approved", to: "completed", status: "resolved" },
+    { decision: "approved", to: "canceled", status: "closed" },
+  ] as const)(
+    "sets a Feedback $decision to $status when its issue moves to $to",
+    async ({ decision, to, status }) => {
+      const convergence = seedLinear({
+        status: decision,
+        issueStateType: "unstarted",
+      });
+
+      await applyObservedIssueState(
+        { reference: linearReference },
+        fakeLinearAdapter(to),
+        convergence,
+      );
+
+      expect(convergence.statuses.get("feedback_1")).toBe(status);
+    },
+  );
+
   it("keeps a Status the team just set while its push to Linear is pending", async () => {
     // The team resolved the Feedback; the webhook of an earlier move arrives first.
     const convergence = seedLinear({
@@ -744,6 +808,38 @@ describe("applyObservedIssueState on Trello", () => {
     });
     expect(convergence.events).toEqual([]);
   });
+
+  it.each([
+    { decision: "approved", from: openIn("list_qa"), to: openIn("list_new") },
+    {
+      decision: "partially_approved",
+      from: openIn("list_new"),
+      to: openIn("list_qa"),
+    },
+    {
+      decision: "rejected",
+      from: archivedIn("list_new"),
+      to: archivedIn("list_qa"),
+    },
+  ] as const)(
+    "keeps a Feedback $decision when its card moves from $from.listId to $to.listId",
+    async ({ decision, from, to }) => {
+      const convergence = seedTrello({ status: decision, card: from });
+
+      await applyObservedIssueState(
+        { reference: trelloReference },
+        fakeTrelloAdapter(to),
+        convergence,
+      );
+
+      expect(convergence.statuses.get("feedback_1")).toBe(decision);
+      expect(convergence.links.get("link_1")).toMatchObject({
+        mirroredStatus: decision,
+        issueState: to,
+      });
+      expect(convergence.events).toEqual([]);
+    },
+  );
 
   it("changes nothing for a card edited in place", async () => {
     const convergence = seedTrello({

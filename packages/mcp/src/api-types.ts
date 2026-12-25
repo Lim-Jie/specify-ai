@@ -1,4 +1,7 @@
-export type FeedbackStatus = "new" | "in_progress" | "resolved" | "closed";
+import type { z } from "zod";
+import type { FeedbackStatusEnum } from "./schemas";
+
+export type FeedbackStatus = z.infer<typeof FeedbackStatusEnum>;
 
 /** Which side of the product a Feedback concerns. */
 export type RequestType = "frontend" | "backend" | "both";

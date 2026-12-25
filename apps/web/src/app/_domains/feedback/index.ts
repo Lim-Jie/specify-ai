@@ -1,7 +1,9 @@
 // Public surface of the feedback domain.
 export {
+  DecisionStatusEnum,
   FeedbackStatusEnum,
   OPEN_FEEDBACK_STATUSES,
+  VisibleFeedbackStatusEnum,
 } from "./_helpers/feedback-status";
 export type { FeedbackStatus } from "./_types/feedback-status";
 export {

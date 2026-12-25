@@ -7,9 +7,27 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// The global object, which Node's is not, with events to listen for.
+function stubWindow(href = "https://shop.example/cart") {
+  const events = new EventTarget();
+  vi.stubGlobal(
+    "window",
+    Object.assign(Object.create(globalThis) as object, {
+      location: { href },
+      addEventListener: events.addEventListener.bind(events),
+      removeEventListener: events.removeEventListener.bind(events),
+    }),
+  );
+  return events;
+}
+
+function uncaught(type: string, fields: Record<string, unknown>) {
+  return Object.assign(new Event(type), fields);
+}
+
 describe("createDiagnosticsRecorder", () => {
   it("empties the Trail on reset and keeps recording after it", () => {
-    vi.stubGlobal("window", globalThis);
+    stubWindow();
     vi.spyOn(console, "info").mockImplementation(() => undefined);
     const recorder = createDiagnosticsRecorder({
       apiOrigin: "https://api.example",
@@ -28,7 +46,7 @@ describe("createDiagnosticsRecorder", () => {
   });
 
   it("hands each entry recorded after subscribe to the listener, until unsubscribed", () => {
-    vi.stubGlobal("window", globalThis);
+    stubWindow();
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const recorder = createDiagnosticsRecorder({
       apiOrigin: "https://api.example",
@@ -51,6 +69,64 @@ describe("createDiagnosticsRecorder", () => {
           message: "while subscribed",
         }),
       },
+    ]);
+  });
+
+  it("hides the secret of the page address in a message that repeats it", () => {
+    stubWindow("https://app.example/reset?token=abc");
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const recorder = createDiagnosticsRecorder({
+      apiOrigin: "https://api.example",
+    });
+    recorder.start();
+    console.warn('No route matched "/reset?token=abc"');
+    recorder.stop();
+
+    expect(recorder.snapshot().console).toEqual([
+      expect.objectContaining({
+        message: 'No route matched "/reset?token=%5Bredacted%5D"',
+      }),
+    ]);
+  });
+
+  it("records the errors and rejected promises nobody caught, until stopped", () => {
+    const events = stubWindow();
+    const recorder = createDiagnosticsRecorder({
+      apiOrigin: "https://api.example",
+    });
+    recorder.start();
+
+    events.dispatchEvent(
+      uncaught("error", {
+        error: new TypeError("items is undefined"),
+        message: "Uncaught TypeError: items is undefined",
+      }),
+    );
+    // A script of another origin hides its error.
+    events.dispatchEvent(
+      uncaught("error", { error: null, message: "Script error." }),
+    );
+    events.dispatchEvent(
+      uncaught("unhandledrejection", { reason: new Error("Request failed") }),
+    );
+    recorder.stop();
+    events.dispatchEvent(
+      uncaught("error", { error: new Error("after the stop") }),
+    );
+
+    expect(recorder.snapshot().console).toEqual([
+      expect.objectContaining({
+        level: "error",
+        message: "Uncaught TypeError: items is undefined",
+      }),
+      expect.objectContaining({
+        level: "error",
+        message: "Uncaught Script error.",
+      }),
+      expect.objectContaining({
+        level: "error",
+        message: "Uncaught (in promise) Error: Request failed",
+      }),
     ]);
   });
 });

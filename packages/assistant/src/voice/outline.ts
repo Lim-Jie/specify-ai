@@ -1,5 +1,10 @@
 import { MAX_RPC_PAYLOAD_BYTES } from "@workspace/voice-protocol";
-import { hasPrivateName, isInField, isMasked } from "@workspace/widget-core";
+import {
+  hasPrivateName,
+  isInField,
+  isMasked,
+  redactUrl,
+} from "@workspace/widget-core";
 
 import { toHex } from "./colour.js";
 import { kindOf } from "./element-kind.js";
@@ -164,8 +169,10 @@ function linkTarget(element: Element) {
   const href = element.getAttribute("href");
   if (!href || hasPrivateName(element)) return "";
   try {
-    const url = new URL(href, element.ownerDocument.baseURI);
-    const local = url.origin === new URL(element.ownerDocument.baseURI).origin;
+    const { baseURI } = element.ownerDocument;
+    // A link to `#top` repeats the page's own address, secrets included.
+    const url = new URL(redactUrl(new URL(href, baseURI).toString()));
+    const local = url.origin === new URL(baseURI).origin;
     const address = local
       ? `${url.pathname}${url.search}${url.hash}`
       : url.toString();
