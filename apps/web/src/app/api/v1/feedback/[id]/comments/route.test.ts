@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockRateLimit,
   FEEDBACK_ID,
+  feedbackRow,
   REVIEWER_ID,
   resetWidgetApiDoubles,
   widgetApiPrisma,
@@ -140,6 +141,14 @@ describe("POST /api/v1/feedback/:id/comments", () => {
       },
       select: { id: true },
     });
+  });
+
+  it("takes a comment once the team has decided, unlike an edit", async () => {
+    widgetApiPrisma.feedback.findFirst.mockResolvedValue(
+      feedbackRow({ status: "rejected" }),
+    );
+
+    expect((await post({ body: "Why not?" })).status).toBe(201);
   });
 
   it("refuses an empty or overlong comment", async () => {

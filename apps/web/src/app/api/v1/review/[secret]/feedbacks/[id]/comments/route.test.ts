@@ -81,6 +81,14 @@ describe("POST /api/v1/review/:secret/feedbacks/:id/comments", () => {
     ]);
   });
 
+  it("takes a comment once the team has decided, so the answer can be asked about", async () => {
+    reviewApiTables.feedbacks = [
+      feedbackRow({ reviewerId: OTHER_REVIEWER_ID, status: "rejected" }),
+    ];
+
+    expect((await postComment({ body: "Why not?" })).status).toBe(201);
+  });
+
   it("refuses a visitor who has not picked a name", async () => {
     const response = await postComment(
       { body: "Hi" },

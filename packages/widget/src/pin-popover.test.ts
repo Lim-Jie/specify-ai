@@ -21,6 +21,8 @@ describe("createPinPopover", () => {
   let popover: ReturnType<typeof createPinPopover>;
   const onSave = vi.fn();
   const onDelete = vi.fn();
+  const showThread = vi.fn();
+  let thread: HTMLElement;
 
   beforeEach(() => {
     const host = document.createElement("div");
@@ -28,10 +30,14 @@ describe("createPinPopover", () => {
     shadow = host.attachShadow({ mode: "open" });
     onSave.mockReset();
     onDelete.mockReset();
+    showThread.mockReset();
+    // A stand-in for the comment thread, which reads from the server.
+    thread = document.createElement("div");
     popover = createPinPopover(document, shadow, DEFAULT_LABELS, {
       onSave,
       onDelete,
       onClose: () => {},
+      thread: { element: thread, show: showThread },
     });
   });
   afterEach(() => popover.close());
@@ -81,6 +87,14 @@ describe("createPinPopover", () => {
     expect(statusName()).toBe(name);
     expect(buttons()).toEqual(["Close"]);
     expect(focused()).toBe("Close");
+  });
+
+  it("keeps the comment thread of a decided Feedback, so the Reviewer can ask about the answer", () => {
+    open("rejected");
+
+    expect(showThread).toHaveBeenCalledWith(item("rejected"));
+    expect(thread.isConnected).toBe(true);
+    expect(thread.closest("[hidden]")).toBeNull();
   });
 
   it("follows a decision made while it is open, and keeps the focus", () => {
