@@ -4,8 +4,8 @@ import type { FeedbackItem, Labels } from "@workspace/widget-core";
 import { isWidgetEvent } from "./annotation.js";
 import { rowLabel } from "./feedback-list.js";
 import { createIcon } from "./icons.js";
-import { statusColor } from "./pins.js";
 import { createActionButton, POPOVER_FADEOUT_MS } from "./popover-shell.js";
+import { statusColor, statusLabel } from "./status.js";
 
 type PinPopoverActions = {
   /** Sends the new comment; a rejection is shown inline. */
@@ -59,6 +59,8 @@ export function createPinPopover(
   header.className = "popover-header";
   const status = document.createElement("span");
   status.className = "status-dot";
+  const statusName = document.createElement("span");
+  statusName.className = "status-name";
   const reviewer = document.createElement("span");
   reviewer.className = "reviewer";
   const closeButton = document.createElement("button");
@@ -68,7 +70,7 @@ export function createPinPopover(
   closeButton.appendChild(createIcon(document, "close", 14));
   const who = document.createElement("div");
   who.className = "popover-meta";
-  who.append(status, reviewer);
+  who.append(status, statusName, reviewer);
   header.append(who, closeButton);
 
   const errorMessage = document.createElement("p");
@@ -145,6 +147,7 @@ export function createPinPopover(
     if (!item) return;
     status.style.backgroundColor = statusColor(item.status);
     status.dataset.status = item.status;
+    statusName.textContent = statusLabel(item.status, labels);
     reviewer.textContent = item.reviewer.name;
     comment.textContent = rowLabel(item, labels);
     viewPane.hidden = view !== "view";

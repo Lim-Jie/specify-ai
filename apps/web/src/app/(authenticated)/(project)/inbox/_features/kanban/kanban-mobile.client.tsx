@@ -11,16 +11,17 @@ import { cn } from "@workspace/ui/lib/utils";
 import * as React from "react";
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
 import { KanbanCard } from "./kanban-card.client";
-import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
+import type { BoardColumnId } from "../../_helpers/board-columns";
+import { getBoardColumnAppearance } from "./board-column-appearance";
 import { ColumnSelectCheckbox } from "./column-select-checkbox.client";
 
 type FeedbackItem = ListFeedbackOutput[number];
 
-type KanbanColumn = { id: string; title: string };
+type KanbanColumn = { id: BoardColumnId; title: string };
 
 type KanbanMobileProps = {
   columns: readonly [KanbanColumn, ...KanbanColumn[]];
-  grouped: Record<string, FeedbackItem[]>;
+  grouped: Record<BoardColumnId, FeedbackItem[]>;
   selectedIds: Set<string>;
   toolbar: React.ReactNode;
   onToggleSelect: (id: string) => void;
@@ -47,23 +48,28 @@ export function KanbanMobile({
     >
       <TabsList className="w-full">
         {columns.map((col) => (
-          <TabsTrigger key={col.id} value={col.id}>
+          // Four titles with their counts are wider than a phone at full size.
+          <TabsTrigger
+            key={col.id}
+            value={col.id}
+            className="max-sm:gap-0 max-sm:px-1 max-sm:text-xs"
+          >
             <span
               className={cn(
-                "mr-1.5 size-2 rounded-full",
-                getFeedbackStatusAppearance(col.id).swatchClassName,
+                "mr-1.5 size-2 rounded-full max-sm:hidden",
+                getBoardColumnAppearance(col.id).swatchClassName,
               )}
             />
             {col.title}
             <span className="ml-1.5 tabular-nums">
-              ({(grouped[col.id] ?? []).length})
+              ({grouped[col.id].length})
             </span>
           </TabsTrigger>
         ))}
       </TabsList>
 
       {columns.map((col) => {
-        const items = grouped[col.id] ?? [];
+        const items = grouped[col.id];
         const itemIds = items.map((i) => i.id);
         const selectedCount = itemIds.filter((id) =>
           selectedIds.has(id),

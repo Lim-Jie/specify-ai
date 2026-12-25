@@ -87,8 +87,43 @@ Nothing until somebody types a PIN. After that, each comment sends your dashboar
 - a screenshot, and a recording of the last moments on the page
 - the page's recent console messages and network requests
 - the browser, system and window size
+- your [custom metadata](#custom-metadata), if you set it
+
+A comment that the assistant writes sends the same, except that:
+
+- it has no recording and no custom metadata
+- it has a picture of the page even with `captureScreenshot` set to `false`
+- it has the console messages and network requests only when it is about the page the reviewer has open
+- it adds what the reviewer asked for in their own words and, for a change tried on the page, the exact values and a picture of the page after it
 
 Every visitor downloads about 55 KB of JavaScript (gzipped). The voice assistant loads from your dashboard only when somebody starts it.
+
+### A talk with the assistant
+
+A talk starts when somebody presses **Talk to AI**, or types a message, starts a new conversation or continues an earlier one under **Chats**. It goes on from page to page until it ends. While it lasts:
+
+- their voice goes to your voice server, which turns it into words by itself, or through a speech provider such as Soniox when it is set up with one
+- the words of the talk, spoken or typed, go to Anthropic, whose Claude runs the assistant
+- the names of the reviewer and the project, the project's latest open comments, the address of the page the reviewer has open, and the address, text and structure of the pages the assistant reads go to Anthropic too
+- the words of the talk go to your dashboard, which keeps the conversation
+
+The assistant's answers are spoken by the voice server, or by a speech provider when it is set up with one. Soniox also gets the project's name and what the assistant says, to hear the words right. The text you mark as private, below, never reaches the assistant.
+
+### Private text
+
+What somebody types into a field is never recorded, and the assistant never reads it. A screenshot can show it. Mark anything else that must stay private with one of two attributes. Each covers the element and everything inside it.
+
+| Attribute            | In the recording              | In the screenshot | The assistant       |
+| -------------------- | ----------------------------- | ----------------- | ------------------- |
+| `data-specify-mask`  | Its text becomes `*`          | Shown             | Never gets its text |
+| `data-specify-block` | An empty box of the same size | Left out          | Never gets its text |
+
+```html
+<p data-specify-mask>Signed in as Siti Aminah</p>
+<div data-specify-block><!-- an order history --></div>
+```
+
+`data-specify-mask` on `<body>` masks all the text of the page in the recording, but not attributes such as `alt` or `placeholder`. To send no recording at all, set `captureRecording` to `false`.
 
 ## Content security policy
 
@@ -96,14 +131,33 @@ If your site sets one, allow your dashboard in `script-src`, `connect-src` and `
 
 ## Options
 
-| Option      | Script tag        | Default        | What it is                                                                              |
-| ----------- | ----------------- | -------------- | --------------------------------------------------------------------------------------- |
-| `projectId` | `data-project-id` | Required       | The project ID from your dashboard                                                      |
-| `apiOrigin` | `data-api-origin` | Required       | The address of your dashboard                                                           |
-| `position`  | `data-position`   | `bottom-right` | `bottom-right`, `bottom-left`, `middle-right`, `middle-left`, `top-right` or `top-left` |
-| `color`     | `data-color`      | `#2b7bb5`      | Accent colour                                                                           |
+| Option               | Script tag                 | Default        | What it is                                                                              |
+| -------------------- | -------------------------- | -------------- | --------------------------------------------------------------------------------------- |
+| `projectId`          | `data-project-id`          | Required       | The project ID from your dashboard                                                      |
+| `apiOrigin`          | `data-api-origin`          | Required       | The address of your dashboard                                                           |
+| `position`           | `data-position`            | `bottom-right` | `bottom-right`, `bottom-left`, `middle-right`, `middle-left`, `top-right` or `top-left` |
+| `color`              | `data-color`               | `#2b7bb5`      | Accent colour                                                                           |
+| `captureRecording`   | `data-capture-recording`   | `true`         | Sends a recording of the last moments on the page with each comment written by hand     |
+| `captureScreenshot`  | `data-capture-screenshot`  | `true`         | Sends a screenshot with each comment written by hand                                    |
+| `captureDiagnostics` | `data-capture-diagnostics` | `true`         | Sends the page's recent console messages and network requests with each comment         |
+| `narratedRecording`  | `data-narrated-recording`  | `true`         | Lets reviewers record the page with their voice, where the assistant is off             |
+| `customMetadata`     | None                       | None           | [Keys and values](#custom-metadata) sent with each comment written by hand              |
 
-The script tag can leave out `data-api-origin`: it takes the address it was loaded from.
+The script tag can leave out `data-api-origin`: it takes the address it was loaded from. A switch on the script tag is on unless it reads `false`, as in `data-capture-recording="false"`.
+
+## Custom metadata
+
+Keys and values sent with each comment written by hand, such as the signed-in user or the release. Your team sees them in the dashboard and in the issues it creates in your tracker. Reviewers never see them. Do not send secrets.
+
+```tsx
+<Specify
+  projectId="proj_..."
+  apiOrigin="https://your-dashboard.example.com"
+  customMetadata={() => ({ userId: user?.id ?? null, release: "2026.12" })}
+/>
+```
+
+Pass an object, or a function that is called at each comment so that a value such as the signed-in user stays current. A server component can pass only an object: a function needs a client component. Values are strings, numbers, booleans or `null`. At most 50 keys are kept, keys are cut to 40 characters and values to 500.
 
 ## Licence
 

@@ -1,3 +1,4 @@
+import type { FeedbackStatus } from "@/app/_domains/feedback";
 import { describe, expect, it } from "vitest";
 import {
   isHiddenByDefault,
@@ -6,7 +7,7 @@ import {
 
 function item(
   id: string,
-  status: "new" | "in_progress" | "resolved" | "closed",
+  status: FeedbackStatus,
   startMs: number,
   createdAt = "2026-11-01T10:00:00.000Z",
 ) {
@@ -35,10 +36,13 @@ describe("listVisibleFeedback", () => {
     expect(visible.map((feedback) => feedback.id)).toEqual(["first", "second"]);
   });
 
-  it("hides resolved and archived Feedback and counts them", () => {
+  it("hides rejected, resolved and archived Feedback and counts them", () => {
     const result = listVisibleFeedback(
       [
         item("open", "new", 0),
+        item("agreed", "approved", 500),
+        item("partly", "partially_approved", 600),
+        item("refused", "rejected", 700),
         item("working", "in_progress", 1_000),
         item("done", "resolved", 2_000),
         item("archived", "closed", 3_000),
@@ -48,9 +52,11 @@ describe("listVisibleFeedback", () => {
 
     expect(result.visible.map((feedback) => feedback.id)).toEqual([
       "open",
+      "agreed",
+      "partly",
       "working",
     ]);
-    expect(result.hiddenCount).toBe(2);
+    expect(result.hiddenCount).toBe(3);
   });
 
   it("shows every Feedback when resolved is toggled on, and still counts the hidden", () => {
@@ -78,6 +84,9 @@ describe("listVisibleFeedback", () => {
 describe("isHiddenByDefault", () => {
   it.each([
     ["new", false],
+    ["approved", false],
+    ["partially_approved", false],
+    ["rejected", true],
     ["in_progress", false],
     ["resolved", true],
     ["closed", true],

@@ -2,6 +2,9 @@ import { z } from "zod";
 
 export const FeedbackStatusEnum = z.enum([
   "new",
+  "approved",
+  "partially_approved",
+  "rejected",
   "in_progress",
   "resolved",
   "closed",

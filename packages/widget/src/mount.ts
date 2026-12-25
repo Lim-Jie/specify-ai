@@ -711,6 +711,7 @@ export function mountWidget({
         if (onCloseElsewhere === onClose) pinPopover.dismiss();
       };
     },
+    readDiagnosticTrail: () => recorder?.snapshot(),
     destroy() {
       if (destroyed) return;
       destroyed = true;

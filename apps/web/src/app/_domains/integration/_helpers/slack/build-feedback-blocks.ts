@@ -51,6 +51,12 @@ export function statusBadge(
   switch (status) {
     case "new":
       return "🆕 New";
+    case "approved":
+      return "👍 Approved";
+    case "partially_approved":
+      return "🌓 Partially approved";
+    case "rejected":
+      return "🚫 Rejected";
     case "in_progress":
       return "⏳ In progress";
     case "resolved":

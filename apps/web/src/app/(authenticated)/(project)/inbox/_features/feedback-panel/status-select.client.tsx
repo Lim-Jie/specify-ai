@@ -10,14 +10,9 @@ import {
 } from "@workspace/ui/components/dropdown-menu";
 import { cn } from "@workspace/ui/lib/utils";
 import { ChevronDown } from "lucide-react";
+import { FeedbackStatusEnum } from "@/app/_domains/feedback";
 import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
-
-const STATUS_OPTIONS = [
-  { value: "new", label: "New" },
-  { value: "in_progress", label: "In Progress" },
-  { value: "resolved", label: "Resolved" },
-  { value: "closed", label: "Archived" },
-];
+import { getFeedbackStatusLabel } from "@/app/_domains/feedback/_helpers/feedback-status-label";
 
 type StatusSelectProps = {
   feedbackId: string;
@@ -28,8 +23,7 @@ export function StatusSelect({ feedbackId, value }: StatusSelectProps) {
   const { updateStatus } = useFeedbackMutations();
   const appearance = getFeedbackStatusAppearance(value);
   const StatusIcon = appearance.icon;
-  const label =
-    STATUS_OPTIONS.find((opt) => opt.value === value)?.label ?? value;
+  const parsed = FeedbackStatusEnum.safeParse(value);
 
   return (
     <DropdownMenu>
@@ -42,24 +36,24 @@ export function StatusSelect({ feedbackId, value }: StatusSelectProps) {
           )}
         >
           <StatusIcon className="size-3.5" />
-          {label}
+          {parsed.success ? getFeedbackStatusLabel(parsed.data) : value}
           <ChevronDown className="size-3 opacity-60" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuRadioGroup
           value={value}
-          onValueChange={(status) => updateStatus(feedbackId, status)}
+          onValueChange={(status) =>
+            updateStatus(feedbackId, FeedbackStatusEnum.parse(status))
+          }
         >
-          {STATUS_OPTIONS.map((opt) => {
-            const optAppearance = getFeedbackStatusAppearance(opt.value);
-            const OptIcon = optAppearance.icon;
+          {FeedbackStatusEnum.options.map((status) => {
+            const { icon: OptionIcon, iconClassName } =
+              getFeedbackStatusAppearance(status);
             return (
-              <DropdownMenuRadioItem key={opt.value} value={opt.value}>
-                <OptIcon
-                  className={cn("size-3.5", optAppearance.iconClassName)}
-                />
-                {opt.label}
+              <DropdownMenuRadioItem key={status} value={status}>
+                <OptionIcon className={cn("size-3.5", iconClassName)} />
+                {getFeedbackStatusLabel(status)}
               </DropdownMenuRadioItem>
             );
           })}

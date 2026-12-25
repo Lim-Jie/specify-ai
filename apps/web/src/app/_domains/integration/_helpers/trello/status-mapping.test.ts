@@ -8,7 +8,10 @@ import {
   type TrelloCardWrites,
   type TrelloListMapping,
 } from "./status-mapping";
-import type { FeedbackStatus } from "@/app/_domains/feedback";
+import {
+  type FeedbackStatus,
+  FeedbackStatusEnum,
+} from "@/app/_domains/feedback";
 
 const mapping: TrelloListMapping = {
   newListId: "list_new",
@@ -33,6 +36,24 @@ describe("resolveTrelloCardWrites", () => {
       status: "new",
       mapping,
       writes: { listId: "list_new", closed: false, dueComplete: false },
+    },
+    {
+      name: "keeps an approved Feedback where New has it",
+      status: "approved",
+      mapping,
+      writes: { listId: "list_new", closed: false, dueComplete: false },
+    },
+    {
+      name: "keeps a partially approved Feedback where New has it",
+      status: "partially_approved",
+      mapping,
+      writes: { listId: "list_new", closed: false, dueComplete: false },
+    },
+    {
+      name: "archives the card of a rejected Feedback and leaves its list",
+      status: "rejected",
+      mapping,
+      writes: { closed: true },
     },
     {
       name: "moves an in_progress Feedback to the in_progress list",
@@ -81,6 +102,8 @@ const archivedIn = (listId: string): TrelloCardState => ({
   archived: true,
 });
 
+const notStarted: FeedbackStatus[] = ["new", "approved", "partially_approved"];
+
 describe("isTrelloCardMirroring", () => {
   const rows: Array<{
     name: string;
@@ -89,9 +112,9 @@ describe("isTrelloCardMirroring", () => {
     mirrors: FeedbackStatus[];
   }> = [
     {
-      name: "an open card in the new list mirrors new",
+      name: "an open card in the new list mirrors new and a decision to do the work",
       card: openIn("list_new"),
-      mirrors: ["new"],
+      mirrors: notStarted,
     },
     {
       name: "an open card in the in_progress list mirrors in_progress",
@@ -106,46 +129,39 @@ describe("isTrelloCardMirroring", () => {
     {
       name: "an open card in an unmapped list mirrors every open Status",
       card: openIn("list_qa"),
-      mirrors: ["new", "in_progress", "resolved"],
+      mirrors: [...notStarted, "in_progress", "resolved"],
     },
     {
       name: "an open card left in an unmapped list mirrors in_progress on a board with no in_progress list",
       card: openIn("list_qa"),
       mapping: withoutInProgress,
-      mirrors: ["new", "in_progress", "resolved"],
+      mirrors: [...notStarted, "in_progress", "resolved"],
     },
     {
       name: "the new list keeps naming new on a board with no in_progress list, so a move there applies",
       card: openIn("list_new"),
       mapping: withoutInProgress,
-      mirrors: ["new"],
+      mirrors: notStarted,
     },
     {
-      name: "a card archived from the resolved list mirrors resolved and Archived",
+      name: "a card archived from the resolved list mirrors rejected, resolved and Archived",
       card: archivedIn("list_resolved"),
-      mirrors: ["resolved", "closed"],
+      mirrors: ["rejected", "resolved", "closed"],
     },
     {
-      name: "a card archived from any other list mirrors Archived only",
+      name: "a card archived from any other list mirrors rejected and Archived",
       card: archivedIn("list_new"),
-      mirrors: ["closed"],
+      mirrors: ["rejected", "closed"],
     },
     {
-      name: "a card archived from an unmapped list mirrors Archived only",
+      name: "a card archived from an unmapped list mirrors rejected and Archived",
       card: archivedIn("list_qa"),
-      mirrors: ["closed"],
+      mirrors: ["rejected", "closed"],
     },
-  ];
-
-  const statuses: FeedbackStatus[] = [
-    "new",
-    "in_progress",
-    "resolved",
-    "closed",
   ];
 
   it.each(rows)("$name", ({ card, mapping: rowMapping, mirrors }) => {
-    const mirrored = statuses.filter((status) =>
+    const mirrored = FeedbackStatusEnum.options.filter((status) =>
       isTrelloCardMirroring(card, status, rowMapping ?? mapping),
     );
     expect(mirrored).toEqual(mirrors);
@@ -210,17 +226,97 @@ describe("feedbackStatusFromTrelloCard", () => {
 });
 
 describe("leavesTrelloCardInPlace", () => {
-  it("leaves the card in place for in_progress on a board with no in_progress list", () => {
-    expect(leavesTrelloCardInPlace("in_progress", withoutInProgress)).toBe(
-      true,
-    );
-  });
+  const rows: Array<{
+    name: string;
+    card: TrelloCardState;
+    from: FeedbackStatus | null;
+    to: FeedbackStatus;
+    mapping?: TrelloListMapping;
+    leaves: boolean;
+  }> = [
+    {
+      name: "leaves the card for in_progress on a board with no in_progress list",
+      card: openIn("list_new"),
+      from: "new",
+      to: "in_progress",
+      mapping: withoutInProgress,
+      leaves: true,
+    },
+    {
+      name: "brings an archived card back for in_progress on that board",
+      card: archivedIn("list_new"),
+      from: "closed",
+      to: "in_progress",
+      mapping: withoutInProgress,
+      leaves: false,
+    },
+    {
+      name: "moves the card for in_progress when the board maps a list",
+      card: openIn("list_new"),
+      from: "new",
+      to: "in_progress",
+      leaves: false,
+    },
+    {
+      name: "moves the card for every other Status on a board with no in_progress list",
+      card: openIn("list_resolved"),
+      from: "resolved",
+      to: "new",
+      mapping: withoutInProgress,
+      leaves: false,
+    },
+    {
+      name: "leaves a card the team moved to an unmapped list when its Feedback is approved",
+      card: openIn("list_qa"),
+      from: "new",
+      to: "approved",
+      leaves: true,
+    },
+    {
+      name: "leaves an archived card when an Archived Feedback is rejected",
+      card: archivedIn("list_new"),
+      from: "closed",
+      to: "rejected",
+      leaves: true,
+    },
+    {
+      name: "moves a card back to the new list when a started Feedback is approved",
+      card: openIn("list_qa"),
+      from: "in_progress",
+      to: "approved",
+      leaves: false,
+    },
+    {
+      name: "moves a card that drifted off the new list when its Feedback is approved",
+      card: openIn("list_resolved"),
+      from: "new",
+      to: "approved",
+      leaves: false,
+    },
+    {
+      name: "moves the card when the team sets the same Status again",
+      card: openIn("list_qa"),
+      from: "approved",
+      to: "approved",
+      leaves: false,
+    },
+    {
+      name: "moves a card that never converged",
+      card: openIn("list_qa"),
+      from: null,
+      to: "approved",
+      leaves: false,
+    },
+  ];
 
-  it("moves the card for in_progress when the board maps a list", () => {
-    expect(leavesTrelloCardInPlace("in_progress", mapping)).toBe(false);
-  });
-
-  it("moves the card for every other Status", () => {
-    expect(leavesTrelloCardInPlace("new", withoutInProgress)).toBe(false);
+  it.each(rows)("$name", ({ card, from, to, mapping: rowMapping, leaves }) => {
+    expect(
+      leavesTrelloCardInPlace({
+        card,
+        from,
+        to,
+        mapping: rowMapping ?? mapping,
+      }),
+    ).toBe(leaves);
   });
 });

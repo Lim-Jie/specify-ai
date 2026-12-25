@@ -67,8 +67,9 @@ export function jiraTrackerAdapter(
       return { state: { issueStatusCategory: issue.statusCategory } };
     },
     async writeStatus({ id, issueState }, status) {
-      // An issue already outside Done mirrors `new` and In progress alike, so
-      // shuffling it between To Do and In Progress would be churn in Jira.
+      // An issue already outside Done mirrors `new`, approved and In progress
+      // alike, so shuffling it between To Do and In Progress would be churn in
+      // Jira.
       if (
         isJiraStatusCategoryMirroring(issueState.issueStatusCategory, status)
       ) {

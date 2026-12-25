@@ -1,6 +1,10 @@
 import type { ListFeedbackOutput } from "@/app/(authenticated)/(project)/inbox/_services/list-feedback";
 import { planRankPlacement } from "@/app/(authenticated)/(project)/inbox/_helpers/feedback-rank-placement";
-import type { RequestType } from "@/app/_domains/feedback";
+import {
+  type BoardStatus,
+  getBoardColumnId,
+} from "@/app/(authenticated)/(project)/inbox/_helpers/board-columns";
+import type { FeedbackStatus, RequestType } from "@/app/_domains/feedback";
 import { useActiveProject } from "@/app/_domains/project/active-project/active-project-provider.client";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -103,7 +107,9 @@ export function useFeedbackMutations() {
         // card until the list refetches.
         if (previous) {
           const writes = planRankPlacement({
-            column: previous.filter((f) => f.status === status),
+            column: previous.filter(
+              (f) => getBoardColumnId(f.status) === getBoardColumnId(status),
+            ),
             movedId: feedbackId,
             beforeId,
             afterId,
@@ -159,30 +165,16 @@ export function useFeedbackMutations() {
   );
 
   return {
-    updateStatus: (feedbackId: string, status: string) =>
-      updateStatus.mutate({
-        feedbackId,
-        status: status as "new" | "in_progress" | "resolved" | "closed",
-      }),
-    bulkUpdateStatus: (feedbackIds: string[], status: string) =>
-      bulkUpdateStatus.mutate({
-        projectId,
-        feedbackIds,
-        status: status as "new" | "in_progress" | "resolved" | "closed",
-      }),
+    updateStatus: (feedbackId: string, status: FeedbackStatus) =>
+      updateStatus.mutate({ feedbackId, status }),
+    bulkUpdateStatus: (feedbackIds: string[], status: FeedbackStatus) =>
+      bulkUpdateStatus.mutate({ projectId, feedbackIds, status }),
     moveFeedback: (
       feedbackId: string,
-      status: string,
+      status: BoardStatus,
       beforeId: string | null,
       afterId: string | null,
-    ) =>
-      move.mutate({
-        projectId,
-        feedbackId,
-        status: status as "new" | "in_progress" | "resolved",
-        beforeId,
-        afterId,
-      }),
+    ) => move.mutate({ projectId, feedbackId, status, beforeId, afterId }),
     updateAssignee: (feedbackId: string, assigneeId: string | null) =>
       updateAssignee.mutate({ feedbackId, assigneeId }),
     updateRequestType: (feedbackId: string, requestType: RequestType | null) =>

@@ -11,14 +11,19 @@ function item(id: string, status: FeedbackStatus) {
 describe("listedFeedback", () => {
   const items = [
     item("new", "new"),
+    item("approved", "approved"),
+    item("partial", "partially_approved"),
+    item("rejected", "rejected"),
     item("progress", "in_progress"),
     item("resolved", "resolved"),
     item("closed", "closed"),
   ];
 
-  it("hides resolved and closed items by default", () => {
+  it("hides rejected, resolved and closed items by default", () => {
     expect(listedFeedback(items, false).map(({ id }) => id)).toEqual([
       "new",
+      "approved",
+      "partial",
       "progress",
     ]);
   });

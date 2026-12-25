@@ -25,6 +25,7 @@ import {
   BOARD_SORTS,
   DEFAULT_BOARD_SORT,
 } from "../_helpers/board-column-order";
+import { BOARD_COLUMNS } from "../_helpers/board-columns";
 import { BOARD_REQUEST_TYPES } from "../_helpers/board-request-type";
 import { listBoardReviewers } from "../_helpers/board-reviewers";
 import {
@@ -117,9 +118,9 @@ export function InboxTabs() {
             Loading: (
               <div className="flex flex-col gap-4">
                 <Skeleton className="h-9 w-full rounded-full lg:hidden" />
-                <div className="hidden gap-4 lg:grid lg:grid-cols-3">
-                  {Array.from({ length: 3 }).map((_, i) => (
-                    <div key={i} className="flex flex-col gap-2">
+                <div className="hidden gap-4 lg:grid lg:grid-cols-4">
+                  {BOARD_COLUMNS.map(({ id }) => (
+                    <div key={id} className="flex flex-col gap-2">
                       <Skeleton className="h-8 w-full" />
                       <Skeleton className="h-24 w-full" />
                       <Skeleton className="h-24 w-full" />

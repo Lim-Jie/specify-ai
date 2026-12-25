@@ -1,23 +1,24 @@
 "use client";
 
+import type { FeedbackStatus } from "@/app/_domains/feedback";
 import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
+import type { StatusCount } from "@/app/_domains/feedback/_helpers/count-by-status";
 import { getFeedbackStatusLabel } from "@/app/_domains/feedback/_helpers/feedback-status-label";
 import { cn } from "@workspace/ui/lib/utils";
-import type { BoardStatus, StatusCount } from "../_helpers/count-by-status";
 
-type FeedbackStatusFilterProps = {
-  counts: StatusCount[];
+type FeedbackStatusFilterProps<S extends FeedbackStatus> = {
+  counts: StatusCount<S>[];
   /** Null for every status. */
-  value: BoardStatus | null;
-  onChange: (status: BoardStatus | null) => void;
+  value: S | null;
+  onChange: (status: S | null) => void;
 };
 
 /** A badge per status. The one in use has the colour of its status. */
-export function FeedbackStatusFilter({
+export function FeedbackStatusFilter<S extends FeedbackStatus>({
   counts,
   value,
   onChange,
-}: FeedbackStatusFilterProps) {
+}: FeedbackStatusFilterProps<S>) {
   return (
     <div
       role="group"

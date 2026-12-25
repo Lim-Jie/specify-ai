@@ -105,6 +105,13 @@ const refusals: {
     expect: expectNotFound,
   },
   {
+    name: "answers 404 for own Feedback the team has decided on",
+    arrange: () => {
+      reviewApiTables.feedbacks = [feedbackRow({ status: "approved" })];
+    },
+    expect: expectNotFound,
+  },
+  {
     name: "answers 404 for own Feedback already in_progress",
     arrange: () => {
       reviewApiTables.feedbacks = [feedbackRow({ status: "in_progress" })];

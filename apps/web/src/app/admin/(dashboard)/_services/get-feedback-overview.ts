@@ -1,11 +1,17 @@
 import {
   FeedbackStatusEnum,
   type FeedbackStatus,
+  OPEN_FEEDBACK_STATUSES,
 } from "@/app/_domains/feedback";
 import { prisma } from "@workspace/db";
 import { nonInternalOrganizationWhere } from "@/app/_domains/organization";
 
 const WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+
+// Open work nobody has started: New, or approved and waiting.
+const PENDING_STATUSES = OPEN_FEEDBACK_STATUSES.filter(
+  (status) => status !== "in_progress",
+);
 
 const nonInternalFeedbackWhere = {
   project: { organization: nonInternalOrganizationWhere },
@@ -24,13 +30,16 @@ export async function getFeedbackOverview({ now }: GetFeedbackOverviewInput) {
       where: { ...nonInternalFeedbackWhere, createdAt: { gte, lt } },
     });
 
-  const countByStatus = (status: FeedbackStatus) =>
-    prisma.feedback.count({ where: { ...nonInternalFeedbackWhere, status } });
+  const countByStatus = (...statuses: FeedbackStatus[]) =>
+    prisma.feedback.count({
+      where: { ...nonInternalFeedbackWhere, status: { in: statuses } },
+    });
 
   const [
     received,
     previousReceived,
     pending,
+    rejected,
     resolved,
     archived,
     onWebsites,
@@ -38,7 +47,8 @@ export async function getFeedbackOverview({ now }: GetFeedbackOverviewInput) {
   ] = await Promise.all([
     countReceived(windowStart, now),
     countReceived(previousWindowStart, windowStart),
-    countByStatus(FeedbackStatusEnum.enum.new),
+    countByStatus(...PENDING_STATUSES),
+    countByStatus(FeedbackStatusEnum.enum.rejected),
     countByStatus(FeedbackStatusEnum.enum.resolved),
     // Archived is stored as `closed` (see CONTEXT.md).
     countByStatus(FeedbackStatusEnum.enum.closed),
@@ -55,6 +65,7 @@ export async function getFeedbackOverview({ now }: GetFeedbackOverviewInput) {
   return {
     received: { current: received, previous: previousReceived },
     pending,
+    rejected,
     resolved,
     archived,
     bySource: { onWebsites, onVideos },

@@ -1,3 +1,4 @@
+import { FeedbackStatusEnum } from "@/app/_domains/feedback";
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
 import { describe, expect, it, vi } from "vitest";
 
@@ -130,7 +131,7 @@ describe("getVideoFeedbackExport", () => {
   });
 
   it("includes the Video's Feedback of every Status", async () => {
-    const statuses = ["new", "in_progress", "resolved", "closed"];
+    const statuses = FeedbackStatusEnum.options;
     const db = fakeDb({
       feedback: [
         ...statuses.map((status) => feedbackRow({ id: status, status })),
@@ -141,7 +142,7 @@ describe("getVideoFeedbackExport", () => {
     const document = await getVideoFeedbackExport(input, db);
 
     expect(document.feedbacks.map((f) => f.status)).toEqual(statuses);
-    expect(document.count).toBe(4);
+    expect(document.count).toBe(statuses.length);
   });
 
   it("serializes each item with its selection and a one hour screenshot url", async () => {

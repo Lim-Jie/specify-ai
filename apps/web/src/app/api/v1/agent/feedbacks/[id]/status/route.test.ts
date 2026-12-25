@@ -236,6 +236,29 @@ describe("POST /api/v1/agent/feedbacks/[id]/status", () => {
     });
   });
 
+  it.each(["approved", "partially_approved", "rejected"] as const)(
+    "accepts the decision %s, reports it and announces it",
+    async (decision) => {
+      const response = await POST(
+        statusRequest({ status: decision }),
+        routeContext(),
+      );
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({
+        status: decision,
+      });
+      expect(inngestSendDouble).toHaveBeenCalledWith([
+        expect.objectContaining({
+          data: expect.objectContaining({
+            newStatus: decision,
+            previousStatus: "new",
+          }),
+        }),
+      ]);
+    },
+  );
+
   it("fans the change out to the integrations as the agent actor", async () => {
     await POST(statusRequest({ status: "in_progress" }), routeContext());
 

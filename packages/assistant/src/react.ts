@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { init } from "./index.js";
 import type { SpecifyOptions } from "./options.js";
@@ -11,11 +11,44 @@ export function Specify({
   apiOrigin,
   position,
   color,
+  captureDiagnostics,
+  captureRecording,
+  captureScreenshot,
+  narratedRecording,
+  customMetadata,
 }: SpecifyOptions) {
+  // Read at each comment, so an inline object or function, new at each render,
+  // never starts Specify over.
+  const latestMetadata = useRef(customMetadata);
+  useEffect(() => {
+    latestMetadata.current = customMetadata;
+  });
   // Runs only in the browser, after hydration.
   useEffect(() => {
-    const specify = init({ projectId, apiOrigin, position, color });
+    const specify = init({
+      projectId,
+      apiOrigin,
+      position,
+      color,
+      captureDiagnostics,
+      captureRecording,
+      captureScreenshot,
+      narratedRecording,
+      customMetadata() {
+        const current = latestMetadata.current;
+        return typeof current === "function" ? current() : (current ?? {});
+      },
+    });
     return () => specify.destroy();
-  }, [projectId, apiOrigin, position, color]);
+  }, [
+    projectId,
+    apiOrigin,
+    position,
+    color,
+    captureDiagnostics,
+    captureRecording,
+    captureScreenshot,
+    narratedRecording,
+  ]);
   return null;
 }

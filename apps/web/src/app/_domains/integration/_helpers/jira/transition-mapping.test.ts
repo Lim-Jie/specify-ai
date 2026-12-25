@@ -12,6 +12,9 @@ const CATEGORIES = ["new", "indeterminate", "done"];
 describe("resolveJiraStateToWrite", () => {
   const rows: Array<{ status: FeedbackStatus; state: JiraIssueState }> = [
     { status: "new", state: "not_done" },
+    { status: "approved", state: "not_done" },
+    { status: "partially_approved", state: "not_done" },
+    { status: "rejected", state: "done" },
     { status: "in_progress", state: "not_done" },
     { status: "resolved", state: "done" },
     { status: "closed", state: "done" },
@@ -29,14 +32,23 @@ describe("isJiraStatusCategoryMirroring", () => {
     mirrors: boolean;
   }> = [
     { category: "new", status: "new", mirrors: true },
+    { category: "new", status: "approved", mirrors: true },
+    { category: "new", status: "partially_approved", mirrors: true },
+    { category: "new", status: "rejected", mirrors: false },
     { category: "new", status: "in_progress", mirrors: true },
     { category: "new", status: "resolved", mirrors: false },
     { category: "new", status: "closed", mirrors: false },
     { category: "indeterminate", status: "new", mirrors: true },
+    { category: "indeterminate", status: "approved", mirrors: true },
+    { category: "indeterminate", status: "partially_approved", mirrors: true },
+    { category: "indeterminate", status: "rejected", mirrors: false },
     { category: "indeterminate", status: "in_progress", mirrors: true },
     { category: "indeterminate", status: "resolved", mirrors: false },
     { category: "indeterminate", status: "closed", mirrors: false },
     { category: "done", status: "new", mirrors: false },
+    { category: "done", status: "approved", mirrors: false },
+    { category: "done", status: "partially_approved", mirrors: false },
+    { category: "done", status: "rejected", mirrors: true },
     { category: "done", status: "in_progress", mirrors: false },
     { category: "done", status: "resolved", mirrors: true },
     { category: "done", status: "closed", mirrors: true },

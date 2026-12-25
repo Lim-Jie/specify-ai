@@ -19,7 +19,7 @@ export function FeedbackStatusPill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium",
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium whitespace-nowrap",
         appearance.pillClassName,
         className,
       )}

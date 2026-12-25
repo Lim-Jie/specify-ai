@@ -45,6 +45,7 @@ function toTimelineMarker(
 ): VideoTimelineMarker {
   let colorClassName = isOwn ? "bg-foreground" : "bg-foreground/50";
   if (isHiddenByDefault(feedback.status)) colorClassName = "bg-success";
+  if (feedback.status === "rejected") colorClassName = "bg-destructive";
   return {
     id: feedback.id,
     startMs: feedback.startMs,
@@ -75,7 +76,7 @@ export function ReviewWorkspace({
   initialFeedbackId,
   onPlaybackError,
 }: ReviewWorkspaceProps) {
-  // A `?feedback=` link opens on that card, revealed even when resolved.
+  // A `?feedback=` link opens on that card, revealed even when it is hidden.
   const [initialFeedback] = useState(() =>
     data.feedback.find((item) => item.id === initialFeedbackId),
   );

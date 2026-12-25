@@ -1,4 +1,4 @@
-import type { FeedbackItem } from "@workspace/widget-core";
+import type { DiagnosticTrail, FeedbackItem } from "@workspace/widget-core";
 
 import { createListeners, isSameState } from "./state.js";
 import type { WidgetState } from "./state.js";
@@ -38,6 +38,11 @@ export type HostedWidget = Widget & {
     anchor: HTMLElement,
     onClose: () => void,
   ) => () => void;
+  /**
+   * The Diagnostic Trail as of now, for a Feedback that the code running the
+   * Widget sends itself. `undefined` with `captureDiagnostics: false`.
+   */
+  readDiagnosticTrail: () => DiagnosticTrail | undefined;
 };
 
 export function createInertWidget(): HostedWidget {
@@ -51,6 +56,7 @@ export function createInertWidget(): HostedWidget {
     showPins: true,
     subscribe: () => () => undefined,
     openComment: () => () => undefined,
+    readDiagnosticTrail: () => undefined,
     destroy: () => undefined,
   };
 }

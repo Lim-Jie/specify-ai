@@ -22,6 +22,7 @@ export { hasOpenPin, numberPins, readPinBox, resolveTarget } from "./pins.js";
 export { focusPicture } from "./focus-picture.js";
 export { createPictureViewer, PICTURE_VIEWER_CSS } from "./picture-viewer.js";
 export type { PictureViewer, ViewerPicture } from "./picture-viewer.js";
+export { readScriptSwitches } from "./script-options.js";
 export type {
   CreateToolbar,
   Theme,
