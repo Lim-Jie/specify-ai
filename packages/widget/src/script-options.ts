@@ -3,6 +3,20 @@ export const SCRIPT_FILE_NAME = "widget.iife.js";
 
 type AttributeSource = Pick<Element, "getAttribute">;
 
+/** The switches written on the script tag: on unless one reads `false`. */
+export function readScriptSwitches(script: AttributeSource) {
+  const read = (name: string) => {
+    const value = script.getAttribute(name);
+    return value === null ? undefined : value.trim() !== "false";
+  };
+  return {
+    captureDiagnostics: read("data-capture-diagnostics"),
+    captureRecording: read("data-capture-recording"),
+    captureScreenshot: read("data-capture-screenshot"),
+    narratedRecording: read("data-narrated-recording"),
+  };
+}
+
 /**
  * Maps the `data-*` attributes of the script tag to `init` options. Returns
  * `null` without `data-project-id`, so the script waits for a manual `init`.
@@ -21,22 +35,7 @@ export function readScriptOptions(
   if (color !== null) options.color = color;
   const position = script.getAttribute("data-position");
   if (position !== null) options.position = position;
-  const captureDiagnostics = script.getAttribute("data-capture-diagnostics");
-  if (captureDiagnostics !== null) {
-    options.captureDiagnostics = captureDiagnostics.trim() !== "false";
-  }
-  const captureRecording = script.getAttribute("data-capture-recording");
-  if (captureRecording !== null) {
-    options.captureRecording = captureRecording.trim() !== "false";
-  }
-  const captureScreenshot = script.getAttribute("data-capture-screenshot");
-  if (captureScreenshot !== null) {
-    options.captureScreenshot = captureScreenshot.trim() !== "false";
-  }
-  const narratedRecording = script.getAttribute("data-narrated-recording");
-  if (narratedRecording !== null) {
-    options.narratedRecording = narratedRecording.trim() !== "false";
-  }
+  Object.assign(options, readScriptSwitches(script));
   return options;
 }
 
