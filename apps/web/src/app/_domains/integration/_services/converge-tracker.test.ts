@@ -485,6 +485,27 @@ describe("convergeTracker on GitHub", () => {
     expect(convergence.statuses.get("feedback_1")).toBe("rejected");
   });
 
+  it("reopens an Issue that was closed just before its Feedback's approval reached GitHub", async () => {
+    // Approved needs the state New has, so only the state that the early
+    // webhook found shows that there is something to write.
+    const convergence = seedGitHub("approved", "open", "new");
+    const { writer, writes } = fakeGitHubWriter();
+
+    await applyObservedIssueState(
+      { reference: githubReference },
+      githubReader("closed"),
+      convergence,
+    );
+    await convergeTracker({ feedbackId: "feedback_1" }, writer, convergence);
+
+    expect(writes).toEqual([{ state: "open" }]);
+    expect(convergence.statuses.get("feedback_1")).toBe("approved");
+    expect(convergence.links.get("link_1")).toMatchObject({
+      mirroredStatus: "approved",
+      issueState: { issueState: "open" },
+    });
+  });
+
   it("records a closed Issue as converged when Resolved becomes Archived", async () => {
     const convergence = seedGitHub("closed", "closed", "resolved");
     const { writer, writes } = fakeGitHubWriter();

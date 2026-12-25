@@ -12,7 +12,7 @@ import { getLinearClient } from "./linear-client";
 import { LinearRequestError } from "./linear-request-error";
 import { getValidLinearAccessToken } from "./token-access";
 
-/** Linear behind Status convergence: one Status per state type (ADR-0025). */
+/** Linear behind Status convergence: a state type may mirror several Statuses (ADR-0025). */
 export function linearTrackerAdapter(
   db: typeof prisma = prisma,
 ): TrackerAdapter<"linear"> & TrackerWriter<"linear"> {
