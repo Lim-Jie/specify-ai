@@ -10,7 +10,7 @@ const TRAIL: DiagnosticTrail = {
 };
 
 const SUBJECT: CommentSubject = {
-  data: { pageUrl: "https://site.test/checkout" },
+  data: { pageUrl: new URL("/checkout", window.location.href).href },
   target: null,
   element: null,
   selection: null,
@@ -51,6 +51,7 @@ function send(readDiagnosticTrail?: () => DiagnosticTrail | undefined) {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/checkout#pay");
   vi.stubGlobal("fetch", fetchDouble);
 });
 
@@ -68,6 +69,14 @@ describe("createCommentSender", () => {
       voiceConversationId: "conversation_1",
       diagnosticTrail: TRAIL,
     });
+  });
+
+  it("leaves them out when the User has another page open", async () => {
+    window.history.replaceState(null, "", "/pricing");
+
+    await send(() => TRAIL);
+
+    expect(sentComment()).not.toHaveProperty("diagnosticTrail");
   });
 
   it("sends the comment without them where the site turned them off", async () => {

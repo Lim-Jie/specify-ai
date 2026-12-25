@@ -9,6 +9,7 @@ import type {
 } from "@workspace/widget-core";
 import type { ElementSummary } from "@workspace/voice-protocol";
 
+import { isSamePage } from "../page-url.js";
 import type { AssistantInput } from "../start.js";
 import type { Band } from "./capture.js";
 import { holdsPrivateText, MASKED } from "./element-text.js";
@@ -139,7 +140,7 @@ type Sender = {
   apiOrigin: string;
   reviewerToken: string;
   conversationId: () => string;
-  readDiagnosticTrail?: AssistantInput["readDiagnosticTrail"];
+  readDiagnosticTrail: AssistantInput["readDiagnosticTrail"];
 };
 
 /** Saves a comment through the Widget's own API and answers its Feedback id. */
@@ -155,6 +156,8 @@ export function createCommentSender({
     { data, said, screenshot, suggestion }: CommentSubject,
     { title, comment, requestType }: DraftContent,
   ) => {
+    // It is of the page the User has open. The assistant may be on another.
+    const isTheirPage = isSamePage(data.pageUrl, window.location.href);
     const payload = {
       ...data,
       // A Feedback is one text, named by its first line.
@@ -162,7 +165,7 @@ export function createCommentSender({
       requestType,
       ...said,
       voiceConversationId: conversationId(),
-      diagnosticTrail: readDiagnosticTrail?.(),
+      diagnosticTrail: isTheirPage ? readDiagnosticTrail?.() : undefined,
       ...(suggestion && {
         suggestedChanges: suggestion.changes,
         metadata: { ...data.metadata, [MADE_ON]: suggestion.madeOn },
