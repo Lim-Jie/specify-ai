@@ -221,9 +221,11 @@ export function createPageHandlers({
     async inspect({ ref }) {
       await view.ready;
       const element = find(ref);
-      const inspected = tryOut.inspect(element);
+      tryOut.requireBase();
+      // A part revealed on scroll is blank until it is in view, and so would
+      // be the picture before the change, which starts here.
       await bringIntoView(element);
-      return inspected;
+      return tryOut.inspect(element);
     },
 
     async tryChanges({ edits }) {
@@ -231,9 +233,11 @@ export function createPageHandlers({
       const [first] = edits;
       const target = first && ("target" in first ? first.target : first.ref);
       const element = target ? find(target) : null;
-      await tryOut.prepare();
-      // It is seen to go there before it changes anything.
+      tryOut.requireBase();
+      // It is seen to go there before it changes anything, and a part
+      // revealed on scroll is shown in the picture before the change.
       if (element) await bringIntoView(element);
+      await tryOut.prepare();
       const { subject, changes, added } = tryOut.try(edits, find);
       if (subject && subject !== element) await bringIntoView(subject);
       return { changes, added };

@@ -1,4 +1,5 @@
 import { fitsDescription } from "./element-context.js";
+import { hasPrivateName } from "./private-text.js";
 
 export type SelectorStrategies = {
   dataTestId?: string;
@@ -183,6 +184,9 @@ export function generateSelectors(el: Element): {
   strategies: SelectorStrategies;
 } {
   const strategies: SelectorStrategies = {};
+  // A selector is sent with the comment, and these two hold text of the page.
+  const readName = (attribute: "placeholder" | "aria-label") =>
+    hasPrivateName(el) ? null : el.getAttribute(attribute);
 
   // 1. data-testid
   const testId = el.getAttribute("data-testid");
@@ -213,7 +217,7 @@ export function generateSelectors(el: Element): {
   }
 
   // 4. placeholder
-  const placeholder = el.getAttribute("placeholder");
+  const placeholder = readName("placeholder");
   if (placeholder && /^(input|textarea)$/i.test(el.tagName)) {
     const tag = el.tagName.toLowerCase();
     const selector = `${tag}[placeholder="${CSS.escape(placeholder)}"]`;
@@ -223,7 +227,7 @@ export function generateSelectors(el: Element): {
   }
 
   // 5. aria-label
-  const ariaLabel = el.getAttribute("aria-label");
+  const ariaLabel = readName("aria-label");
   if (ariaLabel) {
     const tag = el.tagName.toLowerCase();
     const selector = `${tag}[aria-label="${CSS.escape(ariaLabel)}"]`;

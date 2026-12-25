@@ -1,5 +1,7 @@
 // What an element is to somebody describing the page aloud.
 
+import { FIELDS, hasPrivateName, PICKERS } from "@workspace/widget-core";
+
 export type ElementKind = {
   role: string;
   /**
@@ -84,6 +86,13 @@ function isRepeatedBox(element: Element) {
   );
 }
 
+/** Whether a field is only the box around its input, as that of a combobox may be. */
+function isBoxOfInput(element: Element) {
+  const input = element.matches(FIELDS) ? element.querySelector("input") : null;
+  // One in an editor is part of what the User wrote.
+  return input !== null && !hasPrivateName(input);
+}
+
 /** Null for an element that only lays out others. */
 export function kindOf(element: Element): ElementKind | null {
   const tag = element.tagName.toLowerCase();
@@ -91,10 +100,12 @@ export function kindOf(element: Element): ElementKind | null {
 
   if (tag === "input") return inputKind(element);
   if (tag === "textarea") return { role: "input", type: "field" };
-  if (tag === "select") return { role: "select", type: "field" };
-  if (element.matches('[contenteditable=""], [contenteditable="true"]')) {
-    return { role: "input", type: "field" };
+  if (isBoxOfInput(element)) return null;
+  if (tag === "select" || element.matches(PICKERS)) {
+    return { role: "select", type: "field" };
   }
+  // An editor, with whatever it allows.
+  if (element.matches(FIELDS)) return { role: "input", type: "field" };
 
   if (NAMED_ROLES.includes(role)) return { role, type: "name" };
   if (tag === "a" && element.hasAttribute("href")) {

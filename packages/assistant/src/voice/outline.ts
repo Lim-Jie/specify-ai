@@ -1,12 +1,17 @@
 import { MAX_RPC_PAYLOAD_BYTES } from "@workspace/voice-protocol";
-import { redactUrl } from "@workspace/widget-core";
+import {
+  hasPrivateName,
+  isInField,
+  isMasked,
+  redactUrl,
+} from "@workspace/widget-core";
 
+import { toHex } from "./colour.js";
 import { kindOf } from "./element-kind.js";
 import type { ElementRefs } from "./element-refs.js";
 import {
   hasOwnText,
   isInline,
-  isMasked,
   readFieldName,
   readGroupName,
   readMediaName,
@@ -64,6 +69,16 @@ function describe(element: Element, context: VisitContext) {
   return { ...kind, text: readGroupName(element) };
 }
 
+/** Whether a label is the name of the control it is for, which tells its text. */
+function namesItsControl(label: Element, context: VisitContext) {
+  const control = "control" in label ? (label.control as Element | null) : null;
+  if (!control) return false;
+  // Sites hide a radio or a file input and draw its label instead.
+  const visibility = visibilityOf(control, styleOf(control));
+  const isTold = visibility === "shown" || visibility === "faded";
+  return isTold && describe(control, context)?.text === readText(label);
+}
+
 function createVisitor() {
   let visited = 0;
 
@@ -76,7 +91,7 @@ function createVisitor() {
     if (visited > MAX_VISITED) return [];
     const style = styleOf(element);
     const visibility = visibilityOf(element, style);
-    if (visibility === "hidden") return [];
+    if (visibility === "hidden" || visibility === "clipped") return [];
 
     const inline = isInline(style);
     const told = context.told === "inline" && !inline ? "none" : context.told;
@@ -110,11 +125,10 @@ function createVisitor() {
     }
     if (element.tagName === "svg") return [];
 
-    // The name of its field says the same.
-    if (element.tagName === "LABEL" && "control" in element) {
+    if (element.tagName === "LABEL" && namesItsControl(element, inner)) {
       return visitChildren(element, { ...inner, told: "all" });
     }
-    if (told === "none" && hasOwnText(element)) {
+    if (told === "none" && hasOwnText(element) && !isInField(element)) {
       return [
         {
           ...entry,
@@ -140,9 +154,9 @@ function columnOf(left: number, width: number, viewWidth: number) {
 
 function fieldDetails(element: Element) {
   if (element.tagName === "SELECT") {
-    const options = isMasked(element)
-      ? []
-      : [...element.querySelectorAll("option")].slice(0, 8);
+    const options = [...element.querySelectorAll("option")]
+      .filter((option) => !isMasked(option))
+      .slice(0, 8);
     return options.length
       ? `options: ${options.map((option) => option.text.trim()).join(", ")}`
       : "";
@@ -153,7 +167,7 @@ function fieldDetails(element: Element) {
 
 function linkTarget(element: Element) {
   const href = element.getAttribute("href");
-  if (!href || isMasked(element)) return "";
+  if (!href || hasPrivateName(element)) return "";
   try {
     const { baseURI } = element.ownerDocument;
     // A link to `#top` repeats the page's own address, secrets included.
@@ -173,27 +187,20 @@ function clip(text: string, length: number) {
 }
 
 function isTransparent(color: string) {
-  return color === "transparent" || /,\s*0\)$/.test(color);
+  return color === "transparent" || /[,/]\s*0\)$/.test(color);
 }
 
-function toHex(color: string) {
-  const channels = /^rgba?\((\d+), (\d+), (\d+)(?:, 1)?\)$/.exec(color);
-  if (!channels) return color;
-  return `#${channels
-    .slice(1, 4)
-    .map((channel) => Number(channel).toString(16).padStart(2, "0"))
-    .join("")}`;
-}
+const colourOf = (value: string) => toHex(value) ?? value;
 
 /** The looks a reviewer may ask to change. */
 function describeLooks(element: Element, full: boolean) {
   const style = styleOf(element);
   const looks = [
-    `color ${toHex(style.color)}`,
+    `color ${colourOf(style.color)}`,
     `font ${style.fontSize}/${style.fontWeight}`,
   ];
   if (!isTransparent(style.backgroundColor)) {
-    looks.push(`background ${toHex(style.backgroundColor)}`);
+    looks.push(`background ${colourOf(style.backgroundColor)}`);
   }
   if (full) {
     looks.push(
@@ -204,7 +211,7 @@ function describeLooks(element: Element, full: boolean) {
     );
     if (style.borderTopWidth !== "0px") {
       looks.push(
-        `border ${style.borderTopWidth} ${toHex(style.borderTopColor)}`,
+        `border ${style.borderTopWidth} ${colourOf(style.borderTopColor)}`,
       );
     }
   }

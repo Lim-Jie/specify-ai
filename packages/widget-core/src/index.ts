@@ -90,6 +90,18 @@ export {
 } from "./utils/selector.js";
 export type { SelectorStrategies } from "./utils/selector.js";
 export { captureElementContext } from "./utils/element-context.js";
+export {
+  BLOCK_ATTRIBUTE,
+  FIELDS,
+  hasPrivateName,
+  holdsPrivateText,
+  isInField,
+  isMasked,
+  MASK_ATTRIBUTE,
+  MASKED,
+  PICKERS,
+  TEXT_FIELDS,
+} from "./utils/private-text.js";
 export type { ElementContext } from "./utils/element-context.js";
 export { getBrowserInfo } from "./utils/browser.js";
 export { splitComment } from "./utils/comment-parts.js";

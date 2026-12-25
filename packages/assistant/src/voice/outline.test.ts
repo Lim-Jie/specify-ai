@@ -79,6 +79,93 @@ describe("readOutline", () => {
     expect(outline).not.toContain("Shop");
   });
 
+  describe("a form whose controls are buttons, as Radix makes them", () => {
+    const FORM = `
+      <label for="size">Size</label>
+      <button type="button" role="combobox" id="size"><span>Large</span><svg></svg></button>
+      <button type="button" role="checkbox" id="terms"><svg></svg></button>
+      <label for="terms">Accept terms</label>
+      <button type="button" role="switch" id="mode"><span></span></button>
+      <label for="mode">Dark mode</label>`;
+
+    it("names each control by its label, never by the value picked", () => {
+      const { outline } = read(FORM);
+      for (const line of [
+        'select "Size"',
+        'checkbox "Accept terms"',
+        'switch "Dark mode"',
+      ]) {
+        expect(outline).toContain(line);
+      }
+      expect(outline).not.toContain("Large");
+    });
+
+    it("finds a control by its label", () => {
+      const { outline } = read(FORM, { query: "accept terms" });
+      expect(outline).toContain('checkbox "Accept terms"');
+    });
+  });
+
+  it("reads the input in the box of a combobox or a one-time code, and nothing else in it", () => {
+    const { outline } = read(`
+      <label for="city">City</label>
+      <div role="combobox">Ipoh <button aria-label="Remove Ipoh">x</button><input id="city" value="Ipoh"></div>
+      <div role="combobox"><input placeholder="Search products"></div>
+      <div data-input-otp-container><div>4</div><div><input aria-label="Code"></div></div>`);
+    for (const line of [
+      'input "City"',
+      'input "Search products"',
+      'input "Code"',
+    ]) {
+      expect(outline).toContain(line);
+    }
+    expect(outline).not.toMatch(/Ipoh|text/);
+  });
+
+  it("keeps the label of a control that is out of sight", () => {
+    const { outline } = read(`
+      <input type="radio" id="monthly" style="display: none">
+      <label for="monthly">Monthly</label>`);
+    expect(outline).toContain('text "Monthly"');
+  });
+
+  it("tells a modern colour the way the rest of the assistant does", () => {
+    showPage('<p id="text" style="color: rgb(29, 78, 216)">Hello</p>');
+    const { outline } = readOutline(document, createElementRefs(), {
+      within: pick("#text"),
+    });
+    expect(outline).toContain("color #1D4ED8");
+  });
+
+  it("names an icon button by its text for screen readers, which it leaves out elsewhere", () => {
+    showPage(`
+      <button><svg></svg><span class="sr-only">Close</span></button>
+      <h2 class="sr-only">Navigation</h2>`);
+    // Clipped to a pixel, as the class does on a real page.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const size = this.matches(".sr-only") ? 1 : 30;
+        return DOMRect.fromRect({ width: size, height: size });
+      },
+    );
+    for (const element of document.querySelectorAll(".sr-only")) {
+      (element as HTMLElement).style.overflow = "hidden";
+    }
+    const refs = createElementRefs();
+    const found = readOutline(document, refs, { query: "close" }).outline;
+    expect(found).toContain('button "Close"');
+    expect(readOutline(document, refs).outline).not.toContain("Navigation");
+  });
+
+  it("keeps the text of a label that names nothing it is for", () => {
+    const { outline } = read(`
+      <label for="nowhere">Shipping</label>
+      <label for="q">Find a product</label><input id="q" aria-label="Search">`);
+    expect(outline).toContain('text "Shipping"');
+    expect(outline).toContain('text "Find a product"');
+    expect(outline).toContain('input "Search"');
+  });
+
   it("says so when a query finds nothing", () => {
     const { outline } = read("<p>Text</p>", { query: "zebra" });
     expect(outline).toContain('Nothing on this page matches "zebra"');
@@ -87,21 +174,28 @@ describe("readOutline", () => {
 
 describe("what stays private", () => {
   const SECRETS =
-    /Siti|private@|hunter2|4111|typed note|rich secret|blocked words|masked alt|siti-nurhaliza|Private choice/;
+    /Siti|private@|hunter2|4111|typed note|rich secret|plain secret|blocked words|masked alt|siti-nurhaliza|Private choice/;
   const PAGE = `
     <section id="all">
       <p data-specify-mask>Account of Siti</p>
       <a data-specify-mask href="/users/siti-nurhaliza">Siti</a>
       <div data-specify-mask><img alt="masked alt" src="/siti.jpg"></div>
       <button>Open <span data-specify-mask>Siti</span></button>
+      <button aria-label="Message Siti"><b data-specify-mask>Siti</b></button>
+      <a href="mailto:siti-nurhaliza@person.com"><b data-specify-mask>Siti</b></a>
+      <svg role="img"><g data-specify-mask><title>Siti</title></g></svg>
+      <div role="button"><div contenteditable="true"><img alt="Siti" src="/siti-nurhaliza.jpg"></div></div>
+      <button aria-haspopup="listbox"><span>Siti</span></button>
       <div data-specify-block><p>blocked words</p></div>
       <label>Email <input type="email" value="private@person.com"></label>
       <input type="password" name="pw" value="hunter2">
       <input name="card" autocomplete="cc-number" value="4111111111111111">
       <textarea name="note">typed note</textarea>
       <select data-specify-mask name="choice"><option>Private choice</option></select>
+      <select name="friend"><option data-specify-mask>Siti</option><option>Nobody</option></select>
       <div contenteditable="true">rich secret</div>
       <div contenteditable="plaintext-only">rich secret</div>
+      <div contenteditable="plaintext-only"><p>plain secret</p></div>
     </section>`;
 
   it("never shows in the outline", () => {
@@ -109,6 +203,22 @@ describe("what stays private", () => {
     expect(outline).toContain("[masked]");
     expect(outline).toContain('input "pw"');
     expect(outline).not.toMatch(SECRETS);
+  });
+
+  it("keeps the name of a form with a private field", () => {
+    const { outline } = read(`
+      <form aria-label="Checkout">
+        <input data-specify-mask placeholder="Siti"><button>Pay</button>
+      </form>`);
+    expect(outline).toContain('form "Checkout"');
+    expect(outline).not.toContain("Siti");
+  });
+
+  it("reads an editor as a field, whatever it holds", () => {
+    const { outline } = read(`
+      <div contenteditable="plaintext-only" aria-label="Note"><p>plain secret</p></div>`);
+    expect(outline).toContain('input "Note"');
+    expect(outline).not.toContain("plain secret");
   });
 
   it("tells the choices of a field, never the one made", () => {

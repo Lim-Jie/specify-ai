@@ -1,4 +1,5 @@
 import {
+  hasPrivateName,
   isGeneratedId,
   isUniqueIn,
   isUnstableClass,
@@ -44,8 +45,10 @@ export function generateSelectors(element: Element): {
       : undefined;
   const isField = /^(input|textarea|select)$/.test(tag);
   const name = isField ? attribute("name") : null;
-  const placeholder = isField ? attribute("placeholder") : null;
-  const ariaLabel = attribute("aria-label");
+  // A selector leaves the page, and these two hold text of it.
+  const isPrivate = hasPrivateName(element);
+  const placeholder = isField && !isPrivate ? attribute("placeholder") : null;
+  const ariaLabel = isPrivate ? null : attribute("aria-label");
   const classes = [...element.classList]
     .filter((className) => !isUnstableClass(className))
     .map((className) => `.${CSS.escape(className)}`)

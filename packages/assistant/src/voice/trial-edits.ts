@@ -1,15 +1,10 @@
 import type { SuggestedChange, TrialEdit } from "@workspace/voice-protocol";
 import { MAX_ADDED_HTML_LENGTH } from "@workspace/voice-protocol";
+import { holdsPrivateText, isMasked, MASKED } from "@workspace/widget-core";
 
 import { toHex } from "./colour.js";
 import { labelOf } from "./element-summary.js";
-import {
-  isInline,
-  isMasked,
-  MASKED,
-  readText,
-  styleOf,
-} from "./element-text.js";
+import { isInline, readText, styleOf } from "./element-text.js";
 import { PageError } from "./rpc-reply.js";
 import { buildTrialElements, isSafeValue } from "./trial-html.js";
 
@@ -136,7 +131,7 @@ function textStep(element: Element, text: string): Step {
       element,
       kind: "text",
       property: null,
-      before: was,
+      before: isMasked(element) ? MASKED : was,
       after: text,
       apply: () => element.setAttribute(attribute, text),
       revert() {
@@ -153,7 +148,8 @@ function textStep(element: Element, text: string): Step {
     element,
     kind: "text",
     property: null,
-    before: isMasked(element) ? MASKED : before || null,
+    // Raw text: a private part inside would come out as it is.
+    before: holdsPrivateText(element) ? MASKED : before || null,
     after: text,
     // The site may still hold on to these nodes, so they stay and only say
     // something else.
