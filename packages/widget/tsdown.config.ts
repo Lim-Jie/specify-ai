@@ -45,7 +45,9 @@ const IIFE_MAX_BYTES = 155_000;
 // Raised to 100,000 for the secrets hidden in the page address it records, at
 // 99,077 bytes with the redaction it bundles from widget-core, with room for
 // small fixes.
-const RECORDER_MAX_BYTES = 100_000;
+// Raised to 107,000 at 105,293 bytes for the rules that keep masked attributes,
+// web components and frames out of a Recording, with room for small fixes.
+const RECORDER_MAX_BYTES = 107_000;
 
 function checkCeiling(outDir: string, fileName: string, maxBytes: number) {
   const file = readFileSync(join(outDir, fileName));
