@@ -1,4 +1,4 @@
-import { redactUrl } from "../diagnostics/redact.js";
+import { isRedacted, redactUrl } from "../diagnostics/redact.js";
 import { withoutAccessParam } from "./token.js";
 
 /**
@@ -23,8 +23,7 @@ function isTrackingParam(name: string) {
 /** What two addresses of one page share, or the address itself when it is not one. */
 function pageKey(href: string) {
   try {
-    // A saved address has its secrets hidden, the page's own still has them.
-    const url = new URL(redactPageUrl(href));
+    const url = new URL(withoutAccessParam(href));
     const params = [...url.searchParams].filter(
       ([name]) => !isTrackingParam(name),
     );
@@ -41,5 +40,7 @@ function pageKey(href: string) {
  * site routes with it, as in `#/pricing`, and `utm_` tags never do.
  */
 export function isSamePage(a: string, b: string) {
-  return pageKey(a) === pageKey(b);
+  if (!isRedacted(a) && !isRedacted(b)) return pageKey(a) === pageKey(b);
+  // A saved address has its secrets hidden, the page's own still has them.
+  return pageKey(redactUrl(a)) === pageKey(redactUrl(b));
 }

@@ -1,3 +1,4 @@
+import { isComposing } from "@workspace/widget-core";
 import type { Labels } from "@workspace/widget-core";
 
 import { confirmOnSecondPress } from "./narrated-confirm.js";
@@ -164,7 +165,7 @@ export function createNarratedCard(
     progressText.textContent = text;
   }
   card.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
+    if (event.key !== "Escape" || isComposing(event)) return;
     // A take is only dropped by "Discard", asked twice, never by a stray key;
     // a send in flight is not abandoned from the keyboard either.
     if (shown && TAKE_MODES.has(shown) && !closable) return;

@@ -2,6 +2,7 @@ import {
   ApiError,
   isAccessRequested,
   readReviewerToken,
+  redactPageUrl,
   storeReviewerToken,
   withoutAccessParam,
 } from "@workspace/widget-core";
@@ -26,7 +27,7 @@ function clearAccessRequest() {
 /** False only when the dashboard says so, and not when it cannot be reached. */
 async function isTokenAccepted(client: AccessInput["client"], token: string) {
   try {
-    await client.getFeedback(token, window.location.href);
+    await client.getFeedback(token, redactPageUrl(window.location.href));
     return true;
   } catch (error) {
     return !(error instanceof ApiError && error.status === 403);

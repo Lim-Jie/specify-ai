@@ -1,5 +1,7 @@
 // What survives a full page load, so the conversation goes on by itself.
 
+import { redactPageUrl } from "@workspace/widget-core";
+
 const STORAGE_KEY = "specify_assistant";
 const MAX_KEPT_LINES = 300;
 
@@ -21,7 +23,10 @@ export type StoredSession = {
   muted: boolean;
   /** Whether the Spectator view was open. */
   watching?: boolean;
-  /** The page the assistant was on, null before its view has loaded. */
+  /**
+   * The page the assistant was on, null before its view has loaded. One with a
+   * secret in its address is not kept: the view opens on the User's page again.
+   */
   aiUrl: string | null;
   lines: TranscriptLine[];
 };
@@ -51,13 +56,17 @@ export function readSession(projectId: string): StoredSession | null {
   }
 }
 
+const holdsSecret = (address: string) => redactPageUrl(address) !== address;
+
 export function writeSession(session: StoredSession) {
+  const { aiUrl, lines } = session;
   try {
     window.sessionStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
         ...session,
-        lines: session.lines.slice(-MAX_KEPT_LINES),
+        aiUrl: aiUrl !== null && holdsSecret(aiUrl) ? null : aiUrl,
+        lines: lines.slice(-MAX_KEPT_LINES),
       }),
     );
   } catch {

@@ -1,4 +1,5 @@
 import { MAX_RPC_PAYLOAD_BYTES } from "@workspace/voice-protocol";
+import { redactUrl } from "@workspace/widget-core";
 
 import { kindOf } from "./element-kind.js";
 import type { ElementRefs } from "./element-refs.js";
@@ -154,8 +155,10 @@ function linkTarget(element: Element) {
   const href = element.getAttribute("href");
   if (!href || isMasked(element)) return "";
   try {
-    const url = new URL(href, element.ownerDocument.baseURI);
-    const local = url.origin === new URL(element.ownerDocument.baseURI).origin;
+    const { baseURI } = element.ownerDocument;
+    // A link to `#top` repeats the page's own address, secrets included.
+    const url = new URL(redactUrl(new URL(href, baseURI).toString()));
+    const local = url.origin === new URL(baseURI).origin;
     const address = local
       ? `${url.pathname}${url.search}${url.hash}`
       : url.toString();

@@ -58,6 +58,17 @@ describe("readOutline", () => {
     expect(outline).not.toMatch(/Hidden words|Start feedback|secretScript/);
   });
 
+  it("hides the secrets a link carries, the page's own in one to an anchor", () => {
+    window.history.replaceState(null, "", "/reset?token=abc");
+    const { outline } = read(
+      `<a href="#top">Top</a><a href="/join?invite_token=xyz&team=7">Join</a>`,
+    );
+    window.history.replaceState(null, "", "/");
+    expect(outline).toContain("to /reset?token=%5Bredacted%5D#top");
+    expect(outline).toContain("to /join?invite_token=%5Bredacted%5D&team=7");
+    expect(outline).not.toMatch(/abc|xyz/);
+  });
+
   it("keeps only what matches a query, with what it sits in", () => {
     const { outline } = read(
       `<nav aria-label="Main"><a href="/a">About</a><a href="/s">Shop</a></nav>`,

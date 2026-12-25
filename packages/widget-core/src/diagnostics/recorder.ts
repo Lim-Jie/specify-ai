@@ -8,7 +8,7 @@ import type {
   DiagnosticTrail,
   NetworkEntry,
 } from "../types.js";
-import { redactUrl } from "./redact.js";
+import { createAddressRedactor, redactUrl } from "./redact.js";
 
 const CONSOLE_LEVELS: ConsoleLevel[] = [
   "log",
@@ -51,9 +51,9 @@ export type DiagnosticsRecorderOptions = {
 /**
  * Framework-agnostic recorder that patches `console`, `fetch` and
  * `XMLHttpRequest`, and listens for errors nobody caught, to keep a bounded,
- * in-memory tail of console and network activity. The React layer owns its lifecycle (start on mount, stop on
- * unmount). Recording failures are always swallowed — instrumentation must
- * never break the host page.
+ * in-memory tail of console and network activity. The React layer owns its
+ * lifecycle (start on mount, stop on unmount). Recording failures are always
+ * swallowed — instrumentation must never break the host page.
  */
 export function createDiagnosticsRecorder(
   options: DiagnosticsRecorderOptions,
@@ -289,7 +289,9 @@ export function createDiagnosticsRecorder(
 }
 
 function serializeArgs(args: unknown[], maxBytes: number): string {
-  const message = args.map(serializeArg).join(" ");
+  const text = args.map(serializeArg).join(" ");
+  // A router's "no route matched", for one, names the page it was on.
+  const message = createAddressRedactor(window.location.href)?.(text) ?? text;
   if (message.length <= maxBytes) return message;
   return `${message.slice(0, maxBytes)}… [truncated]`;
 }

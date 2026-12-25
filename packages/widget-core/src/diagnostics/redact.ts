@@ -66,3 +66,25 @@ export function redactUrl(rawUrl: string): string {
     return rawUrl;
   }
 }
+
+/** Whether `redactUrl` has hidden a value in this address before. */
+export function isRedacted(address: string) {
+  return address.includes(encodeURIComponent(REDACTED));
+}
+
+/**
+ * What hides the secrets of `address` in a text that repeats its query or its
+ * fragment, as a link to `#top` does once it is made whole. Null when the
+ * address has none.
+ */
+export function createAddressRedactor(address: string) {
+  const { search, hash } = new URL(address);
+  const safe = new URL(redactUrl(address));
+  const hidden = [
+    { from: search, to: safe.search },
+    { from: hash, to: safe.hash },
+  ].filter(({ from, to }) => from !== to);
+  if (hidden.length === 0) return null;
+  return (text: string) =>
+    hidden.reduce((safer, { from, to }) => safer.replaceAll(from, to), text);
+}

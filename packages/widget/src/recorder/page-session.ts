@@ -1,5 +1,5 @@
 import type { eventWithTime, mutationData } from "@rrweb/types";
-import { redactPageUrl } from "@workspace/widget-core";
+import { createAddressRedactor } from "@workspace/widget-core";
 
 // What a Recording says about its page session, and what an rrweb event costs
 // the buffer. Plain data in and out, so it is tested without a browser.
@@ -20,7 +20,6 @@ export const PAGE_SESSION_TAG = "specify/page-session";
 
 // rrweb's EventType values; `@rrweb/types` is a types-only dependency here.
 const FULL_SNAPSHOT = 2;
-const META = 4;
 const CUSTOM = 5;
 // rrweb's IncrementalSource of a DOM mutation.
 const MUTATION_SOURCE = 0;
@@ -99,24 +98,19 @@ export function markPageSessions<E extends { type: number; timestamp: number }>(
 }
 
 /**
- * The event, with the secrets of the page address hidden when it is the meta
- * event that opens each snapshot, as a reset or sign-in link carries them.
+ * The event, with the secrets of the page address hidden wherever it repeats
+ * them: the meta event that opens each snapshot names the page, and rrweb makes
+ * every link whole, so one to `#top` carries the page's query too.
  */
-export function withRedactedHref<E extends { type: number; data?: unknown }>(
+export function withoutPageSecrets<E extends object>(
   event: E,
+  pageHref: string,
 ): E {
-  const { data } = event;
-  if (
-    event.type !== META ||
-    typeof data !== "object" ||
-    data === null ||
-    !("href" in data) ||
-    typeof data.href !== "string"
-  ) {
-    return event;
-  }
-  const href = redactPageUrl(data.href);
-  return href === data.href ? event : { ...event, data: { ...data, href } };
+  const redact = createAddressRedactor(pageHref);
+  if (!redact) return event;
+  return JSON.parse(JSON.stringify(event), (_key, value: unknown) =>
+    typeof value === "string" ? redact(value) : value,
+  ) as E;
 }
 
 // By its source: a style rule a page inserts carries `adds` too, and no

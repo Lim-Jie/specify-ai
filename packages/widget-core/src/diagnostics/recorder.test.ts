@@ -8,11 +8,12 @@ afterEach(() => {
 });
 
 // The global object, which Node's is not, with events to listen for.
-function stubWindow() {
+function stubWindow(href = "https://shop.example/cart") {
   const events = new EventTarget();
   vi.stubGlobal(
     "window",
     Object.assign(Object.create(globalThis) as object, {
+      location: { href },
       addEventListener: events.addEventListener.bind(events),
       removeEventListener: events.removeEventListener.bind(events),
     }),
@@ -68,6 +69,23 @@ describe("createDiagnosticsRecorder", () => {
           message: "while subscribed",
         }),
       },
+    ]);
+  });
+
+  it("hides the secret of the page address in a message that repeats it", () => {
+    stubWindow("https://app.example/reset?token=abc");
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const recorder = createDiagnosticsRecorder({
+      apiOrigin: "https://api.example",
+    });
+    recorder.start();
+    console.warn('No route matched "/reset?token=abc"');
+    recorder.stop();
+
+    expect(recorder.snapshot().console).toEqual([
+      expect.objectContaining({
+        message: 'No route matched "/reset?token=%5Bredacted%5D"',
+      }),
     ]);
   });
 

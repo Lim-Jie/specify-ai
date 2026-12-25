@@ -52,6 +52,14 @@ describe("isSamePage", () => {
     ).toBe(false);
   });
 
+  it("tells apart two pages a parameter named like a secret stands for", () => {
+    const product = "https://shop.example/product?code=A1";
+    expect(isSamePage(product, "https://shop.example/product?code=B2")).toBe(
+      false,
+    );
+    expect(isSamePage(product, `${product}#care`)).toBe(true);
+  });
+
   it("matches an address that is not a URL with itself only", () => {
     expect(isSamePage("not a url", "not a url")).toBe(true);
     expect(isSamePage("not a url", PAGE)).toBe(false);

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { isSensitiveParam, redactUrl } from "./redact.js";
+import {
+  createAddressRedactor,
+  isSensitiveParam,
+  redactUrl,
+} from "./redact.js";
 
 describe("isSensitiveParam", () => {
   it.each([
@@ -64,5 +68,24 @@ describe("redactUrl", () => {
 
   it("returns an unparseable URL unchanged", () => {
     expect(redactUrl("http://[bad")).toBe("http://[bad");
+  });
+});
+
+describe("createAddressRedactor", () => {
+  it("hides the secrets of the address where a text repeats its query or fragment", () => {
+    const redact = createAddressRedactor(
+      "https://app.example/reset?token=abc&step=2#code=xyz",
+    );
+    expect(
+      redact?.('No route matched "/reset?token=abc&step=2" or "#code=xyz".'),
+    ).toBe(
+      'No route matched "/reset?token=%5Bredacted%5D&step=2" or "#code=%5Bredacted%5D".',
+    );
+  });
+
+  it("has nothing to do for an address without a secret", () => {
+    expect(
+      createAddressRedactor("https://shop.example/search?q=mug#results"),
+    ).toBeNull();
   });
 });
