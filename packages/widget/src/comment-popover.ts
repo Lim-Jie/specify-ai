@@ -1,3 +1,4 @@
+import { isComposing } from "@workspace/widget-core";
 import type { Labels } from "@workspace/widget-core";
 
 import {
@@ -145,7 +146,7 @@ export function createCommentPopover(
   submitButton.addEventListener("click", () => void submit());
   retryButton.addEventListener("click", () => void submit());
   popover.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") cancel();
+    if (event.key === "Escape" && !isComposing(event)) cancel();
   });
 
   return {

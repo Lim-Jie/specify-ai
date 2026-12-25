@@ -2,6 +2,7 @@
 
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
+import { isComposing } from "@workspace/widget-core";
 import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 
 type WebsiteUrlStepProps = {
@@ -43,7 +44,13 @@ export function WebsiteUrlStep({
           value={siteUrl}
           onChange={(e) => onSiteUrlChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && siteUrl.trim()) onNext();
+            if (
+              e.key === "Enter" &&
+              !isComposing(e.nativeEvent) &&
+              siteUrl.trim()
+            ) {
+              onNext();
+            }
           }}
           disabled={isPending}
           autoFocus

@@ -1,3 +1,4 @@
+import { isComposing } from "@workspace/widget-core";
 import type { FeedbackItem, Labels } from "@workspace/widget-core";
 
 import { isWidgetEvent } from "./annotation.js";
@@ -281,7 +282,7 @@ export function createPinPopover(
   confirmDeleteButton.addEventListener("click", confirmDelete);
   textarea.addEventListener("input", render);
   popover.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || busy) return;
+    if (event.key !== "Escape" || isComposing(event) || busy) return;
     dismissAndReturnFocus();
   });
 

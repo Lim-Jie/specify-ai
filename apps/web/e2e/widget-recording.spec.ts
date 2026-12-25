@@ -152,6 +152,46 @@ for (const embed of EMBEDS) {
       expect(lastEvent?.timestamp).toBeLessThanOrEqual(selectedBy);
     });
 
+    test("sends no secret of the page address, in the Recording or beside it", async ({
+      page,
+    }) => {
+      const secret = "e2e-secret-value";
+      const api = await stubWidgetApi(page);
+      // `specify` asks for a PIN, which the token this browser has answers.
+      await page.goto(`${embed.path}?reset_token=${secret}&specify`);
+      await expect(
+        page.getByRole("button", { name: "Start feedback" }),
+      ).toBeVisible();
+      await page.evaluate(() => {
+        const link = document.createElement("a");
+        link.href = "#top";
+        link.textContent = "Back to the top";
+        document.body.appendChild(link);
+        console.warn(`No route matched "${window.location.href}"`);
+      });
+
+      await select(page);
+      await submit(page, "The link is stale");
+
+      await expect
+        .poll(() => api.requestsTo("PUT", RECORDING_PATH))
+        .toHaveLength(1);
+      const [upload] = api.requestsTo("PUT", RECORDING_PATH);
+      const recording = readUploadedRecording(
+        upload ?? { headers: {}, body: null },
+      );
+      expect(recording.json).toContain("reset_token=%5Bredacted%5D#top");
+      expect(recording.json).not.toContain(secret);
+
+      const [created] = api.createdFeedback();
+      expect(created?.pageUrl).toContain("reset_token=%5Bredacted%5D");
+      expect(JSON.stringify(created)).toContain("No route matched");
+      for (const { url, body } of api.requests) {
+        expect(url).not.toContain(secret);
+        expect(body?.toString() ?? "").not.toContain(secret);
+      }
+    });
+
     test("sends a Recording that ends at an area Selection", async ({
       page,
     }) => {

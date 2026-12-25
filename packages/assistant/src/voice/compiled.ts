@@ -1,4 +1,4 @@
-import { splitComment } from "@workspace/widget-core";
+import { isSamePage, splitComment } from "@workspace/widget-core";
 import type { FeedbackItem } from "@workspace/widget-core";
 import {
   hasOpenPin,
@@ -7,7 +7,6 @@ import {
 } from "@workspace/widget/internal";
 import { SuggestedChangeSchema } from "@workspace/voice-protocol";
 
-import { isSamePage } from "../page-url.js";
 import { MADE_ON } from "./feedback.js";
 import { withoutReplaced } from "./replaced.js";
 import type { Trials } from "./trials.js";

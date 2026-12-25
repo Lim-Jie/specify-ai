@@ -1,10 +1,13 @@
+import type * as WidgetCore from "@workspace/widget-core";
 import type { SelectionGeometry } from "@workspace/widget-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildFeedbackPayload } from "./feedback-payload.js";
 
-// The core helpers read a real DOM and navigator, which the node environment lacks.
-vi.mock("@workspace/widget-core", () => ({
+// The core helpers read a real DOM and navigator, which the node environment
+// lacks. The rest, such as the address redaction, is the real one.
+vi.mock("@workspace/widget-core", async (importOriginal) => ({
+  ...(await importOriginal<typeof WidgetCore>()),
   generateSelectors: () => ({ best: "#target", strategies: {} }),
   captureElementContext: () => ({
     elementDescription: "<h1>",
@@ -63,6 +66,26 @@ describe("buildFeedbackPayload", () => {
       pinAnchor: expect.any(Object),
       pinPlacement: expect.any(Object),
     });
+  });
+
+  it("hides the secret in the address of the page", () => {
+    vi.stubGlobal("window", {
+      location: { href: "https://example.com/invite?invite_token=abc&team=7" },
+      scrollX: 0,
+      scrollY: 0,
+    });
+    const payload = buildFeedbackPayload({
+      comment: "Misaligned",
+      element: scrolledElement(),
+      pinPoint: { x: 90, y: 120 },
+      selection: geometry,
+      diagnosticTrail: undefined,
+      customMetadata: undefined,
+    });
+
+    expect(payload.pageUrl).toBe(
+      "https://example.com/invite?invite_token=%5Bredacted%5D&team=7",
+    );
   });
 
   it("says when the Screenshot marks the Selection itself", () => {
