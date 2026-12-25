@@ -3,6 +3,7 @@ import type { FeedbackItem, Labels } from "@workspace/widget-core";
 import { isWidgetEvent } from "./annotation.js";
 import { rowLabel } from "./feedback-list.js";
 import { createIcon } from "./icons.js";
+import type { CommentThread } from "./comment-thread.js";
 import { createActionButton, POPOVER_FADEOUT_MS } from "./popover-shell.js";
 import { statusColor, statusLabel } from "./status.js";
 
@@ -13,6 +14,8 @@ type PinPopoverActions = {
   onDelete: (item: FeedbackItem) => Promise<void>;
   /** The popover closed on its own: close control, outside click, Escape, save or delete. */
   onClose: () => void;
+  /** The comments shown under the Feedback. */
+  thread: CommentThread;
 };
 
 /** What the popover opens from: a pin, or the list for a Feedback without one. */
@@ -47,7 +50,7 @@ export function createPinPopover(
   document: Document,
   container: ShadowRoot,
   labels: Labels,
-  { onSave, onDelete, onClose }: PinPopoverActions,
+  { onSave, onDelete, onClose, thread }: PinPopoverActions,
 ): PinPopover {
   const popover = document.createElement("div");
   popover.className = "popover";
@@ -93,7 +96,7 @@ export function createPinPopover(
   );
   deleteButton.classList.add("action-destructive");
   viewActions.append(editButton, deleteButton);
-  viewPane.append(comment, viewActions);
+  viewPane.append(comment, viewActions, thread.element);
 
   const editPane = document.createElement("div");
   const textarea = document.createElement("textarea");
@@ -147,7 +150,9 @@ export function createPinPopover(
     status.style.backgroundColor = statusColor(item.status);
     status.dataset.status = item.status;
     statusName.textContent = statusLabel(item.status, labels);
-    reviewer.textContent = item.reviewer.name;
+    reviewer.textContent = item.ticketId
+      ? `${item.ticketId} · ${item.reviewer.name}`
+      : item.reviewer.name;
     comment.textContent = rowLabel(item, labels);
     viewPane.hidden = view !== "view";
     editPane.hidden = view !== "edit";
@@ -291,6 +296,7 @@ export function createPinPopover(
       item = nextItem;
       anchorTo = nextAnchor;
       setView("view");
+      thread.show(nextItem);
       container.appendChild(popover);
       anchor();
       listening = new AbortController();

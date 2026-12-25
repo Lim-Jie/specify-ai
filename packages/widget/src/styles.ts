@@ -323,6 +323,8 @@ export const WIDGET_CSS = `
     color: var(--specify-foreground);
   }
 
+  .thread{border-top:1px solid var(--fill);margin-top:10px;padding-top:10px}.thread ul{margin:0 0 8px;padding:0;list-style:none}.thread li{margin-bottom:6px;overflow-wrap:anywhere;white-space:pre-wrap}.thread b{display:block}.thread p{color:var(--muted);font-size:12px}
+
   .comment {
     margin: 0 0 10px;
     overflow-wrap: anywhere;

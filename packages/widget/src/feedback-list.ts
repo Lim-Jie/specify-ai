@@ -197,6 +197,7 @@ export function createFeedbackList(
     time.dateTime = item.createdAt;
     time.textContent = timeFormat.format(new Date(item.createdAt));
     when.append(
+      createNode("span", "timeline-page", item.ticketId ?? ""),
       createNode("span", "status-name", statusLabel(item.status, labels)),
       time,
       createNode("span", "timeline-page", pagePath(item.pageUrl)),

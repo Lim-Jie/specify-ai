@@ -6,6 +6,7 @@ export type {
   AccessResult,
   WidgetPosition,
   FeedbackStatus,
+  FeedbackComment,
   FeedbackItem,
   FeedbackReviewer,
   FeedbackListResponse,

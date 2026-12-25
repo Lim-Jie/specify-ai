@@ -44,6 +44,8 @@ export type FeedbackReviewer = {
 
 export type FeedbackItem = {
   id: string;
+  /** The short ID the team uses, such as `ACM-12`. Absent from an older server. */
+  ticketId?: string;
   status: FeedbackStatus;
   comment: string;
   pageUrl: string;
@@ -68,6 +70,20 @@ export type FeedbackItem = {
   suggestedChanges?: SuggestedChange[] | null;
   /** The page with those changes, while `screenshotUrl` shows it before. */
   screenshotAfterUrl?: string | null;
+};
+
+/** A comment on a Feedback, as the Widget shows it. */
+export type FeedbackComment = {
+  id: string;
+  /** The author's name, never an email, with ` · Team` after a Member's. */
+  author: string;
+  /** Who wrote it: the team in the dashboard, or a client. */
+  side: "team" | "client";
+  /** Null once deleted: a marker keeps its place. */
+  body: string | null;
+  /** Written by the Reviewer of the token, so it may be deleted. */
+  mine: boolean;
+  createdAt: string;
 };
 
 export type FeedbackListResponse = {
@@ -303,6 +319,13 @@ export type FeedbackClient = {
     reviewerToken: string,
   ): Promise<UpdateFeedbackResponse>;
   deleteFeedback(id: string, reviewerToken: string): Promise<void>;
+  getComments(id: string, reviewerToken: string): Promise<FeedbackComment[]>;
+  addComment(id: string, body: string, reviewerToken: string): Promise<void>;
+  deleteComment(
+    id: string,
+    commentId: string,
+    reviewerToken: string,
+  ): Promise<void>;
   attachScreenshot(
     feedbackId: string,
     screenshot: Blob,

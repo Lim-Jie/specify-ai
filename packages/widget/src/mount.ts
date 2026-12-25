@@ -33,6 +33,7 @@ import {
 import type { ResolvedDisplayOptions } from "./options.js";
 import { createPictureViewer } from "./picture-viewer.js";
 import type { PinPoint } from "./pin-placement.js";
+import { createCommentThread } from "./comment-thread.js";
 import { createPinPopover } from "./pin-popover.js";
 import { anchorBeside, anchorBelow } from "./popover-shell.js";
 import { createPinLayer, hasOpenPin, resolveTarget } from "./pins.js";
@@ -251,6 +252,12 @@ export function mountWidget({
   }
 
   const pinPopover = createPinPopover(document, shadow, options.labels, {
+    thread: createCommentThread(
+      document,
+      options.labels,
+      client,
+      reviewerToken,
+    ),
     async onSave(item, comment) {
       await client.updateFeedback(item.id, { comment }, reviewerToken);
       if (destroyed) return;

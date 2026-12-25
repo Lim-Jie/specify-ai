@@ -1,4 +1,4 @@
-import { readSuggestedChanges } from "@/app/_domains/feedback";
+import { readSuggestedChanges, readTicketId } from "@/app/_domains/feedback";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
 import { prisma } from "@workspace/db";
 import { formatNarratedRecording } from "../_helpers/format-narrated-recording";
@@ -29,6 +29,7 @@ export async function listFeedbacks({
     // Custom metadata away from Reviewers (ADR-0018).
     omit: { diagnosticTrail: true, customMetadata: true },
     include: {
+      project: { select: { ticketPrefix: true } },
       reviewer: { select: { id: true, name: true } },
       screenshot: { select: { key: true, provider: true, bucket: true } },
       screenshotAfter: { select: { key: true, provider: true, bucket: true } },
@@ -44,6 +45,7 @@ export async function listFeedbacks({
       ]);
       return {
         id: f.id,
+        ticketId: readTicketId(f),
         status: f.status,
         comment: f.comment,
         pageUrl: f.pageUrl,

@@ -3,6 +3,7 @@ import type {
   CreateFeedbackData,
   CreateFeedbackResponse,
   FeedbackClient,
+  FeedbackComment,
   FeedbackListResponse,
   NarratedRecordingUpload,
   NarratedRecordingUploadOptions,
@@ -132,6 +133,43 @@ export class SpecifyClient implements FeedbackClient {
 
   async deleteFeedback(id: string, reviewerToken: string): Promise<void> {
     return this.request<void>(`/api/v1/feedback/${id}`, {
+      method: "DELETE",
+      headers: this.headers(reviewerToken),
+    });
+  }
+
+  async getComments(
+    id: string,
+    reviewerToken: string,
+  ): Promise<FeedbackComment[]> {
+    const { comments } = await this.request<{ comments: FeedbackComment[] }>(
+      `/api/v1/feedback/${id}/comments`,
+      { method: "GET", headers: this.headers(reviewerToken) },
+    );
+    return comments;
+  }
+
+  async addComment(
+    id: string,
+    body: string,
+    reviewerToken: string,
+  ): Promise<void> {
+    await this.request(`/api/v1/feedback/${id}/comments`, {
+      method: "POST",
+      headers: {
+        ...this.headers(reviewerToken),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ body }),
+    });
+  }
+
+  async deleteComment(
+    id: string,
+    commentId: string,
+    reviewerToken: string,
+  ): Promise<void> {
+    return this.request<void>(`/api/v1/feedback/${id}/comments/${commentId}`, {
       method: "DELETE",
       headers: this.headers(reviewerToken),
     });
