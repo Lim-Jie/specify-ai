@@ -18,7 +18,7 @@ const PATIENCE_MS = 10_000;
 /** A site that keeps drawing a part anew wins in the end. */
 const MAX_REPAIRS = 5;
 
-/** An open comment on the page of the copy, with the element it is about. */
+/** A comment with a flag on the page of the copy, and the element it is about. */
 export type FlaggedComment = {
   item: FeedbackItem;
   number: number;
@@ -54,8 +54,9 @@ function madeOn({ metadata }: FeedbackItem) {
 }
 
 /**
- * Shows every open comment of a page on the assistant's copy of it at once. A
- * comment that is done on the board leaves the copy, and so do its changes.
+ * Shows every comment of a page that has a flag on the assistant's copy of it at
+ * once. A comment that is done on the board leaves the copy, and so do its
+ * changes. A rejected one keeps its flag, and only its changes leave.
  */
 export function createCompiled({ view, trials, items }: CompiledInput) {
   let isShown = false;
@@ -145,7 +146,8 @@ export function createCompiled({ view, trials, items }: CompiledInput) {
       shown = { page, url, since: now, repairs: 0 };
     }
     const open = openOn(url);
-    const hasChanged = showChanges(page, open, now);
+    const wanted = open.filter(({ status }) => status !== "rejected");
+    const hasChanged = showChanges(page, wanted, now);
     showFlags(page, open, isNewPage || hasChanged);
   }
 

@@ -85,6 +85,21 @@ describe("createCompiled", () => {
     expect(title()).toBe("Bowls");
   });
 
+  it("takes the change of a rejected comment out and keeps its flag", () => {
+    items = [comment("a", 1, { status: "approved" }), comment("b", 2)];
+    compiled.setShown(true);
+    expect(title()).toBe("Bowls b");
+    items = [
+      comment("a", 1, { status: "approved" }),
+      comment("b", 2, { status: "rejected" }),
+    ];
+    vi.advanceTimersByTime(200);
+    expect(title()).toBe("Bowls a");
+    expect(compiled.replaced).toBe(0);
+    expect(compiled.titles).toEqual(["Change a"]);
+    expect(compiled.flagged.map(({ item }) => item.id)).toEqual(["a", "b"]);
+  });
+
   it("goes on showing what was just sent while the list is read again", () => {
     items = [];
     compiled.setShown(true);
