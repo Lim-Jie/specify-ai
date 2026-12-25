@@ -168,13 +168,18 @@ function readLabel(element: Element) {
 }
 
 /** What a field is called, never what is in it. */
-export function readFieldName(element: Element) {
+export function readFieldName(element: Element): string {
   if (hasPrivateName(element)) return MASKED;
+  // A combobox may be a box around its input, which then has the name.
+  const input = element.matches('[role="combobox"]')
+    ? element.querySelector("input")
+    : null;
   return (
     labelledBy(element) ||
     readAttribute(element, ["aria-label"]) ||
     readLabel(element) ||
-    readAttribute(element, ["placeholder", "title", "name"])
+    readAttribute(element, ["placeholder", "title", "name"]) ||
+    (input ? readFieldName(input) : "")
   );
 }
 

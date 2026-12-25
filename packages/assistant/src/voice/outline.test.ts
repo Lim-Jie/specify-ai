@@ -95,6 +95,16 @@ describe("readOutline", () => {
     });
   });
 
+  it("names a combobox that is a box around its input by that input", () => {
+    const { outline } = read(`
+      <label for="city">City</label>
+      <div role="combobox"><input id="city" value="Ipoh"></div>
+      <div role="combobox"><input placeholder="Search products"></div>`);
+    expect(outline).toContain('select "City"');
+    expect(outline).toContain('select "Search products"');
+    expect(outline).not.toContain("Ipoh");
+  });
+
   it("names an icon button by its text for screen readers, which it leaves out elsewhere", () => {
     showPage(`
       <button><svg></svg><span class="sr-only">Close</span></button>
