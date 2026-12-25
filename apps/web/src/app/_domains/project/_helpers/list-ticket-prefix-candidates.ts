@@ -4,7 +4,7 @@ const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 /**
  * The prefixes a new Project may take, in order: the one its name derives, then
- * that one followed by A to Z, then AA to ZZ. A derived prefix has at most three
+ * that one followed by A to Z, then AA to ZZ. A derived prefix has exactly three
  * letters, so a longer candidate never equals another Project's derived one.
  * The migration that introduced ticket IDs renames clashes by the same rule.
  */

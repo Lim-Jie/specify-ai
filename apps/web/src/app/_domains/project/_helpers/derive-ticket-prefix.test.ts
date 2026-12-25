@@ -10,12 +10,16 @@ describe("deriveTicketPrefix", () => {
     expect(deriveTicketPrefix("1-2 go, team")).toBe("GOT");
   });
 
-  it("keeps a two-letter name whole", () => {
-    expect(deriveTicketPrefix("Ox")).toBe("OX");
-  });
-
-  it("falls back when the name has fewer than two ASCII letters", () => {
+  it("falls back when the name has fewer than three ASCII letters", () => {
     expect(deriveTicketPrefix("日本")).toBe("SPC");
     expect(deriveTicketPrefix("A")).toBe("SPC");
+    // Two letters would let `OX` plus a letter clash with a derived `OXA`.
+    expect(deriveTicketPrefix("Ox")).toBe("SPC");
+  });
+
+  it("always derives three letters", () => {
+    for (const name of ["Ox", "Oxa", "Acme Website", "日本", "1-2 go"]) {
+      expect(deriveTicketPrefix(name)).toHaveLength(3);
+    }
   });
 });

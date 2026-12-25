@@ -4,10 +4,11 @@ ALTER TABLE "project" ADD COLUMN "lastTicketNumber" INTEGER NOT NULL DEFAULT 0,
 ADD COLUMN "ticketPrefix" TEXT;
 
 -- The rule of `deriveTicketPrefix`: the first three ASCII letters of the name,
--- upper case, or `SPC` when the name has fewer than two.
+-- upper case, or `SPC` when the name has fewer than three. Every prefix has
+-- three letters, so one with letters added below never equals a derived one.
 UPDATE "project"
 SET "ticketPrefix" = CASE
-    WHEN length(regexp_replace("name", '[^A-Za-z]', '', 'g')) >= 2
+    WHEN length(regexp_replace("name", '[^A-Za-z]', '', 'g')) >= 3
         THEN upper(left(regexp_replace("name", '[^A-Za-z]', '', 'g'), 3))
     ELSE 'SPC'
 END;
