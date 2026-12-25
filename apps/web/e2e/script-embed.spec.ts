@@ -97,12 +97,15 @@ test.describe("script embed", () => {
     await page.goto(FIXTURE_PATH);
     await page.getByRole("button", { name: /^Feedback: The heading/ }).click();
     await page.getByRole("button", { name: "Edit" }).click();
-    await page.locator("textarea").fill("Half a senten");
+    const comment = page.getByRole("textbox", {
+      name: "Describe the issue...",
+    });
+    await comment.fill("Half a senten");
 
     await page.evaluate(() => (window.location.hash = "care"));
     // Longer than the Widget takes to notice an address.
     await page.waitForTimeout(1000);
-    await expect(page.locator("textarea")).toHaveValue("Half a senten");
+    await expect(comment).toHaveValue("Half a senten");
   });
 
   test("opens a list row for another route in the fragment, off the list", async ({
