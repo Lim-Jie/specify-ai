@@ -10,6 +10,8 @@ function sha256Hex(value: string) {
  * the token is absent, unknown or belongs to a deactivated Reviewer. A token is
  * the Reviewer's own, or that of a browser where they typed their PIN. Only its
  * hash is stored, and the stored value is never accepted as a token itself.
+ * Only the id and the name are read: the row also holds the Reviewer's email
+ * address and secrets, which no caller of a Reviewer token may see.
  */
 export async function findReviewerByToken(
   token: string | null,
@@ -31,6 +33,7 @@ export async function findReviewerByToken(
         { browsers: { some: { tokenHash: hash } } },
       ],
     },
+    select: { id: true, name: true },
   });
 }
 

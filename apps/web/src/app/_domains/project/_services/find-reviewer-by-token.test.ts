@@ -52,12 +52,24 @@ describe("findReviewerByToken", () => {
 
     await findReviewerByToken(RAW, "project_1", db);
 
-    expect(db.reviewer.findFirst).toHaveBeenCalledWith({
-      where: expect.objectContaining({
-        projectId: "project_1",
-        isActive: true,
+    expect(db.reviewer.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          projectId: "project_1",
+          isActive: true,
+        }),
       }),
-    });
+    );
+  });
+
+  it("reads only the id and the name, never the address or the secrets", async () => {
+    const db = fakeDb(sha256Hex(RAW));
+
+    await findReviewerByToken(RAW, "project_1", db);
+
+    expect(db.reviewer.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ select: { id: true, name: true } }),
+    );
   });
 
   describe("a token stored as its hash", () => {

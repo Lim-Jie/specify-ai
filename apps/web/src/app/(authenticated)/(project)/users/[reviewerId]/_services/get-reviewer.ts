@@ -4,6 +4,7 @@ import {
   readTitleFirstSentence,
 } from "@/app/_domains/feedback/_helpers/get-feedback-title";
 import { readReviewerPin } from "@/app/_domains/project/_helpers/reviewer-pin";
+import { readReviewerEmailState } from "@/app/_domains/status-email";
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
 import { prisma } from "@workspace/db";
@@ -25,6 +26,10 @@ export async function getReviewer(
       pinEncrypted: true,
       createdAt: true,
       videoId: true,
+      email: true,
+      emailConfirmedAt: true,
+      emailUnsubscribedAt: true,
+      isDeveloper: true,
       project: { select: { organizationId: true, siteUrl: true } },
       voiceConversations: {
         orderBy: { lastActivityAt: "desc" },
@@ -71,6 +76,10 @@ export async function getReviewer(
     // They came through the Share link of a Video and have no PIN.
     isFromVideo: reviewer.videoId !== null,
     pin: readReviewerPin(reviewer.pinEncrypted),
+    // The team's own view of the Reviewer: the address is shown to Members only.
+    email: reviewer.email,
+    emailState: readReviewerEmailState(reviewer),
+    isDeveloper: reviewer.isDeveloper,
     siteUrl: reviewer.project.siteUrl,
     lastActiveAt: getLatestDate(
       reviewer.feedback[0]?.createdAt ?? null,

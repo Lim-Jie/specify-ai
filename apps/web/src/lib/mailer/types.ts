@@ -27,6 +27,8 @@ export type MailOptions = {
   templateId?: number | string;
   params?: Record<string, string>;
   attachments?: EmailAttachment[];
+  /** Extra message headers, such as `List-Unsubscribe`. */
+  headers?: Record<string, string>;
 };
 
 export type Contact = {

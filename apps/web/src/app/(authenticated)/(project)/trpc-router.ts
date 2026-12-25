@@ -27,6 +27,9 @@ import { revokeReviewer } from "./users/_services/revoke-reviewer";
 import { replaceReviewerPin } from "./users/_services/replace-reviewer-pin";
 import { ReplaceReviewerPinSchema } from "./users/_services/replace-reviewer-pin.schema";
 import { RevokeReviewerSchema } from "./users/_services/revoke-reviewer.schema";
+import { updateReviewerNotifications } from "./users/_services/update-reviewer-notifications";
+import { UpdateReviewerNotificationsSchema } from "./users/_services/update-reviewer-notifications.schema";
+import { readClientIp } from "@/app/_domains/status-email";
 import { deleteProject } from "./settings/_services/delete-project";
 import { DeleteProjectSchema } from "./settings/_services/delete-project.schema";
 import { getProject } from "./settings/_services/get-project";
@@ -244,6 +247,15 @@ export const projectsRouter = router({
           projectId: input.projectId,
           name: input.name,
           userId: ctx.session.user.id,
+        }),
+      ),
+    updateNotifications: protectedProcedure
+      .input(UpdateReviewerNotificationsSchema)
+      .mutation(async ({ input, ctx }) =>
+        updateReviewerNotifications({
+          ...input,
+          userId: ctx.session.user.id,
+          ip: readClientIp(await headers()),
         }),
       ),
     revoke: protectedProcedure
