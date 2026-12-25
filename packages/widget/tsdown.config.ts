@@ -45,6 +45,17 @@ const IIFE_MAX_BYTES = 152_000;
 // small fixes.
 const RECORDER_MAX_BYTES = 100_000;
 
+// The script carries its styles as text, so without this every visitor would
+// download their indentation and comments.
+const shrinkStyles = {
+  name: "shrink-styles",
+  transform(code: string) {
+    return code.replace(/_CSS = `[^`]*`/g, (styles) =>
+      styles.replace(/\/\*.*?\*\//gs, "").replace(/\s+/g, " "),
+    );
+  },
+};
+
 function checkCeiling(outDir: string, fileName: string, maxBytes: number) {
   const file = readFileSync(join(outDir, fileName));
   console.log(
@@ -74,6 +85,7 @@ export default defineConfig([
     clean: false,
     minify: true,
     platform: "browser",
+    plugins: [shrinkStyles],
     deps: {
       alwaysBundle: [
         "@workspace/widget-core",
