@@ -106,6 +106,14 @@ describe("createDiagnosticsRecorder", () => {
     events.dispatchEvent(
       uncaught("error", { error: null, message: "Script error." }),
     );
+    // Harmless, and sent with every frame by some pages.
+    events.dispatchEvent(
+      uncaught("error", {
+        error: null,
+        message:
+          "ResizeObserver loop completed with undelivered notifications.",
+      }),
+    );
     events.dispatchEvent(
       uncaught("unhandledrejection", { reason: new Error("Request failed") }),
     );
@@ -121,7 +129,7 @@ describe("createDiagnosticsRecorder", () => {
       }),
       expect.objectContaining({
         level: "error",
-        message: "Uncaught Script error.",
+        message: "Script error.",
       }),
       expect.objectContaining({
         level: "error",

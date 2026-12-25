@@ -182,6 +182,31 @@ describe("createTrials", () => {
     ]);
   });
 
+  it("never tells private words as they were", () => {
+    showPage(`
+      <button id="open">Open <span data-specify-mask>Siti</span></button>
+      <input id="name" data-specify-mask placeholder="Siti Nurhaliza">
+      <button id="send" data-specify-mask>Send to Siti</button>
+      <div id="note" contenteditable="true"><span>typed note</span></div>`);
+    attempt(
+      [{ kind: "text", ref: "open", text: "Open profile" }],
+      [{ kind: "text", ref: "name", text: "Your name" }],
+      [{ kind: "text", ref: "send", text: "Send" }],
+      [{ kind: "text", ref: "note", text: "A note" }],
+    );
+    const changes = trials.list(document);
+    expect(changes.map(({ before }) => before)).toEqual(
+      Array(4).fill("[masked]"),
+    );
+    expect(JSON.stringify(changes)).not.toMatch(/Siti|typed note/);
+  });
+
+  it("tells the words beside a checkbox as they were", () => {
+    showPage(`<label id="terms"><input type="checkbox"> Accept terms</label>`);
+    attempt([{ kind: "text", ref: "terms", text: "I agree" }]);
+    expect(trials.list(document)).toMatchObject([{ before: "Accept terms" }]);
+  });
+
   it("refuses a value that could load a file", () => {
     for (const value of ["url(https://x.test/a)", "u\\72l(//x.test)"]) {
       expect(() =>

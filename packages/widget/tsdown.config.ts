@@ -28,7 +28,9 @@ import { shrinkStyles } from "./src/shrink-styles.ts";
 // Raised to 144,000 at 138,983 bytes for the before and after of each Feedback,
 // the enlarged Screenshot, the dark theme and the shade around a Selection.
 // Raised to 152,000 at 147,271 bytes for the box where a Reviewer types their PIN.
-const IIFE_MAX_BYTES = 152_000;
+// Raised to 155,000 at 152,562 bytes for the rules that keep private text out of
+// a comment and its selectors, with room for small fixes.
+const IIFE_MAX_BYTES = 155_000;
 
 // The same rule for the recorder file the script loads for Reviewers only. Set
 // from its first measured build, 74,581 bytes, plus a margin of about 10%.
@@ -43,7 +45,7 @@ const IIFE_MAX_BYTES = 152_000;
 // voice asked for again on a restored page, with room for the Diagnostic
 // Trail across page loads.
 // Raised to 100,000 for the secrets hidden in the page address it records, at
-// 98,325 bytes with the redaction it bundles from widget-core, with room for
+// 99,077 bytes with the redaction it bundles from widget-core, with room for
 // small fixes.
 const RECORDER_MAX_BYTES = 100_000;
 

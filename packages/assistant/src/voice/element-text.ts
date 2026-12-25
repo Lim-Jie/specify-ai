@@ -1,10 +1,15 @@
-// The only place page text is read, so the masking rules hold everywhere.
+// How the assistant reads the text and the names on a page. What is private is
+// decided in `@workspace/widget-core`.
 
-/** Set by the site: nothing inside is ever read or captured. */
-export const BLOCK_ATTRIBUTE = "data-specify-block";
-/** Set by the site: the text inside is private. */
-export const MASK_ATTRIBUTE = "data-specify-mask";
-export const MASKED = "[masked]";
+import {
+  BLOCK_ATTRIBUTE,
+  FIELDS,
+  hasPrivateName,
+  isInField,
+  isMasked,
+  MASK_ATTRIBUTE,
+  MASKED,
+} from "@workspace/widget-core";
 
 const SKIPPED = [
   "script",
@@ -19,12 +24,6 @@ const SKIPPED = [
   `[${BLOCK_ATTRIBUTE}]`,
 ].join(",");
 
-// What a User typed is never read, whatever the field.
-const FIELDS =
-  'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
-
-const PRIVATE = `[${MASK_ATTRIBUTE}], [${BLOCK_ATTRIBUTE}]`;
-
 /** What a box with nothing of its own is there for, such as the link in a list item. */
 export function coreOf(element: Element): Element {
   const [only, ...others] = element.children;
@@ -35,20 +34,13 @@ export function coreOf(element: Element): Element {
   return coreOf(only);
 }
 
-export function isMasked(element: Element) {
-  return element.closest(PRIVATE) !== null;
-}
-
-/** Whether the raw text of an element holds something that must not leave the page. */
-export function holdsPrivateText(element: Element) {
-  const selector = `${PRIVATE}, ${FIELDS}`;
-  return (
-    element.closest(selector) !== null ||
-    element.querySelector(selector) !== null
-  );
-}
-
-export type Visibility = "shown" | "faded" | "self-hidden" | "hidden";
+/** `clipped`: hidden in a box of a pixel, such as text for screen readers only. */
+export type Visibility =
+  | "shown"
+  | "faded"
+  | "self-hidden"
+  | "clipped"
+  | "hidden";
 
 /** How much of an element a person looking at the page can see. */
 export function visibilityOf(
@@ -67,7 +59,7 @@ export function visibilityOf(
     // Clipped to nothing: a closed accordion, or text for screen readers only.
     return style.overflow === "visible" || style.overflow === ""
       ? "self-hidden"
-      : "hidden";
+      : "clipped";
   }
   if (style.visibility === "hidden" || style.visibility === "collapse") {
     return "self-hidden";
@@ -85,12 +77,19 @@ export function isInline(style: CSSStyleDeclaration) {
   return style.display.startsWith("inline");
 }
 
-function collect(node: Node, parts: string[], inlineOnly: boolean) {
+type ReadOptions = {
+  /** Only the part on its own lines. */
+  inlineOnly?: boolean;
+  /** With what is clipped out of sight, which screen readers still read. */
+  withClipped?: boolean;
+};
+
+function collect(node: Node, parts: string[], options: ReadOptions) {
   for (const child of node.childNodes) {
     if (child.nodeType === Node.TEXT_NODE) {
       parts.push(child.nodeValue ?? "");
     } else if (child.nodeType === Node.ELEMENT_NODE) {
-      collectElement(child as Element, parts, inlineOnly);
+      collectElement(child as Element, parts, options);
     }
   }
 }
@@ -98,18 +97,21 @@ function collect(node: Node, parts: string[], inlineOnly: boolean) {
 function collectElement(
   element: Element,
   parts: string[],
-  inlineOnly: boolean,
+  options: ReadOptions,
 ) {
   if (element.matches(FIELDS)) return;
   const style = styleOf(element);
   const visibility = visibilityOf(element, style);
-  if (visibility === "hidden" || element.tagName === "svg") return;
+  const isOutOfSight =
+    visibility === "hidden" ||
+    (visibility === "clipped" && !options.withClipped);
+  if (isOutOfSight || element.tagName === "svg") return;
   const inline = isInline(style);
   if (!inline) parts.push(" ");
-  if (inlineOnly && !inline && style.display !== "contents") return;
+  if (options.inlineOnly && !inline && style.display !== "contents") return;
   if (element.hasAttribute(MASK_ATTRIBUTE)) parts.push(MASKED);
   else if (visibility !== "self-hidden" || style.display === "contents") {
-    collect(element, parts, inlineOnly);
+    collect(element, parts, options);
   }
   if (!inline) parts.push(" ");
 }
@@ -119,11 +121,11 @@ function squash(text: string) {
 }
 
 /** The visible text of an element, or only the part on its own lines. */
-export function readText(element: Element, { inlineOnly = false } = {}) {
-  if (element.matches(FIELDS)) return "";
+export function readText(element: Element, options: ReadOptions = {}) {
+  if (isInField(element)) return "";
   if (isMasked(element)) return MASKED;
   const parts: string[] = [];
-  collect(element, parts, inlineOnly);
+  collect(element, parts, options);
   return squash(parts.join(""));
 }
 
@@ -136,6 +138,7 @@ export function hasOwnText(element: Element) {
 }
 
 function readAttribute(element: Element, names: string[]) {
+  if (hasPrivateName(element)) return "";
   for (const name of names) {
     const value = squash(element.getAttribute(name) ?? "");
     if (value) return value;
@@ -154,27 +157,34 @@ function labelledBy(element: Element) {
 }
 
 function fileName(element: Element) {
+  if (hasPrivateName(element)) return "";
   const path = (element.getAttribute("src") ?? "").split(/[?#]/)[0];
   const name = path?.startsWith("data:") ? "" : path?.split("/").pop();
   return name ?? "";
 }
 
+/** The text of the first `<label>` of a field or a button. */
+function readLabel(element: Element) {
+  const labels =
+    "labels" in element ? (element.labels as NodeList | null) : null;
+  return labels?.[0] ? readText(labels[0] as Element) : "";
+}
+
 /** What a field is called, never what is in it. */
 export function readFieldName(element: Element) {
   if (isMasked(element)) return MASKED;
-  const labels =
-    "labels" in element ? (element.labels as NodeList | null) : null;
-  const label = labels?.[0] ? readText(labels[0] as Element) : "";
   return (
     labelledBy(element) ||
     readAttribute(element, ["aria-label"]) ||
-    label ||
+    readLabel(element) ||
     readAttribute(element, ["placeholder", "title", "name"])
   );
 }
 
 function readAlternative(element: Element) {
-  const title = element.querySelector("title")?.textContent ?? "";
+  const title = hasPrivateName(element)
+    ? ""
+    : (element.querySelector("title")?.textContent ?? "");
   return (
     labelledBy(element) ||
     readAttribute(element, ["aria-label", "alt", "value", "title"]) ||
@@ -192,12 +202,15 @@ export function readMediaName(element: Element) {
 export function readName(element: Element) {
   if (isMasked(element)) return MASKED;
   const image = element.querySelector("img[alt], svg");
-  const isPrivate = image?.closest(PRIVATE);
   return (
     labelledBy(element) ||
     readAttribute(element, ["aria-label"]) ||
     readText(element) ||
-    (image && !isPrivate ? readAlternative(image) : "") ||
+    // An icon button, named for screen readers only.
+    readText(element, { withClipped: true }) ||
+    (image ? readAlternative(image) : "") ||
+    // A checkbox or switch made of a button, named by the label beside it.
+    readLabel(element) ||
     readAttribute(element, ["title"])
   );
 }

@@ -25,6 +25,14 @@ describe("buildTrialElements", () => {
     ['<p>Hi<img src="x" onerror="alert(1)"></p>', ["<p>Hi</p>"]],
     ['<p>Hi</p><iframe src="https://x.test"></iframe>', ["<p>Hi</p>"]],
     ["<style>*{color:red}</style><p>Hi</p>", ["<p>Hi</p>"]],
+    [
+      '<p class="card bg-[url(//x.test)] w-[calc(100%-1rem)]">Hi</p>',
+      ['<p class="card w-[calc(100%-1rem)]">Hi</p>'],
+    ],
+    [
+      "<p class=\"bg-[image-set('//x.test'_1x)] card\">Hi</p>",
+      ['<p class="card">Hi</p>'],
+    ],
     ['<p onclick="alert(1)" id="root">Hi</p>', ["<p>Hi</p>"]],
     ['<a href="javascript:alert(1)">Go</a>', ['<a href="#">Go</a>']],
     ['<p style="background-image: url(//x.test)">Hi</p>', ["<p>Hi</p>"]],
@@ -39,6 +47,12 @@ describe("buildTrialElements", () => {
     ['<svg onload="alert(1)"><script>alert(1)</script></svg>', ["<svg></svg>"]],
   ])("lets nothing run or load: %s", (html, expected) => {
     expect(build(html)).toEqual(expected);
+  });
+
+  it("keeps a class or label that holds words such as image or url", () => {
+    const card =
+      '<div class="hero-image curly"><button aria-label="Upload image" title="Hourly rates" type="button">+</button></div>';
+    expect(build(card)).toEqual([card]);
   });
 
   it("says what it can't use when nothing is left", () => {

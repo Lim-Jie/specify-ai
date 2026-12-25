@@ -272,36 +272,43 @@ export const DIAGNOSTICS_MAX_ENTRIES = 50;
 export const DIAGNOSTICS_MAX_MESSAGE_BYTES = 2048;
 
 // Param names whose *values* are redacted from captured network URLs and from
-// page addresses. Compared after lowercasing and stripping `_`/`-`, so
-// `access_token` matches here; a name ending in `token`, `secret` or
-// `password` matches too (see `isSensitiveParam`).
+// page addresses. Compared lowercased and without punctuation, so `token_hash`
+// and `tokenHash` match here (see `isSensitiveParam`).
 export const DIAGNOSTICS_REDACT_PARAMS = [
-  "token",
-  "accesstoken",
-  "refreshtoken",
-  "idtoken",
   "tokenhash",
-  // A one-time sign-in code: OAuth's `code`, Firebase's `oobCode`.
-  "code",
+  // The one-time code of a Firebase link.
   "oobcode",
-  "key",
-  "apikey",
-  "secret",
-  "clientsecret",
-  "password",
+  "otp",
   "passwd",
   "pwd",
   "auth",
   "authorization",
   "bearer",
-  "session",
   "sessionid",
   "sid",
   "signature",
   "sig",
   "email",
+];
+// As in `reset_token` or `new_password`. Not a name that only contains one,
+// such as `tokenCount`.
+export const DIAGNOSTICS_REDACT_ENDINGS = [
+  "token",
+  "secret",
+  "password",
+  "apikey",
   "jwt",
-] as const;
+];
+// Names of a secret, as OAuth's `code`, that sites also give to something
+// harmless, as in `?code=A1` or `?key=about-us`. The value decides, so two
+// products stay two pages. `code` is no ending: `postcode` has it too.
+export const DIAGNOSTICS_REDACT_BY_VALUE_PARAMS = [
+  "code",
+  "session",
+  "invite",
+  "invitation",
+];
+export const DIAGNOSTICS_REDACT_BY_VALUE_ENDINGS = ["key", "ticket"];
 
 /** Custom metadata keeps at most 50 keys; later keys are dropped in declared order. */
 export const CUSTOM_METADATA_MAX_KEYS = 50;

@@ -1,5 +1,5 @@
 import type { eventWithTime, mutationData } from "@rrweb/types";
-import { createAddressRedactor } from "@workspace/widget-core";
+import type { PageRedactor } from "@workspace/widget-core";
 
 // What a Recording says about its page session, and what an rrweb event costs
 // the buffer. Plain data in and out, so it is tested without a browser.
@@ -104,11 +104,13 @@ export function markPageSessions<E extends { type: number; timestamp: number }>(
  */
 export function withoutPageSecrets<E extends object>(
   event: E,
-  pageHref: string,
+  redact: PageRedactor | null,
 ): E {
-  const redact = createAddressRedactor(pageHref);
   if (!redact) return event;
-  return JSON.parse(JSON.stringify(event), (_key, value: unknown) =>
+  const json = JSON.stringify(event);
+  if (redact(json) === json) return event;
+  // Each text on its own: a secret may also read as a name or a number here.
+  return JSON.parse(json, (_key, value: unknown) =>
     typeof value === "string" ? redact(value) : value,
   ) as E;
 }

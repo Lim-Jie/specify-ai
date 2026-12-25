@@ -1,3 +1,4 @@
+import type { FeedbackItem } from "@workspace/widget-core";
 import { expect, test } from "@playwright/test";
 
 import {
@@ -12,6 +13,22 @@ import {
 } from "./widget-api-stub";
 
 const FIXTURE_PATH = "/e2e/script-embed";
+
+function commentOn(pageUrl: string, comment: string): FeedbackItem {
+  return {
+    id: `fb_${comment.length}`,
+    status: "new",
+    comment,
+    pageUrl,
+    clickX: 10,
+    clickY: 10,
+    selector: "h1",
+    screenshotUrl: null,
+    reviewer: { id: "e2e-reviewer", name: "E2E Reviewer" },
+    createdAt: new Date().toISOString(),
+    metadata: null,
+  };
+}
 
 // Scenarios only the script embed has: the React Embed has no script tag.
 test.describe("script embed", () => {
@@ -67,6 +84,46 @@ test.describe("script embed", () => {
       page.getByRole("button", { name: "Start feedback" }),
     ).toBeVisible();
     await expect(page.locator("[data-specify-widget]")).toHaveCount(1);
+  });
+
+  test("keeps a comment being edited when an anchor changes the address", async ({
+    page,
+    baseURL,
+  }) => {
+    const address = new URL(FIXTURE_PATH, baseURL).href;
+    await stubWidgetApi(page, {
+      feedback: [commentOn(address, "The heading is misaligned")],
+    });
+    await page.goto(FIXTURE_PATH);
+    await page.getByRole("button", { name: /^Feedback: The heading/ }).click();
+    await page.getByRole("button", { name: "Edit" }).click();
+    const comment = page.getByRole("textbox", {
+      name: "Describe the issue...",
+    });
+    await comment.fill("Half a senten");
+
+    await page.evaluate(() => (window.location.hash = "care"));
+    // Longer than the Widget takes to notice an address.
+    await page.waitForTimeout(1000);
+    await expect(comment).toHaveValue("Half a senten");
+  });
+
+  test("opens a list row for another route in the fragment, off the list", async ({
+    page,
+    baseURL,
+  }) => {
+    const address = new URL(FIXTURE_PATH, baseURL).href;
+    await stubWidgetApi(page, {
+      feedback: [commentOn(`${address}#/orders`, "The total is wrong")],
+    });
+    await page.goto(`${FIXTURE_PATH}#/cart`);
+    await page.getByRole("button", { name: "Start feedback" }).click();
+    await page.getByRole("button", { name: "Show feedback list" }).click();
+    await page.getByText("The total is wrong", { exact: true }).click();
+
+    await expect(page).toHaveURL(`${address}#/orders`);
+    await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+    await expect(page.locator('[part="list"]')).toBeHidden();
   });
 
   test("startAnnotation on the instance shows the Widget and starts annotating", async ({
