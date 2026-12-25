@@ -554,6 +554,8 @@ export function mountWidget({
         if (!isSamePage(item.pageUrl, window.location.href)) {
           if (!isNavigableUrl(item.pageUrl)) return;
           storePendingFeedback(sessionStore, item.id);
+          // A route in the fragment reloads nothing, so the list would stay.
+          setListOpen(false);
           window.location.href = item.pageUrl;
           return;
         }
@@ -646,9 +648,12 @@ export function mountWidget({
     viewer.element,
   );
 
-  // A client-side route change shows the new page's pins and drops the active item.
-  const stopWatchingLocation = watchLocation(() => {
-    closePinPopover();
+  // A client-side route change shows the new page's pins and drops the active
+  // item. An anchor leaves the Reviewer on the page, with what they are writing.
+  let shownAt = window.location.href;
+  const stopWatchingLocation = watchLocation((href) => {
+    if (!isSamePage(shownAt, href)) closePinPopover();
+    shownAt = href;
     setFeedbackItems(state.current.feedbackItems);
     // A list row for another route in the fragment reloads nothing, so its
     // comment opens here. Until the first list arrives, that arrival opens it.

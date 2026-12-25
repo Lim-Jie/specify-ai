@@ -113,7 +113,7 @@ export function normalizeCustomMetadata(
     }
 
     // Reported, never redacted: the developer chose the key (ADR-0018).
-    if (isSensitiveParam(rawKey)) {
+    if (isSensitiveParam(rawKey, String(value))) {
       warnings.push({
         kind: "sensitive-key",
         key: rawKey,

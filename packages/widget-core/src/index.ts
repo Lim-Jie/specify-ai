@@ -59,11 +59,9 @@ export type {
   DiagnosticsRecorder,
   DiagnosticsRecorderOptions,
 } from "./diagnostics/recorder.js";
-export {
-  createAddressRedactor,
-  redactUrl,
-  isSensitiveParam,
-} from "./diagnostics/redact.js";
+export { redactUrl, isSensitiveParam } from "./diagnostics/redact.js";
+export { createPageRedactor } from "./diagnostics/page-redactor.js";
+export type { PageRedactor } from "./diagnostics/page-redactor.js";
 
 export { normalizeCustomMetadata } from "./custom-metadata.js";
 export type {

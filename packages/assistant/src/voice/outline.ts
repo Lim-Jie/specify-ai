@@ -1,5 +1,6 @@
 import { MAX_RPC_PAYLOAD_BYTES } from "@workspace/voice-protocol";
 import {
+  createPageRedactor,
   hasPrivateName,
   isInField,
   isMasked,
@@ -53,6 +54,8 @@ const MAX_VISITED = 20_000;
 const TEXT_LENGTH = 120;
 const DETAILED_TEXT_LENGTH = 600;
 const SHORT_TEXT_LENGTH = 40;
+
+const pageRedactor = createPageRedactor();
 
 function describe(element: Element, context: VisitContext) {
   const kind = kindOf(element);
@@ -169,9 +172,12 @@ function linkTarget(element: Element) {
   const href = element.getAttribute("href");
   if (!href || hasPrivateName(element)) return "";
   try {
-    const { baseURI } = element.ownerDocument;
-    // A link to `#top` repeats the page's own address, secrets included.
-    const url = new URL(redactUrl(new URL(href, baseURI).toString()));
+    const { baseURI, defaultView } = element.ownerDocument;
+    // A link to `#top` repeats the page's own address, secrets included, and
+    // one to another page may carry them under another name.
+    const safe = redactUrl(new URL(href, baseURI).toString());
+    const redact = pageRedactor(defaultView ?? window);
+    const url = new URL(redact?.(safe) ?? safe);
     const local = url.origin === new URL(baseURI).origin;
     const address = local
       ? `${url.pathname}${url.search}${url.hash}`
@@ -325,6 +331,8 @@ export function readOutline(
   { query, within }: OutlineOptions = {},
 ): Outline {
   const view = page.defaultView ?? window;
+  // The User's page has secrets too, and the assistant may read another one.
+  pageRedactor();
   const visit = createVisitor();
   const context = {
     told: "none",

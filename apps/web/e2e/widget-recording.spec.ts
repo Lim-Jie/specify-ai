@@ -162,12 +162,19 @@ for (const embed of EMBEDS) {
       await expect(
         page.getByRole("button", { name: "Start feedback" }),
       ).toBeVisible();
-      await page.evaluate(() => {
-        const link = document.createElement("a");
-        link.href = "#top";
-        link.textContent = "Back to the top";
-        document.body.appendChild(link);
+      await page.evaluate(async () => {
+        const secret = new URLSearchParams(window.location.search).get(
+          "reset_token",
+        );
+        const fixture = document.createElement("form");
+        fixture.innerHTML = `
+          <a href="#top">Back to the top</a>
+          <a href="/register?invited_by=${secret}">Register</a>
+          <input type="hidden" name="reset_token" value="${secret}" />`;
+        document.body.appendChild(fixture);
         console.warn(`No route matched "${window.location.href}"`);
+        const visited = encodeURIComponent(window.location.href);
+        await fetch(`/e2e/visit?page=${visited}`);
       });
 
       await select(page);
@@ -185,7 +192,9 @@ for (const embed of EMBEDS) {
 
       const [created] = api.createdFeedback();
       expect(created?.pageUrl).toContain("reset_token=%5Bredacted%5D");
-      expect(JSON.stringify(created)).toContain("No route matched");
+      const trail = JSON.stringify(created?.diagnosticTrail);
+      expect(trail).toContain("No route matched");
+      expect(trail).toContain("/e2e/visit?page=");
       for (const { url, body } of api.requests) {
         expect(url).not.toContain(secret);
         expect(body?.toString() ?? "").not.toContain(secret);
