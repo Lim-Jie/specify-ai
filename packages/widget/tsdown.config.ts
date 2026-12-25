@@ -41,7 +41,7 @@ const IIFE_MAX_BYTES = 152_000;
 // voice asked for again on a restored page, with room for the Diagnostic
 // Trail across page loads.
 // Raised to 100,000 for the secrets hidden in the page address it records, at
-// 98,325 bytes with the redaction it bundles from widget-core, with room for
+// 98,642 bytes with the redaction it bundles from widget-core, with room for
 // small fixes.
 const RECORDER_MAX_BYTES = 100_000;
 

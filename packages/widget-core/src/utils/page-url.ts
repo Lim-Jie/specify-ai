@@ -1,4 +1,4 @@
-import { isRedacted, redactUrl } from "../diagnostics/redact.js";
+import { redactUrl } from "../diagnostics/redact.js";
 import { withoutAccessParam } from "./token.js";
 
 /**
@@ -10,7 +10,8 @@ export function redactPageUrl(href: string) {
   return redactUrl(withoutAccessParam(href));
 }
 
-// A site that routes with the fragment shows another page for each one.
+// A site that routes with the fragment shows another page for each one. Without
+// the slash or the `!`, it cannot be told from an anchor.
 function isRoute(fragment: string) {
   return fragment.startsWith("#/") || fragment.startsWith("#!");
 }
@@ -40,7 +41,10 @@ function pageKey(href: string) {
  * site routes with it, as in `#/pricing`, and `utm_` tags never do.
  */
 export function isSamePage(a: string, b: string) {
-  if (!isRedacted(a) && !isRedacted(b)) return pageKey(a) === pageKey(b);
+  const [safeA, safeB] = [redactUrl(a), redactUrl(b)];
+  const bothHaveSecrets = safeA !== a && safeB !== b;
   // A saved address has its secrets hidden, the page's own still has them.
-  return pageKey(redactUrl(a)) === pageKey(redactUrl(b));
+  return bothHaveSecrets
+    ? pageKey(a) === pageKey(b)
+    : pageKey(safeA) === pageKey(safeB);
 }

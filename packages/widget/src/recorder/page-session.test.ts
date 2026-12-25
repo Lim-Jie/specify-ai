@@ -174,51 +174,25 @@ describe("markPageSessions", () => {
 });
 
 describe("withoutPageSecrets", () => {
-  const PAGE = `${ORIGIN}/reset?token=abc&step=2`;
+  const redact = (text: string) => text.replaceAll("token=abc", "token=hidden");
 
-  it("hides the secret in the page address of a meta event", () => {
-    const meta = {
-      type: 4,
-      timestamp: 1,
-      data: { href: PAGE, width: 1, height: 1 },
-    };
-    expect(withoutPageSecrets(meta, PAGE)).toEqual({
-      ...meta,
-      data: {
-        ...meta.data,
-        href: `${ORIGIN}/reset?token=%5Bredacted%5D&step=2`,
-      },
-    });
+  function snapshot(address: string) {
+    const link = { type: 2, tagName: "a", attributes: { href: address } };
+    return { type: 2, data: { node: { type: 0, childNodes: [link] } } };
+  }
+
+  it("hides the secret in the meta event and in every node of a snapshot", () => {
+    const meta = (href: string) => ({ type: 4, data: { href, width: 1 } });
+    for (const event of [meta, snapshot]) {
+      expect(
+        withoutPageSecrets(event(`${ORIGIN}/reset?token=abc#top`), redact),
+      ).toEqual(event(`${ORIGIN}/reset?token=hidden#top`));
+    }
   });
 
-  it("hides it in every link of a snapshot that repeats the page address", () => {
-    const link = (href: string) => ({
-      type: 2,
-      tagName: "a",
-      attributes: { href },
-      childNodes: [],
-    });
-    const snapshot = (...hrefs: string[]) => ({
-      type: 2,
-      timestamp: 1,
-      data: { node: { type: 0, childNodes: hrefs.map(link) } },
-    });
-    expect(
-      withoutPageSecrets(snapshot(`${PAGE}#top`, `${ORIGIN}/cart`), PAGE),
-    ).toEqual(
-      snapshot(
-        `${ORIGIN}/reset?token=%5Bredacted%5D&step=2#top`,
-        `${ORIGIN}/cart`,
-      ),
-    );
-  });
-
-  it("passes an event through as it is on a page without a secret", () => {
-    const meta = {
-      type: 4,
-      timestamp: 1,
-      data: { href: `${ORIGIN}/cart?page=2`, width: 1, height: 1 },
-    };
-    expect(withoutPageSecrets(meta, meta.data.href)).toBe(meta);
+  it("passes an event without a secret through as it is", () => {
+    const event = snapshot(`${ORIGIN}/cart?page=2`);
+    expect(withoutPageSecrets(event, redact)).toBe(event);
+    expect(withoutPageSecrets(event, null)).toBe(event);
   });
 });

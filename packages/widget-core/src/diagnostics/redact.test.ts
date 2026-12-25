@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  createAddressRedactor,
-  isSensitiveParam,
-  redactUrl,
-} from "./redact.js";
+import { isSensitiveParam, redactUrl } from "./redact.js";
 
 describe("isSensitiveParam", () => {
   it.each([
@@ -12,41 +8,60 @@ describe("isSensitiveParam", () => {
     "reset_token",
     "token_hash",
     "oobCode",
-    "code",
     "access-token",
+    "user[token]",
     "client_secret",
     "new_password",
     "api_key",
-  ])("treats %s as sensitive", (name) => {
-    expect(isSensitiveParam(name)).toBe(true);
+    "email",
+  ])("treats %s as sensitive, whatever its value", (name) => {
+    expect(isSensitiveParam(name, "1")).toBe(true);
   });
 
-  it.each(["postcode", "promocode", "tokenCount", "page", "q"])(
-    "leaves %s alone",
-    (name) => {
-      expect(isSensitiveParam(name)).toBe(false);
+  it.each([
+    ["code", "4f1a9c0be27d"],
+    ["key", "Zk3bQ9xLwRt7"],
+    ["reset_key", "Zk3bQ9xLwRt7"],
+    ["__clerk_ticket", "eyJhbGciOi.J9x"],
+  ])(
+    "treats %s as sensitive when its value looks like a secret",
+    (name, value) => {
+      expect(isSensitiveParam(name, value)).toBe(true);
     },
   );
+
+  it.each([
+    ["code", "A1"],
+    ["code", "9556001234567"],
+    ["key", "about-us"],
+    ["ticket", "4821"],
+    ["postcode", "4f1a9c0be27d"],
+    ["promocode", "4f1a9c0be27d"],
+    ["tokenCount", "4f1a9c0be27d"],
+    ["q", "4f1a9c0be27d"],
+  ])("leaves %s=%s alone", (name, value) => {
+    expect(isSensitiveParam(name, value)).toBe(false);
+  });
 });
 
 describe("redactUrl", () => {
   it("hides the values of sensitive query parameters and keeps the rest", () => {
     expect(
       redactUrl(
-        "https://api.example/auth/v1/verify?token_hash=abc&type=recovery&postcode=1010",
+        "https://api.example/auth/v1/verify?token_hash=abc&type=recovery&q=a%20b",
       ),
     ).toBe(
-      "https://api.example/auth/v1/verify?token_hash=%5Bredacted%5D&type=recovery&postcode=1010",
+      "https://api.example/auth/v1/verify?token_hash=%5Bredacted%5D&type=recovery&q=a%20b",
     );
   });
 
   it("hides the values of sensitive parameters after the #", () => {
     expect(
       redactUrl(
-        "https://app.example/callback#access_token=abc&expires_in=3600&refresh_token=def",
+        "https://app.example/callback#access_token=abc&state=/home?tab=1&refresh_token=def",
       ),
     ).toBe(
-      "https://app.example/callback#access_token=%5Bredacted%5D&expires_in=3600&refresh_token=%5Bredacted%5D",
+      "https://app.example/callback#access_token=%5Bredacted%5D&state=/home?tab=1&refresh_token=%5Bredacted%5D",
     );
   });
 
@@ -56,36 +71,34 @@ describe("redactUrl", () => {
     );
   });
 
+  it("hides them in an address that a parameter holds", () => {
+    const next = encodeURIComponent("/invite?token=abc&team=7");
+    const hidden = encodeURIComponent("/invite?token=%5Bredacted%5D&team=7");
+    expect(redactUrl(`https://app.example/login?next=${next}&lang=en`)).toBe(
+      `https://app.example/login?next=${hidden}&lang=en`,
+    );
+  });
+
+  it("changes nothing in an address whose secrets are hidden already", () => {
+    const next = encodeURIComponent("/invite?token=abc");
+    const hidden = redactUrl(
+      `https://app.example/login?next=${next}&code=4f1a9c0be27d#token=abc`,
+    );
+    expect(hidden).not.toMatch(/abc|4f1a9c0be27d/);
+    expect(redactUrl(hidden)).toBe(hidden);
+  });
+
   it("leaves an anchor alone, even one named like a secret", () => {
     const href = "https://docs.example/account#password-reset";
     expect(redactUrl(href)).toBe(href);
   });
 
   it("returns a URL with nothing to hide as it was given", () => {
-    const href = "https://shop.example/search?q=a%20b#results";
+    const href = "https://shop.example/search?q=a%20b&token=#results";
     expect(redactUrl(href)).toBe(href);
   });
 
   it("returns an unparseable URL unchanged", () => {
     expect(redactUrl("http://[bad")).toBe("http://[bad");
-  });
-});
-
-describe("createAddressRedactor", () => {
-  it("hides the secrets of the address where a text repeats its query or fragment", () => {
-    const redact = createAddressRedactor(
-      "https://app.example/reset?token=abc&step=2#code=xyz",
-    );
-    expect(
-      redact?.('No route matched "/reset?token=abc&step=2" or "#code=xyz".'),
-    ).toBe(
-      'No route matched "/reset?token=%5Bredacted%5D&step=2" or "#code=%5Bredacted%5D".',
-    );
-  });
-
-  it("has nothing to do for an address without a secret", () => {
-    expect(
-      createAddressRedactor("https://shop.example/search?q=mug#results"),
-    ).toBeNull();
   });
 });

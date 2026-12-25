@@ -1,5 +1,6 @@
 import { record } from "@rrweb/record";
 import type { eventWithTime } from "@rrweb/types";
+import { createPageRedactor } from "@workspace/widget-core";
 
 import {
   BLOCK_ATTRIBUTE,
@@ -85,11 +86,12 @@ export function startRecording(): PageRecording {
       marker,
       mutationsOf: countMutations,
     });
+    const pageRedactor = createPageRedactor();
     const stopRecord = record({
       emit: (emitted) => {
         // The stop and discard clicks, among others, name the Widget.
         const event = withoutWidgetTargets(
-          withoutPageSecrets(emitted, window.location.href),
+          withoutPageSecrets(emitted, pageRedactor()),
           isPageNode,
         );
         if (!event) return;

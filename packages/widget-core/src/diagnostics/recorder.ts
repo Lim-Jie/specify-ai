@@ -8,7 +8,8 @@ import type {
   DiagnosticTrail,
   NetworkEntry,
 } from "../types.js";
-import { createAddressRedactor, redactUrl } from "./redact.js";
+import { createPageRedactor } from "./page-redactor.js";
+import { redactUrl } from "./redact.js";
 
 const CONSOLE_LEVELS: ConsoleLevel[] = [
   "log",
@@ -72,6 +73,8 @@ export function createDiagnosticsRecorder(
   const consoleRing: ConsoleEntry[] = [];
   const networkRing: NetworkEntry[] = [];
   const listeners = new Set<(entry: DiagnosticEntry) => void>();
+  const pageRedactor = createPageRedactor();
+  const withoutPageSecrets = (text: string) => pageRedactor()?.(text) ?? text;
 
   function notify(entry: DiagnosticEntry) {
     listeners.forEach((listener) => {
@@ -89,6 +92,20 @@ export function createDiagnosticsRecorder(
     notify({ stream: "console", entry });
   }
 
+  function recordConsole(level: ConsoleLevel, args: unknown[]) {
+    try {
+      // Before it is cut, which could leave half a secret.
+      const text = withoutPageSecrets(args.map(serializeArg).join(" "));
+      pushConsole({
+        level,
+        message: truncate(text, maxMessageBytes),
+        timestamp: Date.now(),
+      });
+    } catch {
+      // Recording must never break the host page.
+    }
+  }
+
   function recordNetwork(
     method: string,
     url: string,
@@ -98,7 +115,7 @@ export function createDiagnosticsRecorder(
     try {
       const entry: NetworkEntry = {
         method,
-        url: redactUrl(url),
+        url: withoutPageSecrets(redactUrl(url)),
         status,
         duration: Date.now() - startedAt,
         timestamp: startedAt,
@@ -134,23 +151,16 @@ export function createDiagnosticsRecorder(
 
   // As the browser's console words them. An uncaught error never passes
   // through `console`, nor does one React reports from a render.
-  function recordUncaught(prefix: string, value: unknown) {
-    try {
-      pushConsole({
-        level: "error",
-        message: serializeArgs([prefix, value], maxMessageBytes),
-        timestamp: Date.now(),
-      });
-    } catch {
-      // Recording must never break the host page.
-    }
-  }
   const onError = (event: ErrorEvent) => {
-    // Without the error itself, as for a script of another origin.
-    recordUncaught("Uncaught", event.error ?? event.message);
+    // A site may dispatch a plain event of this name.
+    const { error, message } = event as { error?: unknown; message?: string };
+    // Harmless, and sent as often as once a frame.
+    if (message?.startsWith("ResizeObserver loop")) return;
+    // A script of another origin gives the message alone.
+    recordConsole("error", error ? ["Uncaught", error] : [message]);
   };
   const onRejection = (event: PromiseRejectionEvent) => {
-    recordUncaught("Uncaught (in promise)", event.reason);
+    recordConsole("error", ["Uncaught (in promise)", event.reason]);
   };
 
   function start() {
@@ -165,15 +175,7 @@ export function createDiagnosticsRecorder(
       if (typeof original !== "function") continue;
       originalConsole.set(level, original);
       consoleTarget[level] = (...args: unknown[]) => {
-        try {
-          pushConsole({
-            level,
-            message: serializeArgs(args, maxMessageBytes),
-            timestamp: Date.now(),
-          });
-        } catch {
-          // Recording must never break the host page.
-        }
+        recordConsole(level, args);
         original.apply(console, args);
       };
     }
@@ -288,10 +290,7 @@ export function createDiagnosticsRecorder(
   return { start, stop, snapshot, reset, subscribe };
 }
 
-function serializeArgs(args: unknown[], maxBytes: number): string {
-  const text = args.map(serializeArg).join(" ");
-  // A router's "no route matched", for one, names the page it was on.
-  const message = createAddressRedactor(window.location.href)?.(text) ?? text;
+function truncate(message: string, maxBytes: number): string {
   if (message.length <= maxBytes) return message;
   return `${message.slice(0, maxBytes)}… [truncated]`;
 }

@@ -53,11 +53,21 @@ describe("isSamePage", () => {
   });
 
   it("tells apart two pages a parameter named like a secret stands for", () => {
-    const product = "https://shop.example/product?code=A1";
-    expect(isSamePage(product, "https://shop.example/product?code=B2")).toBe(
+    const saved = redactPageUrl("https://shop.example/product?code=A1");
+    expect(isSamePage(saved, "https://shop.example/product?code=B2")).toBe(
       false,
     );
-    expect(isSamePage(product, `${product}#care`)).toBe(true);
+    expect(isSamePage(saved, "https://shop.example/product?code=A1#care")).toBe(
+      true,
+    );
+  });
+
+  it("tells apart two pages by their secrets while it has both", () => {
+    const invite = "https://app.example/invite?token=";
+    expect(isSamePage(`${invite}abc`, `${invite}def`)).toBe(false);
+    expect(isSamePage(redactPageUrl(`${invite}abc`), `${invite}def`)).toBe(
+      true,
+    );
   });
 
   it("matches an address that is not a URL with itself only", () => {
@@ -70,7 +80,7 @@ describe("redactPageUrl", () => {
   it("hides the secret of a reset, invite or sign-in link", () => {
     expect(
       redactPageUrl(
-        "https://app.example/reset?reset_token=abc&step=2&specify#/done?code=xyz",
+        "https://app.example/reset?reset_token=abc&step=2&specify#/done?code=4f1a9c0be27d",
       ),
     ).toBe(
       "https://app.example/reset?reset_token=%5Bredacted%5D&step=2#/done?code=%5Bredacted%5D",
