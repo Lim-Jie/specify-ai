@@ -375,6 +375,89 @@ for (const embed of EMBEDS) {
       expect(json).not.toContain("Private content");
     });
 
+    test("masks the names, web components and frames of masked content, at first and later", async ({
+      page,
+    }) => {
+      const api = await stubWidgetApi(page);
+      await page.addInitScript(() => {
+        // This runs in the fixture's own frame too.
+        if (window !== window.top) return;
+        document.addEventListener("DOMContentLoaded", () => {
+          const fixture = document.createElement("section");
+          fixture.id = "e2e-masked";
+          fixture.setAttribute("data-specify-mask", "");
+          fixture.setAttribute("aria-label", "Private at first");
+          fixture.innerHTML = `
+            <img alt="Private at first" title="Private at first" style="width: 37px" />
+            <input placeholder="Private at first" type="submit" value="Private at first" />
+            <a href="mailto:private-at-first@example.com" data-name="Private at first">Link</a>
+            <e2e-card></e2e-card>
+            <form name="host"><input name="matches" /><input name="parentNode" /></form>
+            <iframe srcdoc="<p title='Private at first'>Private at first</p>"></iframe>
+          `;
+          const root = fixture
+            .querySelector("e2e-card")
+            ?.attachShadow({ mode: "open" });
+          if (root)
+            root.innerHTML = '<p title="Private at first">Private at first</p>';
+          const token = document.createElement("input");
+          token.type = "hidden";
+          token.value = "Private at first";
+          const slots = document.createElement("e2e-slots");
+          slots.attachShadow({ mode: "open" }).innerHTML =
+            "<div data-specify-mask><slot></slot></div>";
+          slots.innerHTML =
+            '<p title="Private at first">Private at first</p>Private at first';
+          document.body.prepend(fixture, token, slots);
+        });
+      });
+      await page.goto(embed.path);
+      await expect(
+        page.getByRole("button", { name: "Start feedback" }),
+      ).toBeVisible();
+      await expect(
+        page.frameLocator("#e2e-masked iframe").locator("p"),
+      ).toBeVisible();
+      await waitForRecorder(page);
+      await page.evaluate(() => {
+        const fixture = document.querySelector("#e2e-masked");
+        const frame = fixture?.querySelector("iframe")?.contentDocument;
+        const root = fixture?.querySelector("e2e-card")?.shadowRoot;
+        const slots = document.querySelector("e2e-slots");
+        fixture?.setAttribute("aria-label", "Private later");
+        slots?.querySelector("p")?.setAttribute("title", "Private later");
+        for (const parent of [fixture, root, frame?.body, slots]) {
+          const added = document.createElement("i");
+          added.className = "e2e-added";
+          added.title = "Private later";
+          added.textContent = "Private later";
+          parent?.append(added);
+        }
+        const text = root?.querySelector("p")?.firstChild;
+        if (text) text.nodeValue = "Private later";
+      });
+
+      await select(page);
+      await submit(page, "Masked names");
+
+      await expect
+        .poll(() => api.requestsTo("PUT", RECORDING_PATH))
+        .toHaveLength(1);
+      const [upload] = api.requestsTo("PUT", RECORDING_PATH);
+      const { json } = readUploadedRecording(
+        upload ?? { headers: {}, body: null },
+      );
+      expect(json).not.toMatch(/private.(at.first|later)/i);
+      // All of it was recorded, with its looks.
+      expect(json).toContain('"alt":"******* ** *****"');
+      expect(json).toContain("width: 37px");
+      expect(json).toContain('"tagName":"e2e-card"');
+      expect(json).toContain('"isAttachIframe":true');
+      expect(json.match(/"class":"e2e-added"/g)?.length).toBeGreaterThanOrEqual(
+        4,
+      );
+    });
+
     test("masks all page text under data-specify-mask on the body", async ({
       page,
     }) => {
