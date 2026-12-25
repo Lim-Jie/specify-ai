@@ -1,4 +1,8 @@
-import { getFeedbackTitle, readRequestType } from "@/app/_domains/feedback";
+import {
+  formatTicketId,
+  getFeedbackTitle,
+  readRequestType,
+} from "@/app/_domains/feedback";
 import {
   FEEDBACK_TITLE_TRANSCRIPT_SELECT,
   readTitleFirstSentence,
@@ -30,7 +34,9 @@ export async function getReviewer(
       emailConfirmedAt: true,
       emailUnsubscribedAt: true,
       isDeveloper: true,
-      project: { select: { organizationId: true, siteUrl: true } },
+      project: {
+        select: { organizationId: true, siteUrl: true, ticketPrefix: true },
+      },
       voiceConversations: {
         orderBy: { lastActivityAt: "desc" },
         take: 1,
@@ -41,6 +47,7 @@ export async function getReviewer(
         orderBy: { createdAt: "desc" },
         select: {
           id: true,
+          ticketNumber: true,
           createdAt: true,
           comment: true,
           status: true,
@@ -91,6 +98,10 @@ export async function getReviewer(
         const picture = item.screenshotAfter ?? item.screenshot;
         return {
           id: item.id,
+          ticketId: formatTicketId(
+            reviewer.project.ticketPrefix,
+            item.ticketNumber,
+          ),
           createdAt: item.createdAt,
           title: getFeedbackTitle({
             comment: item.comment,

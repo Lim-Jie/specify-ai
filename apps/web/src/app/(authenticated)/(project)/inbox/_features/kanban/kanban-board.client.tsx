@@ -35,7 +35,7 @@ import {
   getBoardColumnId,
   getDropStatus,
 } from "../../_helpers/board-columns";
-import { matchesBoardSearch } from "../../_helpers/board-search";
+import { matchesFeedbackSearch } from "@/app/_domains/feedback/_helpers/matches-feedback-search";
 import { BulkActionToolbar } from "../actions-toolbar/bulk-action-toolbar.client";
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
 import {
@@ -125,7 +125,7 @@ export function KanbanBoard({
           matchesBoardSource(f, source) &&
           matchesBoardRequestType(f, requestType) &&
           (reviewerId === null || f.reviewer.id === reviewerId) &&
-          matchesBoardSearch(f, search),
+          matchesFeedbackSearch(f, search),
       ),
     [feedback, source, requestType, reviewerId, search],
   );

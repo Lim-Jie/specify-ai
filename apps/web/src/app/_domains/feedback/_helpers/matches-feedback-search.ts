@@ -1,11 +1,11 @@
-import { readTicketNumberQuery } from "@/app/_domains/feedback";
+import { readTicketNumberQuery } from "./ticket-id";
 
 /**
  * Whether a board item matches what was typed in the search box: its ticket
  * ID (`ACM-12`, `12` or `#12`) or any part of its title, case ignored. An
  * empty search matches everything.
  */
-export function matchesBoardSearch(
+export function matchesFeedbackSearch(
   item: { ticketId: string; comment: string },
   search: string,
 ): boolean {
