@@ -90,11 +90,20 @@ async function select(page: Page, target = "h1") {
   return page.evaluate(() => Date.now());
 }
 
-// The line shows only once the recorder file has arrived and recorded.
+// The line shows only for a Selection made once the recorder file has arrived.
 async function waitForRecorder(page: Page) {
-  await select(page);
-  await expect(page.getByText(RECORDING_LINE)).toBeVisible();
-  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(async () => {
+    await select(page);
+    const isRecorded = await page
+      .getByText(RECORDING_LINE)
+      .waitFor({ timeout: 1000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    await page.getByRole("button", { name: "Cancel" }).click();
+    expect(isRecorded).toBe(true);
+  }).toPass();
 }
 
 async function submit(page: Page, comment: string) {
