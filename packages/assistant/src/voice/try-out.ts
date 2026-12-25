@@ -202,6 +202,7 @@ export function createTryOut({
     },
     firstChanged,
     onLiveSite,
+    requireBase,
     inspect(element: Element) {
       requireBase();
       // By the time the Developer has an idea, the picture before it is made.

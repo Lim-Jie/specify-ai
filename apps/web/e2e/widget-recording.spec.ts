@@ -313,6 +313,9 @@ for (const embed of EMBEDS) {
             <option value="picked-option">Picked option</option>
           </select>
           <div id="e2e-editable" contenteditable="true"></div>
+          <button type="button" role="combobox">Picked in a combobox</button>
+          <button type="button" aria-haspopup="listbox">Picked in a listbox</button>
+          <div data-input-otp-container><span>739-one-time-code</span></div>
           <section data-specify-mask>Masked secret <strong>nested secret</strong></section>
           <div data-specify-block style="width: 120px; height: 48px">Blocked secret</div>
         `;
@@ -338,6 +341,9 @@ for (const embed of EMBEDS) {
         "typed-in-input",
         "typed-in-textarea",
         "typed-in-editable",
+        "Picked in a combobox",
+        "Picked in a listbox",
+        "739-one-time-code",
       ]) {
         expect(json).not.toContain(typed);
       }

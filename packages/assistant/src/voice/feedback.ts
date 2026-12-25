@@ -13,7 +13,6 @@ import type { ElementSummary } from "@workspace/voice-protocol";
 
 import type { AssistantInput } from "../start.js";
 import type { Band } from "./capture.js";
-import { holdsPrivateText, MASKED } from "./element-text.js";
 import type { DraftContent } from "./drafts.js";
 import { generateSelectors } from "./selectors.js";
 import { selectionIn } from "./suggestion.js";
@@ -125,11 +124,6 @@ export function describeSubject(
     clickY: pin.point.y,
     metadata: {
       ...context,
-      // The Widget reads text the site may have marked private.
-      ...(holdsPrivateText(element) && {
-        elementDescription: element.tagName.toLowerCase(),
-        nearbyText: MASKED,
-      }),
       ...pin.metadata,
       selection,
     },

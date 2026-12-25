@@ -7,6 +7,7 @@ import type { SuggestedChange } from "@workspace/voice-protocol";
 
 import { captureWholePage, cutBand, wholeHeight } from "./capture.js";
 import type { Band } from "./capture.js";
+import { findScroller } from "./scrolling.js";
 import type { Trials } from "./trials.js";
 
 /** The page as it is and as it could be, with what makes the difference. */
@@ -110,6 +111,7 @@ export function createSuggestions({
     page: Document;
     version: number;
     at: number;
+    scrollTop: number;
     picture: Promise<HTMLCanvasElement | null>;
   } | null = null;
 
@@ -120,6 +122,7 @@ export function createSuggestions({
         page,
         version,
         at: performance.now(),
+        scrollTop: findScroller(page).scrollTop,
         picture: loadLazyImages(page).then(() =>
           captureWholePage(page, container),
         ),
@@ -132,7 +135,11 @@ export function createSuggestions({
     /** Settles once the page may be changed. */
     async prepare(page: Document) {
       const isOld = performance.now() - (original?.at ?? 0) > STALE_AFTER_MS;
-      if (isOld && trials.elements(page).length === 0) original = null;
+      // What was scrolled to since may have been blank until then.
+      const isElsewhere = original?.scrollTop !== findScroller(page).scrollTop;
+      if ((isOld || isElsewhere) && trials.elements(page).length === 0) {
+        original = null;
+      }
       await keepOriginal(page);
     },
     /** Null when nothing is on show. `subject` is on the pictures too. */

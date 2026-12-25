@@ -146,6 +146,36 @@ describe("generateSelectors with ids", () => {
   });
 });
 
+describe("generateSelectors with names that are private", () => {
+  it.each([
+    `<button data-specify-mask aria-label="Message Siti">Siti</button>`,
+    `<input data-specify-mask placeholder="Siti">`,
+    `<div data-specify-block><button aria-label="Message Siti"></button></div>`,
+    `<div contenteditable="true"><a aria-label="Siti">@Siti</a></div>`,
+    `<div role="combobox"><button aria-label="Remove Siti"></button></div>`,
+    `<button aria-label="Message Siti"><b data-specify-mask>Siti</b></button>`,
+  ])("leaves them out of %s", (html) => {
+    showPage(html);
+    const element = elementOf("button, input, a");
+
+    const selectors = generateSelectors(element);
+
+    expect(JSON.stringify(selectors)).not.toContain("Siti");
+    expect(resolveElement(selectors.best, selectors.strategies)).toBe(element);
+  });
+
+  it("still finds an element by a name that is not", () => {
+    showPage(`<button aria-label="Close"></button><input placeholder="Email">`);
+
+    expect(generateSelectors(elementOf("button")).best).toBe(
+      'button[aria-label="Close"]',
+    );
+    expect(generateSelectors(elementOf("input")).best).toBe(
+      'input[placeholder="Email"]',
+    );
+  });
+});
+
 describe("resolveElement after the page changed", () => {
   function remember(selector: string) {
     const element = elementOf(selector);
@@ -186,12 +216,97 @@ describe("resolveElement after the page changed", () => {
     ).toBe(elementOf("li + li"));
   });
 
+  it.each([
+    [
+      "a row with a checkbox",
+      (name: string) => `<li><input type="checkbox"> ${name}</li>`,
+    ],
+    [
+      "a card with a field",
+      (name: string) => `<li>${name} <textarea>typed</textarea></li>`,
+    ],
+    [
+      "a row with a masked part",
+      (name: string) => `<li>${name} <b data-specify-mask>Siti</b></li>`,
+    ],
+  ])("finds nothing where %s made place for the next one", (_case, row) => {
+    showPage(`<ul>${["Milk", "Bread", "Rice"].map(row).join("")}</ul>`);
+    const bread = remember("li:nth-of-type(2)");
+
+    showPage(`<ul>${["Bread", "Rice"].map(row).join("")}</ul>`);
+
+    expect(
+      resolveElement(
+        bread.best,
+        bread.strategies,
+        document,
+        bread.elementDescription,
+      ),
+    ).toBeNull();
+  });
+
   it("accepts a bare tag name, as written for private text", () => {
     showPage(`<ul><li>Apple</li><li>Banana</li></ul>`);
     const { best, strategies } = remember("li + li");
 
     expect(resolveElement(best, strategies, document, "li")).toBe(
       elementOf("li + li"),
+    );
+  });
+
+  it.each([
+    [
+      "holds a field",
+      `<form><label>Name</label><input><button>Send</button></form>`,
+      "form",
+      'form "NameSend"',
+    ],
+    [
+      "is a label around its field",
+      `<label>Size <select><option>Small</option></select></label>`,
+      "label",
+      'label "Size Small"',
+    ],
+    [
+      "is masked",
+      `<button data-specify-mask aria-label="Message Siti">Siti</button>`,
+      "button",
+      'button "Message Siti"',
+    ],
+    [
+      "holds a masked part",
+      `<p>Open <span data-specify-mask>Siti</span></p>`,
+      "p",
+      'p "Open Siti"',
+    ],
+  ])(
+    "finds an element that %s by a description saved before private text was left out",
+    (_case, html, tag, saved) => {
+      showPage(`<main>${html}</main><main>${html}</main>`);
+      const element = elementOf(`main + main > ${tag}`);
+      const position = generateSelectors(element).strategies.nthOfType ?? "";
+
+      expect(
+        resolveElement(null, { nthOfType: position }, document, saved),
+      ).toBe(element);
+      expect(
+        resolveElement(
+          null,
+          { nthOfType: position },
+          document,
+          `${tag} "Another"`,
+        ),
+      ).toBeNull();
+    },
+  );
+
+  it("picks one of several masked elements by a description saved before its text was left out", () => {
+    showPage(`
+      <p class="name" data-specify-mask>Siti</p>
+      <p class="name" data-specify-mask>Aminah</p>`);
+
+    expect(resolveElement("p.name", undefined, document, 'p "Aminah"')).toBe(
+      elementOf("p + p"),
     );
   });
 

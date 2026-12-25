@@ -1,3 +1,4 @@
+import { hasPrivateName, MASKED, readPublicText } from "./private-text.js";
 import type { SelectorStrategies } from "./selector.js";
 
 export type ElementContext = {
@@ -8,20 +9,33 @@ export type ElementContext = {
   selectors: SelectorStrategies;
 };
 
-/**
- * Builds a human-readable description of an element,
- * e.g. `button "Save Changes"` or `input[type="email"]`.
- */
-function describeElement(el: Element): string {
-  const tag = el.tagName.toLowerCase();
-
-  const label =
+function ownNameOf(el: Element) {
+  return (
     el.getAttribute("aria-label") ??
     // Only form controls have `placeholder`; on any other element it is undefined
     (el as Partial<HTMLInputElement>).placeholder ??
     el.getAttribute("alt") ??
-    el.getAttribute("title") ??
-    el.textContent.trim().slice(0, 50);
+    el.getAttribute("title")
+  );
+}
+
+/** What the element is called, private or not: never to leave the page. */
+function rawLabelOf(el: Element) {
+  return ownNameOf(el) ?? el.textContent.trim().slice(0, 50);
+}
+
+/** What the element is called, without anything the site or a User keeps private. */
+function labelOf(el: Element) {
+  const name = hasPrivateName(el) ? null : ownNameOf(el);
+  return name ?? readPublicText(el, "").slice(0, 50);
+}
+
+/**
+ * Builds a human-readable description of an element,
+ * e.g. `button "Save Changes"` or `input[type="email"]`.
+ */
+function describeElement(el: Element, label = labelOf(el)): string {
+  const tag = el.tagName.toLowerCase();
 
   const typeAttr = el.getAttribute("type");
   const roleAttr = el.getAttribute("role");
@@ -38,15 +52,21 @@ const squash = (text: string) => text.replace(/\s+/g, " ").trim();
 
 /**
  * Whether the element still fits a description `describeElement` wrote, runs
- * of white space counting as one. A bare tag name, as the assistant writes for
- * text the site keeps private, needs only the tag.
+ * of white space counting as one. A bare tag name, as written for an element
+ * with nothing to say or only private text, needs only the tag.
  */
 export function fitsDescription(element: Element, description: string) {
   const wanted = squash(description);
   return (
     wanted === element.tagName.toLowerCase() ||
-    wanted === squash(describeElement(element))
+    wanted === squash(describeElement(element)) ||
+    // A comment saved before private text was left out describes it with that.
+    wanted === squash(describeElement(element, rawLabelOf(element)))
   );
+}
+
+function textOf(el: Element | null) {
+  return el ? readPublicText(el, MASKED) : "";
 }
 
 /**
@@ -56,13 +76,13 @@ export function fitsDescription(element: Element, description: string) {
 function collectNearbyText(el: Element, maxLength = 200): string {
   const parts: string[] = [];
 
-  const prev = el.previousElementSibling?.textContent.trim();
+  const prev = textOf(el.previousElementSibling);
   if (prev) parts.push(prev);
 
-  const self = el.textContent.trim();
+  const self = textOf(el);
   if (self) parts.push(self);
 
-  const next = el.nextElementSibling?.textContent.trim();
+  const next = textOf(el.nextElementSibling);
   if (next) parts.push(next);
 
   const joined = parts.join(" | ");
