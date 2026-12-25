@@ -85,6 +85,13 @@ export const narratedRecordingLimitReachedEvent = eventType(
   { schema: z.object({ organizationId: z.string() }) },
 );
 
+// Asks for one Reviewer's status email. Debounced per Reviewer, so the changes
+// of a short window go out together.
+export const statusEmailRequestedEvent = eventType(
+  "reviewer/status-email-requested",
+  { schema: z.object({ reviewerId: z.string() }) },
+);
+
 export const userEmailVerifiedEvent = eventType("user/email-verified", {
   schema: z.object({ userId: z.string() }),
 });

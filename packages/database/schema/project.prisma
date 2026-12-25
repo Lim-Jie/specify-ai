@@ -88,6 +88,16 @@ model Reviewer {
   pinHash      String?
   pinEncrypted String?
 
+  // Where the Reviewer is told that the Status of their Feedback changed,
+  // entered by the team or by the Reviewer. Nothing but the confirmation is
+  // sent until `emailConfirmedAt` is set; changing the address clears it and
+  // `emailUnsubscribedAt`. Selected only by the dashboard and the mail jobs.
+  email               String?
+  emailConfirmedAt    DateTime?
+  emailUnsubscribedAt DateTime?
+  // A developer of the team, testing: never emailed about a Status.
+  isDeveloper         Boolean   @default(false)
+
   browsers ReviewerBrowser[]
 
   feedback         Feedback[]
@@ -293,8 +303,13 @@ model FeedbackStatusChange {
   actorUserId String?
   actorUser   User?   @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
 
+  // Set when the status email job took the change, whether it was then told
+  // or skipped: the claim that keeps it out of a second email.
+  emailHandledAt DateTime?
+
   @@index([feedbackId, createdAt])
   @@index([actorUserId])
+  @@index([emailHandledAt, createdAt])
   @@map("feedback_status_change")
 }
 

@@ -11,6 +11,7 @@ import { DeleteReviewerButton } from "./delete/delete-reviewer-button.client";
 import { ReplaceReviewerPinButton } from "./replace-pin/replace-reviewer-pin-button.client";
 import { RestoreReviewerButton } from "./restore/restore-reviewer-button.client";
 import { RevokeReviewerButton } from "./revoke/revoke-reviewer-button.client";
+import { StatusEmailSettings } from "./status-emails/status-email-settings.client";
 
 type ReviewerSidePanelProps = {
   reviewer: GetReviewerOutput;
@@ -52,6 +53,8 @@ export function ReviewerSidePanel({ reviewer }: ReviewerSidePanelProps) {
         </Fact>
         <Fact label="Added">{format(reviewer.createdAt, "MMM d, yyyy")}</Fact>
       </dl>
+
+      <StatusEmailSettings reviewer={reviewer} />
 
       {!reviewer.isFromVideo && <AccessActions reviewer={reviewer} />}
     </aside>

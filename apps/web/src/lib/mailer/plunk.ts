@@ -77,6 +77,7 @@ export class PlunkMailer implements Mailer {
         ...(options.templateId && { template: options.templateId }),
         ...(options.from && { from: options.from }),
         ...(attachments && { attachments }),
+        ...(options.headers && { headers: options.headers }),
       };
 
       try {

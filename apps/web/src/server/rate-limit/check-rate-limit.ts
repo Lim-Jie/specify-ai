@@ -37,9 +37,21 @@ const RATE_LIMITS = {
     max: 30,
     windowMs: 3_600_000,
   } satisfies RateLimitConfig,
+  // Confirmation emails for a status email address. The address may be a
+  // stranger's, so each one gets few, and a Project and a client IP a ceiling
+  // that stops someone mailing a list of strangers through it.
+  "status-email-address": {
+    max: 3,
+    windowMs: 86_400_000,
+  } satisfies RateLimitConfig,
+  "status-email-project": {
+    max: 50,
+    windowMs: 86_400_000,
+  } satisfies RateLimitConfig,
+  "status-email-ip": { max: 10, windowMs: 3_600_000 } satisfies RateLimitConfig,
 } as const;
 
-type RateLimitAction = keyof typeof RATE_LIMITS;
+export type RateLimitAction = keyof typeof RATE_LIMITS;
 
 function getRateLimitKey(bucketKey: string, action: RateLimitAction) {
   return `v1:${action}:${bucketKey}`;
