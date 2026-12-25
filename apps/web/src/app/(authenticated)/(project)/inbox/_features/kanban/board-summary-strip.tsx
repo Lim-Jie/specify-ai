@@ -5,10 +5,15 @@ import {
   WAITING_THRESHOLD_DAYS,
 } from "../../_helpers/board-summary";
 import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
+import {
+  type BoardColumnId,
+  getBoardColumnId,
+} from "../../_helpers/board-columns";
+import { getBoardColumnAppearance } from "./board-column-appearance";
 import { ColumnSelectCheckbox } from "./column-select-checkbox.client";
 
 type BoardSummaryStripProps = {
-  columns: readonly { id: string; title: string }[];
+  columns: readonly { id: BoardColumnId; title: string }[];
   feedback: ListFeedbackOutput;
   selectedIds: Set<string>;
   onToggleSelectAll: (columnId: string, itemIds: string[]) => void;
@@ -21,20 +26,15 @@ export function BoardSummaryStrip({
   onToggleSelectAll,
 }: BoardSummaryStripProps) {
   const summary = getBoardSummary(feedback, new Date());
-  const counts: Record<string, number> = {
-    new: summary.newCount,
-    in_progress: summary.inProgressCount,
-    resolved: summary.resolvedCount,
-  };
 
   return (
     <div className="rounded-lg border bg-card">
-      <div className="grid grid-cols-3 divide-x">
+      <div className="grid grid-cols-4 divide-x">
         {columns.map((col) => {
-          const appearance = getFeedbackStatusAppearance(col.id);
+          const appearance = getBoardColumnAppearance(col.id);
           const StatusIcon = appearance.icon;
           const itemIds = feedback
-            .filter((f) => f.status === col.id)
+            .filter((f) => getBoardColumnId(f.status) === col.id)
             .map((f) => f.id);
 
           return (
@@ -54,7 +54,7 @@ export function BoardSummaryStrip({
               </div>
               <div className="flex items-baseline gap-2">
                 <span className="text-2xl font-semibold tracking-tight tabular-nums">
-                  {counts[col.id] ?? 0}
+                  {itemIds.length}
                 </span>
                 {col.id === "new" && summary.unassignedNewCount > 0 && (
                   <span className="text-xs text-muted-foreground">
@@ -80,15 +80,14 @@ export function BoardSummaryStrip({
 
       {/* Distribution bar: one segment per status, sized by its share. */}
       <div className="flex h-1 overflow-hidden rounded-b-lg bg-muted">
-        {columns.map((col) => {
-          const count = counts[col.id] ?? 0;
+        {summary.statusCounts.map(({ status, count }) => {
           if (!count) return null;
           return (
             <div
-              key={col.id}
+              key={status}
               className={cn(
                 "h-full",
-                getFeedbackStatusAppearance(col.id).swatchClassName,
+                getFeedbackStatusAppearance(status).swatchClassName,
               )}
               style={{ width: `${(count / summary.total) * 100}%` }}
             />

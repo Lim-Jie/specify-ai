@@ -2,7 +2,17 @@ import type { FeedbackStatus, WidgetPosition } from "./types.js";
 
 export const FEEDBACK_STATUSES: FeedbackStatus[] = [
   "new",
+  "approved",
+  "partially_approved",
+  "rejected",
   "in_progress",
+  "resolved",
+  "closed",
+];
+
+/** The statuses that leave nothing to do. The others are open work. */
+export const FINAL_FEEDBACK_STATUSES: FeedbackStatus[] = [
+  "rejected",
   "resolved",
   "closed",
 ];
@@ -18,6 +28,9 @@ export const WIDGET_POSITIONS: WidgetPosition[] = [
 
 export const STATUS_COLORS: Record<FeedbackStatus, string> = {
   new: "#ef4444",
+  approved: "#0d9488",
+  partially_approved: "#8b5cf6",
+  rejected: "#e000c6",
   in_progress: "#f59e0b",
   resolved: "#22c55e",
   closed: "#6b7280",
@@ -56,6 +69,14 @@ export type Labels = {
   hideFeedbackList: string;
   previousPage: string;
   nextPage: string;
+  // The status of a Feedback, beside its dot.
+  statusNew: string;
+  statusApproved: string;
+  statusPartiallyApproved: string;
+  statusRejected: string;
+  statusInProgress: string;
+  statusResolved: string;
+  statusArchived: string;
   // Over the two halves of a card in the Feedback list, and on its pictures.
   beforeChange: string;
   afterChange: string;
@@ -162,6 +183,13 @@ export const DEFAULT_LABELS: Labels = {
   hideFeedbackList: "Hide feedback list",
   previousPage: "Previous",
   nextPage: "Next",
+  statusNew: "New",
+  statusApproved: "Approved",
+  statusPartiallyApproved: "Partially approved",
+  statusRejected: "Rejected",
+  statusInProgress: "In progress",
+  statusResolved: "Resolved",
+  statusArchived: "Archived",
   listRange: (from, to, total) => `${from} to ${to} of ${total}`,
   beforeChange: "Before",
   afterChange: "After",

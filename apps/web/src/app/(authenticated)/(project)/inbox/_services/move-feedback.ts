@@ -2,13 +2,18 @@ import { prismaStatusConvergence } from "@/app/_domains/integration/_services/_p
 import type { StatusConvergence } from "@/app/_domains/integration/_services/update-status";
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
+import {
+  getBoardColumnId,
+  getBoardColumnStatuses,
+} from "../_helpers/board-columns";
 import { planRankPlacement } from "../_helpers/feedback-rank-placement";
 import type { MoveFeedbackInput } from "./move-feedback.schema";
 import { updateFeedbackStatus } from "./update-feedback-status";
 
 // Reordering is not an edit of the Feedback (ADR-0017): within a column only
 // `feedback_rank` rows are written, so `updatedAt` stays put and no Tracker or
-// Slack sync runs. A move to another column is a Status change first.
+// Slack sync runs. A move to another column is a Status change first. The
+// decisions share a column, so they share its order too.
 export async function moveFeedback(
   {
     projectId,
@@ -61,7 +66,10 @@ export async function moveFeedback(
   // The server reads the column itself: the board's copy can be stale, so the
   // client sends neighbours, never a key.
   const column = await db.feedback.findMany({
-    where: { projectId, status },
+    where: {
+      projectId,
+      status: { in: getBoardColumnStatuses(getBoardColumnId(status)) },
+    },
     select: {
       id: true,
       createdAt: true,

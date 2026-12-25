@@ -2,6 +2,7 @@
 // the User mapped on the Project link are the only thing a Status converges to.
 
 import type { FeedbackStatus } from "@/app/_domains/feedback";
+import { toTrackerStatus } from "../tracker-status";
 
 export type TrelloListMapping = {
   newListId: string;
@@ -20,7 +21,7 @@ export function resolveTrelloCardWrites(
   status: FeedbackStatus,
   mapping: TrelloListMapping,
 ): TrelloCardWrites {
-  switch (status) {
+  switch (toTrackerStatus(status)) {
     case "new":
       return { listId: mapping.newListId, closed: false, dueComplete: false };
     case "in_progress":
@@ -35,8 +36,8 @@ export function resolveTrelloCardWrites(
         closed: false,
         dueComplete: true,
       };
-    // Archived: the list it was archived from is what inbound sync reads, so
-    // it stays put.
+    // Rejected or Archived: the list the card was archived from is what inbound
+    // sync reads, so it stays put.
     case "closed":
       return { closed: true };
   }
@@ -54,19 +55,20 @@ export function isTrelloCardMirroring(
   status: FeedbackStatus,
   mapping: TrelloListMapping,
 ): boolean {
+  const trackerStatus = toTrackerStatus(status);
   if (card.archived) {
     // Archiving a resolved card tidies the board, so it still mirrors resolved.
     return (
-      status === "closed" ||
-      (status === "resolved" && card.listId === mapping.resolvedListId)
+      trackerStatus === "closed" ||
+      (trackerStatus === "resolved" && card.listId === mapping.resolvedListId)
     );
   }
-  if (status === "closed") return false;
+  if (trackerStatus === "closed") return false;
 
   // An unmapped list ("QA", "Blocked") says nothing, so it contradicts no open
   // Status.
   const listStatus = mappedListStatus(card.listId, mapping);
-  return !listStatus || listStatus === status;
+  return !listStatus || listStatus === trackerStatus;
 }
 
 // Null when the position names no Status: an unmapped list, or a card
@@ -80,13 +82,33 @@ export function feedbackStatusFromTrelloCard(
     : mappedListStatus(card.listId, mapping);
 }
 
-// In progress on a board with no In progress list leaves the card where it
-// is, and that position counts as converged (ADR-0024).
-export function leavesTrelloCardInPlace(
-  status: FeedbackStatus,
-  mapping: TrelloListMapping,
-) {
-  return status === "in_progress" && !mapping.inProgressListId;
+/**
+ * Whether a change of Status leaves the card where it is, a position that then
+ * counts as converged (ADR-0024). `from` is null for a card that never
+ * converged.
+ */
+export function leavesTrelloCardInPlace({
+  card,
+  from,
+  to,
+  mapping,
+}: {
+  card: TrelloCardState;
+  from: FeedbackStatus | null;
+  to: FeedbackStatus;
+  mapping: TrelloListMapping;
+}): boolean {
+  // An archived card is still brought back to the board.
+  if (to === "in_progress" && !mapping.inProgressListId) return !card.archived;
+
+  // Trello shows New and Approved alike, so approving must not pull a card out
+  // of the list the team moved it to. Setting the same Status again still does.
+  return (
+    from !== null &&
+    from !== to &&
+    toTrackerStatus(from) === toTrackerStatus(to) &&
+    isTrelloCardMirroring(card, to, mapping)
+  );
 }
 
 // Trello teams archive finished cards to tidy the board, so archiving from the

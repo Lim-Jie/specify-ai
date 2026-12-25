@@ -46,6 +46,7 @@ export function FeedbackSummary() {
                 </span>
               </span>
               <Count value={data.pending} label="pending" />
+              <Count value={data.rejected} label="rejected" />
               <Count value={data.resolved} label="resolved" />
               <Count value={data.archived} label="archived" />
               <span className="text-muted-foreground" aria-hidden>

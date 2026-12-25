@@ -188,6 +188,46 @@ describe("moveFeedback", () => {
     expect(convergence.events).toEqual([]);
   });
 
+  it("reorders a card among every decision and keeps its own", async () => {
+    const db = fakeDb({
+      target: { id: "moved", status: "rejected" },
+      column: [row("a", "a0"), row("b", "a1"), row("moved", "a2")],
+    });
+    const convergence = fakeConvergence();
+
+    await moveFeedback(
+      { ...input, status: "rejected", beforeId: "a", afterId: "b" },
+      db,
+      convergence,
+    );
+
+    expect(db.feedback.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          projectId: "project_1",
+          status: { in: ["approved", "partially_approved", "rejected"] },
+        },
+      }),
+    );
+    const key = keyOf(db, "moved")!;
+    expect(key > "a0" && key < "a1").toBe(true);
+    expect(convergence.events).toEqual([]);
+  });
+
+  it("sets the decision of a card that comes from another column", async () => {
+    const db = fakeDb({ column: [row("a", "a0"), row("moved", null)] });
+    const convergence = fakeConvergence();
+
+    await moveFeedback(
+      { ...input, status: "approved", beforeId: "a" },
+      db,
+      convergence,
+    );
+
+    expect(convergence.statuses.get("moved")).toBe("approved");
+    expect(keyOf(db, "moved")! > "a0").toBe(true);
+  });
+
   describe("to another column", () => {
     const crossColumn = { ...input, status: "in_progress" as const };
 
@@ -217,7 +257,7 @@ describe("moveFeedback", () => {
       ]);
       expect(db.feedback.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { projectId: "project_1", status: "in_progress" },
+          where: { projectId: "project_1", status: { in: ["in_progress"] } },
         }),
       );
       const key = keyOf(db, "moved")!;

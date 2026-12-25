@@ -1,4 +1,11 @@
-import { Archive, CircleDashed, Square } from "lucide-react";
+import {
+  Archive,
+  Ban,
+  CircleDashed,
+  Contrast,
+  Square,
+  ThumbsUp,
+} from "lucide-react";
 import { ResolvedIcon } from "./resolved-icon";
 
 // Colour is reserved for status, so the rest of the board stays neutral.
@@ -9,6 +16,28 @@ const FEEDBACK_STATUS_APPEARANCE = {
     swatchClassName: "bg-blue-500",
     pillClassName:
       "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300",
+  },
+  approved: {
+    icon: ThumbsUp,
+    iconClassName: "text-teal-500",
+    swatchClassName: "bg-teal-500",
+    pillClassName:
+      "border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300",
+  },
+  partially_approved: {
+    icon: Contrast,
+    iconClassName: "text-violet-500",
+    swatchClassName: "bg-violet-500",
+    // violet-500 is outside sRGB, which draws a yellow fringe on a round border.
+    pillClassName:
+      "border-violet-600/30 bg-violet-600/10 text-violet-700 dark:text-violet-300",
+  },
+  rejected: {
+    icon: Ban,
+    iconClassName: "text-destructive",
+    swatchClassName: "bg-destructive",
+    pillClassName:
+      "border-destructive/30 bg-destructive/10 text-rose-700 dark:text-rose-300",
   },
   in_progress: {
     icon: CircleDashed,
@@ -23,7 +52,7 @@ const FEEDBACK_STATUS_APPEARANCE = {
     swatchClassName: "bg-success",
     pillClassName: "border-success/30 bg-success/10 text-success",
   },
-  // Not a board column, but an archived Feedback can still be shown.
+  // Not on the board, but an archived Feedback can still be shown.
   closed: {
     icon: Archive,
     iconClassName: "text-muted-foreground",

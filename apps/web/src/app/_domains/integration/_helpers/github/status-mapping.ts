@@ -1,8 +1,9 @@
 // Translates between Feedback statuses and GitHub Issue states, in both
 // directions. GitHub has two states, open or closed; the close reason tells
-// Resolved and Archived apart on the way out only (ADR-0025).
+// Resolved from Rejected and Archived on the way out only (ADR-0025).
 
 import type { FeedbackStatus } from "@/app/_domains/feedback";
+import { toTrackerStatus } from "../tracker-status";
 
 export type GitHubIssueState = "open" | "closed";
 
@@ -14,17 +15,18 @@ export type GitHubStateToWrite = {
 export function resolveGitHubStateToWrite(
   status: FeedbackStatus,
 ): GitHubStateToWrite {
-  if (status === "resolved") {
-    return { state: "closed", stateReason: "completed" };
+  switch (toTrackerStatus(status)) {
+    case "resolved":
+      return { state: "closed", stateReason: "completed" };
+    case "closed":
+      return { state: "closed", stateReason: "not_planned" };
+    default:
+      return { state: "open" };
   }
-  if (status === "closed") {
-    return { state: "closed", stateReason: "not_planned" };
-  }
-  return { state: "open" };
 }
 
-// One state mirrors several Statuses: closed mirrors Resolved and Archived,
-// open mirrors `new` and In progress.
+// One state mirrors several Statuses: closed mirrors Resolved, Rejected and
+// Archived, open mirrors the others.
 export function isGitHubIssueStateMirroring(
   issueState: GitHubIssueState,
   status: FeedbackStatus,

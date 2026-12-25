@@ -7,9 +7,12 @@ import { useSortable } from "@dnd-kit/sortable";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { cn } from "@workspace/ui/lib/utils";
 import { formatDistanceToNow } from "date-fns";
+import { DecisionStatusEnum } from "@/app/_domains/feedback";
+import { getBoardColumnId } from "../../_helpers/board-columns";
 import { getWaitingDays, isWaitingTooLong } from "../../_helpers/board-summary";
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
 import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
+import { FeedbackStatusPill } from "@/app/_domains/feedback/_components/feedback-status-pill";
 import { FeedbackTitleText } from "../../_components/feedback-title-text";
 import { NarratedRecordingChip } from "../../_components/narrated-recording-chip";
 import { AssigneeAvatar, TrackerChips, WaitingChip } from "./kanban-card-parts";
@@ -62,7 +65,10 @@ function KanbanCardView({
     feedback.recording?.form === "narrated"
       ? feedback.recording.durationMs
       : null;
+  // The other columns hold a single Status, which their title names.
+  const isDecided = DecisionStatusEnum.safeParse(feedback.status).success;
   const hasChips =
+    isDecided ||
     isWaiting ||
     hasTracker ||
     narratedDurationMs !== null ||
@@ -117,6 +123,12 @@ function KanbanCardView({
       <div className="flex flex-col gap-2.5 px-3">
         {hasChips && (
           <div className="flex flex-wrap items-center gap-1.5">
+            {isDecided && (
+              <FeedbackStatusPill
+                status={feedback.status}
+                className="text-xs"
+              />
+            )}
             {feedback.suggestedChanges && <SuggestedChip />}
             {feedback.requestType && (
               <RequestTypeChip requestType={feedback.requestType} />
@@ -166,7 +178,7 @@ export function KanbanCard({
     transition,
   } = useSortable({
     id: feedback.id,
-    data: { status: feedback.status },
+    data: { columnId: getBoardColumnId(feedback.status) },
     disabled: !isDraggable,
   });
 

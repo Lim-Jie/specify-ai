@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   createPinLayer,
+  hasOpenPin,
   hasSelection,
   numberPins,
   readPinArea,
@@ -37,6 +38,22 @@ describe("numberPins", () => {
 
     expect(numbers.get("first")).toBe(1);
     expect(numbers.get("second")).toBe(2);
+  });
+});
+
+describe("hasOpenPin", () => {
+  it.each([
+    ["new", true],
+    ["approved", true],
+    ["partially_approved", true],
+    ["rejected", false],
+    ["in_progress", true],
+    ["resolved", false],
+    ["closed", false],
+  ] as const)("pins a Feedback %s: %s", (status, pinned) => {
+    expect(hasOpenPin({ status, selector: "#menu" } as FeedbackItem)).toBe(
+      pinned,
+    );
   });
 });
 

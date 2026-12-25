@@ -51,22 +51,31 @@ describe("isWaitingTooLong", () => {
 });
 
 describe("getBoardSummary", () => {
-  it("counts each board status and the New items without an assignee", () => {
+  it("counts every Status on the board and the New items without an assignee", () => {
     const summary = getBoardSummary(
       [
         { status: "new", createdAt: daysAgo(1), assignee: null },
         { status: "new", createdAt: daysAgo(6), assignee: { id: "m1" } },
+        { status: "approved", createdAt: daysAgo(8), assignee: null },
+        { status: "partially_approved", createdAt: daysAgo(8), assignee: null },
+        { status: "rejected", createdAt: daysAgo(8), assignee: null },
         { status: "in_progress", createdAt: daysAgo(2), assignee: null },
+        { status: "resolved", createdAt: daysAgo(10), assignee: null },
         { status: "resolved", createdAt: daysAgo(10), assignee: null },
       ],
       now,
     );
 
     expect(summary).toEqual({
-      total: 4,
-      newCount: 2,
-      inProgressCount: 1,
-      resolvedCount: 1,
+      total: 8,
+      statusCounts: [
+        { status: "new", count: 2 },
+        { status: "approved", count: 1 },
+        { status: "partially_approved", count: 1 },
+        { status: "rejected", count: 1 },
+        { status: "in_progress", count: 1 },
+        { status: "resolved", count: 2 },
+      ],
       resolvedPercent: 25,
       unassignedNewCount: 1,
       oldestNewWaitingDays: 6,
@@ -87,11 +96,8 @@ describe("getBoardSummary", () => {
   });
 
   it("returns zeros for an empty board", () => {
-    expect(getBoardSummary([], now)).toEqual({
+    expect(getBoardSummary([], now)).toMatchObject({
       total: 0,
-      newCount: 0,
-      inProgressCount: 0,
-      resolvedCount: 0,
       resolvedPercent: 0,
       unassignedNewCount: 0,
       oldestNewWaitingDays: 0,

@@ -1,4 +1,4 @@
-import { resolveElement, STATUS_COLORS } from "@workspace/widget-core";
+import { resolveElement } from "@workspace/widget-core";
 import type {
   FeedbackItem,
   Labels,
@@ -16,6 +16,7 @@ import {
   placePin,
   spreadPins,
 } from "./pin-placement.js";
+import { isFinal } from "./status.js";
 
 // Finding the elements again costs more than reading where they are, so it is
 // done less often than every frame, which is still soon for one shown late.
@@ -35,12 +36,6 @@ export type PinLayer = {
   setActive: (item: FeedbackItem | null) => void;
   destroy: () => void;
 };
-
-export function statusColor(status: string) {
-  // why: the status comes from an API response, so a newer server can send one this build does not know
-  const colors: Partial<Record<string, string>> = STATUS_COLORS;
-  return colors[status] ?? STATUS_COLORS.new;
-}
 
 /** Each item's pin number, counting from 1 in the order the items were created. */
 export function numberPins(items: Pick<FeedbackItem, "id" | "createdAt">[]) {
@@ -65,11 +60,9 @@ export function hasSelection(
   );
 }
 
-/** Resolved and closed Feedback stay in the list but get no pin. */
+/** Final Feedback stay in the list but get no pin. */
 export function hasOpenPin(item: FeedbackItem) {
-  return (
-    hasSelection(item) && item.status !== "resolved" && item.status !== "closed"
-  );
+  return hasSelection(item) && !isFinal(item.status);
 }
 
 export function resolveTarget(

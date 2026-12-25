@@ -59,8 +59,8 @@ export function gitHubTrackerAdapter(
     },
     async writeStatus({ id, issueState }, status) {
       const { state, stateReason } = resolveGitHubStateToWrite(status);
-      // Closed already mirrors Archived as well as Resolved, so the close
-      // reason is left as it was.
+      // Closed already mirrors Resolved, Rejected and Archived alike, so the
+      // close reason is left as it was.
       if (issueState.issueState === state) return "nothing_to_write";
 
       const { octokit, issue } = await readAccess(id);

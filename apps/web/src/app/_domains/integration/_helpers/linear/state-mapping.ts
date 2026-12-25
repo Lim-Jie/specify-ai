@@ -1,4 +1,5 @@
 import type { FeedbackStatus } from "@/app/_domains/feedback";
+import { toTrackerStatus, type TrackerStatus } from "../tracker-status";
 
 // Linear workflow state types are user-customizable in name but the type taxonomy
 // (triage|backlog|unstarted|started|completed|canceled) is fixed by Linear's API.
@@ -35,16 +36,17 @@ export function feedbackStatusFromLinearStateType(
   }
 }
 
-// Each state type mirrors exactly one Status (ADR-0025).
+// A not-started state mirrors `new` and a decision to do the work, canceled
+// mirrors Rejected and Archived (ADR-0025).
 export function isLinearStateTypeMirroring(
   type: string,
   status: FeedbackStatus,
 ): boolean {
-  return feedbackStatusFromLinearStateType(type) === status;
+  return feedbackStatusFromLinearStateType(type) === toTrackerStatus(status);
 }
 
-function linearStateTypeForFeedbackStatus(
-  status: FeedbackStatus,
+function linearStateTypeForTrackerStatus(
+  status: TrackerStatus,
 ): LinearStateType {
   switch (status) {
     case "resolved":
@@ -77,8 +79,10 @@ export function resolveLinearStateToWrite({
     fellBack,
   });
 
+  const trackerStatus = toTrackerStatus(status);
+
   // For "new", prefer the link's defaultStateId (user-picked); otherwise pick by type.
-  if (status === "new") {
+  if (trackerStatus === "new") {
     const explicit = states.find((s) => s.id === defaultStateId);
     if (explicit) return pick(explicit, false);
     const fallback = states.find(
@@ -88,11 +92,12 @@ export function resolveLinearStateToWrite({
     return pick(fallback ?? firstState, true);
   }
 
-  const preferredType = linearStateTypeForFeedbackStatus(status);
+  const preferredType = linearStateTypeForTrackerStatus(trackerStatus);
   const match = states.find((s) => s.type === preferredType);
   if (match) return pick(match, false);
 
-  // A team without a canceled state closes Archived Feedback as completed.
+  // A team without a canceled state closes Rejected and Archived Feedback as
+  // completed.
   if (preferredType === "canceled") {
     const alt = states.find((s) => s.type === "completed");
     if (alt) return pick(alt, true);

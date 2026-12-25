@@ -12,7 +12,7 @@ export function registerUpdateFeedbackStatus(
     {
       title: "Update Feedback Status",
       description:
-        "Update the status of a feedback item. Use 'in_progress' when you start working on a fix, and 'resolved' when the fix is complete.",
+        "Update the status of a feedback item. Use 'in_progress' when you start working on a fix, and 'resolved' when the fix is complete. 'approved', 'partially_approved' and 'rejected' are the team's decision, which the reviewer sees: set one only when the user asks for it.",
       inputSchema: {
         feedback_id: z
           .string()
