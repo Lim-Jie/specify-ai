@@ -236,6 +236,7 @@ model Feedback {
   slackMessage    FeedbackSlackMessage?
   rank            FeedbackRank?
   webhookEvents   WebhookEvent[]
+  statusChanges   FeedbackStatusChange[]
 
   // Set when the Feedback is recorded, cleared once its `feedback/created`
   // event has reached the job queue. A scheduled job sends the event again for
@@ -252,6 +253,33 @@ model Feedback {
   @@index([voiceConversationId])
   @@index([createdEventPendingSince])
   @@map("feedback")
+}
+
+/// One real change of a Feedback's Status, written by the Status choke point
+/// in the transaction of the change itself. A User re-setting the Status the
+/// Feedback already has writes no row.
+model FeedbackStatusChange {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  feedbackId String
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  previousStatus String
+  newStatus      String
+
+  // `user`, `agent` or `tracker`; `origin` names the Tracker of a `tracker`.
+  actorKind String
+  origin    String?
+
+  // The account that made a `user` change. Null for the Agent and a Tracker,
+  // and once the account is deleted.
+  actorUserId String?
+  actorUser   User?   @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([feedbackId, createdAt])
+  @@index([actorUserId])
+  @@map("feedback_status_change")
 }
 
 /// One audio part of a narrated Recording, in the container the browser wrote,

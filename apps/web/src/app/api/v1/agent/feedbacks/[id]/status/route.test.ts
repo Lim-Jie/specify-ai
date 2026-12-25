@@ -270,6 +270,7 @@ describe("POST /api/v1/agent/feedbacks/[id]/status", () => {
           newStatus: "in_progress",
           previousStatus: "new",
           actor: "agent",
+          statusChangeId: expect.any(String),
         },
       },
     ]);
@@ -326,6 +327,7 @@ describe("POST /api/v1/agent/feedbacks/[id]/status", () => {
           newStatus: "resolved",
           previousStatus: "new",
           actor: "agent",
+          statusChangeId: expect.any(String),
         },
       },
     ]);

@@ -56,6 +56,7 @@ export const agentApiPrisma = {
     update: vi.fn(),
     updateManyAndReturn: vi.fn(),
   },
+  feedbackStatusChange: { createManyAndReturn: vi.fn() },
   reviewer: {
     findFirst: vi.fn(),
     findMany: vi.fn(),
@@ -136,6 +137,14 @@ export function resetAgentApiDoubles() {
       typeof operations === "function"
         ? operations(agentApiPrisma)
         : Promise.all(operations),
+  );
+  // The Status change rows a real Status change writes, one per Feedback.
+  agentApiPrisma.feedbackStatusChange.createManyAndReturn.mockImplementation(
+    async ({ data }: { data: Array<{ feedbackId: string }> }) =>
+      data.map(({ feedbackId }, index) => ({
+        id: `status_change_${index + 1}`,
+        feedbackId,
+      })),
   );
   allowRateLimit();
 

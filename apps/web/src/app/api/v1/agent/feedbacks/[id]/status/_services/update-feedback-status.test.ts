@@ -101,6 +101,7 @@ describe("updateFeedbackStatus", () => {
         newStatus: "in_progress",
         previousStatus: "new",
         actor: "agent",
+        statusChangeId: expect.any(String),
       },
     ]);
   });
