@@ -162,7 +162,7 @@ for (const embed of EMBEDS) {
       await expect(
         page.getByRole("button", { name: "Start feedback" }),
       ).toBeVisible();
-      await page.evaluate(() => {
+      await page.evaluate(async () => {
         const secret = new URLSearchParams(window.location.search).get(
           "reset_token",
         );
@@ -174,7 +174,7 @@ for (const embed of EMBEDS) {
         document.body.appendChild(fixture);
         console.warn(`No route matched "${window.location.href}"`);
         const visited = encodeURIComponent(window.location.href);
-        void fetch(`/e2e/visit?page=${visited}`);
+        await fetch(`/e2e/visit?page=${visited}`);
       });
 
       await select(page);
