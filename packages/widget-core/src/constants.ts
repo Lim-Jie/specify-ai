@@ -303,6 +303,7 @@ export const DIAGNOSTICS_REDACT_ENDINGS = [
 export const DIAGNOSTICS_REDACT_BY_VALUE_PARAMS = [
   "code",
   "session",
+  "invite",
   "invitation",
 ];
 export const DIAGNOSTICS_REDACT_BY_VALUE_ENDINGS = ["key", "ticket"];

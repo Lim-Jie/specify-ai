@@ -23,6 +23,8 @@ describe("isSensitiveParam", () => {
     ["key", "Zk3bQ9xLwRt7"],
     ["reset_key", "Zk3bQ9xLwRt7"],
     ["__clerk_ticket", "eyJhbGciOi.J9x"],
+    ["code", "qwhzkdpmbvxtrjnlfgsyca"],
+    ["invite", "X7K2M9QPLD"],
   ])(
     "treats %s as sensitive when its value looks like a secret",
     (name, value) => {
@@ -34,6 +36,8 @@ describe("isSensitiveParam", () => {
     ["code", "A1"],
     ["code", "9556001234567"],
     ["key", "about-us"],
+    ["code", "SKU-10234"],
+    ["sortKey", "createdAt"],
     ["ticket", "4821"],
     ["postcode", "4f1a9c0be27d"],
     ["promocode", "4f1a9c0be27d"],
@@ -96,6 +100,12 @@ describe("redactUrl", () => {
   it("returns a URL with nothing to hide as it was given", () => {
     const href = "https://shop.example/search?q=a%20b&token=#results";
     expect(redactUrl(href)).toBe(href);
+  });
+
+  it("hides a value that nests deeper than any address does", () => {
+    const hidden = redactUrl(`https://a.example/?a${"=".repeat(50_000)}abc`);
+    expect(hidden).not.toContain("abc");
+    expect(redactUrl(hidden)).toBe(hidden);
   });
 
   it("returns an unparseable URL unchanged", () => {

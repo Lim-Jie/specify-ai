@@ -7,9 +7,14 @@ import {
 
 export const REDACTED = "[redacted]";
 
-const LEAST_SECRET_LENGTH = 8;
-// A number, or words such as `about-us`: what a site calls one of its pages.
-const PLAIN_VALUE = /^(?:\d{1,15}|[a-z]+(?:[-_ ][a-z]+)*)$/;
+export const LEAST_SECRET_LENGTH = 8;
+// A number, an id such as `SKU-10234`, or words such as `about-us` and
+// `createdAt`: what a site calls one of its pages. A longer word is no word.
+const PLAIN_VALUE =
+  /^(?:\d{1,15}|[A-Za-z]{1,6}-\d{1,8}|[a-z]{1,15}(?:[-_ A-Z][a-z]{1,15})*)$/;
+// Addresses in one another. Past any a site writes, and long before a crafted
+// one runs out of stack.
+const MAX_NESTED = 5;
 
 // Normalise so `access_token`, `access-token`, `accessToken` and
 // `access[token]` collapse to the same key, letting a small denylist cover the
@@ -32,8 +37,8 @@ const BY_VALUE: NameList = {
 const isListed = (key: string, { names, endings }: NameList) =>
   names.includes(key) || endings.some((ending) => key.endsWith(ending));
 
-/** Long enough, and neither a number nor plain words. */
-export function looksLikeSecret(value: string) {
+/** Long enough, and neither a number, an id nor plain words. */
+function looksLikeSecret(value: string) {
   return value.length >= LEAST_SECRET_LENGTH && !PLAIN_VALUE.test(value);
 }
 
@@ -50,18 +55,23 @@ export function isSensitiveParam(name: string, value: string): boolean {
 
 type OnSecret = (raw: string, value: string) => void;
 
-function hideInPair(pair: string, onSecret?: OnSecret) {
+function hideInPair(
+  pair: string,
+  onSecret: OnSecret | undefined,
+  depth: number,
+) {
   const at = pair.indexOf("=") + 1;
   const raw = pair.slice(at);
   const [param] = new URLSearchParams(pair);
   if (at === 0 || raw === "" || !param) return pair;
   const [name, value] = param;
-  if (isSensitiveParam(name, value)) {
+  // An address in the parameter, as in `?next=/invite?token=…`.
+  const nests = value.includes("=");
+  if (isSensitiveParam(name, value) || (nests && depth === MAX_NESTED)) {
     onSecret?.(raw, value);
     return `${pair.slice(0, at)}${encodeURIComponent(REDACTED)}`;
   }
-  // An address in the parameter, as in `?next=/invite?token=…`.
-  const nested = value.includes("=") ? hideSecrets(value, onSecret) : value;
+  const nested = nests ? hideSecrets(value, onSecret, depth + 1) : value;
   return nested === value
     ? pair
     : `${pair.slice(0, at)}${encodeURIComponent(nested)}`;
@@ -73,13 +83,17 @@ function hideInPair(pair: string, onSecret?: OnSecret) {
  * or in the query of a route, as in `#/reset?token=…`. `onSecret` is told each
  * value, as it is written and as it reads.
  */
-export function hideSecrets(address: string, onSecret?: OnSecret): string {
+export function hideSecrets(
+  address: string,
+  onSecret?: OnSecret,
+  depth = 0,
+): string {
   return address
     .split(/([?#])/)
     .map((part) =>
       part
         .split("&")
-        .map((pair) => hideInPair(pair, onSecret))
+        .map((pair) => hideInPair(pair, onSecret, depth))
         .join("&"),
     )
     .join("");

@@ -108,8 +108,11 @@ export function withoutPageSecrets<E extends object>(
 ): E {
   if (!redact) return event;
   const json = JSON.stringify(event);
-  const safe = redact(json);
-  return safe === json ? event : (JSON.parse(safe) as E);
+  if (redact(json) === json) return event;
+  // Each text on its own: a secret may also read as a name or a number here.
+  return JSON.parse(json, (_key, value: unknown) =>
+    typeof value === "string" ? redact(value) : value,
+  ) as E;
 }
 
 // By its source: a style rule a page inserts carries `adds` too, and no

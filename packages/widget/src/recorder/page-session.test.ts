@@ -190,6 +190,23 @@ describe("withoutPageSecrets", () => {
     }
   });
 
+  it("changes the texts of an event only, not its names or its numbers", () => {
+    const event = {
+      type: 3,
+      timestamp: 1748210573,
+      data: { attributes: { "48210573": "id 48210573", path: "48210573\\" } },
+    };
+    const digits = (text: string) => text.replaceAll("48210573", "hidden");
+    expect(withoutPageSecrets(event, digits)).toEqual({
+      ...event,
+      data: { attributes: { "48210573": "id hidden", path: "hidden\\" } },
+    });
+    const withSlash = (text: string) => text.replaceAll("48210573\\", "hidden");
+    expect(withoutPageSecrets(event, withSlash).data.attributes.path).toBe(
+      "hidden",
+    );
+  });
+
   it("passes an event without a secret through as it is", () => {
     const event = snapshot(`${ORIGIN}/cart?page=2`);
     expect(withoutPageSecrets(event, redact)).toBe(event);

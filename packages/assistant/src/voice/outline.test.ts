@@ -69,6 +69,15 @@ describe("readOutline", () => {
     expect(outline).not.toMatch(/abc|xyz/);
   });
 
+  it("hides the secret of the page in a link that carries it under another name", () => {
+    window.history.replaceState(null, "", "/invite?token=4f1a9c0be27d");
+    const { outline } = read(
+      `<a href="/register?invited_by=4f1a9c0be27d">Register</a>`,
+    );
+    window.history.replaceState(null, "", "/");
+    expect(outline).toContain("to /register?invited_by=[redacted]");
+  });
+
   it("keeps only what matches a query, with what it sits in", () => {
     const { outline } = read(
       `<nav aria-label="Main"><a href="/a">About</a><a href="/s">Shop</a></nav>`,

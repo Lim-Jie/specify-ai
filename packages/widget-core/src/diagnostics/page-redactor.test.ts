@@ -4,13 +4,13 @@ import { createPageRedactor } from "./page-redactor.js";
 
 const SECRET = "4f1a9c0be27d";
 
-function visit(href: string) {
-  vi.stubGlobal("window", { location: { href } });
+function visit(href: string, loadedAt = href) {
+  const performance = { getEntriesByType: () => [{ name: loadedAt }] };
+  vi.stubGlobal("window", { location: { href }, performance });
 }
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 describe("createPageRedactor", () => {
@@ -62,21 +62,61 @@ describe("createPageRedactor", () => {
   });
 
   it("knows the secret of the address the page was loaded with", () => {
-    vi.spyOn(performance, "getEntriesByType").mockReturnValue([
-      {
-        name: `https://app.example/callback?code=${SECRET}`,
-      } as PerformanceEntry,
-    ]);
-    visit("https://app.example/home");
+    visit(
+      "https://app.example/home",
+      `https://app.example/callback?code=${SECRET}`,
+    );
     expect(createPageRedactor()()?.(SECRET)).toBe("[redacted]");
+  });
+
+  it.each(["48210573", "sunflower"])(
+    "hides %s elsewhere too when its name says it is a secret",
+    (secret) => {
+      visit(`https://app.example/reset?token=${secret}`);
+      expect(createPageRedactor()()?.(`value ${secret}`)).toBe(
+        "value [redacted]",
+      );
+    },
+  );
+
+  it("hides all of a secret that starts with another one", () => {
+    visit(`https://app.example/#token=${SECRET}&refresh_token=${SECRET}WXYZ`);
+    expect(createPageRedactor()()?.(`${SECRET}WXYZ ${SECRET}`)).toBe(
+      "[redacted] [redacted]",
+    );
+  });
+
+  it("knows the secret of another window it is asked about", () => {
+    visit("https://app.example/home");
+    const redactor = createPageRedactor();
+    expect(redactor()).toBeNull();
+    const { window: home } = globalThis;
+    visit(`https://app.example/invite?token=${SECRET}`);
+    const { window: copy } = globalThis;
+    vi.stubGlobal("window", home);
+    expect(redactor(copy)?.(SECRET)).toBe("[redacted]");
+    expect(redactor()?.(SECRET)).toBe("[redacted]");
+  });
+
+  it("still knows an old secret after many addresses that carry one", () => {
+    visit(`https://app.example/map?token=${SECRET}`);
+    const redactor = createPageRedactor();
+    redactor();
+    for (let x = 0; x < 200; x += 1) {
+      visit(`https://app.example/map?token=other-${SECRET}&x=${x}`);
+      redactor();
+    }
+    expect(redactor()?.(`${SECRET} /map?token=other-${SECRET}&x=199`)).toBe(
+      "[redacted] /map?token=%5Bredacted%5D&x=199",
+    );
   });
 
   it("finds a secret with characters JSON escapes inside a JSON text", () => {
     visit(
-      `https://app.example/reset?password=${encodeURIComponent('a"b\\c12345')}`,
+      `https://app.example/reset?password=${encodeURIComponent('a"b\\c12345\\')}`,
     );
     const redact = createPageRedactor()();
-    const text = JSON.stringify({ value: 'a"b\\c12345' });
+    const text = JSON.stringify({ value: 'a"b\\c12345\\' });
     expect(redact?.(text)).toBe('{"value":"[redacted]"}');
   });
 
