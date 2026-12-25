@@ -64,6 +64,8 @@ function feedbackRow(overrides: Record<string, unknown> = {}) {
     viewportHeight: null,
     metadata: null,
     customMetadata: null,
+    ticketNumber: 12,
+    project: { ticketPrefix: "ACM" },
     reviewer: { id: "reviewer_1", name: "Client" },
     video: { title: "Launch cut" },
     assignee: null,

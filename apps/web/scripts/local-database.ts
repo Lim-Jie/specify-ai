@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { generateApiKey } from "../src/app/_domains/project/_helpers/generate-api-key";
+import { deriveTicketPrefix } from "../src/app/_domains/project/_helpers/derive-ticket-prefix";
 import { generatePublicId } from "../src/app/_domains/project/_helpers/generate-public-id";
 import { generateReviewerToken } from "../src/app/_domains/project/_helpers/generate-reviewer-token";
 import { readReviewerPin } from "../src/app/_domains/project/_helpers/reviewer-pin";
@@ -75,6 +76,7 @@ export async function seedProject(
       name,
       siteUrl,
       publicId: generatePublicId(),
+      ticketPrefix: deriveTicketPrefix(name),
       apiKeyHash: apiKey.hash,
       apiKeyLastFour: apiKey.lastFour,
       widgetConfig: { create: { voiceEnabled: true } },

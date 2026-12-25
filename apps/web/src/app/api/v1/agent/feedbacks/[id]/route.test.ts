@@ -77,6 +77,8 @@ const feedbackRow = {
     ],
   },
   customMetadata: null,
+  ticketNumber: 12,
+  project: { ticketPrefix: "ACM" },
   reviewer: { name: "Dana" },
   video: null,
   recording: null,
@@ -123,6 +125,7 @@ describe("GET /api/v1/agent/feedbacks/[id]", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       id: FEEDBACK_ID,
+      ticketId: "ACM-12",
       status: "new",
       comment: "The save button does nothing",
       videoId: null,

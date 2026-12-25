@@ -23,6 +23,7 @@ const noRecording = {
 
 const pageFeedback = {
   id: "feedback_1",
+  ticketNumber: 7,
   status: "new",
   comment: "The submit button does nothing",
   videoId: null,
@@ -51,7 +52,12 @@ const pageFeedback = {
   reviewer: { name: "Dana" },
   createdAt: new Date("2026-01-02T03:04:05.000Z"),
   ...noRecording,
-  project: { id: "project_1", name: "Client site", organizationId: "org_1" },
+  project: {
+    id: "project_1",
+    name: "Client site",
+    organizationId: "org_1",
+    ticketPrefix: "CLI",
+  },
   video: null,
 };
 
@@ -126,6 +132,7 @@ function statusChangedEvent(
 /** The `data.feedback` every page case shares; each test spells out the rest. */
 const pageFeedbackJson = {
   id: "feedback_1",
+  ticketId: "CLI-7",
   status: "new",
   comment: "The submit button does nothing",
   videoId: null,
@@ -227,6 +234,7 @@ describe("buildWebhookEventPayload", () => {
       data: {
         feedback: {
           id: "feedback_2",
+          ticketId: "CLI-7",
           status: "new",
           comment: "The logo jumps when the menu opens",
           videoId: "video_1",

@@ -55,6 +55,8 @@ function feedbackRow(overrides: Record<string, unknown> = {}) {
     metadata: null,
     diagnosticTrail: null,
     customMetadata: null,
+    ticketNumber: 12,
+    project: { ticketPrefix: "ACM" },
     reviewer: { name: "Client" },
     screenshot: { key: "frames/feedback_1.jpg", provider: "s3", bucket: null },
     ...overrides,

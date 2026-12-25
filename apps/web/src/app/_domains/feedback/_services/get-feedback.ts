@@ -27,6 +27,7 @@ export async function getFeedback(
       projectId: { in: projectIds },
     },
     include: {
+      project: { select: { ticketPrefix: true } },
       reviewer: { select: { name: true } },
       video: { select: { title: true } },
       screenshot: { select: { key: true, provider: true, bucket: true } },

@@ -21,6 +21,7 @@ import { getSelectionFrame } from "../../_helpers/selection-frame";
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
 import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
 import { SuggestedChip } from "@/app/_domains/feedback/_components/suggested-chip";
+import { TicketId } from "@/app/_domains/feedback/_components/ticket-id";
 import { SUGGESTION_NOTICE } from "@/app/_domains/feedback/_helpers/format-suggested-changes";
 import {
   Tooltip,
@@ -109,7 +110,7 @@ export function FeedbackDetailPanel({
           (event.currentTarget as HTMLElement).focus();
         }}
       >
-        <SheetTitle className="sr-only">Feedback detail</SheetTitle>
+        <SheetTitle className="sr-only">Feedback {feedback.ticketId}</SheetTitle>
         <SheetDescription className="sr-only">
           View and manage feedback details
         </SheetDescription>
@@ -157,6 +158,7 @@ export function FeedbackDetailPanel({
               ))}
 
             <div className="flex flex-col gap-2">
+              <TicketId ticketId={feedback.ticketId} />
               <FeedbackTitleText
                 className="text-lg leading-snug font-semibold whitespace-pre-wrap"
                 descriptionClassName="text-sm whitespace-pre-wrap"

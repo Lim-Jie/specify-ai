@@ -1,3 +1,4 @@
+import { formatTicketId, readTicketNumberQuery } from "@/app/_domains/feedback";
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
 import { prisma } from "@workspace/db";
@@ -35,11 +36,18 @@ export async function listArchivedFeedback(
     throw new ForbiddenError("Access denied.");
   }
 
+  const ticketNumber = search ? readTicketNumberQuery(search) : null;
   const where = {
     projectId,
     status: "closed",
     ...(search
-      ? { comment: { contains: search, mode: "insensitive" as const } }
+      ? {
+          OR: [
+            { comment: { contains: search, mode: "insensitive" as const } },
+            // A ticket ID, such as `ACM-12` or `12`, finds its Feedback too.
+            ...(ticketNumber === null ? [] : [{ ticketNumber }]),
+          ],
+        }
       : {}),
   };
 
@@ -70,6 +78,7 @@ export async function listArchivedFeedback(
   const mappedItems = await Promise.all(
     items.map(async (f) => ({
       id: f.id,
+      ticketId: formatTicketId(project.ticketPrefix, f.ticketNumber),
       createdAt: f.createdAt,
       updatedAt: f.updatedAt,
       ...readInboxFeedbackTitle(f),

@@ -12,6 +12,13 @@ model Project {
   apiKeyHash     String
   apiKeyLastFour String
 
+  // Ticket IDs (`ACM-12`): the prefix, fixed when the Project is created so an
+  // ID never changes, and the last number handed out. The
+  // `feedback_assign_ticket_number` trigger is the only writer of the counter,
+  // so a number is never handed out twice, even after its Feedback is deleted.
+  ticketPrefix     String
+  lastTicketNumber Int    @default(0)
+
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
@@ -83,7 +90,8 @@ model Reviewer {
 
   browsers ReviewerBrowser[]
 
-  feedback Feedback[]
+  feedback         Feedback[]
+  feedbackComments FeedbackComment[]
 
   voiceConversations VoiceConversation[]
 
@@ -126,6 +134,12 @@ model Feedback {
   // (ADR-0020). `projectId` stays required and equals the Video's Project.
   videoId String?
   video   Video?  @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  // The number of its ticket ID, `<Project.ticketPrefix>-<ticketNumber>`.
+  // The `feedback_assign_ticket_number` trigger sets it on insert from the
+  // Project's counter, whatever the writer, and keeps it on every update; the
+  // default is never stored.
+  ticketNumber Int @default(0)
 
   status  String  @default("new")
   comment String
@@ -236,6 +250,7 @@ model Feedback {
   slackMessage    FeedbackSlackMessage?
   rank            FeedbackRank?
   webhookEvents   WebhookEvent[]
+  comments        FeedbackComment[]
 
   // Set when the Feedback is recorded, cleared once its `feedback/created`
   // event has reached the job queue. A scheduled job sends the event again for
@@ -245,6 +260,7 @@ model Feedback {
   createdEventPendingSince DateTime?
 
   @@unique([projectId, recordingClientId])
+  @@unique([projectId, ticketNumber])
   @@index([projectId])
   @@index([reviewerId])
   @@index([assigneeId])
@@ -311,4 +327,33 @@ model FeedbackRank {
   key String
 
   @@map("feedback_rank")
+}
+
+/// A comment on a Feedback, written by a Member in the dashboard or by a
+/// Reviewer on the review page or in the Widget. Everyone who can see the
+/// Feedback sees every comment: there are no internal comments. Deleting one
+/// keeps the row with an empty body and `deletedAt`, so the timeline still
+/// shows that a comment was there.
+model FeedbackComment {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  feedbackId String
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  // `member` (a User of the Organization) or `reviewer` (the client). Kept
+  // when the author's row is gone, so the timeline still says which side wrote it.
+  authorKind       String
+  authorUserId     String?
+  authorUser       User?     @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+  authorReviewerId String?
+  authorReviewer   Reviewer? @relation(fields: [authorReviewerId], references: [id], onDelete: SetNull)
+
+  body      String
+  deletedAt DateTime?
+
+  @@index([feedbackId, createdAt])
+  @@index([authorUserId])
+  @@index([authorReviewerId])
+  @@map("feedback_comment")
 }

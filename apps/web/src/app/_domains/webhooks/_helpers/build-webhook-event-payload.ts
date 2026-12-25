@@ -31,7 +31,12 @@ type WebhookEventFacts = {
 );
 
 type PublishedFeedback = Parameters<typeof toAgentFeedbackListItem>[0] & {
-  project: { id: string; name: string; organizationId: string };
+  project: {
+    id: string;
+    name: string;
+    organizationId: string;
+    ticketPrefix: string;
+  };
   video: { id: string; title: string } | null;
   transcript: {
     state: string;
