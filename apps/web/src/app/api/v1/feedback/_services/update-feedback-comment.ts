@@ -7,7 +7,7 @@ type UpdateFeedbackCommentInput = {
 
 /**
  * Rewrites the comment of a Feedback the widget already resolved through
- * `getProjectFeedback`, so this write applies no access rule of its own.
+ * `getEditableFeedback`, so this write applies no access rule of its own.
  */
 export async function updateFeedbackComment({
   feedbackId,

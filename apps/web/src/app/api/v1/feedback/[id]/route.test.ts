@@ -9,6 +9,7 @@
  * widgets already installed on customer sites cannot be forced to update.
  */
 
+import { FeedbackStatusEnum } from "@/app/_domains/feedback";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockRateLimit,
@@ -40,6 +41,13 @@ const ROUTE_URL = `https://app.test/api/v1/feedback/${FEEDBACK_ID}`;
 const UPDATED_AT = new Date("2026-01-02T03:04:05.000Z");
 
 const NEW_COMMENT = "The submit button does nothing on Safari";
+
+const DECIDED_STATUSES = FeedbackStatusEnum.exclude(["new"]).options;
+
+const DECIDED_REFUSAL = {
+  error:
+    "The team has already reviewed this feedback, so it can no longer be changed",
+};
 
 const routeParams = { params: Promise.resolve({ id: FEEDBACK_ID }) };
 
@@ -296,6 +304,21 @@ describe("PUT /api/v1/feedback/:id", () => {
     expect(widgetApiPrisma.feedback.update).toHaveBeenCalled();
   });
 
+  it.each(DECIDED_STATUSES)(
+    "refuses to edit a Feedback the team moved to %s",
+    async (status) => {
+      widgetApiPrisma.feedback.findFirst.mockResolvedValue(
+        feedbackRow({ status }),
+      );
+
+      const response = await PUT(editRequest(), routeParams);
+
+      expect(response.status).toBe(409);
+      await expect(response.json()).resolves.toEqual(DECIDED_REFUSAL);
+      expect(widgetApiPrisma.feedback.update).not.toHaveBeenCalled();
+    },
+  );
+
   it("accepts a localhost origin so the widget can be tested before deploy", async () => {
     const request = widgetRequest(ROUTE_URL, {
       method: "PUT",
@@ -462,6 +485,21 @@ describe("DELETE /api/v1/feedback/:id", () => {
     expect(response.status).toBe(204);
     expect(deleteAssetDouble.mock.calls).toEqual([["events_1"], ["joined_1"]]);
   });
+
+  it.each(DECIDED_STATUSES)(
+    "refuses to delete a Feedback the team moved to %s",
+    async (status) => {
+      widgetApiPrisma.feedback.findFirst.mockResolvedValue(
+        feedbackRow({ status }),
+      );
+
+      const response = await DELETE(deleteRequest(), routeParams);
+
+      expect(response.status).toBe(409);
+      await expect(response.json()).resolves.toEqual(DECIDED_REFUSAL);
+      expect(widgetApiPrisma.feedback.delete).not.toHaveBeenCalled();
+    },
+  );
 
   // Any active Reviewer of the Project may delete any of its Feedback: the
   // handler scopes the lookup to the Project, not to the submitter.

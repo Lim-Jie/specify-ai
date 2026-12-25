@@ -1,7 +1,7 @@
 "use client";
 
 import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
-import { FeedbackStatusEnum } from "@/app/_domains/feedback";
+import { VisibleFeedbackStatusEnum } from "@/app/_domains/feedback";
 import {
   countByStatus,
   type StatusCount,
@@ -20,7 +20,7 @@ type FeedbackStatusCardProps = {
   projectId: string;
 };
 
-/** How many Feedback have each Status, the Archived ones too. */
+/** How many Feedback have each Status, without the Archived ones. */
 export function FeedbackStatusCard({ projectId }: FeedbackStatusCardProps) {
   const trpc = useTRPC();
   const feedbackQuery = useQuery(
@@ -49,7 +49,7 @@ type StatusCountsProps = {
 };
 
 function StatusCounts({ feedback }: StatusCountsProps) {
-  const counts = countByStatus(feedback, FeedbackStatusEnum.options);
+  const counts = countByStatus(feedback, VisibleFeedbackStatusEnum.options);
   const total = counts.reduce((sum, { count }) => sum + count, 0);
 
   if (total === 0) {

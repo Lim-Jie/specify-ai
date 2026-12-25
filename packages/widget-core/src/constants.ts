@@ -10,13 +10,6 @@ export const FEEDBACK_STATUSES: FeedbackStatus[] = [
   "closed",
 ];
 
-/** The statuses that leave nothing to do. The others are open work. */
-export const FINAL_FEEDBACK_STATUSES: FeedbackStatus[] = [
-  "rejected",
-  "resolved",
-  "closed",
-];
-
 export const WIDGET_POSITIONS: WidgetPosition[] = [
   "bottom-right",
   "bottom-left",

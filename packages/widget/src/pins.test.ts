@@ -46,7 +46,7 @@ describe("hasOpenPin", () => {
     ["new", true],
     ["approved", true],
     ["partially_approved", true],
-    ["rejected", false],
+    ["rejected", true],
     ["in_progress", true],
     ["resolved", false],
     ["closed", false],

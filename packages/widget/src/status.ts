@@ -1,4 +1,4 @@
-import { FINAL_FEEDBACK_STATUSES, STATUS_COLORS } from "@workspace/widget-core";
+import { STATUS_COLORS } from "@workspace/widget-core";
 import type { FeedbackStatus, Labels } from "@workspace/widget-core";
 
 // Every function here takes a string: the status comes from an API response, so
@@ -28,7 +28,10 @@ export function statusLabel(status: string, labels: StatusLabels) {
   return key ? labels[key] : "";
 }
 
-/** Whether nothing is left to do: the item gets no pin and is listed on request. */
-export function isFinal(status: string) {
-  return FINAL_FEEDBACK_STATUSES.some((final) => final === status);
+/**
+ * Whether the item is over: it gets no pin and is listed on request. Rejected is
+ * not, because it is an answer the Reviewer has to see.
+ */
+export function isOver(status: string) {
+  return status === "resolved" || status === "closed";
 }

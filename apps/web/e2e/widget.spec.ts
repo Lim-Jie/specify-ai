@@ -833,25 +833,31 @@ for (const fixture of WIDGET_FIXTURES) {
       await seedReviewerToken(page);
       await page.goto(fixture.path);
 
-      const pins = page.getByRole("button", { name: /^Feedback: / });
-      await expect(pins).toHaveCount(1);
-      await pins.click();
       const popover = page.locator(".popover");
-      await expect(
-        popover.getByText("Approved", { exact: true }),
-      ).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(popover).toBeHidden();
+      for (const { comment, decision } of [
+        { comment: "The heading is misaligned", decision: "Approved" },
+        { comment: "Make the logo bigger", decision: "Rejected" },
+      ]) {
+        await page
+          .getByRole("button", { name: `Feedback: ${comment}` })
+          .click();
+        await expect(
+          popover.getByText(decision, { exact: true }),
+        ).toBeVisible();
+        // The words the team answered can no longer be changed.
+        await expect(popover.getByRole("button")).toHaveCount(1);
+        await expect(
+          popover.getByRole("button", { name: "Close" }),
+        ).toBeFocused();
+        await page.keyboard.press("Escape");
+        await expect(popover).toBeHidden();
+      }
 
       await page.getByRole("button", { name: "Start feedback" }).click();
       await page.getByRole("button", { name: "Show feedback list" }).click();
       const list = page.getByRole("dialog", { name: "Feedback", exact: true });
       await expect(list.getByText("Approved", { exact: true })).toBeVisible();
-      const rejected = list.getByText("Rejected", { exact: true });
-      await expect(rejected).toBeHidden();
-
-      await page.getByRole("button", { name: "Show resolved" }).click();
-      await expect(rejected).toBeVisible();
+      await expect(list.getByText("Rejected", { exact: true })).toBeVisible();
     });
 
     test("activates a list row of the current page", async ({
