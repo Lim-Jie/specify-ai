@@ -2,6 +2,7 @@ import {
   captureElementContext,
   SpecifyClient,
   getBrowserInfo,
+  isSamePage,
   redactPageUrl,
 } from "@workspace/widget-core";
 import type {
@@ -10,7 +11,6 @@ import type {
 } from "@workspace/widget-core";
 import type { ElementSummary } from "@workspace/voice-protocol";
 
-import { isSamePage } from "../page-url.js";
 import type { AssistantInput } from "../start.js";
 import type { Band } from "./capture.js";
 import { holdsPrivateText, MASKED } from "./element-text.js";
