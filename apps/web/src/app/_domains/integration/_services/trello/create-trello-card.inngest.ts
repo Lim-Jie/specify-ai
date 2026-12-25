@@ -107,7 +107,12 @@ export const createTrelloCard = inngest.createFunction(
     // Status leaves the card where it was created.
     const mirrored =
       isTrelloCardMirroring(position, status, link) ||
-      (leavesTrelloCardInPlace(status, link) && !card.closed);
+      leavesTrelloCardInPlace({
+        card: position,
+        from: null,
+        to: status,
+        mapping: link,
+      });
 
     await prisma.feedbackTrelloIssueLink.create({
       data: {

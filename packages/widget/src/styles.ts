@@ -290,6 +290,16 @@ export const WIDGET_CSS = `
     border-radius: 50%;
   }
 
+  .status-name {
+    flex: none;
+    color: var(--specify-foreground);
+    font-size: 12px;
+  }
+
+  .status-name:empty {
+    display: none;
+  }
+
   .reviewer {
     overflow: hidden;
     color: var(--muted);

@@ -20,7 +20,7 @@ export type TrackerAdapter<T extends MirroringTracker = MirroringTracker> = {
   tracker: T;
   /** Reads the Issue from the Tracker: the payload only names the Issue link. */
   readIssue(link: MirroredIssueLink<T>): Promise<ObservedIssue<T>>;
-  /** One state may mirror several Statuses (Jira Done mirrors Resolved and Archived). */
+  /** One state may mirror several Statuses (Jira Done mirrors Resolved, Rejected and Archived). */
   isMirroring(state: IssueStateByTracker[T], status: FeedbackStatus): boolean;
   getImpliedStatus(state: IssueStateByTracker[T]): FeedbackStatus | null;
 };

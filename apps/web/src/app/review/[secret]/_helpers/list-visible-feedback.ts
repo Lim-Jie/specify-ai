@@ -1,4 +1,7 @@
-import type { FeedbackStatus } from "@/app/_domains/feedback";
+import {
+  type FeedbackStatus,
+  OPEN_FEEDBACK_STATUSES,
+} from "@/app/_domains/feedback";
 
 type ListedFeedback = {
   status: FeedbackStatus;
@@ -6,14 +9,9 @@ type ListedFeedback = {
   createdAt: string;
 };
 
-// Resolved and archived Feedback stays out of the way until asked for.
-const HIDDEN_BY_DEFAULT: ReadonlySet<FeedbackStatus> = new Set([
-  "resolved",
-  "closed",
-]);
-
+// Feedback with nothing left to do stays out of the way until asked for.
 export function isHiddenByDefault(status: FeedbackStatus) {
-  return HIDDEN_BY_DEFAULT.has(status);
+  return !OPEN_FEEDBACK_STATUSES.some((open) => open === status);
 }
 
 /**

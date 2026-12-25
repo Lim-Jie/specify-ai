@@ -6,7 +6,14 @@ export type WidgetPosition =
   | "middle-right"
   | "middle-left";
 
-export type FeedbackStatus = "new" | "in_progress" | "resolved" | "closed";
+export type FeedbackStatus =
+  | "new"
+  | "approved"
+  | "partially_approved"
+  | "rejected"
+  | "in_progress"
+  | "resolved"
+  | "closed";
 
 export type WidgetConfig = {
   enabled: boolean;

@@ -1,6 +1,11 @@
 "use client";
 
 import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
+import { FeedbackStatusEnum } from "@/app/_domains/feedback";
+import {
+  countByStatus,
+  type StatusCount,
+} from "@/app/_domains/feedback/_helpers/count-by-status";
 import { getFeedbackStatusLabel } from "@/app/_domains/feedback/_helpers/feedback-status-label";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
@@ -10,13 +15,12 @@ import { ChartContainer } from "@workspace/ui/components/chart";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { cn } from "@workspace/ui/lib/utils";
 import { Cell, Pie, PieChart } from "recharts";
-import { countByStatus, type StatusCount } from "../_helpers/count-by-status";
 
 type FeedbackStatusCardProps = {
   projectId: string;
 };
 
-/** How many Feedback are open, under way and done. */
+/** How many Feedback have each Status, the Archived ones too. */
 export function FeedbackStatusCard({ projectId }: FeedbackStatusCardProps) {
   const trpc = useTRPC();
   const feedbackQuery = useQuery(
@@ -45,7 +49,7 @@ type StatusCountsProps = {
 };
 
 function StatusCounts({ feedback }: StatusCountsProps) {
-  const counts = countByStatus(feedback);
+  const counts = countByStatus(feedback, FeedbackStatusEnum.options);
   const total = counts.reduce((sum, { count }) => sum + count, 0);
 
   if (total === 0) {
@@ -53,9 +57,10 @@ function StatusCounts({ feedback }: StatusCountsProps) {
   }
 
   return (
-    <div className="flex items-center gap-4">
+    // The list goes under the chart where its longest name would break.
+    <div className="flex flex-wrap items-center justify-center gap-4">
       <StatusDonut counts={counts} total={total} />
-      <ul className="flex min-w-0 flex-1 flex-col gap-2 text-sm">
+      <ul className="flex min-w-44 flex-1 flex-col gap-2 text-sm">
         {counts.map(({ status, count }) => {
           const { icon: Icon, iconClassName } =
             getFeedbackStatusAppearance(status);

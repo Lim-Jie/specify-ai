@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { FeedbackStatus } from "@/app/_domains/feedback";
+import {
+  type FeedbackStatus,
+  FeedbackStatusEnum,
+} from "@/app/_domains/feedback";
 import {
   feedbackStatusFromLinearStateType,
   isLinearStateTypeMirroring,
@@ -15,13 +18,6 @@ const allTypes: LinearStateType[] = [
   "started",
   "completed",
   "canceled",
-];
-
-const allStatuses: FeedbackStatus[] = [
-  "new",
-  "in_progress",
-  "resolved",
-  "closed",
 ];
 
 const fullTeam: LinearTeamState[] = [
@@ -54,6 +50,32 @@ describe("resolveLinearStateToWrite", () => {
       defaultStateId: "removed",
       status: "new",
       write: { stateId: "backlog", fellBack: true },
+    },
+    {
+      case: "the default state for approved",
+      states: fullTeam,
+      defaultStateId: "backlog",
+      status: "approved",
+      write: { stateId: "backlog", fellBack: false },
+    },
+    {
+      case: "the default state for partially_approved",
+      states: fullTeam,
+      defaultStateId: "backlog",
+      status: "partially_approved",
+      write: { stateId: "backlog", fellBack: false },
+    },
+    {
+      case: "canceled for rejected",
+      states: fullTeam,
+      status: "rejected",
+      write: { stateId: "canceled", fellBack: false },
+    },
+    {
+      case: "completed for rejected on a team without canceled",
+      states: fullTeam.slice(0, 5),
+      status: "rejected",
+      write: { stateId: "done", fellBack: true },
     },
     {
       case: "started for in_progress",
@@ -135,19 +157,24 @@ describe("feedbackStatusFromLinearStateType", () => {
 });
 
 describe("isLinearStateTypeMirroring", () => {
-  const mirrored: Record<LinearStateType, FeedbackStatus> = {
-    triage: "new",
-    backlog: "new",
-    unstarted: "new",
-    started: "in_progress",
-    completed: "resolved",
-    canceled: "closed",
+  const notStarted: FeedbackStatus[] = [
+    "new",
+    "approved",
+    "partially_approved",
+  ];
+  const mirrored: Record<LinearStateType, FeedbackStatus[]> = {
+    triage: notStarted,
+    backlog: notStarted,
+    unstarted: notStarted,
+    started: ["in_progress"],
+    completed: ["resolved"],
+    canceled: ["rejected", "closed"],
   };
   const rows = allTypes.flatMap((type) =>
-    allStatuses.map((status) => ({
+    FeedbackStatusEnum.options.map((status) => ({
       type,
       status,
-      mirrors: mirrored[type] === status,
+      mirrors: mirrored[type].includes(status),
     })),
   );
 
