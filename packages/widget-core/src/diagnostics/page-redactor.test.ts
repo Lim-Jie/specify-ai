@@ -111,6 +111,20 @@ describe("createPageRedactor", () => {
     );
   });
 
+  it("keeps the secrets of the load address and of the latest ones only", () => {
+    const loadedAt = `https://app.example/?token=${SECRET}`;
+    visit(loadedAt);
+    const redactor = createPageRedactor();
+    redactor();
+    for (let x = 1000; x < 2000; x += 1) {
+      visit(`https://app.example/map?signature=rolling-${x}`, loadedAt);
+      redactor();
+    }
+    expect(
+      redactor()?.(`${SECRET} rolling-1999 rolling-1900 rolling-1000`),
+    ).toBe("[redacted] [redacted] [redacted] rolling-1000");
+  });
+
   it("finds a secret with characters JSON escapes inside a JSON text", () => {
     visit(
       `https://app.example/reset?password=${encodeURIComponent('a"b\\c12345\\')}`,
