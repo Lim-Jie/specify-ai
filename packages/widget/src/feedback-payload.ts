@@ -2,6 +2,7 @@ import {
   captureElementContext,
   generateSelectors,
   getBrowserInfo,
+  redactPageUrl,
 } from "@workspace/widget-core";
 import type {
   CreateFeedbackData,
@@ -70,7 +71,7 @@ export function buildFeedbackPayload({
 
   return {
     comment,
-    pageUrl: window.location.href,
+    pageUrl: redactPageUrl(window.location.href),
     selector: selectors.best,
     ...(!isArea && { clickX: pinPoint.x, clickY: pinPoint.y }),
     metadata,

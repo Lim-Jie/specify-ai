@@ -32,7 +32,10 @@ export const PageContextSchema = z.object({
   userTitle: z.string(),
   aiUrl: z.string(),
   aiTitle: z.string(),
-  /** Whether both are on the same path and query. */
+  /**
+   * Whether both are on the same path and query, `utm_` tags aside, and on
+   * the same route when the site routes with the fragment.
+   */
   samePage: z.boolean(),
   viewportWidth: z.number(),
   viewportHeight: z.number(),

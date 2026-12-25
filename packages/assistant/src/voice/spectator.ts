@@ -1,6 +1,7 @@
 import type { FeedbackItem } from "@workspace/widget-core";
 import {
   FEEDBACK_ADDED_EVENT,
+  isSamePage,
   withoutAccessParam,
 } from "@workspace/widget-core";
 import { resolveTarget } from "@workspace/widget/internal";
@@ -8,7 +9,6 @@ import type { HostedWidget } from "@workspace/widget/internal";
 
 import { SPECTATOR_BAR } from "../layout.js";
 import type { Launcher } from "../menu.js";
-import { isSamePage } from "../page-url.js";
 import { createBrowse } from "./browse.js";
 import type { Browse } from "./browse.js";
 import { createCompiled } from "./compiled.js";

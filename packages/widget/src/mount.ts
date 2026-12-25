@@ -1,6 +1,7 @@
 import {
   createDiagnosticsRecorder,
   FEEDBACK_ADDED_EVENT,
+  isSamePage,
 } from "@workspace/widget-core";
 import type {
   DiagnosticsRecorder,
@@ -237,8 +238,8 @@ export function mountWidget({
 
   function setFeedbackItems(next: readonly FeedbackItem[]) {
     const open = next.filter(hasOpenPin);
-    const pinned = open.filter(
-      ({ pageUrl }) => pageUrl === window.location.href,
+    const pinned = open.filter(({ pageUrl }) =>
+      isSamePage(pageUrl, window.location.href),
     );
     pinLayer.render(pinned);
     // A narrated Recording's Feedback has no pin: its popover opens from the
@@ -546,7 +547,7 @@ export function mountWidget({
           setListOpen(false);
           return;
         }
-        if (item.pageUrl !== window.location.href) {
+        if (!isSamePage(item.pageUrl, window.location.href)) {
           if (!isNavigableUrl(item.pageUrl)) return;
           storePendingFeedback(sessionStore, item.id);
           window.location.href = item.pageUrl;
@@ -645,6 +646,9 @@ export function mountWidget({
   const stopWatchingLocation = watchLocation(() => {
     closePinPopover();
     setFeedbackItems(state.current.feedbackItems);
+    // A list row for another route in the fragment reloads nothing, so its
+    // comment opens here. Until the first list arrives, that arrival opens it.
+    if (pendingChecked) restorePendingFeedback();
   });
 
   const onFeedbackAdded = () => void loadFeedback();
@@ -709,6 +713,7 @@ export function mountWidget({
         if (onCloseElsewhere === onClose) pinPopover.dismiss();
       };
     },
+    readDiagnosticTrail: () => recorder?.snapshot(),
     destroy() {
       if (destroyed) return;
       destroyed = true;

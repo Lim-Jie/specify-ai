@@ -61,7 +61,11 @@ export type {
   DiagnosticsRecorder,
   DiagnosticsRecorderOptions,
 } from "./diagnostics/recorder.js";
-export { redactUrl, isSensitiveParam } from "./diagnostics/redact.js";
+export {
+  createAddressRedactor,
+  redactUrl,
+  isSensitiveParam,
+} from "./diagnostics/redact.js";
 
 export { normalizeCustomMetadata } from "./custom-metadata.js";
 export type {
@@ -75,6 +79,8 @@ export {
   storeReviewerToken,
   withoutAccessParam,
 } from "./utils/token.js";
+export { isSamePage, redactPageUrl } from "./utils/page-url.js";
+export { isComposing } from "./utils/keyboard.js";
 export {
   generateSelector,
   generateSelectors,

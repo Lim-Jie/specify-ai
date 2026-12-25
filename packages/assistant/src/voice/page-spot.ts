@@ -1,6 +1,5 @@
-import { resolveElement } from "@workspace/widget-core";
+import { isSamePage, resolveElement } from "@workspace/widget-core";
 
-import { isSamePage } from "../page-url.js";
 import { generateSelectors } from "./selectors.js";
 
 /** Where an element of the assistant's copy is in the User's own page. */

@@ -1,3 +1,5 @@
+import { redactPageUrl } from "@workspace/widget-core";
+
 import type {
   NarratedCapture,
   NarratedReopenOptions,
@@ -145,7 +147,7 @@ export async function startNarratedRecording(
   }
   const recording = {
     recordingId: crypto.randomUUID(),
-    pageUrl: window.location.href,
+    pageUrl: redactPageUrl(window.location.href),
     startedAt: voice.startedAt,
     maxDurationSeconds: offered.maxDurationSeconds,
   };

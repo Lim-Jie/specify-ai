@@ -1,8 +1,10 @@
-import { STORAGE_KEY_TOKEN } from "@workspace/widget-core";
+import { DEFAULT_LABELS, STORAGE_KEY_TOKEN } from "@workspace/widget-core";
+import type { HostedWidget } from "@workspace/widget/internal";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Specify } from "./options.js";
 import { startSpecify } from "./start.js";
+import type { VoiceModule, WidgetControls } from "./start.js";
 
 const OPTIONS = { projectId: "proj_1", apiOrigin: "https://hub.test" };
 const ACCESS_URL = "https://hub.test/api/v1/widget/access";
@@ -30,6 +32,24 @@ function start(path: string) {
   specify = startSpecify(OPTIONS, { startWidget, loadVoice: vi.fn() });
 }
 
+/** Puts our menu on the page, as the Widget does. */
+function mountToolbar({ createToolbar }: WidgetControls) {
+  const toolbar = createToolbar?.(
+    document,
+    { position: "bottom-right", labels: DEFAULT_LABELS },
+    {
+      onStart: vi.fn(),
+      onExit: vi.fn(),
+      onToggleList: vi.fn(),
+      onTogglePins: vi.fn(),
+      onTheme: vi.fn(),
+    },
+  );
+  if (!toolbar) throw new Error("There is no menu.");
+  document.body.append(toolbar.element);
+  toolbar.onMounted?.();
+}
+
 function findBox() {
   for (const host of document.querySelectorAll("[data-specify-widget]")) {
     const dialog = host.shadowRoot?.querySelector("dialog");
@@ -53,8 +73,9 @@ function type(box: HTMLDialogElement, value: string) {
 }
 
 beforeEach(() => {
-  // Neither is in jsdom.
+  // None of these is in jsdom.
   HTMLDialogElement.prototype.showModal = vi.fn();
+  Object.assign(ShadowRoot.prototype, { adoptedStyleSheets: [] });
   vi.stubGlobal(
     "CSSStyleSheet",
     class {
@@ -114,6 +135,70 @@ describe("startSpecify", () => {
       expect.anything(),
     );
     warn.mockRestore();
+  });
+
+  it("says so and goes on without custom metadata that is not an object", () => {
+    stubDashboard({ status: 200, body: {} });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    window.localStorage.setItem(STORAGE_KEY_TOKEN, "tok_1");
+    window.history.replaceState(null, "", "/");
+
+    specify = startSpecify(
+      { ...OPTIONS, customMetadata: null as never },
+      { startWidget, loadVoice: vi.fn() },
+    );
+
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("`customMetadata`"),
+    );
+    expect(startWidget).toHaveBeenCalledWith(
+      expect.objectContaining({ customMetadata: undefined }),
+      "tok_1",
+      expect.anything(),
+    );
+    warn.mockRestore();
+  });
+
+  it("hands the assistant the Widget's reader of the Diagnostic Trail", async () => {
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(new Response(JSON.stringify({ enabled: true }))),
+    );
+    window.localStorage.setItem(STORAGE_KEY_TOKEN, "tok_1");
+    window.history.replaceState(null, "", "/");
+    const readDiagnosticTrail = vi.fn();
+    const widget: Partial<HostedWidget> = {
+      feedbackItems: [],
+      subscribe: () => () => undefined,
+      readDiagnosticTrail,
+    };
+    const createAssistant = vi.fn<VoiceModule["createAssistant"]>(() => ({
+      talk: vi.fn(),
+      spectate: vi.fn(),
+      stopSpectating: vi.fn(),
+      showComment: () => false,
+      destroy: vi.fn(),
+    }));
+
+    specify = startSpecify(OPTIONS, {
+      startWidget(_options, _reviewerToken, controls) {
+        mountToolbar(controls);
+        return { current: widget as HostedWidget, destroy: vi.fn() };
+      },
+      loadVoice: () => Promise.resolve({ createAssistant }),
+    });
+    await vi.waitFor(() => {
+      const talk = document.querySelector<HTMLButtonElement>(
+        "[aria-label='Talk to AI']:not([hidden])",
+      );
+      if (!talk) throw new Error("The assistant is not on the page.");
+      talk.click();
+    });
+
+    await vi.waitFor(() =>
+      expect(createAssistant).toHaveBeenCalledWith(
+        expect.objectContaining({ readDiagnosticTrail }),
+      ),
+    );
   });
 
   it("asks for a PIN at `?specify` and keeps the token a right one gives", async () => {

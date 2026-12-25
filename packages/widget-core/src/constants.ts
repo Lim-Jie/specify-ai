@@ -277,13 +277,19 @@ export const URL_PARAM_ACCESS = "specify";
 export const DIAGNOSTICS_MAX_ENTRIES = 50;
 export const DIAGNOSTICS_MAX_MESSAGE_BYTES = 2048;
 
-// Param names whose *values* are redacted from captured network URLs. Compared
-// after lowercasing and stripping `_`/`-`, so `access_token` matches here.
+// Param names whose *values* are redacted from captured network URLs and from
+// page addresses. Compared after lowercasing and stripping `_`/`-`, so
+// `access_token` matches here; a name ending in `token`, `secret` or
+// `password` matches too (see `isSensitiveParam`).
 export const DIAGNOSTICS_REDACT_PARAMS = [
   "token",
   "accesstoken",
   "refreshtoken",
   "idtoken",
+  "tokenhash",
+  // A one-time sign-in code: OAuth's `code`, Firebase's `oobCode`.
+  "code",
+  "oobcode",
   "key",
   "apikey",
   "secret",

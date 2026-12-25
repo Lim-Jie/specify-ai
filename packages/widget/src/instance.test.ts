@@ -56,6 +56,10 @@ describe("createInertWidget", () => {
 
     expect(listener).not.toHaveBeenCalled();
   });
+
+  it("has no Diagnostic Trail to hand out", () => {
+    expect(createInertWidget().readDiagnosticTrail()).toBeUndefined();
+  });
 });
 
 describe("createDeferredWidget", () => {
