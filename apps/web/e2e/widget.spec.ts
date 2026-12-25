@@ -854,7 +854,9 @@ for (const fixture of WIDGET_FIXTURES) {
           popover.getByText(decision, { exact: true }),
         ).toBeVisible();
         // The words the team answered can no longer be changed.
-        await expect(popover.getByRole("button")).toHaveCount(1);
+        for (const name of ["Edit", "Delete"]) {
+          await expect(popover.getByRole("button", { name })).toBeHidden();
+        }
         await expect(
           popover.getByRole("button", { name: "Close" }),
         ).toBeFocused();
@@ -1133,7 +1135,7 @@ for (const fixture of WIDGET_FIXTURES) {
       );
       const popover = page.locator(".popover");
       await popover.getByRole("button", { name: "Edit" }).click();
-      await popover.locator("textarea").fill("Will not be saved");
+      await popover.locator("textarea:visible").fill("Will not be saved");
       await popover.getByRole("button", { name: "Save" }).click();
 
       await expect(popover.getByText("Already reviewed.")).toBeVisible();
