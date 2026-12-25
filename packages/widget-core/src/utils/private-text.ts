@@ -7,17 +7,28 @@ export const BLOCK_ATTRIBUTE = "data-specify-block";
 export const MASK_ATTRIBUTE = "data-specify-mask";
 export const MASKED = "[masked]";
 
+/** A rich text editor, whatever text it allows. */
+const EDITOR = '[contenteditable]:not([contenteditable="false"])';
+
 /**
  * What a User typed or picked is never read, whatever the field. A select of
  * its own, such as the one of Radix, shows the picked value as its text.
  */
-export const FIELDS =
-  'input, textarea, select, [role="combobox"], [contenteditable]:not([contenteditable="false"])';
+export const FIELDS = `input, textarea, select, [role="combobox"], ${EDITOR}`;
 
 const PRIVATE = `[${MASK_ATTRIBUTE}], [${BLOCK_ATTRIBUTE}]`;
 
 export function isMasked(element: Element) {
   return element.closest(PRIVATE) !== null;
+}
+
+/**
+ * Whether the names an element carries, such as its `aria-label`, may tell
+ * what is private: in a masked part, or inside an editor, where a User wrote
+ * the text of an image or picked the person a mention names.
+ */
+export function hasPrivateName(element: Element) {
+  return isMasked(element) || Boolean(element.parentElement?.closest(EDITOR));
 }
 
 /** Whether the element is a field or sits in one, such as a paragraph of an editor. */

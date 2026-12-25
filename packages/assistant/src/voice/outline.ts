@@ -1,5 +1,5 @@
 import { MAX_RPC_PAYLOAD_BYTES } from "@workspace/voice-protocol";
-import { isMasked } from "@workspace/widget-core";
+import { hasPrivateName, isMasked } from "@workspace/widget-core";
 
 import { kindOf } from "./element-kind.js";
 import type { ElementRefs } from "./element-refs.js";
@@ -146,9 +146,9 @@ function columnOf(left: number, width: number, viewWidth: number) {
 
 function fieldDetails(element: Element) {
   if (element.tagName === "SELECT") {
-    const options = isMasked(element)
-      ? []
-      : [...element.querySelectorAll("option")].slice(0, 8);
+    const options = [...element.querySelectorAll("option")]
+      .filter((option) => !isMasked(option))
+      .slice(0, 8);
     return options.length
       ? `options: ${options.map((option) => option.text.trim()).join(", ")}`
       : "";
@@ -159,7 +159,7 @@ function fieldDetails(element: Element) {
 
 function linkTarget(element: Element) {
   const href = element.getAttribute("href");
-  if (!href || isMasked(element)) return "";
+  if (!href || hasPrivateName(element)) return "";
   try {
     const url = new URL(href, element.ownerDocument.baseURI);
     const local = url.origin === new URL(element.ownerDocument.baseURI).origin;

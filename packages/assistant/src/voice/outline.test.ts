@@ -145,6 +145,7 @@ describe("what stays private", () => {
       <input name="card" autocomplete="cc-number" value="4111111111111111">
       <textarea name="note">typed note</textarea>
       <select data-specify-mask name="choice"><option>Private choice</option></select>
+      <select name="friend"><option data-specify-mask>Siti</option><option>Nobody</option></select>
       <div contenteditable="true">rich secret</div>
       <div contenteditable="plaintext-only">rich secret</div>
       <div contenteditable="plaintext-only"><p>plain secret</p></div>

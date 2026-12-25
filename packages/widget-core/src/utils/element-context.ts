@@ -1,4 +1,4 @@
-import { holdsPrivateText, isMasked, MASKED } from "./private-text.js";
+import { hasPrivateName, holdsPrivateText, MASKED } from "./private-text.js";
 import type { SelectorStrategies } from "./selector.js";
 
 export type ElementContext = {
@@ -26,8 +26,7 @@ function rawLabelOf(el: Element) {
 
 /** What the element is called, without anything the site or a User keeps private. */
 function labelOf(el: Element) {
-  // The names a private element carries may say what is in it.
-  if (isMasked(el)) return "";
+  if (hasPrivateName(el)) return "";
   return holdsPrivateText(el) ? (ownNameOf(el) ?? "") : rawLabelOf(el);
 }
 

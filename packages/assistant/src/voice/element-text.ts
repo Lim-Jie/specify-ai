@@ -3,6 +3,7 @@
 import {
   BLOCK_ATTRIBUTE,
   FIELDS,
+  hasPrivateName,
   isInField,
   isMasked,
   MASK_ATTRIBUTE,
@@ -168,7 +169,7 @@ function readLabel(element: Element) {
 
 /** What a field is called, never what is in it. */
 export function readFieldName(element: Element) {
-  if (isMasked(element)) return MASKED;
+  if (hasPrivateName(element)) return MASKED;
   return (
     labelledBy(element) ||
     readAttribute(element, ["aria-label"]) ||
@@ -188,13 +189,13 @@ function readAlternative(element: Element) {
 
 /** The name of an image, video or frame, and of a button made with an input. */
 export function readMediaName(element: Element) {
-  if (isMasked(element)) return MASKED;
+  if (hasPrivateName(element)) return MASKED;
   return readAlternative(element) || fileName(element);
 }
 
 /** The name of a link, button or heading. */
 export function readName(element: Element) {
-  if (isMasked(element)) return MASKED;
+  if (hasPrivateName(element)) return MASKED;
   const image = element.querySelector("img[alt], svg");
   const isPrivate = image !== null && isMasked(image);
   return (
@@ -212,6 +213,6 @@ export function readName(element: Element) {
 
 /** The name a landmark or group carries, if its author gave it one. */
 export function readGroupName(element: Element) {
-  if (isMasked(element)) return "";
+  if (hasPrivateName(element)) return "";
   return labelledBy(element) || readAttribute(element, ["aria-label"]);
 }

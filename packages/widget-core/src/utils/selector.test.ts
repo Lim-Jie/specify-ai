@@ -146,6 +146,34 @@ describe("generateSelectors with ids", () => {
   });
 });
 
+describe("generateSelectors with names that are private", () => {
+  it.each([
+    `<button data-specify-mask aria-label="Message Siti">Siti</button>`,
+    `<input data-specify-mask placeholder="Siti">`,
+    `<div data-specify-block><button aria-label="Message Siti"></button></div>`,
+    `<div contenteditable="true"><a aria-label="Siti">@Siti</a></div>`,
+  ])("leaves them out of %s", (html) => {
+    showPage(html);
+    const element = elementOf("button, input, a");
+
+    const selectors = generateSelectors(element);
+
+    expect(JSON.stringify(selectors)).not.toContain("Siti");
+    expect(resolveElement(selectors.best, selectors.strategies)).toBe(element);
+  });
+
+  it("still finds an element by a name that is not", () => {
+    showPage(`<button aria-label="Close"></button><input placeholder="Email">`);
+
+    expect(generateSelectors(elementOf("button")).best).toBe(
+      'button[aria-label="Close"]',
+    );
+    expect(generateSelectors(elementOf("input")).best).toBe(
+      'input[placeholder="Email"]',
+    );
+  });
+});
+
 describe("resolveElement after the page changed", () => {
   function remember(selector: string) {
     const element = elementOf(selector);

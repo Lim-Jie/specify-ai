@@ -11,7 +11,8 @@ describe("inspectElement", () => {
   it("never shows private text, whatever element is looked at", () => {
     showPage(`
       <section id="all">
-        <div contenteditable="true"><p>rich secret</p>stored secret</div>
+        <div contenteditable="true"><p>rich secret</p>stored secret
+          <img alt="secret plan" src="/a.png"><a aria-label="Siti" href="/u">@Siti</a></div>
         <div contenteditable="plaintext-only"><p>plain secret</p></div>
         <button data-specify-mask aria-label="Message Siti">Siti</button>
         <input data-specify-mask placeholder="Siti Nurhaliza">

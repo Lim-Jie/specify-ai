@@ -70,6 +70,21 @@ describe("generateSelectors of the assistant", () => {
     expect([...page.querySelectorAll(best)]).toEqual([about]);
   });
 
+  it.each([
+    `<button data-specify-mask aria-label="Message Siti">Siti</button>`,
+    `<input data-specify-mask placeholder="Siti">`,
+    `<div data-specify-block><button aria-label="Message Siti"></button></div>`,
+    `<div contenteditable="true"><a aria-label="Siti">@Siti</a></div>`,
+  ])("leaves the private name out of %s", (html) => {
+    const page = framePage(html);
+    const element = elementOf(page, "button, input, a");
+
+    const selectors = generateSelectors(element);
+
+    expect(JSON.stringify(selectors)).not.toContain("Siti");
+    expect([...page.querySelectorAll(selectors.best)]).toEqual([element]);
+  });
+
   it("leaves pages React keeps hidden out of the unique test and the position", () => {
     const hiddenPage = (html: string) =>
       `<div style="display: none !important">${html}</div>`;

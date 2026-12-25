@@ -39,6 +39,10 @@ describe("captureElementContext", () => {
       "<img id='target' data-specify-mask alt='Photo of Siti' src='/a.jpg'>",
       "#target",
     ],
+    [
+      "<div contenteditable='true'><img id='target' alt='Siti' src='/a.jpg'></div>",
+      "#target",
+    ],
   ])("keeps private text out of %s", (html, selector) => {
     const { elementDescription, nearbyText } = contextOf(html, selector);
     expect(`${elementDescription} ${nearbyText}`).not.toContain("Siti");

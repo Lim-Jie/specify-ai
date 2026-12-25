@@ -87,6 +87,7 @@ export { captureElementContext } from "./utils/element-context.js";
 export {
   BLOCK_ATTRIBUTE,
   FIELDS,
+  hasPrivateName,
   holdsPrivateText,
   isInField,
   isMasked,
