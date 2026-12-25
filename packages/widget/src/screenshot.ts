@@ -1,3 +1,4 @@
+import { BLOCK_ATTRIBUTE } from "@workspace/widget-core";
 import type { PictureBox } from "@workspace/widget-core";
 import {
   createContext,
@@ -7,7 +8,7 @@ import {
 } from "modern-screenshot";
 import type { Context } from "modern-screenshot";
 
-import { BLOCK_ATTRIBUTE, WIDGET_ATTRIBUTE } from "./capture-attributes.js";
+import { WIDGET_ATTRIBUTE } from "./capture-attributes.js";
 import { focusPicture } from "./focus-picture.js";
 
 export type CaptureViewportScreenshotOptions = {

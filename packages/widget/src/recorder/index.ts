@@ -1,11 +1,12 @@
 import { record } from "@rrweb/record";
 import type { eventWithTime } from "@rrweb/types";
-
 import {
   BLOCK_ATTRIBUTE,
   MASK_ATTRIBUTE,
-  WIDGET_ATTRIBUTE,
-} from "../capture-attributes.js";
+  TEXT_FIELDS,
+} from "@workspace/widget-core";
+
+import { WIDGET_ATTRIBUTE } from "../capture-attributes.js";
 import type { PageRecording } from "./contract.js";
 import {
   countMutations,
@@ -28,9 +29,9 @@ const TICK_MS = 1_000;
 const MOUSEMOVE_SAMPLE_MS = 100;
 const SCROLL_SAMPLE_MS = 150;
 
-// Matched with `closest`, so no descendant can be exempted. A `contenteditable`
-// element's text is what the Reviewer typed, masked like a field's value.
-const MASK_TEXT_SELECTOR = `[${MASK_ATTRIBUTE}], [contenteditable]:not([contenteditable="false"])`;
+// Matched with `closest`, so no descendant can be exempted. What the Reviewer
+// typed or picked is masked in these like the value of a native field.
+const MASK_TEXT_SELECTOR = `[${MASK_ATTRIBUTE}], ${TEXT_FIELDS}`;
 // The Widget's host renders as `display: contents`, so its placeholder is empty
 // and sizeless, and its shadow root is never serialized.
 const BLOCK_SELECTOR = `[${BLOCK_ATTRIBUTE}], [${WIDGET_ATTRIBUTE}]`;

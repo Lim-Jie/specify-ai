@@ -1,9 +1,12 @@
 // What a site keeps private and what a User types: checked wherever page text
-// is read for a comment or for the voice assistant.
+// is read for a comment or for the voice assistant, and by a Recording.
 
-/** Set by the site: nothing inside is ever read or captured. */
+/**
+ * Set by the site: nothing inside is ever read or captured. The element is a
+ * same-size placeholder in a Recording and absent from the Screenshot.
+ */
 export const BLOCK_ATTRIBUTE = "data-specify-block";
-/** Set by the site: the text inside is private. */
+/** Set by the site: the text inside is private, and becomes `*` in a Recording. */
 export const MASK_ATTRIBUTE = "data-specify-mask";
 export const MASKED = "[masked]";
 
@@ -14,10 +17,13 @@ const EDITOR = '[contenteditable]:not([contenteditable="false"])';
 export const PICKERS = '[role="combobox"], [aria-haspopup="listbox"]';
 
 /**
- * What a User typed or picked is never read, whatever the field. The last one
+ * The fields that show what a User typed or picked as their text. The last one
  * holds a one-time code, which `input-otp` draws digit by digit beside its input.
  */
-export const FIELDS = `input, textarea, select, ${PICKERS}, ${EDITOR}, [data-input-otp-container]`;
+export const TEXT_FIELDS = `${PICKERS}, ${EDITOR}, [data-input-otp-container]`;
+
+/** What a User typed or picked is never read, whatever the field. */
+export const FIELDS = `input, textarea, select, ${TEXT_FIELDS}`;
 
 const PRIVATE = `[${MASK_ATTRIBUTE}], [${BLOCK_ATTRIBUTE}]`;
 const UNREAD = `${PRIVATE}, ${FIELDS}`;
