@@ -85,14 +85,19 @@ describe("Specify", () => {
     expect(readCustomMetadata()).toEqual({});
   });
 
-  it("starts over when a switch changes", () => {
-    render({ ...OPTIONS, captureRecording: true });
-    render({ ...OPTIONS, captureRecording: false });
+  it.each([
+    "captureDiagnostics",
+    "captureRecording",
+    "captureScreenshot",
+    "narratedRecording",
+  ])("starts over when %s changes", (name) => {
+    render({ ...OPTIONS, [name]: true });
+    render({ ...OPTIONS, [name]: false });
 
     expect(initMock).toHaveBeenCalledTimes(2);
     expect(destroy).toHaveBeenCalledTimes(1);
     expect(initMock).toHaveBeenLastCalledWith(
-      expect.objectContaining({ captureRecording: false }),
+      expect.objectContaining({ [name]: false }),
     );
   });
 });
