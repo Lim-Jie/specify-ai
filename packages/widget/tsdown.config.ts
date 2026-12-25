@@ -4,6 +4,8 @@ import { gzipSync } from "node:zlib";
 
 import { defineConfig } from "tsdown";
 
+import { shrinkStyles } from "./src/shrink-styles.ts";
+
 // Footprint ceiling for the minified IIFE, checked on every build (CI builds
 // the packages in each job, so going over fails the pull request). Set from
 // the first green 1.0.0 build, 86,764 bytes, plus a margin of about 10% so
@@ -45,17 +47,6 @@ const IIFE_MAX_BYTES = 152_000;
 // small fixes.
 const RECORDER_MAX_BYTES = 100_000;
 
-// The script carries its styles as text, so without this every visitor would
-// download their indentation and comments.
-const shrinkStyles = {
-  name: "shrink-styles",
-  transform(code: string) {
-    return code.replace(/_CSS = `[^`]*`/g, (styles) =>
-      styles.replace(/\/\*.*?\*\//gs, "").replace(/\s+/g, " "),
-    );
-  },
-};
-
 function checkCeiling(outDir: string, fileName: string, maxBytes: number) {
   const file = readFileSync(join(outDir, fileName));
   console.log(
@@ -85,7 +76,7 @@ export default defineConfig([
     clean: false,
     minify: true,
     platform: "browser",
-    plugins: [shrinkStyles],
+    plugins: [{ name: "shrink-styles", transform: shrinkStyles }],
     deps: {
       alwaysBundle: [
         "@workspace/widget-core",
