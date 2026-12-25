@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  feedbackReferenceWhere,
   formatTicketId,
   readTicketId,
   readTicketNumberQuery,
@@ -30,4 +31,18 @@ describe("readTicketNumberQuery", () => {
       expect(readTicketNumberQuery(query)).toBeNull();
     },
   );
+});
+
+describe("feedbackReferenceWhere", () => {
+  it("names a Feedback by its ticket ID, any case", () => {
+    expect(feedbackReferenceWhere("acm-12")).toEqual({
+      ticketNumber: 12,
+      project: { ticketPrefix: "ACM" },
+    });
+  });
+
+  it("names it by its id otherwise", () => {
+    const id = "0b7a1c0e-7a0e-4d43-9c2f-6c1d2f0b3a11";
+    expect(feedbackReferenceWhere(id)).toEqual({ id });
+  });
 });

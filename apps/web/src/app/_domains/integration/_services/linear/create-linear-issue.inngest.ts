@@ -20,6 +20,7 @@ import { linearTrackerAdapter } from "./_linear-tracker-adapter";
 import {
   FEEDBACK_TITLE_TRANSCRIPT_SELECT,
   FeedbackStatusEnum,
+  readTicketId,
   readTitleFirstSentence,
 } from "@/app/_domains/feedback";
 import { prisma } from "@workspace/db";
@@ -111,11 +112,14 @@ export const createLinearIssue = inngest.createFunction(
     const dashboardUrl = buildFeedbackDashboardUrl(feedback);
     const recording = await refreshIssueRecording(feedback);
 
-    const title = formatIssueTitle({
-      comment: feedback.comment,
-      recordingDurationMs: feedback.recordingDurationMs,
-      firstSentence: readTitleFirstSentence(feedback.transcript),
-    });
+    const title = formatIssueTitle(
+      {
+        comment: feedback.comment,
+        recordingDurationMs: feedback.recordingDurationMs,
+        firstSentence: readTitleFirstSentence(feedback.transcript),
+      },
+      readTicketId(feedback),
+    );
     const description = formatIssueBody({
       id: feedback.id,
       comment: feedback.comment,

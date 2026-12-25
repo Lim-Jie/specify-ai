@@ -102,9 +102,9 @@ function seedFeedback(
   row: Record<string, unknown> = feedbackRow,
   projectId: string = PROJECT_ID,
 ) {
-  agentApiPrisma.feedback.findFirst.mockImplementation(
+  agentApiPrisma.feedback.findMany.mockImplementation(
     async ({ where }: { where: { projectId: { in: string[] } } }) =>
-      where.projectId.in.includes(projectId) ? row : null,
+      where.projectId.in.includes(projectId) ? [row] : [],
   );
 }
 
@@ -119,6 +119,42 @@ afterEach(() => {
 });
 
 describe("GET /api/v1/agent/feedbacks/[id]", () => {
+  it("finds the Feedback by its ticket ID too", async () => {
+    const response = await GET(
+      agentRequest("https://app.test/api/v1/agent/feedbacks/acm-12"),
+      routeContext("acm-12"),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      id: FEEDBACK_ID,
+      ticketId: "ACM-12",
+    });
+    expect(agentApiPrisma.feedback.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          ticketNumber: 12,
+          project: { ticketPrefix: "ACM" },
+        }) as unknown,
+        take: 2,
+      }),
+    );
+  });
+
+  it("refuses a ticket ID two Projects share rather than guess", async () => {
+    agentApiPrisma.feedback.findMany.mockResolvedValue([
+      feedbackRow,
+      { ...feedbackRow, id: "feedback_other" },
+    ]);
+
+    const response = await GET(
+      agentRequest("https://app.test/api/v1/agent/feedbacks/ACM-12"),
+      routeContext("ACM-12"),
+    );
+
+    expect(response.status).toBe(404);
+  });
+
   it("answers the Feedback as the listing's item plus a null recording", async () => {
     const response = await GET(agentRequest(FEEDBACK_URL), routeContext());
 
@@ -232,7 +268,7 @@ describe("GET /api/v1/agent/feedbacks/[id]", () => {
       error: "Invalid feedback ID",
       code: "VALIDATION_ERROR",
     });
-    expect(agentApiPrisma.feedback.findFirst).not.toHaveBeenCalled();
+    expect(agentApiPrisma.feedback.findMany).not.toHaveBeenCalled();
   });
 
   it("rejects an unknown format", async () => {
@@ -270,7 +306,7 @@ describe("GET /api/v1/agent/feedbacks/[id]", () => {
     );
 
     expect(response.status).toBe(401);
-    expect(agentApiPrisma.feedback.findFirst).not.toHaveBeenCalled();
+    expect(agentApiPrisma.feedback.findMany).not.toHaveBeenCalled();
   });
 
   it("refuses a token that lacks the read scope", async () => {
@@ -285,7 +321,7 @@ describe("GET /api/v1/agent/feedbacks/[id]", () => {
       error: "Insufficient permissions",
       code: "FORBIDDEN",
     });
-    expect(agentApiPrisma.feedback.findFirst).not.toHaveBeenCalled();
+    expect(agentApiPrisma.feedback.findMany).not.toHaveBeenCalled();
   });
 });
 

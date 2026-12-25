@@ -35,7 +35,11 @@ export type UpdateFeedbackStatusInput = z.infer<
   typeof UpdateFeedbackStatusSchema
 >;
 
-export const FeedbackIdSchema = z.uuid();
+// A Feedback's id, or its ticket ID such as `ACM-12`.
+export const FeedbackIdSchema = z.union([
+  z.uuid(),
+  z.string().regex(/^[A-Za-z]+-\d{1,9}$/),
+]);
 
 const FeedbackItemSchema = z.object({
   comment: z.string().trim().min(1),

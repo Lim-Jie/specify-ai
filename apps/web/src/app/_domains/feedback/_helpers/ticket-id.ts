@@ -20,3 +20,18 @@ export function readTicketNumberQuery(query: string) {
   const match = /^(?:[A-Za-z]+-|#)?(\d{1,9})$/.exec(query.trim());
   return match ? Number(match[1]) : null;
 }
+
+/**
+ * Which Feedback a caller names by its id or by its ticket ID, such as
+ * `ACM-12`, as a Prisma filter. The caller keeps its own Project scope beside
+ * it, and must refuse a ticket ID that matches in two of its Projects, since
+ * two Projects may share a prefix.
+ */
+export function feedbackReferenceWhere(reference: string) {
+  const match = /^([A-Za-z]+)-(\d{1,9})$/.exec(reference);
+  if (!match?.[1] || !match[2]) return { id: reference };
+  return {
+    ticketNumber: Number(match[2]),
+    project: { ticketPrefix: match[1].toUpperCase() },
+  };
+}

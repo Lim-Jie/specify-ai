@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { z } from "zod";
 import type { SpecifyClient } from "../api-client";
+import { FeedbackReferenceSchema } from "../schemas";
 
 // Kept well under the 5 MB per image that model APIs accept once base64-encoded.
 export const MAX_SCREENSHOT_BYTES = 3 * 1024 * 1024;
@@ -12,9 +12,11 @@ export function registerGetFeedback(server: McpServer, client: SpecifyClient) {
     {
       title: "Get Feedback",
       description:
-        'Get one feedback item in full, as markdown, with its screenshot as an image. When the feedback has a recording, a Timeline section lists what the reviewer did before submitting (clicks, typing, navigations, scrolling), merged in time order with the console logs and network requests, and ends with the selected element. A narrated recording, where the reviewer spoke while browsing, comes with the transcript of what they said: each sentence sits in the Timeline at its instant, and the whole text is under "What\'s wrong" after the note. When the transcript is still pending, the document says so: call get_feedback again a minute later to read it. When the feedback carries suggested changes, a Suggested changes section lists the exact values the reviewer liked when they were tried on a copy of the page, and the page comes back as two images, before and after: they are a recommendation to build in the source, not finished code. Works for page and video feedback alike. Use the feedback ID from list_feedbacks.',
+        'Get one feedback item in full, as markdown, with its screenshot as an image. When the feedback has a recording, a Timeline section lists what the reviewer did before submitting (clicks, typing, navigations, scrolling), merged in time order with the console logs and network requests, and ends with the selected element. A narrated recording, where the reviewer spoke while browsing, comes with the transcript of what they said: each sentence sits in the Timeline at its instant, and the whole text is under "What\'s wrong" after the note. When the transcript is still pending, the document says so: call get_feedback again a minute later to read it. When the feedback carries suggested changes, a Suggested changes section lists the exact values the reviewer liked when they were tried on a copy of the page, and the page comes back as two images, before and after: they are a recommendation to build in the source, not finished code. Works for page and video feedback alike. Use the feedback ID or the ticket ID from list_feedbacks.',
       inputSchema: {
-        feedback_id: z.string().uuid().describe("The feedback item ID"),
+        feedback_id: FeedbackReferenceSchema.describe(
+          "The feedback item ID, or its ticket ID such as ACM-12",
+        ),
       },
     },
     // No `structuredContent`: at least one client drops images when it is present.

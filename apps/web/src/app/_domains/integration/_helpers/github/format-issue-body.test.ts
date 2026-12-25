@@ -58,6 +58,12 @@ const todaysOutput = [
 ].join("\n");
 
 describe("formatIssueTitle", () => {
+  it("opens with the ticket ID in brackets when there is one", () => {
+    expect(
+      formatIssueTitle({ comment: "The save button does nothing" }, "ACM-12"),
+    ).toBe("[ACM-12] The save button does nothing");
+  });
+
   it("keeps a short comment as is", () => {
     expect(formatIssueTitle({ comment: "The save button does nothing" })).toBe(
       "The save button does nothing",

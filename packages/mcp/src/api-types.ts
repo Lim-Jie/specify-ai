@@ -68,6 +68,8 @@ export type SuggestedChangeJson = {
 
 export type FeedbackJson = {
   id: string;
+  /** The short ID the team uses, such as `ACM-12`; absent on an older server. */
+  ticketId?: string;
   status: string;
   /** The note as written; empty when the Reviewer wrote none. */
   comment: string;

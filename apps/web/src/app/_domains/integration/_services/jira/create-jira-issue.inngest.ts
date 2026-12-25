@@ -19,6 +19,7 @@ import { jiraTrackerAdapter } from "./_jira-tracker-adapter";
 import {
   FEEDBACK_TITLE_TRANSCRIPT_SELECT,
   FeedbackStatusEnum,
+  readTicketId,
   readTitleFirstSentence,
 } from "@/app/_domains/feedback";
 import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
@@ -132,11 +133,14 @@ export const createJiraIssue = inngest.createFunction(
       issue = await createIssue(accessToken, installation.cloudId, {
         jiraProjectId: link.jiraProjectId,
         issueTypeId: link.issueTypeId,
-        summary: formatJiraSummary({
-          comment: feedback.comment,
-          recordingDurationMs: feedback.recordingDurationMs,
-          firstSentence: readTitleFirstSentence(feedback.transcript),
-        }),
+        summary: formatJiraSummary(
+          {
+            comment: feedback.comment,
+            recordingDurationMs: feedback.recordingDurationMs,
+            firstSentence: readTitleFirstSentence(feedback.transcript),
+          },
+          readTicketId(feedback),
+        ),
         description,
         labels: link.defaultLabels,
       });

@@ -86,9 +86,9 @@ A feedback item with a Recording carries one Recording line with its duration an
 
 Get one feedback item in full: its markdown and its screenshot as an image. When the item has a Recording, a Timeline section takes the place of Diagnostics: what the reviewer did before submitting (clicks, typing, navigations, scrolling), merged in time order with the console logs and network requests, ending with the selected element. Typed values are never captured.
 
-| Parameter     | Type   | Required | Description                           |
-| ------------- | ------ | -------- | ------------------------------------- |
-| `feedback_id` | string | Yes      | The feedback ID from `list_feedbacks` |
+| Parameter     | Type   | Required | Description                                                              |
+| ------------- | ------ | -------- | ------------------------------------------------------------------------ |
+| `feedback_id` | string | Yes      | The feedback ID from `list_feedbacks`, or its ticket ID such as `ACM-12` |
 
 When the screenshot cannot be downloaded or is larger than 3 MB, only the markdown is returned, with the screenshot's link.
 
@@ -125,7 +125,7 @@ Update the status of a feedback item. `approved`, `partially_approved`, and `rej
 
 | Parameter     | Type   | Required | Description                                                                                 |
 | ------------- | ------ | -------- | ------------------------------------------------------------------------------------------- |
-| `feedback_id` | string | Yes      | The feedback ID                                                                             |
+| `feedback_id` | string | Yes      | The feedback ID, or its ticket ID such as `ACM-12`                                          |
 | `status`      | string | Yes      | `new`, `approved`, `partially_approved`, `rejected`, `in_progress`, `resolved`, or `closed` |
 
 ### `create_feedbacks`

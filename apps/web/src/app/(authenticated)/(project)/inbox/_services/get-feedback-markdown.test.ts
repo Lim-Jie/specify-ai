@@ -93,9 +93,9 @@ const recordingRow = {
 
 /** Visible only through its own Project, as the query filters it. */
 function seedFeedback(row: Record<string, unknown>) {
-  agentApiPrisma.feedback.findFirst.mockImplementation(
+  agentApiPrisma.feedback.findMany.mockImplementation(
     async ({ where }: { where: { projectId: { in: string[] } } }) =>
-      where.projectId.in.includes(PROJECT_ID) ? row : null,
+      where.projectId.in.includes(PROJECT_ID) ? [row] : [],
   );
 }
 
@@ -205,7 +205,7 @@ describe("getFeedbackMarkdown", () => {
     await expect(getFeedbackMarkdown(input, fakeDb(null))).rejects.toThrow(
       new ForbiddenError("Access denied."),
     );
-    expect(agentApiPrisma.feedback.findFirst).not.toHaveBeenCalled();
+    expect(agentApiPrisma.feedback.findMany).not.toHaveBeenCalled();
   });
 
   it("reports an unknown Project as not found", async () => {
@@ -218,7 +218,7 @@ describe("getFeedbackMarkdown", () => {
   });
 
   it("reports a Feedback of another Project as not found", async () => {
-    agentApiPrisma.feedback.findFirst.mockResolvedValue(null);
+    agentApiPrisma.feedback.findMany.mockResolvedValue([]);
 
     await expect(
       getFeedbackMarkdown(input, fakeDb({ id: "m_1" })),
