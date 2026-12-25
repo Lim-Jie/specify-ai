@@ -75,6 +75,8 @@ describe("generateSelectors of the assistant", () => {
     `<input data-specify-mask placeholder="Siti">`,
     `<div data-specify-block><button aria-label="Message Siti"></button></div>`,
     `<div contenteditable="true"><a aria-label="Siti">@Siti</a></div>`,
+    `<div role="combobox"><button aria-label="Remove Siti"></button></div>`,
+    `<button aria-label="Message Siti"><b data-specify-mask>Siti</b></button>`,
   ])("leaves the private name out of %s", (html) => {
     const page = framePage(html);
     const element = elementOf(page, "button, input, a");

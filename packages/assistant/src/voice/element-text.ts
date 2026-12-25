@@ -1,4 +1,5 @@
-// The only place page text is read, so the masking rules hold everywhere.
+// How the assistant reads the text and the names on a page. What is private is
+// decided in `@workspace/widget-core`.
 
 import {
   BLOCK_ATTRIBUTE,
@@ -137,6 +138,7 @@ export function hasOwnText(element: Element) {
 }
 
 function readAttribute(element: Element, names: string[]) {
+  if (hasPrivateName(element)) return "";
   for (const name of names) {
     const value = squash(element.getAttribute(name) ?? "");
     if (value) return value;
@@ -155,6 +157,7 @@ function labelledBy(element: Element) {
 }
 
 function fileName(element: Element) {
+  if (hasPrivateName(element)) return "";
   const path = (element.getAttribute("src") ?? "").split(/[?#]/)[0];
   const name = path?.startsWith("data:") ? "" : path?.split("/").pop();
   return name ?? "";
@@ -168,23 +171,20 @@ function readLabel(element: Element) {
 }
 
 /** What a field is called, never what is in it. */
-export function readFieldName(element: Element): string {
-  if (hasPrivateName(element)) return MASKED;
-  // A combobox may be a box around its input, which then has the name.
-  const input = element.matches('[role="combobox"]')
-    ? element.querySelector("input")
-    : null;
+export function readFieldName(element: Element) {
+  if (isMasked(element)) return MASKED;
   return (
     labelledBy(element) ||
     readAttribute(element, ["aria-label"]) ||
     readLabel(element) ||
-    readAttribute(element, ["placeholder", "title", "name"]) ||
-    (input ? readFieldName(input) : "")
+    readAttribute(element, ["placeholder", "title", "name"])
   );
 }
 
 function readAlternative(element: Element) {
-  const title = element.querySelector("title")?.textContent ?? "";
+  const title = hasPrivateName(element)
+    ? ""
+    : (element.querySelector("title")?.textContent ?? "");
   return (
     labelledBy(element) ||
     readAttribute(element, ["aria-label", "alt", "value", "title"]) ||
@@ -194,22 +194,21 @@ function readAlternative(element: Element) {
 
 /** The name of an image, video or frame, and of a button made with an input. */
 export function readMediaName(element: Element) {
-  if (hasPrivateName(element)) return MASKED;
+  if (isMasked(element)) return MASKED;
   return readAlternative(element) || fileName(element);
 }
 
 /** The name of a link, button or heading. */
 export function readName(element: Element) {
-  if (hasPrivateName(element)) return MASKED;
+  if (isMasked(element)) return MASKED;
   const image = element.querySelector("img[alt], svg");
-  const isPrivate = image !== null && isMasked(image);
   return (
     labelledBy(element) ||
     readAttribute(element, ["aria-label"]) ||
     readText(element) ||
     // An icon button, named for screen readers only.
     readText(element, { withClipped: true }) ||
-    (image && !isPrivate ? readAlternative(image) : "") ||
+    (image ? readAlternative(image) : "") ||
     // A checkbox or switch made of a button, named by the label beside it.
     readLabel(element) ||
     readAttribute(element, ["title"])
@@ -218,6 +217,6 @@ export function readName(element: Element) {
 
 /** The name a landmark or group carries, if its author gave it one. */
 export function readGroupName(element: Element) {
-  if (hasPrivateName(element)) return "";
+  if (isMasked(element)) return "";
   return labelledBy(element) || readAttribute(element, ["aria-label"]);
 }

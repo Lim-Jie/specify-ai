@@ -1,6 +1,7 @@
 import { MAX_RPC_PAYLOAD_BYTES } from "@workspace/voice-protocol";
-import { hasPrivateName, isMasked } from "@workspace/widget-core";
+import { hasPrivateName, isInField, isMasked } from "@workspace/widget-core";
 
+import { toHex } from "./colour.js";
 import { kindOf } from "./element-kind.js";
 import type { ElementRefs } from "./element-refs.js";
 import {
@@ -66,9 +67,11 @@ function describe(element: Element, context: VisitContext) {
 /** Whether a label is the name of the control it is for, which tells its text. */
 function namesItsControl(label: Element, context: VisitContext) {
   const control = "control" in label ? (label.control as Element | null) : null;
-  return (
-    control !== null && describe(control, context)?.text === readText(label)
-  );
+  if (!control) return false;
+  // Sites hide a radio or a file input and draw its label instead.
+  const visibility = visibilityOf(control, styleOf(control));
+  const isTold = visibility === "shown" || visibility === "faded";
+  return isTold && describe(control, context)?.text === readText(label);
 }
 
 function createVisitor() {
@@ -120,7 +123,7 @@ function createVisitor() {
     if (element.tagName === "LABEL" && namesItsControl(element, inner)) {
       return visitChildren(element, { ...inner, told: "all" });
     }
-    if (told === "none" && hasOwnText(element)) {
+    if (told === "none" && hasOwnText(element) && !isInField(element)) {
       return [
         {
           ...entry,
@@ -177,27 +180,20 @@ function clip(text: string, length: number) {
 }
 
 function isTransparent(color: string) {
-  return color === "transparent" || /,\s*0\)$/.test(color);
+  return color === "transparent" || /[,/]\s*0\)$/.test(color);
 }
 
-function toHex(color: string) {
-  const channels = /^rgba?\((\d+), (\d+), (\d+)(?:, 1)?\)$/.exec(color);
-  if (!channels) return color;
-  return `#${channels
-    .slice(1, 4)
-    .map((channel) => Number(channel).toString(16).padStart(2, "0"))
-    .join("")}`;
-}
+const colourOf = (value: string) => toHex(value) ?? value;
 
 /** The looks a reviewer may ask to change. */
 function describeLooks(element: Element, full: boolean) {
   const style = styleOf(element);
   const looks = [
-    `color ${toHex(style.color)}`,
+    `color ${colourOf(style.color)}`,
     `font ${style.fontSize}/${style.fontWeight}`,
   ];
   if (!isTransparent(style.backgroundColor)) {
-    looks.push(`background ${toHex(style.backgroundColor)}`);
+    looks.push(`background ${colourOf(style.backgroundColor)}`);
   }
   if (full) {
     looks.push(
@@ -208,7 +204,7 @@ function describeLooks(element: Element, full: boolean) {
     );
     if (style.borderTopWidth !== "0px") {
       looks.push(
-        `border ${style.borderTopWidth} ${toHex(style.borderTopColor)}`,
+        `border ${style.borderTopWidth} ${colourOf(style.borderTopColor)}`,
       );
     }
   }

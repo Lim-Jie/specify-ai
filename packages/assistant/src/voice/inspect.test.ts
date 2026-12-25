@@ -15,6 +15,8 @@ describe("inspectElement", () => {
           <img alt="secret plan" src="/a.png"><a aria-label="Siti" href="/u">@Siti</a></div>
         <div contenteditable="plaintext-only"><p>plain secret</p></div>
         <button data-specify-mask aria-label="Message Siti">Siti</button>
+        <button aria-label="Message Siti"><b data-specify-mask>Siti</b></button>
+        <div role="combobox">Siti <button aria-label="Remove Siti">x</button><input></div>
         <input data-specify-mask placeholder="Siti Nurhaliza">
         <p data-specify-mask>Account of Siti</p>
         <textarea>typed note</textarea>
@@ -37,6 +39,15 @@ describe("inspectElement", () => {
     expect(description).toContain(
       "Colours the site has names for: --color-brand: #1D4ED8",
     );
+  });
+
+  it("shows the input in the box of a combobox", () => {
+    showPage(
+      '<div id="box" role="combobox">Siti <input placeholder="City"></div>',
+    );
+    const { description } = inspectElement(pick("#box"), createElementRefs());
+    expect(description).toContain('placeholder="City"');
+    expect(description).not.toContain("Siti");
   });
 
   it("still shows what a field is for", () => {

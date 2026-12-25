@@ -63,8 +63,9 @@ function sketch(element: Element, refs: ElementRefs, depth: number): string {
   }).join("");
   const open = `<${tag} ref=${refs.refOf(element)}${attributes}>`;
   if (isMasked(element)) return `${open}${MASKED}</${tag}>`;
-  // What a User typed is never read, whatever the field.
-  if (isInField(element)) return `${open}</${tag}>`;
+  // What a User typed is never read: a field may only show the input it holds.
+  const isField = isInField(element);
+  if (isField && !element.querySelector("input")) return `${open}</${tag}>`;
   if (tag === "svg") return `${open}…</svg>`;
   if (element.children.length === 0 || depth === 0) {
     return `${open}${readText(element)}</${tag}>`;
@@ -75,7 +76,7 @@ function sketch(element: Element, refs: ElementRefs, depth: number): string {
         const child = node as Element;
         return child.matches(UNSEEN) ? "" : sketch(child, refs, depth - 1);
       }
-      return node.nodeType === Node.TEXT_NODE
+      return node.nodeType === Node.TEXT_NODE && !isField
         ? (node.nodeValue ?? "").trim()
         : "";
     })

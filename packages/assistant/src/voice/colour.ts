@@ -14,7 +14,8 @@ function paintedHex(value: string) {
   const canvas = document.createElement("canvas");
   canvas.width = 1;
   canvas.height = 1;
-  const context = canvas.getContext("2d");
+  // Kept off the graphics card, which is slow to give a pixel back.
+  const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) return null;
   // A value the canvas refused would leave the last one: this paints nothing.
   context.fillStyle = "rgba(0, 0, 0, 0)";

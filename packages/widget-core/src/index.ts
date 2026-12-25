@@ -93,6 +93,7 @@ export {
   isMasked,
   MASK_ATTRIBUTE,
   MASKED,
+  PICKERS,
 } from "./utils/private-text.js";
 export type { ElementContext } from "./utils/element-context.js";
 export { getBrowserInfo } from "./utils/browser.js";

@@ -201,6 +201,12 @@ describe("createTrials", () => {
     expect(JSON.stringify(changes)).not.toMatch(/Siti|typed note/);
   });
 
+  it("tells the words beside a checkbox as they were", () => {
+    showPage(`<label id="terms"><input type="checkbox"> Accept terms</label>`);
+    attempt([{ kind: "text", ref: "terms", text: "I agree" }]);
+    expect(trials.list(document)).toMatchObject([{ before: "Accept terms" }]);
+  });
+
   it("refuses a value that could load a file", () => {
     for (const value of ["url(https://x.test/a)", "u\\72l(//x.test)"]) {
       expect(() =>

@@ -95,14 +95,35 @@ describe("readOutline", () => {
     });
   });
 
-  it("names a combobox that is a box around its input by that input", () => {
+  it("reads the input in the box of a combobox or a one-time code, and nothing else in it", () => {
     const { outline } = read(`
       <label for="city">City</label>
-      <div role="combobox"><input id="city" value="Ipoh"></div>
-      <div role="combobox"><input placeholder="Search products"></div>`);
-    expect(outline).toContain('select "City"');
-    expect(outline).toContain('select "Search products"');
-    expect(outline).not.toContain("Ipoh");
+      <div role="combobox">Ipoh <button aria-label="Remove Ipoh">x</button><input id="city" value="Ipoh"></div>
+      <div role="combobox"><input placeholder="Search products"></div>
+      <div data-input-otp-container><div>4</div><div><input aria-label="Code"></div></div>`);
+    for (const line of [
+      'input "City"',
+      'input "Search products"',
+      'input "Code"',
+    ]) {
+      expect(outline).toContain(line);
+    }
+    expect(outline).not.toMatch(/Ipoh|text/);
+  });
+
+  it("keeps the label of a control that is out of sight", () => {
+    const { outline } = read(`
+      <input type="radio" id="monthly" style="display: none">
+      <label for="monthly">Monthly</label>`);
+    expect(outline).toContain('text "Monthly"');
+  });
+
+  it("tells a modern colour the way the rest of the assistant does", () => {
+    showPage('<p id="text" style="color: rgb(29, 78, 216)">Hello</p>');
+    const { outline } = readOutline(document, createElementRefs(), {
+      within: pick("#text"),
+    });
+    expect(outline).toContain("color #1D4ED8");
   });
 
   it("names an icon button by its text for screen readers, which it leaves out elsewhere", () => {
@@ -149,6 +170,11 @@ describe("what stays private", () => {
       <a data-specify-mask href="/users/siti-nurhaliza">Siti</a>
       <div data-specify-mask><img alt="masked alt" src="/siti.jpg"></div>
       <button>Open <span data-specify-mask>Siti</span></button>
+      <button aria-label="Message Siti"><b data-specify-mask>Siti</b></button>
+      <a href="mailto:siti-nurhaliza@person.com"><b data-specify-mask>Siti</b></a>
+      <svg role="img"><g data-specify-mask><title>Siti</title></g></svg>
+      <div role="button"><div contenteditable="true"><img alt="Siti" src="/siti-nurhaliza.jpg"></div></div>
+      <button aria-haspopup="listbox"><span>Siti</span></button>
       <div data-specify-block><p>blocked words</p></div>
       <label>Email <input type="email" value="private@person.com"></label>
       <input type="password" name="pw" value="hunter2">
@@ -166,6 +192,15 @@ describe("what stays private", () => {
     expect(outline).toContain("[masked]");
     expect(outline).toContain('input "pw"');
     expect(outline).not.toMatch(SECRETS);
+  });
+
+  it("keeps the name of a form with a private field", () => {
+    const { outline } = read(`
+      <form aria-label="Checkout">
+        <input data-specify-mask placeholder="Siti"><button>Pay</button>
+      </form>`);
+    expect(outline).toContain('form "Checkout"');
+    expect(outline).not.toContain("Siti");
   });
 
   it("reads an editor as a field, whatever it holds", () => {

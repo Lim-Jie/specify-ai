@@ -1,4 +1,4 @@
-import { hasPrivateName, holdsPrivateText, MASKED } from "./private-text.js";
+import { hasPrivateName, MASKED, readPublicText } from "./private-text.js";
 import type { SelectorStrategies } from "./selector.js";
 
 export type ElementContext = {
@@ -26,8 +26,8 @@ function rawLabelOf(el: Element) {
 
 /** What the element is called, without anything the site or a User keeps private. */
 function labelOf(el: Element) {
-  if (hasPrivateName(el)) return "";
-  return holdsPrivateText(el) ? (ownNameOf(el) ?? "") : rawLabelOf(el);
+  const name = hasPrivateName(el) ? null : ownNameOf(el);
+  return name ?? readPublicText(el, "").slice(0, 50);
 }
 
 /**
@@ -52,8 +52,8 @@ const squash = (text: string) => text.replace(/\s+/g, " ").trim();
 
 /**
  * Whether the element still fits a description `describeElement` wrote, runs
- * of white space counting as one. A bare tag name, as the assistant writes for
- * text the site keeps private, needs only the tag.
+ * of white space counting as one. A bare tag name, as written for an element
+ * with nothing to say or only private text, needs only the tag.
  */
 export function fitsDescription(element: Element, description: string) {
   const wanted = squash(description);
@@ -65,10 +65,8 @@ export function fitsDescription(element: Element, description: string) {
   );
 }
 
-/** The raw text of an element, or `[masked]` when some of it is private. */
 function textOf(el: Element | null) {
-  const text = el?.textContent.trim() ?? "";
-  return text && el && holdsPrivateText(el) ? MASKED : text;
+  return el ? readPublicText(el, MASKED) : "";
 }
 
 /**

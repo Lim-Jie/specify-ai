@@ -152,6 +152,8 @@ describe("generateSelectors with names that are private", () => {
     `<input data-specify-mask placeholder="Siti">`,
     `<div data-specify-block><button aria-label="Message Siti"></button></div>`,
     `<div contenteditable="true"><a aria-label="Siti">@Siti</a></div>`,
+    `<div role="combobox"><button aria-label="Remove Siti"></button></div>`,
+    `<button aria-label="Message Siti"><b data-specify-mask>Siti</b></button>`,
   ])("leaves them out of %s", (html) => {
     showPage(html);
     const element = elementOf("button, input, a");
@@ -212,6 +214,35 @@ describe("resolveElement after the page changed", () => {
         banana.elementDescription,
       ),
     ).toBe(elementOf("li + li"));
+  });
+
+  it.each([
+    [
+      "a row with a checkbox",
+      (name: string) => `<li><input type="checkbox"> ${name}</li>`,
+    ],
+    [
+      "a card with a field",
+      (name: string) => `<li>${name} <textarea>typed</textarea></li>`,
+    ],
+    [
+      "a row with a masked part",
+      (name: string) => `<li>${name} <b data-specify-mask>Siti</b></li>`,
+    ],
+  ])("finds nothing where %s made place for the next one", (_case, row) => {
+    showPage(`<ul>${["Milk", "Bread", "Rice"].map(row).join("")}</ul>`);
+    const bread = remember("li:nth-of-type(2)");
+
+    showPage(`<ul>${["Bread", "Rice"].map(row).join("")}</ul>`);
+
+    expect(
+      resolveElement(
+        bread.best,
+        bread.strategies,
+        document,
+        bread.elementDescription,
+      ),
+    ).toBeNull();
   });
 
   it("accepts a bare tag name, as written for private text", () => {

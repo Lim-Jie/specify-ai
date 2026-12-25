@@ -43,6 +43,30 @@ describe("captureElementContext", () => {
       "<div contenteditable='true'><img id='target' alt='Siti' src='/a.jpg'></div>",
       "#target",
     ],
+    [
+      "<button role='combobox'><img id='target' alt='Siti'><span>Siti</span></button>",
+      "#target",
+    ],
+    [
+      "<div role='combobox'><button id='target' aria-label='Remove Siti'>x</button><input></div>",
+      "#target",
+    ],
+    [
+      "<button id='target' aria-haspopup='listbox'><span>Siti</span></button>",
+      "#target",
+    ],
+    [
+      "<div id='target' data-input-otp-container><div>Siti</div><input></div>",
+      "#target",
+    ],
+    [
+      "<button id='target' aria-label='Message Siti'><span data-specify-mask>Siti</span></button>",
+      "#target",
+    ],
+    [
+      "<a id='target' title='Siti'><img data-specify-mask alt='Siti' src='/a.jpg'></a>",
+      "#target",
+    ],
   ])("keeps private text out of %s", (html, selector) => {
     const { elementDescription, nearbyText } = contextOf(html, selector);
     expect(`${elementDescription} ${nearbyText}`).not.toContain("Siti");
@@ -55,6 +79,25 @@ describe("captureElementContext", () => {
     );
     expect(elementDescription).toBe("p");
     expect(nearbyText).toBe("Name | [masked]");
+  });
+
+  it("keeps the text around a private part", () => {
+    const { elementDescription, nearbyText } = contextOf(
+      `<label>Size <select><option>Small</option></select></label>
+       <p id='target'>Open <span data-specify-mask>Siti</span> now</p>
+       <label><input type='checkbox'> Accept terms</label>`,
+      "#target",
+    );
+    expect(elementDescription).toBe('p "Open  now"');
+    expect(nearbyText).toBe("Size [masked] | Open [masked] now | Accept terms");
+  });
+
+  it("names the input in the box of a combobox by its placeholder", () => {
+    const { elementDescription } = contextOf(
+      "<div role='combobox'><input id='target' placeholder='City'></div>",
+      "#target",
+    );
+    expect(elementDescription).toBe('input "City"');
   });
 
   it("names a field by its placeholder, never by what is in it", () => {

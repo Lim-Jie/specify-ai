@@ -39,13 +39,21 @@ const MAX_ELEMENTS = 200;
 
 // `url(` would load a file, and an escape can spell it another way.
 const LOADS_A_FILE = /url|image|src|\\/i;
-// The only attributes allowed that take `url(`: a class or a label never loads.
+// The only attributes allowed that take `url(`: a label never loads.
 const PAINTS = new Set(["fill", "stroke"]);
 
 const IMPORTANT = /\s*!\s*important$/i;
 
 export function isSafeValue(value: string) {
   return !LOADS_A_FILE.test(value);
+}
+
+/** Without a class that writes out a value to load, such as Tailwind's `bg-[url(…)]`. */
+function safeClasses(value: string) {
+  return value
+    .split(/\s+/)
+    .filter((name) => !/[[(]/.test(name) || isSafeValue(name))
+    .join(" ");
 }
 
 function copyStyles(from: Element, to: HTMLElement | SVGElement) {
@@ -109,7 +117,10 @@ export function buildTrialElements(html: string, page: Document) {
       : page.createElement(tag);
     for (const { name, value } of source.attributes) {
       if (ATTRIBUTES.has(name) && (!PAINTS.has(name) || isSafeValue(value))) {
-        element.setAttribute(name, value);
+        element.setAttribute(
+          name,
+          name === "class" ? safeClasses(value) : value,
+        );
       }
     }
     copyStyles(source, element);
