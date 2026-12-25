@@ -9,28 +9,34 @@ export type ElementContext = {
   selectors: SelectorStrategies;
 };
 
-/** What the element is called, without anything the site or a User keeps private. */
-function labelOf(el: Element) {
-  // The names a private element carries may say what is in it.
-  if (isMasked(el)) return "";
+function ownNameOf(el: Element) {
   return (
     el.getAttribute("aria-label") ??
     // Only form controls have `placeholder`; on any other element it is undefined
     (el as Partial<HTMLInputElement>).placeholder ??
     el.getAttribute("alt") ??
-    el.getAttribute("title") ??
-    (holdsPrivateText(el) ? "" : el.textContent.trim().slice(0, 50))
+    el.getAttribute("title")
   );
+}
+
+/** What the element is called, private or not: never to leave the page. */
+function rawLabelOf(el: Element) {
+  return ownNameOf(el) ?? el.textContent.trim().slice(0, 50);
+}
+
+/** What the element is called, without anything the site or a User keeps private. */
+function labelOf(el: Element) {
+  // The names a private element carries may say what is in it.
+  if (isMasked(el)) return "";
+  return holdsPrivateText(el) ? (ownNameOf(el) ?? "") : rawLabelOf(el);
 }
 
 /**
  * Builds a human-readable description of an element,
  * e.g. `button "Save Changes"` or `input[type="email"]`.
  */
-function describeElement(el: Element): string {
+function describeElement(el: Element, label = labelOf(el)): string {
   const tag = el.tagName.toLowerCase();
-
-  const label = labelOf(el);
 
   const typeAttr = el.getAttribute("type");
   const roleAttr = el.getAttribute("role");
@@ -54,7 +60,9 @@ export function fitsDescription(element: Element, description: string) {
   const wanted = squash(description);
   return (
     wanted === element.tagName.toLowerCase() ||
-    wanted === squash(describeElement(element))
+    wanted === squash(describeElement(element)) ||
+    // A comment saved before private text was left out describes it with that.
+    wanted === squash(describeElement(element, rawLabelOf(element)))
   );
 }
 

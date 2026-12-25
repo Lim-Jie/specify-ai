@@ -18,6 +18,7 @@ function setUp() {
   const spectator = {
     view: {
       ready: Promise.resolve(),
+      roomFor: () => Infinity,
       pointAt: () => Promise.resolve(),
     },
     refs: { resolve: () => pick("#late") },
