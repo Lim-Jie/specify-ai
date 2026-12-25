@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, FolderOpen, Plus, X } from "lucide-react";
+import { Circle, Copy, Plus, X } from "lucide-react";
 import type { CursorStop } from "../../_helpers/scene-timeline";
 import type { GuideProject } from "../../_types/guide-project";
 import { DashboardWindow } from "./dashboard-window.client";
@@ -44,8 +44,8 @@ export function CreateProjectScene({
     <SceneStage
       caption={
         siteUrl
-          ? `The project menu at the top opens the New project dialog. It takes a name and the site address ${siteUrl}, and returns a Project ID.`
-          : "The project menu at the top opens the New project dialog. It takes a name, leaves the optional site address empty, and returns a Project ID."
+          ? `The project menu in the sidebar opens the New project dialog. It takes a name and the site address ${siteUrl}, and returns a Project ID.`
+          : "The project menu in the sidebar opens the New project dialog. It takes a name, leaves the optional site address empty, and returns a Project ID."
       }
       duration={DURATION}
       finishedAt={RESET - 200}
@@ -55,6 +55,7 @@ export function CreateProjectScene({
         page="Home"
         projectName="Acme"
         host={dashboardHost}
+        projectMenu={<ProjectMenu />}
         overlay={
           <>
             <Shown
@@ -123,7 +124,6 @@ export function CreateProjectScene({
         }
       >
         <HomeContent />
-        <ProjectMenu />
       </DashboardWindow>
       <span data-target="rest" className="absolute top-3/5 left-2/3" />
       <span data-target="aside" className="absolute top-4/5 left-1/2" />
@@ -147,7 +147,7 @@ function HomeContent() {
         <span className="h-2 w-2/3 rounded-full bg-muted" />
         <span className="h-2 w-1/2 rounded-full bg-muted" />
       </div>
-      <div className="flex flex-1 flex-col gap-3 rounded-md border p-3">
+      <div className="hidden flex-1 flex-col gap-3 rounded-md border p-3 @lg:flex">
         <span className="h-2 w-2/3 rounded-full bg-muted" />
         <span className="size-16 self-center rounded-full border-8 border-muted" />
         <span className="h-2 w-full rounded-full bg-muted" />
@@ -162,13 +162,12 @@ function ProjectMenu() {
     <Popped
       from={OPEN_MENU + 40}
       until={OPEN_DIALOG + 40}
-      className="absolute -top-1 left-7 flex w-40 flex-col rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+      className="absolute top-full left-0 z-10 flex w-40 flex-col rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
     >
       <span className="px-2 py-1 font-medium">Projects</span>
       <span className="flex items-center gap-2 px-2 py-1">
-        <FolderOpen className="size-3 text-muted-foreground" />
-        <span className="flex-1">Acme</span>
-        <Check className="size-3 text-muted-foreground" />
+        <Circle className="size-3 scale-50 fill-current" />
+        <span>Acme</span>
       </span>
       <span className="-mx-1 my-1 border-t" />
       <Pressed

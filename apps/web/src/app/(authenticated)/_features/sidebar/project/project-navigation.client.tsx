@@ -5,7 +5,6 @@ import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import {
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -28,6 +27,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { InboxNewCountBadge } from "./inbox-new-count-badge.client";
 import { NoProjectsCard } from "./no-projects-card.client";
+import { ProjectSwitcher } from "./project-switcher.client";
 
 const DEVELOPER_GUIDES = [
   { label: "Cloud", href: "/developers/cloud" },
@@ -84,7 +84,7 @@ export function ProjectNavigation() {
     Success: () =>
       activeProject ? (
         <SidebarGroup>
-          <SidebarGroupLabel>Project</SidebarGroupLabel>
+          <ProjectSwitcher />
           <SidebarMenu>
             {items.map((item) => (
               <SidebarMenuItem key={item.href}>

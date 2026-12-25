@@ -1,11 +1,12 @@
 "use client";
 
+import type { Route } from "next";
 import type { ReactNode } from "react";
 import React, { createContext, useContext, useState } from "react";
 
 export type BreadcrumbItem = {
   label: string;
-  link?: string;
+  link?: Route;
 };
 
 type BreadcrumbContextType = {

@@ -23,6 +23,7 @@ import {
   FormMessage,
 } from "@workspace/ui/components/form";
 import { Input } from "@workspace/ui/components/input";
+import { useSidebar } from "@workspace/ui/components/sidebar";
 import { Check, Copy, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -33,20 +34,28 @@ import { CreateProjectSchema } from "@/app/(authenticated)/_services/create-proj
 
 type CreateProjectDialogProps = {
   children?: React.ReactNode;
+  /** For a menu, which would take a trigger inside it along when it closes. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   /** Stays on the page it was opened from, instead of opening the Project. */
   staysOnPage?: boolean;
 };
 
 export function CreateProjectDialog({
   children,
+  open: openFromParent,
+  onOpenChange: onOpenChangeFromParent,
   staysOnPage = false,
 }: CreateProjectDialogProps) {
   const trpc = useTRPC();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { setActiveProject } = useActiveProject();
+  const { setOpenMobile } = useSidebar();
 
-  const [open, setOpen] = React.useState(false);
+  const [openFromTrigger, setOpenFromTrigger] = React.useState(false);
+  const open = openFromParent ?? openFromTrigger;
+  const setOpen = onOpenChangeFromParent ?? setOpenFromTrigger;
   const [createdProjectId, setCreatedProjectId] = React.useState<string | null>(
     null,
   );
@@ -96,7 +105,9 @@ export function CreateProjectDialog({
 
   const handleCreatedDialogClose = () => {
     setCreatedProjectId(null);
-    if (!staysOnPage) router.push("/inbox");
+    if (staysOnPage) return;
+    setOpenMobile(false);
+    router.push("/inbox");
   };
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -110,14 +121,16 @@ export function CreateProjectDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogTrigger asChild>
-          {children ?? (
-            <Button size="sm" className="w-full">
-              <Plus className="size-4" />
-              New project
-            </Button>
-          )}
-        </DialogTrigger>
+        {openFromParent === undefined && (
+          <DialogTrigger asChild>
+            {children ?? (
+              <Button size="sm" className="w-full">
+                <Plus className="size-4" />
+                New project
+              </Button>
+            )}
+          </DialogTrigger>
+        )}
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>New project</DialogTitle>

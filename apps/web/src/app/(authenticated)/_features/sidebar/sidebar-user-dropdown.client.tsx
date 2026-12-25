@@ -29,9 +29,14 @@ import {
   ChevronsUpDown,
   LayoutDashboard,
   LogOut,
+  Mail,
+  Settings2,
   UserRoundCog,
 } from "lucide-react";
 import Link from "next/link";
+import * as React from "react";
+import { CreateOrganizationDialog } from "./organization/create-organization-dialog.client";
+import { SwitchOrganizationMenu } from "./organization/switch-organization-menu.client";
 
 export function SidebarUserDropdownLoading() {
   return (
@@ -51,8 +56,12 @@ export function SidebarUserDropdownLoading() {
 
 export function SidebarUserDropdown() {
   const { data: session, isPending } = useSession();
-  const { isMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
   const handleSignOut = useSignOut();
+  const [isCreatingOrganization, setIsCreatingOrganization] =
+    React.useState(false);
+
+  const closeSidebar = () => setOpenMobile(false);
 
   const isAdmin = session?.user.role === "admin";
   const userName =
@@ -131,12 +140,35 @@ export function SidebarUserDropdown() {
             <DropdownMenuSeparator />
 
             <DropdownMenuGroup>
-              <DropdownMenuItem asChild>
+              <DropdownMenuItem asChild onSelect={closeSidebar}>
                 <Link href="/account/settings" className="flex items-center">
                   <UserRoundCog className="mr-2 size-4" />
                   <span>Account settings</span>
                 </Link>
               </DropdownMenuItem>
+              <DropdownMenuItem asChild onSelect={closeSidebar}>
+                <Link
+                  href="/organization/invitations"
+                  className="flex items-center"
+                >
+                  <Mail className="mr-2 size-4" />
+                  <span>My invitations</span>
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+
+            <DropdownMenuSeparator />
+
+            <DropdownMenuGroup>
+              <DropdownMenuItem asChild onSelect={closeSidebar}>
+                <Link href="/organization" className="flex items-center">
+                  <Settings2 className="mr-2 size-4" />
+                  <span>Organization settings</span>
+                </Link>
+              </DropdownMenuItem>
+              <SwitchOrganizationMenu
+                onCreate={() => setIsCreatingOrganization(true)}
+              />
             </DropdownMenuGroup>
 
             {isAdmin && (
@@ -159,6 +191,11 @@ export function SidebarUserDropdown() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+
+        <CreateOrganizationDialog
+          open={isCreatingOrganization}
+          onOpenChange={setIsCreatingOrganization}
+        />
       </SidebarMenuItem>
     </SidebarMenu>
   );
