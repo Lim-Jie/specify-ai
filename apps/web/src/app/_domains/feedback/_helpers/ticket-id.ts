@@ -3,13 +3,7 @@ export function formatTicketId(ticketPrefix: string, ticketNumber: number) {
   return `${ticketPrefix}-${ticketNumber}`;
 }
 
-/** What a ticket ID needs, selected beside the Feedback. */
-export const TICKET_ID_SELECT = {
-  ticketNumber: true,
-  project: { select: { ticketPrefix: true } },
-} as const;
-
-/** The ticket ID of a row read with `TICKET_ID_SELECT`. */
+/** The ticket ID of a row read with its number and its Project's prefix. */
 export function readTicketId(row: {
   ticketNumber: number;
   project: { ticketPrefix: string };

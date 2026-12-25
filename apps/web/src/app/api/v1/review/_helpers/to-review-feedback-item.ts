@@ -1,8 +1,13 @@
+import { readTicketId } from "@/app/_domains/feedback";
 import { readVideoSelection } from "@/app/_domains/video/_helpers/read-video-selection";
 
 /** The Feedback fields every review route reads back for the list projection. */
 export const reviewFeedbackSelect = {
   id: true,
+  ticketNumber: true,
+  project: { select: { ticketPrefix: true } },
+  // Deleted comments stay as markers on the timeline, but are not counted.
+  _count: { select: { comments: { where: { deletedAt: null } } } },
   status: true,
   comment: true,
   pageUrl: true,
@@ -23,6 +28,9 @@ export const reviewFeedbackSelect = {
 
 type ReviewFeedbackRow = {
   id: string;
+  ticketNumber: number;
+  project: { ticketPrefix: string };
+  _count: { comments: number };
   status: string;
   comment: string;
   pageUrl: string | null;
@@ -47,6 +55,7 @@ export function toReviewFeedbackItem(
 ) {
   return {
     id: row.id,
+    ticketId: readTicketId(row),
     status: row.status,
     comment: row.comment,
     pageUrl: row.pageUrl,
@@ -59,6 +68,7 @@ export function toReviewFeedbackItem(
     createdAt: row.createdAt,
     startMs: row.startMs,
     endMs: row.endMs,
+    commentCount: row._count.comments,
     ...readVideoSelection(row),
   };
 }

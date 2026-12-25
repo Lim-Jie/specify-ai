@@ -96,6 +96,7 @@ export function FeedbackList({
                 item.status === "new" &&
                 item.reviewer.id === ownReviewerId
               }
+              canComment={video.annotationsOpen && ownReviewerId !== null}
               link={getFeedbackLink(item.id)}
               onSelect={() => onSelect(item)}
             />

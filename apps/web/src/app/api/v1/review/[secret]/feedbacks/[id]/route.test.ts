@@ -199,6 +199,8 @@ describe("PATCH /api/v1/review/:secret/feedbacks/:id", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       id: FEEDBACK_ID,
+      ticketId: "ACM-1",
+      commentCount: 0,
       status: "new",
       comment: "The logo jumps",
       pageUrl: null,

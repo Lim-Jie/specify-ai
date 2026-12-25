@@ -99,6 +99,8 @@ describe("POST /api/v1/review/:secret/feedbacks", () => {
     expect(response.status).toBe(201);
     await expect(response.json()).resolves.toEqual({
       id: "feedback_1",
+      ticketId: "ACM-1",
+      commentCount: 0,
       status: "new",
       comment: "The logo jumps here",
       pageUrl: null,

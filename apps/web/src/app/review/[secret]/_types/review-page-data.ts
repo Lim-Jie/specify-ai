@@ -14,6 +14,10 @@ export type ReviewVideo = {
 
 export type ReviewFeedbackItem = VideoSelection & {
   id: string;
+  /** The short ID, such as `ACM-12`, the team uses for it too. */
+  ticketId: string;
+  /** Comments not deleted, which the card's thread toggle counts. */
+  commentCount: number;
   status: FeedbackStatus;
   comment: string;
   screenshotUrl: string | null;
