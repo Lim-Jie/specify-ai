@@ -81,3 +81,4 @@ export {
   readTicketNumberQuery,
   TICKET_ID_SELECT,
 } from "./_helpers/ticket-id";
+export type { CommentAuthor, TimelineViewer } from "./_types/feedback-timeline";

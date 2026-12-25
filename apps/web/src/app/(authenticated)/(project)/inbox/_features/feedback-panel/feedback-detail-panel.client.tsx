@@ -30,6 +30,7 @@ import {
 } from "@workspace/ui/components/tooltip";
 import { ElementCopyButton } from "./element-copy-button.client";
 import { FeedbackPropertiesRail } from "./feedback-properties-rail.client";
+import { FeedbackTimeline } from "./feedback-timeline.client";
 import { FeedbackTitleText } from "../../_components/feedback-title-text";
 import { OriginalRequest } from "./original-request.client";
 import { RecordingPlayer } from "./recording-player.client";
@@ -110,7 +111,9 @@ export function FeedbackDetailPanel({
           (event.currentTarget as HTMLElement).focus();
         }}
       >
-        <SheetTitle className="sr-only">Feedback {feedback.ticketId}</SheetTitle>
+        <SheetTitle className="sr-only">
+          Feedback {feedback.ticketId}
+        </SheetTitle>
         <SheetDescription className="sr-only">
           View and manage feedback details
         </SheetDescription>
@@ -227,6 +230,11 @@ export function FeedbackDetailPanel({
                 text={feedback.originalRequest}
               />
             )}
+
+            <FeedbackTimeline
+              key={`timeline-${feedback.id}`}
+              feedbackId={feedback.id}
+            />
           </div>
 
           <FeedbackPropertiesRail

@@ -45,6 +45,10 @@ export function useFeedbackMutations() {
       queryClient.invalidateQueries({ queryKey: newCountQueryKey }),
       queryClient.invalidateQueries({ queryKey: archivedQueryKey }),
       queryClient.invalidateQueries({ queryKey: videoQueryKey }),
+      // Every open timeline: a Status change adds an entry to each it touched.
+      queryClient.invalidateQueries({
+        queryKey: trpc.authenticated.projects.feedback.getTimeline.pathKey(),
+      }),
     ]);
 
   const updateStatus = useMutation(
