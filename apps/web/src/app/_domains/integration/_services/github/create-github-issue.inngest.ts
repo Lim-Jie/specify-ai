@@ -159,8 +159,8 @@ export const createGitHubIssue = inngest.createFunction(
         issueUrl: issue.html_url,
         issueState: "open",
         issueNodeId: issue.node_id,
-        // A Feedback already Resolved or Archived gets an open Issue, so the
-        // link starts pending (ADR-0025).
+        // A Feedback already Rejected, Resolved or Archived gets an open Issue,
+        // so the link starts pending (ADR-0025).
         mirroredStatus: mirrored ? status : null,
       },
     });

@@ -52,7 +52,7 @@ export type Menu = {
   mounted: Promise<void>;
   /** Adds the assistant: its button, and its part of the menu. */
   offerAssistant: (actions: AssistantActions) => Launcher;
-  /** How many comments are open. */
+  /** How many comments have a flag on the site. */
   setCount: (count: number) => void;
 };
 

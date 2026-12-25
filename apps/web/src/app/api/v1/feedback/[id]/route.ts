@@ -14,7 +14,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { widgetErrorResponse } from "../_helpers/widget-error-response";
 import { deleteFeedback } from "../_services/delete-feedback";
-import { getProjectFeedback } from "../_services/get-project-feedback";
+import { getEditableFeedback } from "../_services/get-editable-feedback";
 import { updateFeedbackComment } from "../_services/update-feedback-comment";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -65,7 +65,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
   try {
     // Existence comes before the body is read, as it always has: an unknown
     // Feedback with a broken payload answers 404, not 400.
-    const feedback = await getProjectFeedback({
+    const feedback = await getEditableFeedback({
       feedbackId: id,
       projectId: project.id,
     });
@@ -129,7 +129,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
   }
 
   try {
-    await getProjectFeedback({ feedbackId: id, projectId: project.id });
+    await getEditableFeedback({ feedbackId: id, projectId: project.id });
     await deleteFeedback({ feedbackId: id });
 
     return new NextResponse(null, { status: 204 });

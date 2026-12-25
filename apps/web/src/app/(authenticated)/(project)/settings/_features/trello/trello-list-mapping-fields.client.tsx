@@ -54,7 +54,7 @@ export function TrelloListMappingFields({
             />
             <FormDescription>
               New cards are created in this list. Approved ones stay in it until
-              work starts.
+              work starts, and rejected ones are archived.
             </FormDescription>
             <FormMessage />
           </FormItem>

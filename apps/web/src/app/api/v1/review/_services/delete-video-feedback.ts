@@ -1,3 +1,4 @@
+import { FeedbackStatusEnum } from "@/app/_domains/feedback";
 import { deleteWebhookEventSnapshots } from "@/app/_domains/webhooks/_services/delete-webhook-event-snapshots";
 import { deleteAsset } from "@/server/storage/delete-asset";
 import { prisma } from "@workspace/db";
@@ -18,7 +19,7 @@ export async function deleteVideoFeedback({
       { db: tx },
     );
     return tx.feedback.delete({
-      where: { id: feedbackId },
+      where: { id: feedbackId, status: FeedbackStatusEnum.enum.new },
       select: { screenshotId: true, screenshotAfterId: true },
     });
   });
