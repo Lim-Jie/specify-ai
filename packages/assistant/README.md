@@ -95,10 +95,10 @@ Every visitor downloads about 55 KB of JavaScript (gzipped). The voice assistant
 
 ### A talk with the assistant
 
-A talk starts when somebody presses **Speak with AI**, and goes on from page to page until it ends. While it lasts:
+A talk starts when somebody presses **Talk to AI**, or types a message or continues an earlier conversation under **Chats**. It goes on from page to page until it ends. While it lasts:
 
 - their voice goes to your voice server, which turns it into words by itself, or through a speech provider such as Soniox when it is set up with one
-- the words of the talk, spoken or typed, and the text and structure of the pages the assistant reads go to Anthropic, whose Claude runs the assistant
+- the words of the talk, spoken or typed, and the address, text and structure of the pages the assistant reads go to Anthropic, whose Claude runs the assistant
 - the words of the talk go to your dashboard, which keeps the conversation
 
 The assistant's answers are spoken by the voice server, or by a speech provider when it is set up with one. Soniox also gets the project's name and what the assistant says, to hear the words right. The text you mark as private, below, never reaches the assistant.
