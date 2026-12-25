@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { ReviewLinkNotFound } from "../../_components/review-link-not-found";
 import { ReviewerChip } from "../../_components/reviewer-chip";
 import { ReviewWorkspace } from "./review-workspace.client";
+import { StatusEmailDialog } from "./status-email-dialog.client";
 import { useReviewPageQuery } from "./use-review-page-query";
 
 // A failing player refetches the signed URL, but not more often than this, so
@@ -60,6 +61,11 @@ export function VideoReview({ secret, initialFeedbackId }: VideoReviewProps) {
       <ReviewShell
         title={<h1 className="font-medium">{data.video.title}</h1>}
         reviewerName={data.reviewer?.name ?? null}
+        emailAction={
+          data.reviewer ? (
+            <StatusEmailDialog secret={secret} videoId={data.video.id} />
+          ) : null
+        }
       >
         <ReviewWorkspace
           secret={secret}
@@ -75,12 +81,18 @@ export function VideoReview({ secret, initialFeedbackId }: VideoReviewProps) {
 type ReviewShellProps = {
   title: ReactNode;
   reviewerName: string | null;
+  emailAction?: ReactNode;
   children: ReactNode;
 };
 
 // The "Theater" layout: the player is the stage, the list column beside it on
 // desktop and under it on a phone.
-function ReviewShell({ title, reviewerName, children }: ReviewShellProps) {
+function ReviewShell({
+  title,
+  reviewerName,
+  emailAction,
+  children,
+}: ReviewShellProps) {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b">
@@ -90,7 +102,10 @@ function ReviewShell({ title, reviewerName, children }: ReviewShellProps) {
             <span className="text-muted-foreground">/</span>
             <div className="min-w-0 truncate">{title}</div>
           </div>
-          <ReviewerChip name={reviewerName} />
+          <div className="flex items-center gap-2">
+            {emailAction}
+            <ReviewerChip name={reviewerName} />
+          </div>
         </div>
       </header>
       <main className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_360px]">

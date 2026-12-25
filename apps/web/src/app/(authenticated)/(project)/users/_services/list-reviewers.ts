@@ -1,4 +1,5 @@
 import { readReviewerPin } from "@/app/_domains/project/_helpers/reviewer-pin";
+import { readReviewerEmailState } from "@/app/_domains/status-email";
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 import { getLatestDate } from "../_helpers/get-latest-date";
@@ -75,6 +76,8 @@ export async function listReviewers(
       name: r.name,
       colorSlot: r.colorSlot,
       isActive: r.isActive,
+      isDeveloper: r.isDeveloper,
+      emailState: readReviewerEmailState(r),
       pin: readReviewerPin(r.pinEncrypted),
       createdAt: r.createdAt,
       feedbackCount: r._count.feedback,

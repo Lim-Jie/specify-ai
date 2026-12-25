@@ -25,7 +25,7 @@ export function registerCreateFeedbacks(
           .max(100)
           .optional()
           .describe(
-            "Name of the reviewer to attribute these feedbacks to. Reused if it already exists in the project; otherwise created. Defaults to 'Imported feedback'",
+            "Name of the reviewer to attribute these feedbacks to. Each call creates a reviewer of its own under this name. Defaults to 'Imported feedback'",
           ),
         source: z
           .string()

@@ -71,6 +71,9 @@ export const feedbackStatusChangedEvent = eventType("feedback/status-changed", {
     // Set when a Tracker webhook drove the change, so that Tracker is not echoed back.
     origin: z.enum(["github", "linear", "jira", "trello"]).optional(),
     actor: z.enum(["user", "agent", "tracker"]),
+    // The Status change row a real change wrote. Optional because an event
+    // already in flight at release has none, and a User's no-op writes none.
+    statusChangeId: z.string().optional(),
   }),
 });
 
@@ -80,6 +83,13 @@ export const feedbackStatusChangedEvent = eventType("feedback/status-changed", {
 export const narratedRecordingLimitReachedEvent = eventType(
   "subscription/narrated-recording-limit-reached",
   { schema: z.object({ organizationId: z.string() }) },
+);
+
+// Asks for one Reviewer's status email. Debounced per Reviewer, so the changes
+// of a short window go out together.
+export const statusEmailRequestedEvent = eventType(
+  "reviewer/status-email-requested",
+  { schema: z.object({ reviewerId: z.string() }) },
 );
 
 export const userEmailVerifiedEvent = eventType("user/email-verified", {

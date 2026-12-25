@@ -78,12 +78,14 @@ describe("restoreFeedbacks", () => {
         newStatus: "new",
         previousStatus: "closed",
         actor: "user",
+        statusChangeId: expect.any(String),
       },
       {
         feedbackId: "feedback_2",
         newStatus: "new",
         previousStatus: "closed",
         actor: "user",
+        statusChangeId: expect.any(String),
       },
     ]);
   });
@@ -109,6 +111,7 @@ describe("restoreFeedbacks", () => {
         newStatus: "new",
         previousStatus: "closed",
         actor: "user",
+        statusChangeId: expect.any(String),
       },
     ]);
   });

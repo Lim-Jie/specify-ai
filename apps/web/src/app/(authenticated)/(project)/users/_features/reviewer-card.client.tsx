@@ -35,6 +35,7 @@ export function ReviewerCard({ reviewer, siteUrl }: ReviewerCardProps) {
               : "Not active yet"}
           </p>
         </div>
+        {reviewer.isDeveloper && <Badge variant="outline">Developer</Badge>}
         {!reviewer.isActive && <Badge variant="secondary">Revoked</Badge>}
       </div>
       <div className="grid grid-cols-3 gap-2">

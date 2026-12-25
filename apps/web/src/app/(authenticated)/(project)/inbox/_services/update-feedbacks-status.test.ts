@@ -70,6 +70,7 @@ describe("updateFeedbacksStatus", () => {
         newStatus: "resolved",
         previousStatus: "new",
         actor: "user",
+        statusChangeId: expect.any(String),
       },
     ]);
   });
