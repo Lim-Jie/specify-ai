@@ -59,6 +59,7 @@ export function InboxTabs() {
     parseAsStringLiteral(BOARD_REQUEST_TYPES),
   );
   const [reviewerId, setReviewerId] = useQueryState("user");
+  const [search, setSearch] = useQueryState("q", parseAsString.withDefault(""));
   const [sort, setSort] = useQueryState(
     "sort",
     parseAsStringLiteral(BOARD_SORTS).withDefault(DEFAULT_BOARD_SORT),
@@ -107,6 +108,8 @@ export function InboxTabs() {
               reviewers={reviewers}
               reviewerId={reviewerId}
               onReviewerChange={(next) => void setReviewerId(next)}
+              search={search}
+              onSearchChange={(next) => void setSearch(next || null)}
               sort={sort}
               onSortChange={setSort}
             />
@@ -166,6 +169,7 @@ export function InboxTabs() {
                 source={source}
                 requestType={requestType}
                 reviewerId={reviewerId}
+                search={search}
                 sort={sort}
                 onSelectFeedback={(id) => setSelectedFeedbackId(id)}
               />
