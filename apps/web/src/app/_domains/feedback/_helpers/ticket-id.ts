@@ -12,20 +12,23 @@ export function readTicketId(row: {
 }
 
 /**
- * The ticket number a search names, or null when it names none: `ACM-12`,
- * `acm-12`, `#12` and `12` all name 12. The prefix is not checked, since a
- * search runs within one Project.
+ * The ticket a search names, or null when it names none: `ACM-12` and `acm-12`
+ * name 12 of the prefix `ACM`; `#12` and `12` name 12 of any prefix.
  */
-export function readTicketNumberQuery(query: string) {
-  const match = /^(?:[A-Za-z]+-|#)?(\d{1,9})$/.exec(query.trim());
-  return match ? Number(match[1]) : null;
+export function readTicketQuery(query: string) {
+  const match = /^(?:([A-Za-z]+)-|#)?(\d{1,9})$/.exec(query.trim());
+  if (!match?.[2]) return null;
+  return {
+    ticketPrefix: match[1]?.toUpperCase() ?? null,
+    ticketNumber: Number(match[2]),
+  };
 }
 
 /**
  * Which Feedback a caller names by its id or by its ticket ID, such as
  * `ACM-12`, as a Prisma filter. The caller keeps its own Project scope beside
- * it, and must refuse a ticket ID that matches in two of its Projects, since
- * two Projects may share a prefix.
+ * it. A prefix is unique within an Organization, but a caller whose scope spans
+ * more still refuses a ticket ID that matches twice rather than guess.
  */
 export function feedbackReferenceWhere(reference: string) {
   const match = /^([A-Za-z]+)-(\d{1,9})$/.exec(reference);

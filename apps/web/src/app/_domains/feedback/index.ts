@@ -79,5 +79,5 @@ export {
   feedbackReferenceWhere,
   formatTicketId,
   readTicketId,
-  readTicketNumberQuery,
+  readTicketQuery,
 } from "./_helpers/ticket-id";

@@ -5,10 +5,10 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { generateApiKey } from "../src/app/_domains/project/_helpers/generate-api-key";
-import { deriveTicketPrefix } from "../src/app/_domains/project/_helpers/derive-ticket-prefix";
 import { generatePublicId } from "../src/app/_domains/project/_helpers/generate-public-id";
 import { generateReviewerToken } from "../src/app/_domains/project/_helpers/generate-reviewer-token";
 import { readReviewerPin } from "../src/app/_domains/project/_helpers/reviewer-pin";
+import type * as FindFreeTicketPrefix from "../src/app/_domains/project/_services/find-free-ticket-prefix";
 import type * as CreateReviewerRecord from "../src/app/_domains/project/_services/create-reviewer-record";
 import type * as GetUnusedReviewerPin from "../src/app/_domains/project/_services/get-unused-reviewer-pin";
 
@@ -25,6 +25,9 @@ const load = createRequire(import.meta.url);
 const { createReviewerRecord } = load(
   "../src/app/_domains/project/_services/create-reviewer-record",
 ) as typeof CreateReviewerRecord;
+const { findFreeTicketPrefix } = load(
+  "../src/app/_domains/project/_services/find-free-ticket-prefix",
+) as typeof FindFreeTicketPrefix;
 const { getUnusedReviewerPin } = load(
   "../src/app/_domains/project/_services/get-unused-reviewer-pin",
 ) as typeof GetUnusedReviewerPin;
@@ -76,7 +79,10 @@ export async function seedProject(
       name,
       siteUrl,
       publicId: generatePublicId(),
-      ticketPrefix: deriveTicketPrefix(name),
+      ticketPrefix: await findFreeTicketPrefix({
+        organizationId,
+        projectName: name,
+      }),
       apiKeyHash: apiKey.hash,
       apiKeyLastFour: apiKey.lastFour,
       widgetConfig: { create: { voiceEnabled: true } },

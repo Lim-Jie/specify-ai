@@ -12,7 +12,26 @@ SET "ticketPrefix" = CASE
     ELSE 'SPC'
 END;
 
+-- A ticket ID must name one Feedback across the Organization, so Projects that
+-- derive the same prefix keep it in creation order: the first keeps it, the
+-- next ones add the letters of `listTicketPrefixCandidates`: A to Z, then AA.
+UPDATE "project" AS p
+SET "ticketPrefix" = p."ticketPrefix" || CASE
+    WHEN ranked."k" < 26 THEN chr(65 + ranked."k")
+    ELSE chr(64 + ranked."k" / 26) || chr(65 + ranked."k" % 26)
+END
+FROM (
+    SELECT "id", row_number() OVER (
+        PARTITION BY "organizationId", "ticketPrefix" ORDER BY "createdAt", "id"
+    )::integer - 2 AS "k"
+    FROM "project"
+) AS ranked
+WHERE p."id" = ranked."id" AND ranked."k" >= 0;
+
 ALTER TABLE "project" ALTER COLUMN "ticketPrefix" SET NOT NULL;
+
+-- CreateIndex
+CREATE UNIQUE INDEX "project_organizationId_ticketPrefix_key" ON "project"("organizationId", "ticketPrefix");
 
 ALTER TABLE "feedback" ADD COLUMN "ticketNumber" INTEGER NOT NULL DEFAULT 0;
 

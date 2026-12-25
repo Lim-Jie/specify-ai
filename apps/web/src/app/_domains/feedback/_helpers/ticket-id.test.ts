@@ -3,7 +3,7 @@ import {
   feedbackReferenceWhere,
   formatTicketId,
   readTicketId,
-  readTicketNumberQuery,
+  readTicketQuery,
 } from "./ticket-id";
 
 describe("formatTicketId", () => {
@@ -15,20 +15,23 @@ describe("formatTicketId", () => {
   });
 });
 
-describe("readTicketNumberQuery", () => {
+describe("readTicketQuery", () => {
   it.each([
-    ["ACM-12", 12],
-    ["acm-12", 12],
-    [" #7 ", 7],
-    ["42", 42],
-  ])("reads %s as %i", (query, number) => {
-    expect(readTicketNumberQuery(query)).toBe(number);
+    ["ACM-12", "ACM", 12],
+    ["acm-12", "ACM", 12],
+    [" #7 ", null, 7],
+    ["42", null, 42],
+  ])("reads %s as prefix %s and number %i", (query, prefix, number) => {
+    expect(readTicketQuery(query)).toEqual({
+      ticketPrefix: prefix,
+      ticketNumber: number,
+    });
   });
 
   it.each(["button", "ACM-", "12a", "", "ACM-1234567890"])(
     "names no number in %j",
     (query) => {
-      expect(readTicketNumberQuery(query)).toBeNull();
+      expect(readTicketQuery(query)).toBeNull();
     },
   );
 });

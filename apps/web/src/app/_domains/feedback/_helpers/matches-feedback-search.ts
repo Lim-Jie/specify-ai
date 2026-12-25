@@ -1,8 +1,8 @@
-import { readTicketNumberQuery } from "./ticket-id";
+import { formatTicketId, readTicketQuery } from "./ticket-id";
 
 /**
- * Whether a board item matches what was typed in the search box: its ticket
- * ID (`ACM-12`, `12` or `#12`) or any part of its title, case ignored. An
+ * Whether an item matches what was typed in the search box: its ticket ID
+ * (`ACM-12`, `12` or `#12`) or any part of its comment, case ignored. An
  * empty search matches everything.
  */
 export function matchesFeedbackSearch(
@@ -12,13 +12,14 @@ export function matchesFeedbackSearch(
   const query = search.trim().toLowerCase();
   if (!query) return true;
 
-  const ticketNumber = readTicketNumberQuery(query);
-  if (
-    ticketNumber !== null &&
-    item.ticketId.toLowerCase().endsWith(`-${ticketNumber}`) &&
-    (!query.includes("-") || item.ticketId.toLowerCase() === query)
-  ) {
-    return true;
+  const ticket = readTicketQuery(query);
+  if (ticket) {
+    const [prefix] = item.ticketId.split("-");
+    const named = formatTicketId(
+      ticket.ticketPrefix ?? prefix ?? "",
+      ticket.ticketNumber,
+    );
+    if (item.ticketId === named) return true;
   }
   return item.comment.toLowerCase().includes(query);
 }

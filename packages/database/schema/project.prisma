@@ -38,6 +38,8 @@ model Project {
   voiceConversations VoiceConversation[]
   voiceUsage         VoiceUsage[]
 
+  // A ticket ID names one Feedback across the Organization.
+  @@unique([organizationId, ticketPrefix])
   @@index([organizationId])
   @@index([publicId])
   @@map("project")
