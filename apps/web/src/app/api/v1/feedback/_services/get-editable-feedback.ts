@@ -1,5 +1,5 @@
 import { FeedbackStatusEnum } from "@/app/_domains/feedback";
-import { ConflictError } from "@/server/errors/domain-errors";
+import { feedbackDecidedError } from "../_helpers/feedback-decided-error";
 import { getProjectFeedback } from "./get-project-feedback";
 
 type GetEditableFeedbackInput = {
@@ -19,10 +19,7 @@ export async function getEditableFeedback({
   const feedback = await getProjectFeedback({ feedbackId, projectId });
 
   if (feedback.status !== FeedbackStatusEnum.enum.new) {
-    // No period: this copy is the published widget API contract.
-    throw new ConflictError(
-      "The team has already reviewed this feedback, so it can no longer be changed",
-    );
+    throw feedbackDecidedError();
   }
 
   return feedback;

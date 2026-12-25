@@ -16,6 +16,7 @@ import {
   resetReviewApiDoubles,
   REVIEWER_ID,
   REVIEWER_NAME,
+  reviewApiPrisma,
   reviewApiTables,
   reviewRequest,
   reviewRouteParams,
@@ -108,6 +109,16 @@ const refusals: {
     name: "answers 404 for own Feedback the team has decided on",
     arrange: () => {
       reviewApiTables.feedbacks = [feedbackRow({ status: "approved" })];
+    },
+    expect: expectNotFound,
+  },
+  {
+    name: "answers 404 when the team decides between the check and the write",
+    arrange: () => {
+      reviewApiTables.feedbacks = [feedbackRow({ status: "approved" })];
+      reviewApiPrisma.feedback.findFirst.mockResolvedValueOnce(
+        feedbackRow({ status: "new" }),
+      );
     },
     expect: expectNotFound,
   },
