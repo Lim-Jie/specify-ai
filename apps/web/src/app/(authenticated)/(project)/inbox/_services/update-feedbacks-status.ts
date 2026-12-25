@@ -50,7 +50,7 @@ export async function updateFeedbacksStatus(
 
   // Dashboard bulk edits are always a human in the inbox.
   const updated = await updateStatus(
-    { feedbackIds: targetIds, status, actor: "user" },
+    { feedbackIds: targetIds, status, actor: "user", actingUserId: userId },
     convergence,
   );
 

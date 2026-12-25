@@ -38,7 +38,12 @@ export async function updateFeedbackStatus(
   // Dashboard edits are always a human in the inbox, so a no-op still
   // converges the Trackers (ADR-0007).
   await updateStatus(
-    { feedbackIds: [feedbackId], status, actor: "user" },
+    {
+      feedbackIds: [feedbackId],
+      status,
+      actor: "user",
+      actingUserId: userId,
+    },
     convergence,
   );
 

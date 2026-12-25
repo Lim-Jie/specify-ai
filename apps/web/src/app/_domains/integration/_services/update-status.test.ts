@@ -8,7 +8,12 @@ describe("updateStatus", () => {
 
     await expect(
       updateStatus(
-        { feedbackIds: ["a", "b"], status: "in_progress", actor: "user" },
+        {
+          feedbackIds: ["a", "b"],
+          status: "in_progress",
+          actor: "user",
+          actingUserId: "user_1",
+        },
         convergence,
       ),
     ).resolves.toEqual(["a", "b"]);
@@ -23,12 +28,14 @@ describe("updateStatus", () => {
         newStatus: "in_progress",
         previousStatus: "new",
         actor: "user",
+        statusChangeId: expect.any(String),
       },
       {
         feedbackId: "b",
         newStatus: "in_progress",
         previousStatus: "resolved",
         actor: "user",
+        statusChangeId: expect.any(String),
       },
     ]);
   });
@@ -41,7 +48,12 @@ describe("updateStatus", () => {
     });
 
     await updateStatus(
-      { feedbackIds: ["a", "b", "c"], status: "resolved", actor: "user" },
+      {
+        feedbackIds: ["a", "b", "c"],
+        status: "resolved",
+        actor: "user",
+        actingUserId: "user_1",
+      },
       convergence,
     );
 
@@ -62,7 +74,12 @@ describe("updateStatus", () => {
 
     await expect(
       updateStatus(
-        { feedbackIds: ["a"], status: "resolved", actor: "user" },
+        {
+          feedbackIds: ["a"],
+          status: "resolved",
+          actor: "user",
+          actingUserId: "user_1",
+        },
         convergence,
       ),
     ).resolves.toEqual(["a"]);
@@ -93,6 +110,7 @@ describe("updateStatus", () => {
         newStatus: "resolved",
         previousStatus: "new",
         actor: "agent",
+        statusChangeId: expect.any(String),
       },
     ]);
   });
@@ -113,6 +131,7 @@ describe("updateStatus", () => {
         previousStatus: "new",
         origin: "jira",
         actor: "tracker",
+        statusChangeId: expect.any(String),
       },
     ]);
   });
@@ -166,6 +185,7 @@ describe("updateStatus", () => {
           status: "new",
           onlyFrom: "closed",
           actor: "user",
+          actingUserId: "user_1",
         },
         convergence,
       ),
@@ -181,6 +201,7 @@ describe("updateStatus", () => {
         newStatus: "new",
         previousStatus: "closed",
         actor: "user",
+        statusChangeId: expect.any(String),
       },
     ]);
   });
@@ -190,10 +211,77 @@ describe("updateStatus", () => {
 
     await expect(
       updateStatus(
-        { feedbackIds: ["missing"], status: "new", actor: "user" },
+        {
+          feedbackIds: ["missing"],
+          status: "new",
+          actor: "user",
+          actingUserId: "user_1",
+        },
         convergence,
       ),
     ).resolves.toEqual([]);
     expect(convergence.events).toEqual([]);
+  });
+
+  it("records each real change with its Statuses, its actor and the acting account", async () => {
+    const convergence = inMemoryStatusConvergence({ a: "new", b: "resolved" });
+
+    await updateStatus(
+      {
+        feedbackIds: ["a", "b"],
+        status: "resolved",
+        actor: "user",
+        actingUserId: "user_1",
+      },
+      convergence,
+    );
+
+    expect(convergence.statusChanges).toEqual([
+      {
+        id: "change_1",
+        feedbackId: "a",
+        previousStatus: "new",
+        newStatus: "resolved",
+        actorKind: "user",
+        actorUserId: "user_1",
+      },
+    ]);
+    // The row's id travels in the event, the acting account never does.
+    expect(convergence.events).toEqual([
+      expect.objectContaining({ feedbackId: "a", statusChangeId: "change_1" }),
+      expect.not.objectContaining({ statusChangeId: expect.anything() }),
+    ]);
+    expect(JSON.stringify(convergence.events)).not.toContain("user_1");
+  });
+
+  it("records a Tracker's change under its name, with no account", async () => {
+    const convergence = inMemoryStatusConvergence({ a: "in_progress" });
+
+    await updateStatus(
+      { feedbackIds: ["a"], status: "resolved", actor: "linear" },
+      convergence,
+    );
+
+    expect(convergence.statusChanges).toEqual([
+      {
+        id: "change_1",
+        feedbackId: "a",
+        previousStatus: "in_progress",
+        newStatus: "resolved",
+        actorKind: "tracker",
+        origin: "linear",
+      },
+    ]);
+  });
+
+  it("records nothing when nothing is written", async () => {
+    const convergence = inMemoryStatusConvergence({ a: "resolved" });
+
+    await updateStatus(
+      { feedbackIds: ["a"], status: "resolved", actor: "agent" },
+      convergence,
+    );
+
+    expect(convergence.statusChanges).toEqual([]);
   });
 });

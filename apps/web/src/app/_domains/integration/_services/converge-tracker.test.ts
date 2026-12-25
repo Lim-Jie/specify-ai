@@ -113,7 +113,12 @@ describe("convergeTracker", () => {
 
     for (const status of ["resolved", "closed"] as const) {
       await updateStatus(
-        { feedbackIds: ["feedback_1"], status, actor: "user" },
+        {
+          feedbackIds: ["feedback_1"],
+          status,
+          actor: "user",
+          actingUserId: "user_1",
+        },
         convergence,
       );
     }
@@ -269,7 +274,12 @@ describe("convergeTracker", () => {
     const { writer, writes } = fakeJiraWriter();
 
     await updateStatus(
-      { feedbackIds: ["feedback_1"], status: "resolved", actor: "user" },
+      {
+        feedbackIds: ["feedback_1"],
+        status: "resolved",
+        actor: "user",
+        actingUserId: "user_1",
+      },
       convergence,
     );
     for (const event of convergence.events) {

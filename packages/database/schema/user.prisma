@@ -34,6 +34,8 @@ model User {
   createdWebhookEndpoints  WebhookEndpoint[] @relation("WebhookEndpointCreatedBy")
   disabledWebhookEndpoints WebhookEndpoint[] @relation("WebhookEndpointDisabledBy")
 
+  feedbackStatusChanges FeedbackStatusChange[]
+
   @@unique([email])
   @@map("user")
 }

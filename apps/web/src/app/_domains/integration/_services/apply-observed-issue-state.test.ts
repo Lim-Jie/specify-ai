@@ -125,6 +125,7 @@ describe("applyObservedIssueState", () => {
         previousStatus: "in_progress",
         origin: "jira",
         actor: "tracker",
+        statusChangeId: expect.any(String),
       },
     ]);
   });
@@ -364,6 +365,7 @@ describe("applyObservedIssueState on GitHub", () => {
         previousStatus: "new",
         origin: "github",
         actor: "tracker",
+        statusChangeId: expect.any(String),
       },
     ]);
   });
@@ -526,6 +528,7 @@ describe("applyObservedIssueState on Linear", () => {
         {
           feedbackId: "feedback_1",
           newStatus: status,
+          statusChangeId: expect.any(String),
           previousStatus: feedbackStatusFromLinearStateType(from),
           origin: "linear",
           actor: "tracker",
@@ -781,6 +784,7 @@ describe("applyObservedIssueState on Trello", () => {
         {
           feedbackId: "feedback_1",
           newStatus: status,
+          statusChangeId: expect.any(String),
           previousStatus: from,
           origin: "trello",
           actor: "tracker",
