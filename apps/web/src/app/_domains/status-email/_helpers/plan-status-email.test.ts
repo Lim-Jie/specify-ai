@@ -59,6 +59,15 @@ describe("planStatusEmail", () => {
     ).toEqual([]);
   });
 
+  it("tells a move out of Archived that is not a Restore", () => {
+    expect(
+      plan(
+        [change("a", "new", "closed", 1), change("a", "closed", "resolved", 2)],
+        { a: "resolved" },
+      ),
+    ).toEqual([{ feedbackId: "a", status: "resolved" }]);
+  });
+
   it("sends nothing for Archived or Restored", () => {
     expect(
       plan(

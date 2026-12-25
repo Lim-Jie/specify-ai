@@ -132,11 +132,11 @@ Update the status of a feedback item. `approved`, `partially_approved`, and `rej
 
 Create one or many feedback items. Designed for migrating from BugHerd, Marker.io, Userback, Usersnap, and similar tools — feed the agent a CSV or JSON export and it will populate Specify. The batch is atomic, and integrations (e.g. GitHub issue creation) are intentionally skipped so an import does not fan out into hundreds of issues.
 
-| Parameter       | Type   | Required | Description                                                                                         |
-| --------------- | ------ | -------- | --------------------------------------------------------------------------------------------------- |
-| `feedbacks`     | array  | Yes      | Up to 100 feedback items per call. See item shape below.                                            |
-| `reviewer_name` | string | No       | Name of the reviewer to attribute imports to. Reused if it exists. Defaults to "Imported feedback". |
-| `source`        | string | No       | Origin tool tag (e.g. `bugherd`, `marker.io`). Stamped into each item's metadata.                   |
+| Parameter       | Type   | Required | Description                                                                                                                            |
+| --------------- | ------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `feedbacks`     | array  | Yes      | Up to 100 feedback items per call. See item shape below.                                                                               |
+| `reviewer_name` | string | No       | Name of the reviewer to attribute imports to. Each import gets a reviewer of its own under this name. Defaults to "Imported feedback". |
+| `source`        | string | No       | Origin tool tag (e.g. `bugherd`, `marker.io`). Stamped into each item's metadata.                                                      |
 
 Each feedback item:
 

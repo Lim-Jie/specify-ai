@@ -257,16 +257,24 @@ describe("sendStatusChangeEmail", () => {
     );
   });
 
-  it("gives the claim back when the send fails, so the job retries it", async () => {
+  it("keeps the claim when the send fails, and passes on no provider message", async () => {
     const changes = [change("c1", "feedback_1", "new", "approved", 1)];
     const { client } = fakeDb(changes);
     const mail = {
-      emails: { send: vi.fn(async () => Promise.reject(new Error("down"))) },
+      emails: {
+        send: vi.fn(async () =>
+          Promise.reject(new Error("rejected client@example.test")),
+        ),
+      },
     } as unknown as Mailer;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
 
     await expect(
       sendStatusChangeEmail({ reviewerId: "reviewer_1" }, client, mail, NOW),
-    ).rejects.toThrow("down");
-    expect(changes[0]?.emailHandledAt).toBeNull();
+    ).resolves.toEqual({ sent: false, reason: "send_failed" });
+    // A second email is worse than a missed one: the change stays claimed.
+    expect(changes[0]?.emailHandledAt).toEqual(NOW);
+    expect(JSON.stringify(log.mock.calls)).not.toContain("example.test");
+    log.mockRestore();
   });
 });
