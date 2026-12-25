@@ -1,14 +1,16 @@
+import { FeedbackStatusEnum } from "@/app/_domains/feedback";
 import { deleteWebhookEventSnapshots } from "@/app/_domains/webhooks/_services/delete-webhook-event-snapshots";
 import { deleteAsset } from "@/server/storage/delete-asset";
 import { prisma } from "@workspace/db";
+import { rethrowAsDecided } from "../_helpers/feedback-decided-error";
 
 type DeleteFeedbackInput = {
   feedbackId: string;
 };
 
 /**
- * Removes a Feedback the widget already resolved through `getProjectFeedback`,
- * so this write applies no access rule of its own.
+ * Removes a Feedback the widget already resolved through `getEditableFeedback`.
+ * The write checks `new` again, since the team may have decided since that read.
  */
 export async function deleteFeedback({ feedbackId }: DeleteFeedbackInput) {
   const feedback = await prisma.$transaction(async (tx) => {
@@ -16,10 +18,12 @@ export async function deleteFeedback({ feedbackId }: DeleteFeedbackInput) {
       { feedbackIds: [feedbackId] },
       { db: tx },
     );
-    return tx.feedback.delete({
-      where: { id: feedbackId },
-      include: { audioSegments: { select: { assetId: true } } },
-    });
+    return tx.feedback
+      .delete({
+        where: { id: feedbackId, status: FeedbackStatusEnum.enum.new },
+        include: { audioSegments: { select: { assetId: true } } },
+      })
+      .catch(rethrowAsDecided);
   });
 
   // The relations only null the references or drop the segment rows, so the

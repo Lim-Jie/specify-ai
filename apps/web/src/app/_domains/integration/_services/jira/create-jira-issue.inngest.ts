@@ -170,8 +170,8 @@ export const createJiraIssue = inngest.createFunction(
         issueKey: issue.key,
         issueUrl: `${installation.siteUrl}/browse/${issue.key}`,
         issueStatusCategory: issue.statusCategory,
-        // A Feedback already Resolved or Archived gets an open issue, so the
-        // link starts pending (ADR-0025).
+        // A Feedback already Rejected, Resolved or Archived gets an open issue,
+        // so the link starts pending (ADR-0025).
         mirroredStatus: mirrored ? status : null,
       },
     });

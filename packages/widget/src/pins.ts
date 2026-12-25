@@ -16,7 +16,7 @@ import {
   placePin,
   spreadPins,
 } from "./pin-placement.js";
-import { isFinal } from "./status.js";
+import { isOver } from "./status.js";
 
 // Finding the elements again costs more than reading where they are, so it is
 // done less often than every frame, which is still soon for one shown late.
@@ -60,9 +60,9 @@ export function hasSelection(
   );
 }
 
-/** Final Feedback stay in the list but get no pin. */
+/** Resolved and closed Feedback stay in the list but get no pin. */
 export function hasOpenPin(item: FeedbackItem) {
-  return hasSelection(item) && !isFinal(item.status);
+  return hasSelection(item) && !isOver(item.status);
 }
 
 export function resolveTarget(

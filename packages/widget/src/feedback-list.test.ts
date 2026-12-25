@@ -19,11 +19,12 @@ describe("listedFeedback", () => {
     item("closed", "closed"),
   ];
 
-  it("hides rejected, resolved and closed items by default", () => {
+  it("hides resolved and closed items by default, and shows every decision", () => {
     expect(listedFeedback(items, false).map(({ id }) => id)).toEqual([
       "new",
       "approved",
       "partial",
+      "rejected",
       "progress",
     ]);
   });

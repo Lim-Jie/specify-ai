@@ -6,6 +6,7 @@
 
 import { UpdateVideoFeedbackSchema } from "@/app/_domains/feedback/_services/create-video-feedback.schema";
 import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
+import { isMissingRowError } from "@/utils/error/is-missing-row-error";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import {
@@ -26,6 +27,12 @@ type RouteParams = { params: Promise<{ secret: string; id: string }> };
 
 function feedbackNotFound() {
   return reviewError("This Feedback was not found.", "feedback_not_found", 404);
+}
+
+/** The team decided on the Feedback between the checks and the write. */
+function refuseDecided(error: unknown) {
+  if (isMissingRowError(error)) return feedbackNotFound();
+  throw error;
 }
 
 /**
@@ -74,12 +81,10 @@ export async function PATCH(req: NextRequest, params: RouteParams) {
   );
   if (!parsed.success) return reviewInvalidRequest(parsed.error);
 
-  const updated = await updateVideoFeedbackComment({
+  return updateVideoFeedbackComment({
     feedbackId: feedback.id,
     comment: parsed.data.comment,
-  });
-
-  return NextResponse.json(updated);
+  }).then((updated) => NextResponse.json(updated), refuseDecided);
 }
 
 // DELETE /api/v1/review/:secret/feedbacks/:id — withdraw own new Feedback
@@ -87,7 +92,8 @@ export async function DELETE(req: NextRequest, params: RouteParams) {
   const { refusal, feedback } = await resolveOwnNewFeedback(req, params);
   if (refusal) return refusal;
 
-  await deleteVideoFeedback({ feedbackId: feedback.id });
-
-  return new NextResponse(null, { status: 204 });
+  return deleteVideoFeedback({ feedbackId: feedback.id }).then(
+    () => new NextResponse(null, { status: 204 }),
+    refuseDecided,
+  );
 }

@@ -44,8 +44,9 @@ type PopoverView = "view" | "edit" | "confirm-delete";
 
 /**
  * The popover a pin opens, or a list row for a narrated Recording: the
- * Feedback's comment, Reviewer and Status, with edit and a confirmed delete. It
- * shares the comment popover's shell, and closes on an outside click or Escape.
+ * Feedback's comment, Reviewer and Status, with edit and a confirmed delete
+ * while it is New. It shares the comment popover's shell, and closes on an
+ * outside click or Escape.
  */
 export function createPinPopover(
   document: Document,
@@ -156,6 +157,8 @@ export function createPinPopover(
       : item.reviewer.name;
     comment.textContent = rowLabel(item, labels);
     viewPane.hidden = view !== "view";
+    // The team answered these words, so they stay what was answered.
+    viewActions.hidden = item.status !== "new";
     editPane.hidden = view !== "edit";
     confirmPane.hidden = view !== "confirm-delete";
     errorMessage.hidden = error === null;
@@ -171,6 +174,11 @@ export function createPinPopover(
       "aria-busy",
       String(busy && view === "confirm-delete"),
     );
+  }
+
+  // A decided Feedback has no actions, so the focus stays in the popover on Close.
+  function focusAction(button = editButton) {
+    (viewActions.hidden ? closeButton : button).focus();
   }
 
   function setView(next: PopoverView) {
@@ -277,11 +285,11 @@ export function createPinPopover(
   });
   editCancelButton.addEventListener("click", () => {
     setView("view");
-    editButton.focus();
+    focusAction();
   });
   confirmCancelButton.addEventListener("click", () => {
     setView("view");
-    deleteButton.focus();
+    focusAction(deleteButton);
   });
   saveButton.addEventListener("click", save);
   confirmDeleteButton.addEventListener("click", confirmDelete);
@@ -308,7 +316,7 @@ export function createPinPopover(
         },
         { capture: true, signal: listening.signal },
       );
-      editButton.focus();
+      focusAction();
     },
     dismiss,
     sync(reachable) {
@@ -320,8 +328,10 @@ export function createPinPopover(
         onClose();
         return;
       }
+      const hadFocus = viewActions.contains(container.activeElement);
       item = next;
       render();
+      if (hadFocus && viewActions.hidden) focusAction();
     },
     close,
     get itemId() {

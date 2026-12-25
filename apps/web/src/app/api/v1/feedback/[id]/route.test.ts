@@ -9,6 +9,7 @@
  * widgets already installed on customer sites cannot be forced to update.
  */
 
+import { FeedbackStatusEnum } from "@/app/_domains/feedback";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockRateLimit,
@@ -40,6 +41,17 @@ const ROUTE_URL = `https://app.test/api/v1/feedback/${FEEDBACK_ID}`;
 const UPDATED_AT = new Date("2026-01-02T03:04:05.000Z");
 
 const NEW_COMMENT = "The submit button does nothing on Safari";
+
+const DECIDED_STATUSES = FeedbackStatusEnum.exclude(["new"]).options;
+
+const DECIDED_REFUSAL = {
+  error:
+    "The team has already reviewed this feedback, so it can no longer be changed.",
+};
+
+// How Prisma refuses a guarded write once the row no longer matches.
+const missingRow = () =>
+  Object.assign(new Error("No record was found."), { code: "P2025" });
 
 const routeParams = { params: Promise.resolve({ id: FEEDBACK_ID }) };
 
@@ -234,7 +246,7 @@ describe("PUT /api/v1/feedback/:id", () => {
       updatedAt: UPDATED_AT.toISOString(),
     });
     expect(widgetApiPrisma.feedback.update).toHaveBeenCalledWith({
-      where: { id: FEEDBACK_ID },
+      where: { id: FEEDBACK_ID, status: "new" },
       data: { comment: "" },
     });
   });
@@ -260,7 +272,7 @@ describe("PUT /api/v1/feedback/:id", () => {
       updatedAt: UPDATED_AT.toISOString(),
     });
     expect(widgetApiPrisma.feedback.update).toHaveBeenCalledWith({
-      where: { id: FEEDBACK_ID },
+      where: { id: FEEDBACK_ID, status: "new" },
       data: { comment: NEW_COMMENT },
     });
   });
@@ -278,7 +290,7 @@ describe("PUT /api/v1/feedback/:id", () => {
 
     expect(response.status).toBe(200);
     expect(widgetApiPrisma.feedback.update).toHaveBeenCalledWith({
-      where: { id: FEEDBACK_ID },
+      where: { id: FEEDBACK_ID, status: "new" },
       data: { comment: NEW_COMMENT },
     });
   });
@@ -294,6 +306,30 @@ describe("PUT /api/v1/feedback/:id", () => {
 
     expect(response.status).toBe(200);
     expect(widgetApiPrisma.feedback.update).toHaveBeenCalled();
+  });
+
+  it.each(DECIDED_STATUSES)(
+    "refuses to edit a Feedback the team moved to %s",
+    async (status) => {
+      widgetApiPrisma.feedback.findFirst.mockResolvedValue(
+        feedbackRow({ status }),
+      );
+
+      const response = await PUT(editRequest(), routeParams);
+
+      expect(response.status).toBe(409);
+      await expect(response.json()).resolves.toEqual(DECIDED_REFUSAL);
+      expect(widgetApiPrisma.feedback.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refuses the edit when the team decides while the request is still coming in", async () => {
+    widgetApiPrisma.feedback.update.mockRejectedValue(missingRow());
+
+    const response = await PUT(editRequest(), routeParams);
+
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toEqual(DECIDED_REFUSAL);
   });
 
   it("accepts a localhost origin so the widget can be tested before deploy", async () => {
@@ -391,7 +427,7 @@ describe("DELETE /api/v1/feedback/:id", () => {
     await expect(response.text()).resolves.toBe("");
     expect(response.headers.get("content-type")).toBeNull();
     expect(widgetApiPrisma.feedback.delete).toHaveBeenCalledWith({
-      where: { id: FEEDBACK_ID },
+      where: { id: FEEDBACK_ID, status: "new" },
       include: { audioSegments: { select: { assetId: true } } },
     });
     expect(deleteAssetDouble).not.toHaveBeenCalled();
@@ -461,6 +497,34 @@ describe("DELETE /api/v1/feedback/:id", () => {
 
     expect(response.status).toBe(204);
     expect(deleteAssetDouble.mock.calls).toEqual([["events_1"], ["joined_1"]]);
+  });
+
+  it.each(DECIDED_STATUSES)(
+    "refuses to delete a Feedback the team moved to %s",
+    async (status) => {
+      widgetApiPrisma.feedback.findFirst.mockResolvedValue(
+        feedbackRow({ status }),
+      );
+
+      const response = await DELETE(deleteRequest(), routeParams);
+
+      expect(response.status).toBe(409);
+      await expect(response.json()).resolves.toEqual(DECIDED_REFUSAL);
+      expect(widgetApiPrisma.feedback.delete).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refuses the delete when the team decides just before it, and keeps the files", async () => {
+    widgetApiPrisma.feedback.delete.mockRejectedValue(missingRow());
+
+    const response = await DELETE(deleteRequest(), routeParams);
+
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toEqual(DECIDED_REFUSAL);
+    expect(widgetApiPrisma.feedback.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: FEEDBACK_ID, status: "new" } }),
+    );
+    expect(deleteAssetDouble).not.toHaveBeenCalled();
   });
 
   // Any active Reviewer of the Project may delete any of its Feedback: the

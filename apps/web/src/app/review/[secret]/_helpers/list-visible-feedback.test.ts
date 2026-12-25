@@ -36,7 +36,7 @@ describe("listVisibleFeedback", () => {
     expect(visible.map((feedback) => feedback.id)).toEqual(["first", "second"]);
   });
 
-  it("hides rejected, resolved and archived Feedback and counts them", () => {
+  it("hides resolved and archived Feedback and counts them, and shows every decision", () => {
     const result = listVisibleFeedback(
       [
         item("open", "new", 0),
@@ -54,9 +54,10 @@ describe("listVisibleFeedback", () => {
       "open",
       "agreed",
       "partly",
+      "refused",
       "working",
     ]);
-    expect(result.hiddenCount).toBe(3);
+    expect(result.hiddenCount).toBe(2);
   });
 
   it("shows every Feedback when resolved is toggled on, and still counts the hidden", () => {
@@ -86,7 +87,7 @@ describe("isHiddenByDefault", () => {
     ["new", false],
     ["approved", false],
     ["partially_approved", false],
-    ["rejected", true],
+    ["rejected", false],
     ["in_progress", false],
     ["resolved", true],
     ["closed", true],

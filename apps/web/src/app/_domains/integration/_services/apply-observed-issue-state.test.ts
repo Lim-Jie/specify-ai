@@ -164,9 +164,10 @@ describe("applyObservedIssueState", () => {
     );
 
     expect(convergence.statuses.get("feedback_1")).toBe("resolved");
+    // Recorded, for the push that is still to come to compare with.
     expect(convergence.links.get("link_1")).toMatchObject({
       mirroredStatus: "in_progress",
-      issueState: { issueStatusCategory: "indeterminate" },
+      issueState: { issueStatusCategory: "new" },
     });
     expect(convergence.events).toEqual([]);
   });

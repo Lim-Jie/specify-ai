@@ -210,11 +210,15 @@ const createFeedback = vi.fn(async ({ data, select }: CreateArgs) => {
 
 type WriteArgs = { where: Row; data?: Row; select?: Row };
 
-// Prisma's update and delete throw P2025 when no row matches; a plain Error
-// stands in, since the review routes check existence before they write.
+// Prisma's update and delete throw P2025 when no row matches.
 function findRowOrThrow(table: Row[], where: Row) {
   const row = table.find((candidate) => matchesWhere(candidate, where));
-  if (!row) throw new Error("Record to update or delete does not exist.");
+  if (!row) {
+    throw Object.assign(
+      new Error("Record to update or delete does not exist."),
+      { code: "P2025" },
+    );
+  }
   return row;
 }
 

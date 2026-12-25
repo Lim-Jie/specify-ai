@@ -1,3 +1,4 @@
+import { VisibleFeedbackStatusEnum } from "@/app/_domains/feedback";
 import { describe, expect, it } from "vitest";
 import {
   getBoardSummary,
@@ -96,8 +97,12 @@ describe("getBoardSummary", () => {
   });
 
   it("returns zeros for an empty board", () => {
-    expect(getBoardSummary([], now)).toMatchObject({
+    expect(getBoardSummary([], now)).toEqual({
       total: 0,
+      statusCounts: VisibleFeedbackStatusEnum.options.map((status) => ({
+        status,
+        count: 0,
+      })),
       resolvedPercent: 0,
       unassignedNewCount: 0,
       oldestNewWaitingDays: 0,
