@@ -16,12 +16,14 @@ export type PendingStatusChange = {
 /** What the email tells about one Feedback: the Status it is in now. */
 export type PlannedStatusItem = { feedbackId: string; status: FeedbackStatus };
 
-// Archived and Restored are the team's housekeeping, not news for the client.
-const HOUSEKEEPING_STATUS = "closed";
+// Archiving and Restore (Archived back to New) are the team's housekeeping,
+// not news for the client.
+const ARCHIVED = "closed";
+const RESTORED_TO = "new";
 
 /**
  * The items of one status email: per Feedback, its latest Status. A change the
- * recipient made themselves, a move to or from Archived and an item back where
+ * recipient made themselves, an archiving, a Restore and an item back where
  * it started are left out, and so is an item whose Status is no longer the one
  * the changes ended on (it moved again since, and that change has its own
  * email) or that is Archived now.
@@ -43,8 +45,8 @@ export function planStatusEmail({
   )) {
     if (change.actorEmail?.trim().toLowerCase() === recipient) continue;
     if (
-      change.newStatus === HOUSEKEEPING_STATUS ||
-      change.previousStatus === HOUSEKEEPING_STATUS
+      change.newStatus === ARCHIVED ||
+      (change.previousStatus === ARCHIVED && change.newStatus === RESTORED_TO)
     ) {
       continue;
     }

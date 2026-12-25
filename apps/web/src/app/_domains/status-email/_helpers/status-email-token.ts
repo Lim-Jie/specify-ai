@@ -1,4 +1,4 @@
-import { createHash, createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
+import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 
 import { requireEnv } from "@/utils/environment/require-env";
 
@@ -36,9 +36,14 @@ export function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
 
-/** A hash of the address, so a link names the address without carrying it. */
+/**
+ * A keyed hash of the address, so a link names the address without carrying
+ * it, and a list of candidate addresses cannot be tested against a link.
+ */
 export function hashEmail(email: string) {
-  return createHash("sha256").update(normalizeEmail(email)).digest("base64url");
+  return createHmac("sha256", getTokenKey())
+    .update(`email:${normalizeEmail(email)}`)
+    .digest("base64url");
 }
 
 function sign(body: string) {

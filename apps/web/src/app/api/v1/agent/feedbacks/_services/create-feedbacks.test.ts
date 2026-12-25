@@ -28,14 +28,9 @@ const feedbackItem = {
 
 /**
  * A database with room left under the plan: no subscription row (Free plan),
- * an existing import reviewer, and a transaction that resolves its writes.
+ * the import reviewer it creates, and a transaction that resolves its writes.
  */
-function fakeDb(
-  overrides: {
-    feedbackCount?: number[];
-    reviewer?: { id: string; name: string; isActive: boolean };
-  } = {},
-) {
+function fakeDb(overrides: { feedbackCount?: number[] } = {}) {
   const counts = overrides.feedbackCount ?? [0, 0];
   const count = vi.fn();
   counts.forEach((value) => count.mockResolvedValueOnce(value));
@@ -48,14 +43,13 @@ function fakeDb(
       create: vi.fn().mockResolvedValue(createdRow),
     },
     reviewer: {
-      findFirst: vi.fn().mockResolvedValue(
-        overrides.reviewer ?? {
-          id: REVIEWER_ID,
-          name: "Imported feedback",
-          isActive: true,
-        },
-      ),
-      create: vi.fn(),
+      findFirst: vi.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
+      create: vi
+        .fn()
+        .mockImplementation(({ data }: { data: { name: string } }) =>
+          Promise.resolve({ id: REVIEWER_ID, name: data.name, isActive: true }),
+        ),
       update: vi.fn(),
     },
     $transaction: vi
@@ -171,10 +165,8 @@ describe("createFeedbacks", () => {
     );
   });
 
-  it("attaches the batch to a revoked reviewer of that name without restoring their access", async () => {
-    const db = fakeDb({
-      reviewer: { id: REVIEWER_ID, name: "Ana", isActive: false },
-    });
+  it("creates a reviewer of its own rather than joining one by the name", async () => {
+    const db = fakeDb();
 
     const result = await createFeedbacks(
       {
@@ -187,8 +179,14 @@ describe("createFeedbacks", () => {
       db,
     );
 
-    expect(result).toMatchObject({ reviewer: { id: REVIEWER_ID } });
+    expect(result).toMatchObject({
+      reviewer: { id: REVIEWER_ID, name: "Ana" },
+    });
+    expect(db.reviewer.findFirst).not.toHaveBeenCalled();
     expect(db.reviewer.update).not.toHaveBeenCalled();
+    expect(db.reviewer.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ name: "Ana" }),
+    });
     expect(db.feedback.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ reviewerId: REVIEWER_ID }),

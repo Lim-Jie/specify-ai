@@ -84,7 +84,10 @@ export function FeedbackStatusUpdateEmail({
               <Text className="mt-0 mb-[8px] text-[12px] leading-[18px] text-muted-foreground">
                 You receive this email because you confirmed this address for
                 updates on the feedback you give.{" "}
-                <Link href={unsubscribeLink} className="text-muted-foreground">
+                <Link
+                  href={unsubscribeLink}
+                  className="text-muted-foreground underline"
+                >
                   Stop these emails
                 </Link>
                 .

@@ -37,7 +37,8 @@ export const STATUS_EMAIL_MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000;
  * email at most, even when two runs overlap. A Reviewer who may not be emailed
  * (revoked, no confirmed address, a developer, unsubscribed) is read at send
  * time, and their changes are claimed and dropped: confirming later does not
- * send old news. A failed send gives the claim back, for the job to retry.
+ * send old news. A failed send keeps the claim: the provider may have taken
+ * the message before failing, and a second email is worse than a missed one.
  */
 export async function sendStatusChangeEmail(
   { reviewerId }: { reviewerId: string },
@@ -186,12 +187,12 @@ export async function sendStatusChangeEmail(
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
       },
     });
-  } catch (error) {
-    await db.feedbackStatusChange.updateMany({
-      where: { id: { in: claimed.map(({ id }) => id) }, emailHandledAt: now },
-      data: { emailHandledAt: null },
-    });
-    throw error;
+  } catch {
+    // The provider's message can carry the address, so it is not passed on.
+    console.error(
+      `[status-email] status email not sent to Reviewer ${reviewer.id}`,
+    );
+    return { sent: false, reason: "send_failed" } as const;
   }
 
   // The result is stored by the job runner: it names counts, never the address.

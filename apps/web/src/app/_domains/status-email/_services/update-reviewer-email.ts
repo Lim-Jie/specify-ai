@@ -11,6 +11,7 @@ import {
 } from "@/server/errors/domain-errors";
 import {
   checkRateLimit,
+  refundRateLimit,
   type RateLimitAction,
 } from "@/server/rate-limit/check-rate-limit";
 import { render } from "@react-email/components";
@@ -24,10 +25,21 @@ import {
 import { buildConfirmLink } from "../_helpers/status-email-links";
 import { hashEmail, normalizeEmail } from "../_helpers/status-email-token";
 
-type RateLimitCheck = (
-  bucketKey: string,
-  action: RateLimitAction,
-) => Promise<{ allowed: boolean }>;
+type RateLimiter = {
+  check: (
+    bucketKey: string,
+    action: RateLimitAction,
+  ) => Promise<{ allowed: boolean }>;
+  refund: (bucketKey: string, action: RateLimitAction) => Promise<void>;
+};
+
+const RATE_LIMITER: RateLimiter = {
+  check: checkRateLimit,
+  refund: refundRateLimit,
+};
+
+// Requests whose IP is unknown share one bucket rather than skip the limit.
+const UNKNOWN_IP = "unknown";
 
 const TOO_MANY_MESSAGE =
   "Too many confirmation emails were sent. Try again later.";
@@ -50,12 +62,13 @@ export async function updateReviewerEmail(
   }: { reviewerId: string; email: string | null; ip: string | null },
   db: typeof prisma = prisma,
   mail: Mailer = mailer,
-  checkLimit: RateLimitCheck = checkRateLimit,
+  limiter: RateLimiter = RATE_LIMITER,
 ) {
   const reviewer = await db.reviewer.findUnique({
     where: { id: reviewerId },
     select: {
       projectId: true,
+      isActive: true,
       email: true,
       emailConfirmedAt: true,
       emailUnsubscribedAt: true,
@@ -71,20 +84,38 @@ export async function updateReviewerEmail(
     return toResult("none", false);
   }
 
+  if (!reviewer.isActive) {
+    throw new PreconditionFailedError(
+      "Restore this user's access before adding an email address.",
+    );
+  }
+
   const address = normalizeEmail(email);
   const isSame = reviewer.email === address;
   if (isSame && readReviewerEmailState(reviewer) === "confirmed") {
     return toResult("confirmed", false);
   }
 
+  // The IP first, the cheapest to vary, and a refused request gives back what
+  // the buckets before it counted: a flood from one source cannot use up an
+  // address's or a Project's confirmations for a real client.
   const checks: Array<[string, RateLimitAction]> = [
+    [ip ?? UNKNOWN_IP, "status-email-ip"],
     [hashEmail(address), "status-email-address"],
     [reviewer.projectId, "status-email-project"],
-    ...(ip ? [[ip, "status-email-ip"] as [string, RateLimitAction]] : []),
   ];
-  for (const [key, action] of checks) {
-    const { allowed } = await checkLimit(key, action);
-    if (!allowed) throw new PreconditionFailedError(TOO_MANY_MESSAGE);
+  for (const [index, [key, action]] of checks.entries()) {
+    const { allowed } = await limiter.check(key, action);
+    if (!allowed) {
+      await Promise.all(
+        checks
+          .slice(0, index)
+          .map(([passedKey, passedAction]) =>
+            limiter.refund(passedKey, passedAction),
+          ),
+      );
+      throw new PreconditionFailedError(TOO_MANY_MESSAGE);
+    }
   }
 
   if (!isSame) {

@@ -5,6 +5,7 @@ import { updateReviewerEmail } from "./update-reviewer-email";
 
 type Row = {
   projectId: string;
+  isActive: boolean;
   email: string | null;
   emailConfirmedAt: Date | null;
   emailUnsubscribedAt: Date | null;
@@ -24,11 +25,15 @@ function fakeMailer() {
   return { send, mail: { emails: { send } } as Mailer };
 }
 
-const allow = vi.fn(async () => ({ allowed: true }));
+const allow = {
+  check: vi.fn(async () => ({ allowed: true })),
+  refund: vi.fn(async (_key: string, _action: string) => {}),
+};
 
 function row(overrides: Partial<Row> = {}): Row {
   return {
     projectId: "project_1",
+    isActive: true,
     email: null,
     emailConfirmedAt: null,
     emailUnsubscribedAt: null,
@@ -82,31 +87,67 @@ describe("updateReviewerEmail", () => {
     );
   });
 
-  it("limits confirmations per address, Project and IP, and writes nothing when refused", async () => {
+  it("limits confirmations per IP, address and Project, and writes nothing when refused", async () => {
     const stored = row();
     const { update, client } = fakeDb(stored);
     const { send, mail } = fakeMailer();
-    const refuseIp = vi.fn(async (_key: string, action: string) => ({
-      allowed: action !== "status-email-ip",
-    }));
+    const limiter = {
+      check: vi.fn(async (_key: string, action: string) => ({
+        allowed: action !== "status-email-project",
+      })),
+      refund: vi.fn(async (_key: string, _action: string) => {}),
+    };
 
     await expect(
       updateReviewerEmail(
         { reviewerId: "reviewer_1", email: "a@example.test", ip: "1.2.3.4" },
         client,
         mail,
-        refuseIp,
+        limiter,
       ),
     ).rejects.toThrow("Too many confirmation emails");
 
-    expect(refuseIp.mock.calls.map(([, action]) => action)).toEqual([
+    expect(limiter.check.mock.calls.map(([, action]) => action)).toEqual([
+      "status-email-ip",
       "status-email-address",
       "status-email-project",
-      "status-email-ip",
     ]);
     // The address is keyed by a hash, never by itself.
-    expect(refuseIp.mock.calls[0]?.[0]).not.toContain("example");
+    expect(limiter.check.mock.calls[1]?.[0]).not.toContain("example");
+    // What the buckets before the refusal counted is given back.
+    expect(limiter.refund.mock.calls.map(([, action]) => action)).toEqual([
+      "status-email-ip",
+      "status-email-address",
+    ]);
     expect(update).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("counts requests with no IP in one shared bucket", async () => {
+    const { client } = fakeDb(row());
+    const { mail } = fakeMailer();
+
+    await updateReviewerEmail(
+      { reviewerId: "reviewer_1", email: "a@example.test", ip: null },
+      client,
+      mail,
+      allow,
+    );
+    expect(allow.check).toHaveBeenCalledWith("unknown", "status-email-ip");
+  });
+
+  it("sends no confirmation for a revoked Reviewer", async () => {
+    const { client } = fakeDb(row({ isActive: false }));
+    const { send, mail } = fakeMailer();
+
+    await expect(
+      updateReviewerEmail(
+        { reviewerId: "reviewer_1", email: "a@example.test", ip: null },
+        client,
+        mail,
+        allow,
+      ),
+    ).rejects.toThrow("Restore this user's access");
     expect(send).not.toHaveBeenCalled();
   });
 

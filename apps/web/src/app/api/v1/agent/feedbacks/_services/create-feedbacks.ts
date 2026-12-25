@@ -10,8 +10,8 @@ import { resolveProjectId } from "../../_helpers/resolve-project-id";
 import type { CreateFeedbackItemInput } from "../../_services/agent.schema";
 import {
   DEFAULT_IMPORT_REVIEWER_NAME,
-  upsertImportReviewer,
-} from "./upsert-import-reviewer";
+  createImportReviewer,
+} from "./create-import-reviewer";
 
 type CreateFeedbacksInput = {
   /** Public ID or internal ID, as the caller sent it. */
@@ -70,7 +70,7 @@ export async function createFeedbacks(
     }
   }
 
-  const reviewer = await upsertImportReviewer(
+  const reviewer = await createImportReviewer(
     projectId,
     reviewerName ?? DEFAULT_IMPORT_REVIEWER_NAME,
     db,

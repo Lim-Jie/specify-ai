@@ -61,6 +61,18 @@ describe("confirmReviewerEmail", () => {
     expect(stored.emailUnsubscribedAt).toBeNull();
   });
 
+  it("changes nothing on a second click", async () => {
+    const confirmedAt = new Date("2026-12-01T00:00:00.000Z");
+    const { updateMany, client } = fakeDb(
+      row({ emailConfirmedAt: confirmedAt }),
+    );
+
+    await expect(
+      confirmReviewerEmail({ token: token("confirm") }, client),
+    ).resolves.toEqual({ confirmed: true });
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
   it("confirms nothing once the address changed", async () => {
     const stored = row({ email: "someone-else@example.test" });
     const { updateMany, client } = fakeDb(stored);

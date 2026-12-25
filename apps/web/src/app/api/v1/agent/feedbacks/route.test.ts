@@ -685,11 +685,14 @@ describe("POST /api/v1/agent/feedbacks", () => {
   beforeEach(() => {
     agentApiPrisma.feedback.count.mockResolvedValue(0);
     agentApiPrisma.feedback.create.mockResolvedValue(createdRow);
-    agentApiPrisma.reviewer.findFirst.mockResolvedValue({
-      id: REVIEWER_ID,
-      name: "Imported feedback",
-      isActive: true,
-    });
+    agentApiPrisma.reviewer.findMany.mockResolvedValue([]);
+    agentApiPrisma.reviewer.create.mockImplementation(
+      async ({ data }: { data: { name: string } }) => ({
+        id: REVIEWER_ID,
+        name: data.name,
+        isActive: true,
+      }),
+    );
   });
 
   it("refuses a token that lacks the create scope", async () => {

@@ -45,9 +45,10 @@ export function StatusEmailDialog({ secret, videoId }: StatusEmailDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
+        <Button variant="ghost" size="sm" aria-label="Email me updates">
           <MailIcon className="size-4" />
-          Email me updates
+          {/* The icon alone on a phone, so the header keeps to one line. */}
+          <span className="hidden sm:inline">Email me updates</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-sm">

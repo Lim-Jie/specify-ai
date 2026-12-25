@@ -20,7 +20,12 @@ export async function confirmReviewerEmail(
 
   const reviewer = await db.reviewer.findUnique({
     where: { id: target.reviewerId },
-    select: { email: true, isActive: true },
+    select: {
+      email: true,
+      isActive: true,
+      emailConfirmedAt: true,
+      emailUnsubscribedAt: true,
+    },
   });
   if (
     !reviewer?.isActive ||
@@ -28,6 +33,11 @@ export async function confirmReviewerEmail(
     hashEmail(reviewer.email) !== target.emailHash
   ) {
     return { confirmed: false } as const;
+  }
+
+  // A second click changes nothing: the emails started at the first one.
+  if (reviewer.emailConfirmedAt && !reviewer.emailUnsubscribedAt) {
+    return { confirmed: true } as const;
   }
 
   // Guarded on the address read, so a change made in between is not confirmed.
