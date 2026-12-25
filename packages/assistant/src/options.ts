@@ -15,12 +15,15 @@ export type SpecifyOptions = {
    */
   captureDiagnostics?: boolean;
   /**
-   * Sends a recording of the last minute on the page with each comment.
-   * Defaults to `true`. At `false` the page is never recorded for it. A
-   * recording a reviewer makes with their voice is `narratedRecording`.
+   * Sends a recording of the last minute on the page with each comment written
+   * by hand. Defaults to `true`. At `false` the page is never recorded for it.
+   * A recording a reviewer makes with their voice is `narratedRecording`.
    */
   captureRecording?: boolean;
-  /** Sends a screenshot with each comment. Defaults to `true`. */
+  /**
+   * Sends a screenshot with each comment written by hand. Defaults to `true`.
+   * Those that the assistant writes have a picture either way.
+   */
   captureScreenshot?: boolean;
   /**
    * Lets reviewers record the page with their voice where the assistant is
@@ -28,9 +31,10 @@ export type SpecifyOptions = {
    */
   narratedRecording?: boolean;
   /**
-   * Keys and values sent with each comment, such as the signed-in user or the
-   * release. Your team sees them, reviewers never do. Pass an object, or a
-   * function that is called at each comment so the values stay current.
+   * Keys and values sent with each comment written by hand, such as the
+   * signed-in user or the release. Your team sees them, reviewers never do.
+   * Pass an object, or a function that is called at each comment so the values
+   * stay current.
    * Values are strings, numbers, booleans or `null`: at most 50 keys, keys up
    * to 40 characters and values up to 500.
    */
