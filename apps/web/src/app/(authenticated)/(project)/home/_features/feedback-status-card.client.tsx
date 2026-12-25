@@ -32,7 +32,7 @@ export function FeedbackStatusCard({ projectId }: FeedbackStatusCardProps) {
       <h2 className="px-2 pt-1 text-sm font-medium">Comment status</h2>
       <div className="px-2 pb-2">
         {matchQueryStatus(feedbackQuery, {
-          Loading: <Skeleton className="h-28 w-full" />,
+          Loading: <Skeleton className="h-40 w-full lg:h-72" />,
           Errored: (error) => (
             <p className="text-sm text-destructive">{getErrorMessage(error)}</p>
           ),

@@ -36,6 +36,7 @@ const FEEDBACK_STATUS_APPEARANCE = {
     icon: Ban,
     iconClassName: "text-destructive",
     swatchClassName: "bg-destructive",
+    // The destructive token is too light for text of this size.
     pillClassName:
       "border-destructive/30 bg-destructive/10 text-rose-700 dark:text-rose-300",
   },
