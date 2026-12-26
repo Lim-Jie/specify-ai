@@ -37,7 +37,7 @@ export function RequestTypeSelect({
         )
       }
     >
-      <SelectTrigger className="w-full" aria-label="Request type">
+      <SelectTrigger size="sm" className="w-full" aria-label="Request type">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

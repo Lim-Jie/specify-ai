@@ -11,36 +11,22 @@ import {
   SheetTitle,
 } from "@workspace/ui/components/sheet";
 import { cn } from "@workspace/ui/lib/utils";
-import { ImageOff } from "lucide-react";
 import { parseAsBoolean, useQueryState } from "nuqs";
-import {
-  getElementContext,
-  getFeedbackDetailSections,
-} from "../../_helpers/feedback-detail";
+import { getFeedbackDetailSections } from "../../_helpers/feedback-detail";
 import { getSelectionFrame } from "../../_helpers/selection-frame";
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
 import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
-import { SuggestedChip } from "@/app/_domains/feedback/_components/suggested-chip";
 import { TicketId } from "@/app/_domains/feedback/_components/ticket-id";
-import { SUGGESTION_NOTICE } from "@/app/_domains/feedback/_helpers/format-suggested-changes";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@workspace/ui/components/tooltip";
-import { ElementCopyButton } from "./element-copy-button.client";
+import { AddFeedbackComment } from "./add-feedback-comment.client";
+import { FeedbackMoreInfo } from "./feedback-more-info.client";
 import { FeedbackPropertiesRail } from "./feedback-properties-rail.client";
-import { FeedbackTimeline } from "./feedback-timeline.client";
 import { FeedbackTitleText } from "../../_components/feedback-title-text";
-import { OriginalRequest } from "./original-request.client";
 import { RecordingPlayer } from "./recording-player.client";
 import { RecordingRow } from "./recording-row.client";
 import { RecordingTranscript } from "./recording-transcript.client";
 import { ScreenshotDialog } from "./screenshot-dialog.client";
 import { SelectionFrameOverlay } from "./selection-frame-overlay";
-import { SuggestedChanges } from "./suggested-changes.client";
 import { SuggestionPictures } from "./suggestion-pictures.client";
-import { useTrackerLinks } from "./use-tracker-links";
 
 type FeedbackItem = ListFeedbackOutput[number];
 
@@ -85,14 +71,10 @@ export function FeedbackDetailPanel({
     "player",
     parseAsBoolean.withDefault(false),
   );
-  const trackerLinks = useTrackerLinks(projectId);
 
   if (!feedback) return null;
 
-  const element = getElementContext(feedback);
   const sections = getFeedbackDetailSections(feedback);
-  const overlay = renderScreenshotOverlay(feedback);
-  const hasElement = sections.elementContext && element.hasContext;
 
   return (
     <Sheet
@@ -103,9 +85,9 @@ export function FeedbackDetailPanel({
       }}
     >
       <SheetContent
-        className="gap-0 overflow-y-auto outline-none sm:max-w-3xl"
-        // Focus on the panel itself: on its first control, a badge with a
-        // tooltip, it would open the tooltip over the text.
+        className="w-full gap-0 overflow-y-auto outline-none sm:w-3/4 sm:max-w-3xl lg:max-w-4xl"
+        // Focus on the panel itself: its first control can sit below a long
+        // text, which the focus would scroll past.
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           (event.currentTarget as HTMLElement).focus();
@@ -125,8 +107,20 @@ export function FeedbackDetailPanel({
           )}
         />
 
-        <div className="grid min-h-full md:grid-cols-[1fr_15rem]">
-          <div className="flex min-w-0 flex-col gap-5 p-5 pr-12 md:pr-5">
+        {/* On a wide screen the comment box sits under the Feedback, and the
+            properties and Activity fill the column beside them. */}
+        <div className="grid grow content-start lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr_auto]">
+          <div className="flex min-w-0 flex-col gap-5 p-5">
+            <div className="flex flex-col gap-2 pr-8 lg:pr-0">
+              <TicketId ticketId={feedback.ticketId} />
+              <FeedbackTitleText
+                className="text-lg leading-snug font-semibold break-words whitespace-pre-wrap"
+                descriptionClassName="text-sm break-words whitespace-pre-wrap"
+                text={feedback.comment}
+                source={feedback.titleSource}
+              />
+            </div>
+
             {feedback.suggestedChanges && (
               <SuggestionPictures
                 key={feedback.id}
@@ -134,54 +128,24 @@ export function FeedbackDetailPanel({
                 afterUrl={feedback.screenshotAfterUrl}
               />
             )}
-            {!feedback.suggestedChanges &&
-              (feedback.screenshotUrl ? (
-                <ScreenshotDialog
-                  key={feedback.id}
-                  src={feedback.screenshotUrl}
-                  overlay={overlay}
-                  // These pictures mark the element themselves.
-                  isOverlayShownAtFirst={
-                    feedback.voiceConversationId === null &&
-                    feedback.metadata?.screenshotFocused !== true
-                  }
-                  badge={
-                    feedback.videoId !== null && feedback.startMs !== null ? (
-                      <span className="absolute top-2 left-2 rounded border bg-background/90 px-1.5 py-0.5 font-mono text-xs text-foreground tabular-nums">
-                        {formatFeedbackTime(feedback.startMs, feedback.endMs)}
-                      </span>
-                    ) : undefined
-                  }
-                />
-              ) : (
-                <div className="flex items-center justify-center gap-2 rounded-md border border-dashed py-6 text-xs text-muted-foreground">
-                  <ImageOff className="size-4 opacity-50" />
-                  No screenshot captured
-                </div>
-              ))}
-
-            <div className="flex flex-col gap-2">
-              <TicketId ticketId={feedback.ticketId} />
-              <FeedbackTitleText
-                className="text-lg leading-snug font-semibold whitespace-pre-wrap"
-                descriptionClassName="text-sm whitespace-pre-wrap"
-                text={feedback.comment}
-                source={feedback.titleSource}
+            {!feedback.suggestedChanges && feedback.screenshotUrl && (
+              <ScreenshotDialog
+                key={feedback.id}
+                src={feedback.screenshotUrl}
+                overlay={renderScreenshotOverlay(feedback)}
+                // These pictures mark the element themselves.
+                isOverlayShownAtFirst={
+                  feedback.voiceConversationId === null &&
+                  feedback.metadata?.screenshotFocused !== true
+                }
+                badge={
+                  feedback.videoId !== null && feedback.startMs !== null ? (
+                    <span className="absolute top-2 left-2 rounded border bg-background/90 px-1.5 py-0.5 font-mono text-xs text-foreground tabular-nums">
+                      {formatFeedbackTime(feedback.startMs, feedback.endMs)}
+                    </span>
+                  ) : undefined
+                }
               />
-            </div>
-
-            {(feedback.suggestedChanges !== null || hasElement) && (
-              <div className="flex flex-wrap items-center gap-2">
-                {feedback.suggestedChanges && (
-                  <Tooltip>
-                    <TooltipTrigger className="w-fit rounded-full">
-                      <SuggestedChip />
-                    </TooltipTrigger>
-                    <TooltipContent>{SUGGESTION_NOTICE}</TooltipContent>
-                  </Tooltip>
-                )}
-                {hasElement && <ElementCopyButton element={element} />}
-              </div>
             )}
 
             {feedback.recording && (
@@ -209,39 +173,29 @@ export function FeedbackDetailPanel({
             )}
 
             {feedback.narratedRecordingRemoved && (
-              <p className="rounded-md border border-dashed px-3 py-2.5 text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Narrated recording removed.
               </p>
             )}
-
-            {feedback.suggestedChanges && (
-              // Closed again on the next Feedback.
-              <SuggestedChanges
-                key={`changes-${feedback.id}`}
-                changes={feedback.suggestedChanges}
-              />
-            )}
-
-            {feedback.originalRequest && (
-              <OriginalRequest
-                // Closed again on the next Feedback. A plain id would clash
-                // with the suggestion beside it.
-                key={`request-${feedback.id}`}
-                text={feedback.originalRequest}
-              />
-            )}
-
-            <FeedbackTimeline
-              key={`timeline-${feedback.id}`}
-              feedbackId={feedback.id}
-            />
           </div>
 
           <FeedbackPropertiesRail
             feedback={feedback}
             sections={sections}
+            className="flex min-w-0 flex-col gap-5 border-t bg-muted/30 p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-t-0 lg:border-l lg:pt-12"
+          />
+
+          <div className="min-w-0 border-t p-5 lg:border-t-0 lg:pt-0">
+            <AddFeedbackComment key={feedback.id} feedbackId={feedback.id} />
+          </div>
+
+          <FeedbackMoreInfo
+            // Closed again on the next Feedback.
+            key={feedback.id}
+            feedback={feedback}
+            sections={sections}
             projectId={projectId}
-            {...trackerLinks}
+            className="min-w-0 border-t lg:col-span-2"
           />
         </div>
       </SheetContent>
