@@ -6,6 +6,7 @@ import { AGENT_NAME } from "@workspace/voice-protocol";
 import type { Config } from "./config.js";
 import { ConfigError, readConfig } from "./config.js";
 import { watchInference } from "./inference-watch.js";
+import { reportModels } from "./report-models.js";
 import { siblingModule } from "./sibling-module.js";
 import { registerLocalModels } from "./speech/register-models.js";
 
@@ -46,6 +47,8 @@ process.once("SIGINT", stopWatching);
 // Not `once`: a second SIGTERM, sent to the group and passed on by a parent,
 // would otherwise end the process before it has closed.
 process.on("SIGTERM", stopWatching);
+
+void reportModels(config);
 
 cli.runApp(
   new ServerOptions({

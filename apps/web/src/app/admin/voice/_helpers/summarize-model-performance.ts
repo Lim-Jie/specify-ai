@@ -1,4 +1,4 @@
-import { SWITCHABLE_MODELS, type TurnRole } from "@workspace/voice-protocol";
+import type { TurnRole } from "@workspace/voice-protocol";
 
 type Turn = {
   model: string;
@@ -34,18 +34,15 @@ export function percentile(
 }
 
 /**
- * How fast each model was, the ones a User can switch between first. The median
- * and not the average: one slow answer would hide nine fast ones. The
- * Developer's turns count apart, since each is many times longer.
+ * How fast each model was that answered. The median and not the average: one
+ * slow answer would hide nine fast ones. The Developer's turns count apart,
+ * since each is many times longer.
  */
 export function summarizeModelPerformance(
   turns: readonly Turn[],
 ): ModelPerformance[] {
-  const models = new Set<string>([
-    ...SWITCHABLE_MODELS,
-    ...turns.map(({ model }) => model),
-  ]);
-  return [...models].map((model) => {
+  const models = new Set(turns.map(({ model }) => model));
+  return [...models].sort().map((model) => {
     const own = turns.filter((turn) => turn.model === model);
     const answers = own.filter(({ role }) => role === CONSULTANT);
     const liveEdits = own.filter(({ role }) => role !== CONSULTANT);

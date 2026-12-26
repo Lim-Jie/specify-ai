@@ -57,7 +57,7 @@ export const FeedbackItemSchema = z.object({
     .record(z.string(), z.any())
     .optional()
     .describe(
-      "Arbitrary key/value pairs from the source tool (e.g. originalId, tags)",
+      "Arbitrary key/value pairs from the source tool (e.g. originalId, tags), up to 64 KB for each item",
     ),
 });
 

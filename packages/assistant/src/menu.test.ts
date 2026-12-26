@@ -70,6 +70,7 @@ describe("createMenu", () => {
       onChats: vi.fn(),
       onSpectate: vi.fn(),
       onSelect: vi.fn(),
+      listModels: vi.fn().mockResolvedValue(null),
     };
     return { ...assistant, launcher: menu.offerAssistant(assistant) };
   }

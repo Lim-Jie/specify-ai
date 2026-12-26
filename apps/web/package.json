@@ -22,6 +22,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "@better-auth/stripe": "^1.7.18",
     "@better-upload/client": "^3.0.14",
     "@better-upload/server": "^3.0.14",

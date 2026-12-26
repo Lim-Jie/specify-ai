@@ -5,6 +5,7 @@
  */
 
 import { createHash } from "node:crypto";
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockRateLimit,
@@ -223,4 +224,29 @@ describe("POST /api/v1/review/:secret/reviewers", () => {
     });
     expect(reviewerNamed("Patient Heron")).toBeUndefined();
   });
+});
+
+describe("the size of the body", () => {
+  beforeEach(() => {
+    resetReviewApiDoubles();
+  });
+
+  it.each(oversizedBodies(64 * 1024))(
+    "refuses one above 64 KiB that %s",
+    async (_case, oversized) => {
+      const response = await POST(
+        reviewRequest(reviewUrl("/reviewers"), {
+          method: "POST",
+          ...oversized(),
+        }),
+        reviewRouteParams(),
+      );
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "The request is too large.",
+        code: "request_too_large",
+      });
+    },
+  );
 });
