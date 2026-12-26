@@ -112,6 +112,56 @@ test.describe("a narrated Recording across a full page load", () => {
   });
 });
 
+test.describe("the secrets of addresses in a narrated Recording across a full page load", () => {
+  test.beforeEach(async ({ page, context, browserName }) => {
+    if (browserName === "chromium") {
+      await context.grantPermissions(["microphone"]);
+    }
+    await seedReviewerToken(page);
+  });
+
+  test("are hidden in what the first page showed before it linked to them", async ({
+    page,
+  }) => {
+    const api = await stubWidgetApi(page);
+    await page.goto("/e2e/script-embed");
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        "<p>Your invite code is 5ecret-of-invite</p>",
+      );
+    });
+    await page.getByRole("button", { name: "Start feedback" }).click();
+    await page.getByRole("button", { name: "Record with your voice" }).click();
+    await page.getByRole("button", { name: "Start recording" }).click();
+    const pill = page.getByRole("group", {
+      name: "Recording the page and your voice",
+    });
+    await expect(pill.getByText("0:02")).toBeVisible({ timeout: 5_000 });
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        '<a href="/e2e/join?token=5ecret-of-invite">Join</a>',
+      );
+    });
+
+    await page.getByRole("link", { name: "Pricing details" }).click();
+    await page.waitForURL("**/e2e/script-embed/second");
+    await expect(resumedLine(page)).toBeVisible();
+    await pill.getByRole("button", { name: "Stop recording" }).click();
+    const card = page.getByRole("dialog", { name: "Recording ready" });
+    await card.getByRole("button", { name: "Send" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Recording sent." }),
+    ).toBeVisible();
+
+    const events = JSON.stringify(api.narratedRecordings()[0]?.events);
+    expect(events).toContain("Your invite code is [redacted]");
+    expect(events).toContain("/e2e/join?token=%5Bredacted%5D");
+    expect(events).not.toContain("5ecret-of-invite");
+  });
+});
+
 test.describe("the Diagnostic Trail of a narrated Recording across a full page load", () => {
   test.beforeEach(async ({ page, context, browserName }) => {
     if (browserName === "chromium") {

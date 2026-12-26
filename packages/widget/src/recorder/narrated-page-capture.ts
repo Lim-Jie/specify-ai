@@ -20,6 +20,7 @@ import {
 } from "./narrated-take.js";
 import { createNarratedTrail } from "./narrated-trail.js";
 import type { NarratedVoice } from "./narrated-voice.js";
+import { knownSecrets } from "./page-secrets.js";
 import { gzipEvents } from "./recording-file.js";
 
 // The events are written at the pace the recorder hands its audio over, so a
@@ -171,12 +172,23 @@ export function captureNarratedPage({
     return writes;
   }
 
-  function flushEvents() {
-    if (pendingEvents.length === 0) return;
-    const batch = pendingEvents;
+  // The store has these already.
+  const keptSecrets = new Set<string>();
+
+  /** What was recorded and learned since the last call. */
+  function takeEvents() {
+    const events = pendingEvents;
     pendingEvents = [];
-    void write(() => store.appendEvents(batch));
-    weighEvents(batch);
+    const secrets = knownSecrets().filter(([text]) => !keptSecrets.has(text));
+    secrets.forEach(([text]) => keptSecrets.add(text));
+    return { events, secrets };
+  }
+
+  function flushEvents() {
+    const { events, secrets } = takeEvents();
+    if (events.length + secrets.length === 0) return;
+    void write(() => store.appendEvents(events, secrets));
+    weighEvents(events);
   }
 
   // Each batch gzipped on its own weighs more than it will in the file: the
@@ -212,10 +224,8 @@ export function captureNarratedPage({
       trailChanged = false;
       void store.writeTrail(trail.trail());
     }
-    if (pendingEvents.length === 0) return;
-    const batch = pendingEvents;
-    pendingEvents = [];
-    void store.appendEvents(batch);
+    const { events, secrets } = takeEvents();
+    void store.appendEvents(events, secrets);
   }
 
   const releasePage = page.narrate((event) => pendingEvents.push(event));

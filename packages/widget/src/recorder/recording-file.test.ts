@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { stubPage } from "../test-page.js";
-import { hideInLinks } from "./page-secrets.js";
+import { hideInAttribute } from "./page-secrets.js";
 import type { Recording } from "./recording-buffer.js";
 import { RECORDING_FORMAT_VERSION, toRecordingFile } from "./recording-file.js";
 
@@ -64,7 +64,7 @@ describe("toRecordingFile", () => {
 
   it("hides a secret the page showed before it linked to it", async () => {
     const events = [{ text: "Code 4f1a9c0be27d" }, { text: "Copied" }];
-    hideInLinks("/invite?token=4f1a9c0be27d");
+    hideInAttribute("/invite?token=4f1a9c0be27d", true);
 
     const result = await toRecordingFile([recording(events, 1_500)]);
 

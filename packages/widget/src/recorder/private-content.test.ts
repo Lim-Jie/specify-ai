@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { record } from "@rrweb/record";
 import type { eventWithTime } from "@rrweb/types";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { hideKnownSecrets } from "./page-secrets.js";
 import {
   BLOCK_SELECTOR,
   MASK_TEXT_SELECTOR,
@@ -71,7 +72,8 @@ async function recordPage(
   await settle(events);
   const after = JSON.stringify(events.slice(before));
   expect(after).toContain('"tagName":"hr"');
-  return { all: JSON.stringify(events), after };
+  // As they leave the page.
+  return { all: JSON.stringify(hideKnownSecrets(events)), after };
 }
 
 function find(selector: string) {
@@ -713,6 +715,20 @@ describe("a field the recorder does not mask by itself", () => {
     expect(last).not.toContain("Secr");
   });
 
+  it("reads the fields around many attributes once", async () => {
+    const names = Array.from({ length: 50 }, (_, at) => `data-n${at}="copy"`);
+    const read = vi.spyOn(HTMLTextAreaElement.prototype, "value", "get");
+    document.body.innerHTML = `<div ${names.join(" ")}><textarea></textarea></div>`;
+    const node = { type: 2, id: 1, tagName: "div", childNodes: [] };
+    const attributes = Object.fromEntries(
+      names.map((name) => [name.slice(0, name.indexOf("=")), "copy"]),
+    );
+    const event = { type: 2, data: { node: { ...node, attributes } } };
+    maskPrivateContent(event as unknown as eventWithTime, () => find("div"));
+    expect(read).toHaveBeenCalledOnce();
+    read.mockRestore();
+  });
+
   it("masks a copy of what a native select has picked", async () => {
     const { all } = await recordPage(
       '<div data-picked="secret"><select><option value="secret">One</option></select></div>',
@@ -824,12 +840,15 @@ describe("the secrets of addresses in a page", () => {
     expect(after).not.toContain(SECRET);
   });
 
-  it("stay in an address that a replay loads", async () => {
-    const image = `/photo.png?signature=${SECRET}`;
+  it("leaves the address of what a replay loads whole", async () => {
+    const image = "/photo.png?signature=c81e728d9d4c";
+    const sheet = "/site.css?signature=9b1deb4d3b7d";
     const { all } = await recordPage(
-      `<img src="${image}" srcset="${image} 2x"><video poster="${image}"></video><link rel="stylesheet" href="/site.css?signature=${SECRET}">`,
+      `<a href="${image}"><img src="${image}" srcset="${image} 2x"></a><video poster="${image}"></video><link rel="preload" as="style" href="${sheet}"><link rel="stylesheet" href="${sheet}">`,
     );
-    expect(all.split(`signature=${SECRET}`)).toHaveLength(5);
+    expect(all.split(image)).toHaveLength(4);
+    expect(all.split(sheet)).toHaveLength(2);
+    expect(all.split("signature=%5Bredacted%5D")).toHaveLength(3);
   });
 
   it("leaves other addresses and attributes as they are", async () => {

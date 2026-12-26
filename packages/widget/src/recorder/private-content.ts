@@ -12,11 +12,12 @@ import {
 } from "@workspace/widget-core";
 
 import { WIDGET_ATTRIBUTE } from "../capture-attributes.js";
-import { hideInLinks, learnFrame } from "./page-secrets.js";
+import { hideInAttribute, watchFrame } from "./page-secrets.js";
 
 // Keeps what a site marks private out of a Recording where rrweb does not. It
 // masks text and typed values only, copies every attribute as it is, and does
-// not look past a shadow root or a frame for the mark around it.
+// not look past a shadow root or a frame for the mark around it. The secrets of
+// the addresses in an attribute are hidden on the way.
 
 // `@rrweb/types` is a types-only dependency here.
 const FULL_SNAPSHOT = 2 as EventType.FullSnapshot;
@@ -239,23 +240,21 @@ function isDropped(
   return isField || isReadable || PRIVATE_SOURCE.test(String(value));
 }
 
-/**
- * Whether a field right inside an element holds what the attribute says, as in a
- * box that grows with its text. The copy may lag behind what is typed. Further
- * out it is rather the page's own word, such as the theme picked in a menu.
- */
-function repeatsField(value: string, element: Element) {
-  const fields = read(element, "querySelectorAll").call(element, TYPED_FIELDS);
-  return Array.from(fields).some((field) => {
-    const typed = (field as HTMLInputElement).value.trim();
-    if (!typed.startsWith(value.trim())) return false;
-    let at: Node | null = field;
-    for (let level = 0; level < 3 && at; level++) {
-      at = read(at, "parentNode");
-      if (at === element) return true;
-    }
-    return false;
-  });
+/** The fields in an element, with what each one holds. */
+const readFieldsIn = (element: Element) =>
+  Array.from(
+    read(element, "querySelectorAll").call(element, TYPED_FIELDS),
+    (field) => ({ field, typed: (field as HTMLInputElement).value.trim() }),
+  );
+
+/** Whether a field is at most three levels inside an element. */
+function isRightInside(field: Element, element: Element) {
+  let at: Node | null = field;
+  for (let level = 0; level < 3 && at; level++) {
+    at = read(at, "parentNode");
+    if (at === element) return true;
+  }
+  return false;
 }
 
 /** `hasPrivateName`, or yes when the element has fields of its own in the way. */
@@ -277,6 +276,16 @@ function maskAttributes<A extends object>(
   const isPrivate =
     inside.mask || (around.field && !matches(element, "input, textarea"));
   const isField = isPrivate || inside.field;
+  // Read once at most: a page may have many attributes around many fields.
+  let fields: ReturnType<typeof readFieldsIn> | undefined;
+  // Whether a field right inside holds what the attribute says, as in a box that
+  // grows with its text. The copy may lag behind what is typed. Further out it
+  // is rather the page's own word, such as the theme picked in a menu.
+  const repeatsField = (value: string) =>
+    (fields ??= readFieldsIn(element)).some(
+      ({ field, typed }) =>
+        typed.startsWith(value.trim()) && isRightInside(field, element),
+    );
   const isMasked = (name: string, value: string) => {
     if (isPrivate || (isField && !FIELD_NAMES.has(name))) {
       return !isKept(name, element);
@@ -290,20 +299,21 @@ function maskAttributes<A extends object>(
     }
     // The choices of a native select are recorded, so their names may be too.
     if (NAMES.test(name) && !matches(element, "option, optgroup")) {
-      return mayHavePrivateName(element) || repeatsField(value, element);
+      return mayHavePrivateName(element) || repeatsField(value);
     }
     return (
-      name.startsWith("data-") &&
-      !isKept(name, element) &&
-      repeatsField(value, element)
+      name.startsWith("data-") && !isKept(name, element) && repeatsField(value)
     );
   };
   const maskValue = (name: string, value: unknown) => {
     if (isPrivate && name === "style" && value) return withoutWords(value);
     if (typeof value !== "string" || NO_WORDS.test(value)) return value;
     if (isMasked(name, value)) return stars(value);
-    // A replay loads what is kept, so an address there has to stay whole.
-    return isKept(name, element) ? value : hideInLinks(value);
+    // A replay loads or styles by what is kept, which has to stay as it is, and
+    // a preload names one of those.
+    return isKept(name, element)
+      ? value
+      : hideInAttribute(value, !matches(element, "link[as]"));
   };
   return Object.fromEntries(
     Object.entries(attributes)
@@ -339,7 +349,7 @@ export function maskPrivateContent(event: eventWithTime, nodeOf: NodeOf) {
     }
     if (read(onPage, "nodeType") === Node.DOCUMENT_NODE) {
       const { defaultView } = onPage as Document;
-      if (defaultView) learnFrame(defaultView);
+      if (defaultView) watchFrame(defaultView);
     }
     if ("attributes" in node) {
       node.attributes = maskAttributes(

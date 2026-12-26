@@ -84,6 +84,14 @@ function fullSnapshotTimes(recording: UploadedRecording | undefined) {
 const RECORDING_LINE =
   /^Includes the last (second|\d+ seconds) on this page\.$/;
 
+/** Opens a page to add to: what is there before React has it may be dropped. */
+async function openPage(page: Page, path: string) {
+  await page.goto(path);
+  await expect(
+    page.getByRole("button", { name: "Start feedback" }),
+  ).toBeVisible();
+}
+
 async function select(page: Page, target = "h1") {
   await page.getByRole("button", { name: "Start feedback" }).click();
   await page.locator(target).click();
@@ -281,6 +289,15 @@ for (const embed of EMBEDS) {
       expect(created?.metadata?.nearbyText).toContain(
         "ten minutes: [redacted]",
       );
+      await expect
+        .poll(() => api.requestsTo("PUT", RECORDING_PATH))
+        .toHaveLength(1);
+      const [upload] = api.requestsTo("PUT", RECORDING_PATH);
+      const recording = readUploadedRecording(
+        upload ?? { headers: {}, body: null },
+      );
+      expect(recording.json).toContain("ten minutes: [redacted]");
+      expect(recording.json).not.toContain("e2e-sec");
       for (const { body } of api.requests) {
         expect(body?.toString() ?? "").not.toContain("e2e-sec");
       }
@@ -300,7 +317,7 @@ for (const embed of EMBEDS) {
           body: '<a href="#top">Top of the frame</a>',
         }),
       );
-      await page.goto(embed.path);
+      await openPage(page, embed.path);
       await page.evaluate(() => {
         const frame = document.createElement("iframe");
         frame.src = "/e2e/frame?token=secret-of-frame";
@@ -320,7 +337,7 @@ for (const embed of EMBEDS) {
       page,
     }) => {
       const api = await stubWidgetApi(page);
-      await page.goto(embed.path);
+      await openPage(page, embed.path);
       await page.evaluate(() => {
         document.body.insertAdjacentHTML(
           "beforeend",
@@ -335,6 +352,26 @@ for (const embed of EMBEDS) {
       expect(json).toContain("https://other.example/join?key=%5Bredacted%5D");
       expect(json).toContain("The code is [redacted]");
       expect(json).not.toContain("5ecret-of");
+    });
+
+    test("keeps the picture that a link names with its secret", async ({
+      page,
+    }) => {
+      const api = await stubWidgetApi(page);
+      await openPage(page, embed.path);
+      const picture = "/e2e/cat.png?signature=5ecret-of-file";
+      await page.evaluate((address) => {
+        document.body.insertAdjacentHTML(
+          "beforeend",
+          `<a href="${address}"><img alt="Cat" src="${address}"></a>`,
+        );
+      }, picture);
+
+      const json = await recordComment(page, api);
+      expect(json).toMatch(
+        /"src":"[^"]*\/e2e\/cat\.png\?signature=5ecret-of-file"/,
+      );
+      expect(json).toContain("/e2e/cat.png?signature=%5Bredacted%5D");
     });
 
     test("records no secret that was in the address between two events", async ({
@@ -361,7 +398,7 @@ for (const embed of EMBEDS) {
     test("sends no secret in the path of the address", async ({ page }) => {
       const secret = "4f1a9c0be27d4f1a";
       const api = await stubWidgetApi(page);
-      await page.goto(embed.path);
+      await openPage(page, embed.path);
       await page.evaluate((token) => {
         history.pushState(null, "", `/invite/${token}`);
         document.body.insertAdjacentHTML(

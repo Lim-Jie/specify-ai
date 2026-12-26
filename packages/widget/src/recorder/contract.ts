@@ -6,6 +6,7 @@ import type {
   FeedbackClient,
   NarratedRecordingData,
   NarratedRecordingUploadResult,
+  PageRedactor,
 } from "@workspace/widget-core";
 
 /** A Recording's file, ready to upload, with what travels beside it. */
@@ -177,7 +178,7 @@ export type NarratedFeedbackDetails = Omit<
 export type NarratedSendOptions = {
   client: FeedbackClient;
   reviewerToken: string;
-  onProgress?: (fraction: number) => void;
+  onProgress?: (fraction: number | null) => void;
 };
 
 /**
@@ -214,7 +215,13 @@ export type NarratedHeld =
     };
 
 export type RecorderModule = {
-  startRecording: () => PageRecording;
+  /**
+   * `readPageRedactor` is the Widget's: it knows the addresses the page had
+   * before this file came.
+   */
+  startRecording: (
+    readPageRedactor?: () => PageRedactor | null,
+  ) => PageRecording;
   /** Requests the microphone, then records the page through `page`. */
   startNarratedRecording: (
     page: PageRecording,

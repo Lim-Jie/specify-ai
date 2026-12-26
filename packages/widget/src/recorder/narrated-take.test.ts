@@ -1,9 +1,10 @@
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { KnownSecret } from "@workspace/widget-core";
+
 import { openNarratedStore } from "./narrated-store.js";
 import { readNarratedTake } from "./narrated-take.js";
-import { hideInLinks } from "./page-secrets.js";
 import { stubPage } from "../test-page.js";
 
 const STARTED_AT = 1_800_000_000_000;
@@ -29,10 +30,12 @@ async function storeHolding({
     { type: 4, timestamp: STARTED_AT },
     { type: 2, timestamp: STARTED_AT + 1 },
   ],
+  secrets = [],
 }: {
   stop: number | null;
   audio?: boolean;
   events?: unknown[];
+  secrets?: KnownSecret[];
 }) {
   const indexedDB = new IDBFactory();
   const environment = {
@@ -51,6 +54,7 @@ async function storeHolding({
     maxDurationSeconds: 300,
   });
   for (const event of events) await writer.appendEvents([event]);
+  await writer.appendEvents([], secrets);
   if (audio) {
     // Segment 1 is written first: the take still lists segment 0 first.
     await writer.appendAudio({
@@ -115,13 +119,13 @@ describe("readNarratedTake", () => {
     ]);
   });
 
-  it("hides a secret the page showed before it linked to it", async () => {
+  it("hides a secret that an earlier page learned after it had shown it", async () => {
     const shown = { type: 3, data: { text: "Code: 4f1a9c0be27d" } };
     const store = await storeHolding({
       stop: STARTED_AT + 40,
       events: [shown, { type: 3, data: { text: "Copied" } }],
+      secrets: [["4f1a9c0be27d", "[redacted]"]],
     });
-    hideInLinks("https://customer.example/invite?token=4f1a9c0be27d");
 
     const take = await readNarratedTake(store, { emptyContentType: "" });
 

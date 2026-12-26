@@ -90,6 +90,26 @@ describe("openNarratedStore", () => {
     expect(await store.writeNote("Too late.")).toBe(false);
   });
 
+  it("keeps the secrets learned with the events, through an unload too", async () => {
+    const clock = setup();
+    const { environment } = clock;
+    const store = await openOrFail(environment);
+    await store.begin(start("rec-1", clock.time));
+    await store.appendEvents([{ type: 2 }], [["first", "[redacted]"]]);
+    expect(await store.appendEvents([], [["second", "[redacted]"]])).toBe(true);
+    environment.page.dispatchEvent(new Event("pagehide"));
+    await store.appendEvents([{ type: 3 }], [["third", "[redacted]"]]);
+    store.close();
+
+    const next = await readOrFail(await openOrFail(environment));
+    expect(next?.events).toEqual([{ type: 2 }, { type: 3 }]);
+    expect(next?.secrets.map(([text]) => text)).toEqual([
+      "first",
+      "second",
+      "third",
+    ]);
+  });
+
   it("reads back what was written as soon as it is written", async () => {
     const clock = setup();
     const store = await openOrFail(clock.environment);
@@ -116,6 +136,7 @@ describe("openNarratedStore", () => {
     expect(await readOrFail(store)).toEqual({
       recordingId: "rec-1",
       pageUrl: "https://customer.example/checkout",
+      secrets: [],
       startedAt: clock.time,
       maxDurationSeconds: 300,
       state: "recording",
