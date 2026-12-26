@@ -30,7 +30,7 @@ Thirty rules, every one `error`. The glob is the one it is wired on in `next.js`
 | `require-use-client-suffix`           | `**/src/**/*.{ts,tsx}`   | a `'use client'` module is named `*.client.ts(x)` and a `*.client.ts(x)` carries the directive    | `useClientSuffixOptions`   |
 | `require-service-output-type`         | `**/src/**/*.{ts,tsx}`   | a read service exports `<Service>Output`; no consumer infers it from the router                   |                            |
 | `require-inngest-function-placement`  | `**/src/**/*.{ts,tsx}`   | `createFunction` sits in an `*.inngest.ts(x)` file, and that file in a `_services/` folder        |                            |
-| `no-restricted-patterns`              | `**/src/**/*.{ts,tsx}`   | (`base.js`) no `enum`, no `as unknown as`, no `query.data ?? []`                                  | `restrictedPatternOptions` |
+| `no-restricted-patterns`              | `**/src/**/*.{ts,tsx}`   | (`base.js`) no `enum`, no `as unknown as`, no `query.data ?? []`, no password sent by GET         | `restrictedPatternOptions` |
 | `no-em-dash-in-copy`                  | `**/src/**/*.{ts,tsx}`   | (`base.js`) no em dash in a string literal, JSX text or a template chunk                          |                            |
 | `kebab-case-path`                     | every linted file        | (`base.js`) every folder and file name is kebab-case; `_` buckets and route segments excepted     |                            |
 | `no-form-state-prop`                  | `**/src/**/*.{ts,tsx}`   | a react-hook-form `formState` is never handed to a child as a whole                               |                            |
@@ -225,20 +225,23 @@ either points inside the test's own scope or spells a boundary as if it were
 one. It is not a boundary rule, so a genuine one-off is a disable comment with
 a reason.
 
-`no-restricted-patterns` holds the three shapes with no plugin rule to lean
+`no-restricted-patterns` holds the four shapes with no plugin rule to lean
 on, in one rule rather than a second block of the core `no-restricted-syntax`
 rule, for the same reason the layer import table is one rule: a second block
 matching the same file would replace the first. It reports a TypeScript `enum`
 (the standard prefers a `const` object plus a union of its values), an
-`as unknown as` double cast, and `query.data ?? []`, where the fallback renders
+`as unknown as` double cast, `query.data ?? []`, where the fallback renders
 a failed read as an empty list and the child shows its empty state instead of
-the error. Each message names the alternative.
+the error, and a password field in a `<form>` without `method="post"`, which
+the browser writes into the address when the form is sent before the page's
+scripts have loaded. It sees a field and its form in the same file only. Each
+message names the alternative.
 
 Its one option, `allowDoubleCastPathPatterns` in `restrictedPatternOptions`,
 spares `*.test.ts(x)` the double cast: a service test builds a partial fake of
 the Prisma client and passes it through the dependency-injection seam, whose
-parameter type is the real client. The enum and the fallback are still reported
-in a test file.
+parameter type is the real client. The other shapes are still reported in a test
+file.
 
 `no-em-dash-in-copy` holds the one punctuation non-negotiable of the house
 style. It reports the em dash character in a string literal, in JSX text and in
