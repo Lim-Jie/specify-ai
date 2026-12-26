@@ -43,6 +43,8 @@ function formatScopes(scopes: string[]): string {
           return "Update status";
         case "feedbacks:create":
           return "Create";
+        case "feedbacks:link":
+          return "Link to GitHub";
         default:
           return s;
       }

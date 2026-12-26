@@ -1,18 +1,22 @@
 /**
  * The widget API's HTTP boundary for a Feedback screenshot: Project resolution,
- * the Allowed origins match, the Reviewer token, the multipart parse and the
- * `DomainError` mapping live here, so the `_services/` functions below stay
- * transport-agnostic.
- *
- * No rate limit: a screenshot attaches once to a Feedback that has none, and
- * creating that Feedback already spent a `submit` slot.
+ * the Allowed origins match, the Reviewer token, the rate limit, the multipart
+ * parse and the `DomainError` mapping live here, so the `_services/` functions
+ * below stay transport-agnostic.
  */
 
 import { isAllowedOrigin } from "@/app/_domains/project/_helpers/is-allowed-origin";
 import { findProjectByPublicId } from "@/app/_domains/project/_services/find-project-by-public-id";
 import { findReviewerByToken } from "@/app/_domains/project/_services/find-reviewer-by-token";
+import {
+  FORM_ENVELOPE_MAX_BYTES,
+  readFormDataWithin,
+} from "@/server/http/read-body-within";
+import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
+import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { MAX_SCREENSHOT_BYTES } from "../../_helpers/read-screenshot-field";
 import { widgetErrorResponse } from "../../_helpers/widget-error-response";
 import { createFeedbackScreenshot } from "@/app/_domains/feedback/_services/create-feedback-screenshot";
 import { getFeedbackAwaitingScreenshot } from "../../_services/get-feedback-awaiting-screenshot";
@@ -21,6 +25,7 @@ import { updateFeedbackScreenshot } from "../../_services/update-feedback-screen
 type RouteParams = { params: Promise<{ id: string }> };
 
 const ALLOWED_SCREENSHOT_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const BODY_MAX_BYTES = MAX_SCREENSHOT_BYTES + FORM_ENVELOPE_MAX_BYTES;
 
 // PUT /api/v1/feedback/:id/screenshot — attach screenshot after creation
 export async function PUT(req: NextRequest, { params }: RouteParams) {
@@ -44,6 +49,14 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     );
   }
 
+  const { allowed } = await checkRateLimit(reviewer.id, "attach");
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded. Try again later." },
+      { status: 429 },
+    );
+  }
+
   try {
     // Existence and the overwrite refusal both come before the body is read, as
     // they always have: an unknown Feedback with a broken payload answers 404,
@@ -53,12 +66,12 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       projectId: project.id,
     });
 
-    let formData: FormData;
-    try {
-      formData = await req.formData();
-    } catch {
+    const body = await readFormDataWithin(req, BODY_MAX_BYTES);
+    if (body.failure === "too-large") return requestTooLargeResponse();
+    if (body.failure) {
       return NextResponse.json({ error: "Invalid form data" }, { status: 400 });
     }
+    const formData = body.value;
 
     const screenshotField = formData.get("screenshot");
     if (!(screenshotField instanceof File)) {
@@ -76,7 +89,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     }
 
     const buffer = Buffer.from(await screenshotField.arrayBuffer());
-    if (buffer.length > 5 * 1024 * 1024) {
+    if (buffer.length > MAX_SCREENSHOT_BYTES) {
       return NextResponse.json(
         { error: "Screenshot exceeds 5MB limit" },
         { status: 413 },

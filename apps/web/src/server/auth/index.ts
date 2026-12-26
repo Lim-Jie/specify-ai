@@ -11,6 +11,7 @@ import { emailAndPassword } from "./config/email-and-password";
 import { emailVerification } from "./config/email-verification";
 import { customSessionPlugin } from "./plugins/custom-session";
 import { organizationPlugin } from "./plugins/organization";
+import { sharedRateLimitsPlugin } from "./plugins/shared-rate-limits";
 import { stripePlugin } from "./plugins/stripe";
 
 export const auth = betterAuth({
@@ -24,13 +25,20 @@ export const auth = betterAuth({
   emailAndPassword,
   emailVerification,
   databaseHooks,
+  // The account forms go through tRPC, which holds them to `claimAccountAttempt`
+  // and calls these endpoints on the server.
+  disabledPaths: [
+    "/sign-in/email",
+    "/sign-up/email",
+    "/request-password-reset",
+    "/reset-password",
+    "/send-verification-email",
+  ],
   rateLimit: {
     enabled: true,
     storage: "database",
     // Keys are matched against the path with the `/api/auth` base path stripped.
     customRules: {
-      "/sign-in/email": { window: 60, max: 5 },
-      "/sign-up/email": { window: 60, max: 3 },
       "/change-password": { window: 60, max: 3 },
     },
   },
@@ -68,6 +76,7 @@ export const auth = betterAuth({
     customSessionPlugin,
     admin(),
     organizationPlugin,
+    sharedRateLimitsPlugin,
     ...(stripePlugin ? [stripePlugin] : []),
     lastLoginMethod(),
     nextCookies(), // must be last plugin of the array

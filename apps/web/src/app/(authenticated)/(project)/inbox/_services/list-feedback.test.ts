@@ -195,6 +195,29 @@ describe("listFeedback", () => {
     expect(include?.transcript).toEqual({ select: { firstSentence: true } });
   });
 
+  it("loads the attached links with the list, in the order they were added", async () => {
+    const links = [
+      {
+        id: "link_1",
+        provider: "github",
+        url: "https://github.com/acme/web/pull/12",
+      },
+    ];
+    const db = fakeDb({ organizationId: "org_1" }, { id: "member_1" }, [
+      { ...pageRow, links },
+    ]);
+
+    const [item] = await listFeedback(input, db);
+
+    expect(item?.links).toEqual(links);
+    expect(db.feedback.findMany).toHaveBeenCalledTimes(1);
+    const include = vi.mocked(db.feedback.findMany).mock.calls[0]?.[0]?.include;
+    expect(include?.links).toEqual({
+      select: { id: true, provider: true, url: true },
+      orderBy: { createdAt: "asc" },
+    });
+  });
+
   it("carries the form of a Recording, and the removed state of a narrated one", async () => {
     const recordingColumns = {
       recordingId: "asset_1",

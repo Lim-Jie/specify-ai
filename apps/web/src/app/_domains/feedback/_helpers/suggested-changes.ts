@@ -1,11 +1,12 @@
 import {
+  MAX_SUGGESTED_CHANGES,
   type SuggestedChange,
   SuggestedChangesSchema,
 } from "@workspace/voice-protocol";
 
 // What the voice assistant tried on its copy of the page and the Reviewer
 // liked: a recommendation. The DB column is Json, null on any other Feedback.
-export { SuggestedChangesSchema };
+export { MAX_SUGGESTED_CHANGES, SuggestedChangesSchema };
 export type { SuggestedChange };
 
 const CHANGE_NAMES = {

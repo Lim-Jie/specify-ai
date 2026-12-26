@@ -19,6 +19,10 @@ const nextConfig = {
   experimental: {
     agentUpgrade: "latest",
     authInterrupts: true,
+    // What Next.js keeps of a body for a route behind `proxy.ts`; it cuts the
+    // rest off and tells only the server log. Above the largest body of those
+    // routes, so the route sees that a body is too large and says so.
+    proxyClientMaxBodySize: 15 * 1024 * 1024,
   },
 
   async redirects() {

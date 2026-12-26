@@ -15,7 +15,7 @@ regression.
 
 ## The rule set
 
-Thirty rules, every one `error`. The glob is the one it is wired on in `next.js`, or in
+Thirty-one rules, every one `error`. The glob is the one it is wired on in `next.js`, or in
 `base.js` where the row says so; "options" names the constant it reads.
 
 | Rule                                  | Glob                     | Holds                                                                                             | Options                    |
@@ -49,6 +49,7 @@ Thirty rules, every one `error`. The glob is the one it is wired on in `next.js`
 | `require-schema-conventions`          | `**/*.schema.ts`         | `*Schema` names, `Input` as `z.infer` and `Values` as `z.input`, no `z.nativeEnum`, no `.merge()` | `schemaConventionOptions`  |
 | `schema-must-be-pure-zod`             | `**/*.schema.ts`         | a schema imports only what the allowlist names                                                    | `schemaPurityOptions`      |
 | `no-relative-test-mock`               | `**/*.test.{ts,tsx}`     | a `vi.mock` names a boundary, never a relative specifier                                          |                            |
+| `no-unbounded-body-read`              | `**/src/app/api/**/*.ts` | a route reads a request body through a reader with a limit, never `req.json()`; tests excepted    |                            |
 | `no-raw-tailwind-colors`              | every linted file        | a hue with a semantic token is written as that token                                              | `rawTailwindColorOptions`  |
 
 `base.js` holds the generic rules of every workspace, the web app and the

@@ -36,10 +36,11 @@ import { findReviewerByToken } from "@/app/_domains/project/_services/find-revie
 import { getFeedbackCapacity } from "@/app/_domains/feedback/_services/get-feedback-capacity";
 import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
 import { deleteAssets } from "@/server/storage/delete-assets";
+import { readFormDataWithin } from "@/server/http/read-body-within";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { readFormDataWithin } from "../_helpers/read-form-data-within";
+import { feedbackValidationErrorResponse } from "../_helpers/feedback-validation-error-response";
 import type { CreateNarratedRecordingAssetsOutput } from "../_services/create-narrated-recording-assets";
 import { createNarratedRecordingAssets } from "../_services/create-narrated-recording-assets";
 import { createNarratedRecordingFeedback } from "../_services/create-narrated-recording-feedback";
@@ -132,15 +133,16 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await readFormDataWithin(req, UPLOAD_MAX_BYTES);
-  if (!body.ok) {
-    return body.reason === "too-large"
-      ? NextResponse.json(
-          { error: "Upload exceeds the 4 MiB limit" },
-          { status: 413 },
-        )
-      : NextResponse.json({ error: "Invalid form data" }, { status: 400 });
+  if (body.failure === "too-large") {
+    return NextResponse.json(
+      { error: "Upload exceeds the 4 MiB limit" },
+      { status: 413 },
+    );
   }
-  const { formData } = body;
+  if (body.failure) {
+    return NextResponse.json({ error: "Invalid form data" }, { status: 400 });
+  }
+  const formData = body.value;
 
   const rawData = formData.get("data");
   const events = formData.get("events");
@@ -166,10 +168,7 @@ export async function POST(req: NextRequest) {
 
   const parsed = CreateNarratedRecordingFeedbackSchema.safeParse(parsedJson);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: z.flattenError(parsed.error) },
-      { status: 422 },
-    );
+    return feedbackValidationErrorResponse(parsed.error);
   }
   const data = parsed.data;
 

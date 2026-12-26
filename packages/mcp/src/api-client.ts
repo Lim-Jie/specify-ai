@@ -3,6 +3,7 @@ import type {
   CreateFeedbacksParams,
   CreateFeedbacksResponse,
   GetFeedbackJsonResponse,
+  LinkFeedbackResponse,
   ListFeedbacksJsonResponse,
   ListFeedbacksParams,
   ListVideosResponse,
@@ -95,6 +96,19 @@ export class SpecifyClient {
       {
         method: "POST",
         body: JSON.stringify({ status }),
+      },
+    );
+  }
+
+  async linkFeedback(
+    feedbackId: string,
+    url: string,
+  ): Promise<LinkFeedbackResponse> {
+    return this.request<LinkFeedbackResponse>(
+      `/api/v1/agent/feedbacks/${feedbackId}/links`,
+      {
+        method: "POST",
+        body: JSON.stringify({ url }),
       },
     );
   }

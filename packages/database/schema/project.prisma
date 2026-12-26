@@ -259,6 +259,7 @@ model Feedback {
   linearIssueLink FeedbackLinearIssueLink?
   jiraIssueLink   FeedbackJiraIssueLink?
   trelloIssueLink FeedbackTrelloIssueLink?
+  links           FeedbackLink[]
   slackMessage    FeedbackSlackMessage?
   rank            FeedbackRank?
   webhookEvents   WebhookEvent[]
@@ -401,4 +402,27 @@ model FeedbackComment {
   @@index([authorUserId])
   @@index([authorReviewerId])
   @@map("feedback_comment")
+}
+
+// An item of another tool someone or an agent attached to a Feedback, such as
+// the GitHub pull request that fixes it. A Feedback may have several, from
+// several providers. The Issue a Tracker mirrors the Feedback into is not one:
+// its own link model keeps it, with the state it converges.
+model FeedbackLink {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  feedbackId String
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  // `github` is the only one written today.
+  provider String
+  // What makes two addresses the same item: `acme/web#12` on GitHub, in lower
+  // case, since an issue and a pull request share their numbers.
+  itemKey  String
+  // Rebuilt from its parts, never stored as it was given.
+  url      String
+
+  @@unique([feedbackId, provider, itemKey])
+  @@map("feedback_link")
 }

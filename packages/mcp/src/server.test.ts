@@ -35,6 +35,7 @@ describe("createServer", () => {
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       "create_feedbacks",
       "get_feedback",
+      "link_feedback",
       "list_feedbacks",
       "list_videos",
       "update_feedback_status",

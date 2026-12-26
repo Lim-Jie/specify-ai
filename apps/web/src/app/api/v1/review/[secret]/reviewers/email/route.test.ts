@@ -4,6 +4,7 @@
  */
 
 import { PreconditionFailedError } from "@/server/errors/domain-errors";
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   resetReviewApiDoubles,
@@ -113,4 +114,29 @@ describe("POST /api/v1/review/:secret/reviewers/email", () => {
       code: "too_many_confirmations",
     });
   });
+});
+
+describe("the size of the body", () => {
+  beforeEach(() => {
+    resetReviewApiDoubles();
+  });
+
+  it.each(oversizedBodies(64 * 1024))(
+    "refuses one above 64 KiB that %s",
+    async (_case, oversized) => {
+      const response = await POST(
+        reviewRequest(reviewUrl("/reviewers/email"), {
+          method: "POST",
+          ...oversized(),
+        }),
+        reviewRouteParams(),
+      );
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "The request is too large.",
+        code: "request_too_large",
+      });
+    },
+  );
 });
