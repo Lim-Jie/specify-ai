@@ -6,7 +6,12 @@ const voiceSettings = vi.hoisted(() => ({
   findUnique: vi.fn(),
   upsert: vi.fn(),
 }));
-vi.mock("@workspace/db", () => ({ prisma: { voiceSettings } }));
+vi.mock("@workspace/db", () => {
+  const tx = { voiceSettings, $executeRaw: vi.fn() };
+  return {
+    prisma: { $transaction: (run: (db: typeof tx) => unknown) => run(tx) },
+  };
+});
 
 const { PUT } = await import("./route");
 
