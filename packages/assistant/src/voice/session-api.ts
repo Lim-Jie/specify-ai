@@ -15,6 +15,8 @@ export class SessionRefused extends Error {
     message: string,
     /** Whether pressing again may help. */
     readonly canRetry: boolean,
+    /** Whether the server said so, and not a request that went nowhere. */
+    readonly isAnswer = true,
   ) {
     super(message);
     this.name = "SessionRefused";
@@ -65,7 +67,7 @@ export function createSessionApi(caller: Caller) {
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify(input),
       }).catch(() => null);
-      if (!response) throw new SessionRefused(FAILED, true);
+      if (!response) throw new SessionRefused(FAILED, true, false);
       const body: unknown = await response.json().catch(() => null);
       if (response.ok) {
         const session = StartedSessionSchema.safeParse(body);

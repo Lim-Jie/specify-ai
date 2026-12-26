@@ -75,7 +75,7 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
     .window-sign { stroke: rgba(0, 0, 0, 0.6); }
   }
   .who { display: grid; flex: 1; min-width: 0; padding-left: 6px; line-height: 18px; }
-  .who strong { font-weight: 600; }
+  .who strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
   .state { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
   /* One question at a time: the change takes the place of who is at work. */
   .panel-change:has(> :not([hidden])) { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
@@ -128,7 +128,7 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   .crew-role strong { color: var(--text); font-size: 13px; font-weight: 600; }
   .crew-member:hover .crew-role, .crew-member:focus .crew-role { visibility: visible; }
 
-  .talk { display: flex; align-items: center; gap: 6px; height: 56px; }
+  .talk { position: relative; display: flex; align-items: center; gap: 6px; height: 56px; }
   /* Room for the ball at its widest, so nothing around it moves. */
   .stage { display: grid; flex: none; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--fill); }
   .face {
@@ -175,13 +175,27 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   @keyframes saying { to { opacity: 0.15; } }
 
   .notice { display: flex; align-items: center; gap: 2px; padding: 2px 6px 6px; color: var(--body); font-size: 13px; line-height: 18px; }
-  .notice:empty { display: none; }
   .notice .icon-button { width: 34px; height: 34px; }
 
   .talk .icon-button { width: 40px; height: 40px; border-radius: 50%; background: var(--fill); }
   .talk .icon-button:hover, .talk .icon-button:focus-visible { background: var(--lift); }
   .talk .icon-button.end { background: #d92d3a; color: #fff; }
   .talk .icon-button.end:hover, .talk .icon-button.end:focus-visible { background: #b8202c; }
+
+  /* As quiet as the microphone while all is well. Each level has a shape of its
+     own, so the colour only adds to it. */
+  .connection button { display: grid; place-items: center; width: 24px; height: 40px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--body); cursor: default; }
+  .connection button:focus-visible { background: var(--fill); color: var(--text); }
+  .connection [data-level="weak"] { --bars: #f5bf4f; }
+  .connection [data-level="lost"] { --bars: var(--danger); }
+  .connection-sign { fill: none; stroke: var(--bars, currentColor); stroke-width: 4; stroke-linecap: round; }
+  :is([data-level="none"], [data-level="lost"]) .connection-bar,
+  [data-level="weak"] .connection-bar + .connection-bar,
+  [data-level="fair"] .connection-bar + .connection-bar + .connection-bar { stroke: var(--line-strong); }
+  .connection-cut { stroke-width: 2.4; }
+  .connection button:not([data-level="lost"]) .connection-cut { display: none; }
+  /* Over the row it is in, which is never wider than the panel. */
+  .connection-tip { position: absolute; z-index: 2; right: 0; bottom: calc(100% - 8px); width: max-content; max-width: min(240px, 100%); padding: 7px 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--soft-shadow); color: var(--text); font: 13px/18px var(--font); text-align: left; }
 
   /* The change that waits for an answer: in the panel, or over the text box. */
   .change-row button { margin: 0; border: 0; color: inherit; font: inherit; cursor: pointer; }
@@ -493,6 +507,10 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   @media (max-width: 480px) {
     .dock { ${place.phoneDock} }
     .talk .icon-button { width: 36px; height: 36px; }
+    .talk { gap: 4px; }
+    /* Into the gaps, or a phone 360 wide would cut off the assistant's name. */
+    .connection { margin: 0 -3px; }
+    .connection button { height: 36px; }
     /* Smaller text makes iOS zoom into the page on focus. */
     .field { font-size: 16px; }
   }

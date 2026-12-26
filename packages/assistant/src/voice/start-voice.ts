@@ -13,6 +13,7 @@ import type { StoredSession, TranscriptLine } from "../session-store.js";
 import type { AssistantInput } from "../start.js";
 import { createElement } from "../dom.js";
 import { createChangeQuestion } from "./change-question.js";
+import { createConnectionMonitor } from "./connection-status.js";
 import { createDrafts } from "./drafts.js";
 import type { Draft } from "./drafts.js";
 import { createConversationLog } from "./conversation-log.js";
@@ -121,6 +122,8 @@ export function startVoice({
   let reconnects = 0;
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   let steadyTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Goes on with a conversation that was given up while there was no network. */
+  let retryOnline: (() => void) | undefined;
   // Each start and each end makes the work of the previous one void.
   let attempt = 0;
   let destroyed = false;
@@ -145,6 +148,10 @@ export function startVoice({
     });
   }
 
+  window.addEventListener("online", () => retryOnline?.(), {
+    signal: listening.signal,
+  });
+
   function save() {
     if (session.conversationId && !destroyed) writeSession(session);
   }
@@ -162,6 +169,13 @@ export function startVoice({
       onEnd: () => void end(),
     },
   );
+  const connection = createConnectionMonitor((reading) => {
+    panel.setConnection(reading);
+    panel.setNotice(
+      "network",
+      reading.isStopped ? { text: reading.text } : null,
+    );
+  });
   const log = createConversationLog(position, reviewerName, {
     onModel(model) {
       settings.set({ model });
@@ -286,8 +300,10 @@ export function startVoice({
   }
 
   function toggleMute() {
-    session.muted = microphone === "on";
-    void room?.setMuted(session.muted);
+    // What the button says, also before the microphone is there.
+    session.muted = microphone !== "muted" && microphone !== "refused";
+    if (room) void room.setMuted(session.muted);
+    else showMicrophone(session.muted ? "muted" : "on");
     save();
   }
 
@@ -319,6 +335,7 @@ export function startVoice({
 
   function showState(state: VoiceState) {
     roomState = state;
+    connection.setRetrying(state !== "offline");
     panel.setState(state);
   }
 
@@ -404,19 +421,15 @@ export function startVoice({
   }
 
   function offerReconnect(text: string, canRetry = true) {
+    const run = () => {
+      reconnects = 0;
+      void connect();
+    };
     showState("offline");
+    if (canRetry && !navigator.onLine) retryOnline = run;
     panel.setNotice("connection", {
       text,
-      action: canRetry
-        ? {
-            icon: "retry",
-            label: "Try again",
-            run() {
-              reconnects = 0;
-              void connect();
-            },
-          }
-        : undefined,
+      action: canRetry ? { icon: "retry", label: "Try again", run } : undefined,
     });
   }
 
@@ -449,6 +462,7 @@ export function startVoice({
     const isOver = () => destroyed || mine !== attempt;
     if (!isTalking) setOpen(true);
     isOffline = false;
+    retryOnline = undefined;
     clearTimeout(reconnectTimer);
     panel.setNotice("connection", null);
     showState("connecting");
@@ -464,6 +478,7 @@ export function startVoice({
         }),
       });
       if (isOver()) return;
+      connection.setAnswered(true);
       session.conversationId = started.conversationId;
       log.model.setCurrent(started.model);
       save();
@@ -478,6 +493,7 @@ export function startVoice({
         outbox,
         calls: createPageRpc(createPageHandlers({ spectator, drafts, tryOut })),
         onState: (state) => !isOver() && showState(state),
+        onConnection: (state) => !isOver() && connection.setRoom(state),
         onDeveloper: (busy) => !isOver() && setDeveloperBusy(busy),
         onAnswerTime: (time) => !isOver() && log.model.setTime(time),
         onLine: (line) => !isOver() && addLine(line),
@@ -501,6 +517,7 @@ export function startVoice({
         },
         onAbsence(absent) {
           if (isOver()) return;
+          connection.setAssistantGone(absent);
           if (absent) {
             // Nobody is left to finish the change, which has no way out.
             setDeveloperBusy(false);
@@ -518,8 +535,10 @@ export function startVoice({
           if (isOver()) return;
           dropRoom();
           // Else the two tabs would take it from each other in turns.
-          if (reason === "replaced") offerReconnect(CLOSE_NOTICES[reason]);
-          else reconnect(CLOSE_NOTICES[reason]);
+          if (reason === "replaced") {
+            connection.reset();
+            offerReconnect(CLOSE_NOTICES[reason]);
+          } else reconnect(CLOSE_NOTICES[reason]);
         },
       });
       if (isOver()) {
@@ -532,6 +551,8 @@ export function startVoice({
       if (isOver()) return;
       dropRoom();
       if (error instanceof SessionRefused) {
+        if (error.isAnswer) connection.reset();
+        else connection.setAnswered(false);
         offerReconnect(error.message, error.canRetry);
         return;
       }
@@ -545,6 +566,7 @@ export function startVoice({
     const { conversationId } = session;
     attempt += 1;
     reconnects = 0;
+    connection.reset();
     clearTimeout(reconnectTimer);
     clearTimeout(steadyTimer);
     void room?.leave({ end: true });
@@ -587,6 +609,7 @@ export function startVoice({
     clearTimeout(steadyTimer);
     listening.abort();
     levels.close();
+    connection.destroy();
     question.destroy();
     viewer.close();
     viewer.element.remove();
