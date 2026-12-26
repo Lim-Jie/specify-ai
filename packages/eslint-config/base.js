@@ -92,7 +92,8 @@ export const config = withBinarySeverity([
       // Past three nested blocks, the function wants early returns or a
       // helper.
       "max-depth": ["error", 3],
-      // No `enum`, no `as unknown as`, no `query.data ?? []`.
+      // No `enum`, no `as unknown as`, no `query.data ?? []`, no password
+      // field in a form without `method="post"`.
       "local/no-restricted-patterns": ["error", restrictedPatternOptions],
       // The one non-negotiable of the house style that a linter can hold: no
       // em dash in user-facing text. Only the node kinds that can carry copy

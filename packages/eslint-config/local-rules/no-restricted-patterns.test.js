@@ -7,7 +7,7 @@ import { noRestrictedPatternsRule } from "./no-restricted-patterns.js";
 RuleTester.describe = describe;
 RuleTester.it = it;
 
-// Two of the three patterns are TypeScript syntax, so the TS parser is
+// Two of the four patterns are TypeScript syntax, so the TS parser is
 // required for the whole suite.
 const ruleTester = new RuleTester({
   languageOptions: {
@@ -21,6 +21,8 @@ const HELPER =
   "/repo/apps/web/src/app/_domains/subscription/_helpers/subscription-plans.ts";
 const FEATURE =
   "/repo/apps/web/src/app/(authenticated)/(project)/inbox/_features/inbox-tabs.client.tsx";
+const FORM =
+  "/repo/apps/web/src/app/(auth)/login/_features/login-form/login-form.client.tsx";
 const SERVICE_TEST =
   "/repo/apps/web/src/app/(authenticated)/integrations/_services/list-agent-tokens.test.ts";
 
@@ -63,6 +65,21 @@ ruleTester.run("no-restricted-patterns", noRestrictedPatternsRule, {
       filename: FEATURE,
       code: `export const count = invitationsQuery.data?.length ?? 0;\n`,
     },
+    {
+      name: "a password field in a form sent by POST",
+      filename: FORM,
+      code: `export const view = <form method="post" onSubmit={onSubmit}><PasswordInput name="password" /></form>;\n`,
+    },
+    {
+      name: "a form without a password field",
+      filename: FORM,
+      code: `export const view = <form onSubmit={onSubmit}><Input type="search" /></form>;\n`,
+    },
+    {
+      name: "a password field with no form of its own in the file",
+      filename: FORM,
+      code: `export const view = <div><PasswordInput name="password" /></div>;\n`,
+    },
   ],
   invalid: [
     {
@@ -96,11 +113,23 @@ ruleTester.run("no-restricted-patterns", noRestrictedPatternsRule, {
       errors: [{ messageId: "noEmptyArrayFallback" }],
     },
     {
-      name: "a test file still held to the other two patterns",
+      name: "a test file still held to the other patterns",
       filename: SERVICE_TEST,
       options: TEST_DOUBLE_OPTIONS,
       code: `enum Role {\n  Owner = "owner",\n}\n`,
       errors: [{ messageId: "noEnum" }],
+    },
+    {
+      name: "a password field in a form without a method, inside a render prop",
+      filename: FORM,
+      code: `export const view = <form onSubmit={onSubmit}><FormField render={({ field }) => <PasswordInput {...field} />} /></form>;\n`,
+      errors: [{ messageId: "noPasswordInGetForm" }],
+    },
+    {
+      name: "a plain password input in a form sent by GET",
+      filename: FORM,
+      code: `export const view = <form method="get"><input type="password" name="password" /></form>;\n`,
+      errors: [{ messageId: "noPasswordInGetForm" }],
     },
   ],
 });
