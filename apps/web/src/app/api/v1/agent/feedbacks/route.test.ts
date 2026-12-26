@@ -7,6 +7,7 @@
 
 import { PLAN_LIMITS, SubscriptionPlanName } from "@/app/_domains/subscription";
 import { RECORDING_STEPS_VERSION } from "@/app/_domains/feedback/_helpers/read-recording-steps";
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   agentApiPrisma,
@@ -886,6 +887,63 @@ describe("the request type on /api/v1/agent/feedbacks", () => {
 
   it("refuses an unknown one", async () => {
     const response = await GET(agentRequest(`${LIST_URL}&request_type=design`));
+    expect(response.status).toBe(422);
+  });
+});
+
+describe("the size of POST /api/v1/agent/feedbacks", () => {
+  function item(metadata: Record<string, unknown>) {
+    return { ...validCreateBody.feedbacks[0], metadata };
+  }
+
+  it.each(oversizedBodies(4 * 1024 * 1024))(
+    "refuses a body above 4 MiB that %s",
+    async (_case, oversized) => {
+      const { body, headers } = oversized();
+
+      const response = await POST(
+        agentRequest(CREATE_URL, { method: "POST", rawBody: body, headers }),
+      );
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "The request is too large.",
+        code: "PAYLOAD_TOO_LARGE",
+      });
+    },
+  );
+
+  it("takes a full batch, each item with 32 KiB of metadata", async () => {
+    // Without a Plan, whose cap a full batch would pass.
+    vi.stubEnv("NEXT_PUBLIC_IS_CLOUD", "");
+    agentApiPrisma.feedback.create.mockResolvedValue(createdRow);
+
+    const response = await POST(
+      agentRequest(CREATE_URL, {
+        method: "POST",
+        body: {
+          project: PROJECT_PUBLIC_ID,
+          feedbacks: Array.from({ length: 100 }, () =>
+            item({ note: "x".repeat(32 * 1024) }),
+          ),
+        },
+      }),
+    );
+
+    expect(response.status).toBe(201);
+  });
+
+  it("refuses an item with more than 64 KiB of metadata", async () => {
+    const response = await POST(
+      agentRequest(CREATE_URL, {
+        method: "POST",
+        body: {
+          project: PROJECT_PUBLIC_ID,
+          feedbacks: [item({ note: "x".repeat(64 * 1024) })],
+        },
+      }),
+    );
+
     expect(response.status).toBe(422);
   });
 });

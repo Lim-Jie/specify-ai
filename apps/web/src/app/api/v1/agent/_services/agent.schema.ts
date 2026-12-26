@@ -1,4 +1,5 @@
 import { FeedbackStatusEnum, RequestTypeEnum } from "@/app/_domains/feedback";
+import { FeedbackMetadataSchema } from "@/app/_domains/feedback/_services/feedback-metadata.schema";
 import { z } from "zod";
 
 export const ListFeedbacksQuerySchema = z.object({
@@ -58,7 +59,7 @@ const FeedbackItemSchema = z.object({
   viewportHeight: z.number().int().optional(),
   // Preserve original timestamp from the source tool — useful for migrations.
   createdAt: z.iso.datetime().optional(),
-  metadata: z.record(z.string(), z.any()).optional(),
+  metadata: FeedbackMetadataSchema.optional(),
 });
 
 export type CreateFeedbackItemInput = z.infer<typeof FeedbackItemSchema>;
@@ -69,7 +70,12 @@ export const CreateFeedbacksSchema = z.object({
   // Free-form tag (e.g. "bugherd", "marker.io") stamped into each feedback's
   // metadata so migrated items remain traceable to their origin tool.
   source: z.string().trim().min(1).max(50).optional(),
-  feedbacks: z.array(FeedbackItemSchema).min(1).max(100),
+  // Counted before the items are read.
+  feedbacks: z
+    .array(z.unknown())
+    .min(1)
+    .max(100)
+    .pipe(z.array(FeedbackItemSchema)),
 });
 
 export type CreateFeedbacksInput = z.infer<typeof CreateFeedbacksSchema>;

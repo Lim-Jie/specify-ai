@@ -9,6 +9,7 @@ import { readClientIp } from "@/app/_domains/status-email";
 import { updateReviewerEmail } from "@/app/_domains/status-email/_services/update-reviewer-email";
 import { PreconditionFailedError } from "@/server/errors/domain-errors";
 import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
+import { readJsonWithin } from "@/server/http/read-body-within";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import {
@@ -16,6 +17,7 @@ import {
   reviewInvalidRequest,
   reviewLinkNotFound,
   reviewRateLimitResponse,
+  reviewRequestTooLarge,
   reviewReviewerRequired,
 } from "../../../_helpers/review-error";
 import { findSharedVideo } from "../../../_services/find-shared-video";
@@ -40,9 +42,10 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   );
   if (!reviewer) return reviewReviewerRequired();
 
-  const parsed = RequestVideoReviewerEmailSchema.safeParse(
-    await req.json().catch(() => null),
-  );
+  const body = await readJsonWithin(req);
+  if (body.failure === "too-large") return reviewRequestTooLarge();
+
+  const parsed = RequestVideoReviewerEmailSchema.safeParse(body.value);
   if (!parsed.success) return reviewInvalidRequest(parsed.error);
 
   try {

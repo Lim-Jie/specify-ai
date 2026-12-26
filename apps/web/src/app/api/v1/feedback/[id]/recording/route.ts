@@ -1,17 +1,21 @@
 /**
  * The widget API's HTTP boundary for a Feedback Recording: Project resolution,
- * the Allowed origins match, the Reviewer token, the multipart parse and the
- * `DomainError` mapping live here, so the `_services/` functions below stay
- * transport-agnostic.
+ * the Allowed origins match, the Reviewer token, the rate limit, the multipart
+ * parse and the `DomainError` mapping live here, so the `_services/` functions
+ * below stay transport-agnostic.
  *
- * No rate limit, as for the Screenshot: a Recording attaches once to a
- * Feedback whose creation already spent a `submit` slot. No Plan check either:
- * Recording is outside Plan logic.
+ * No Plan check: Recording is outside Plan logic.
  */
 
 import { isAllowedOrigin } from "@/app/_domains/project/_helpers/is-allowed-origin";
 import { findProjectByPublicId } from "@/app/_domains/project/_services/find-project-by-public-id";
 import { findReviewerByToken } from "@/app/_domains/project/_services/find-reviewer-by-token";
+import {
+  FORM_ENVELOPE_MAX_BYTES,
+  readFormDataWithin,
+} from "@/server/http/read-body-within";
+import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
+import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { widgetErrorResponse } from "../../_helpers/widget-error-response";
@@ -24,6 +28,7 @@ type RouteParams = { params: Promise<{ id: string }> };
 
 // Below the cloud host's 4.5 MB request body limit, multipart overhead included.
 const RECORDING_MAX_BYTES = 4 * 1024 * 1024;
+const BODY_MAX_BYTES = RECORDING_MAX_BYTES + FORM_ENVELOPE_MAX_BYTES;
 
 // PUT /api/v1/feedback/:id/recording — attach a Recording after creation
 export async function PUT(req: NextRequest, { params }: RouteParams) {
@@ -47,6 +52,14 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     );
   }
 
+  const { allowed } = await checkRateLimit(project.id, "attach");
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded. Try again later." },
+      { status: 429 },
+    );
+  }
+
   try {
     await getFeedbackAwaitingRecording({
       feedbackId: id,
@@ -54,12 +67,12 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       reviewerId: reviewer.id,
     });
 
-    let formData: FormData;
-    try {
-      formData = await req.formData();
-    } catch {
+    const body = await readFormDataWithin(req, BODY_MAX_BYTES);
+    if (body.failure === "too-large") return requestTooLargeResponse();
+    if (body.failure) {
       return NextResponse.json({ error: "Invalid form data" }, { status: 400 });
     }
+    const formData = body.value;
 
     const recordingField = formData.get("recording");
     if (!(recordingField instanceof File)) {

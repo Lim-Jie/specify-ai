@@ -10,6 +10,8 @@ import {
   checkRateLimit,
   refundRateLimit,
 } from "@/server/rate-limit/check-rate-limit";
+import { readJsonWithin } from "@/server/http/read-body-within";
+import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { createReviewerBrowser } from "./_services/create-reviewer-browser";
@@ -30,9 +32,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Widget disabled" }, { status: 403 });
   }
 
-  const input = CreateReviewerBrowserSchema.safeParse(
-    await req.json().catch(() => null),
-  );
+  const body = await readJsonWithin(req);
+  if (body.failure === "too-large") return requestTooLargeResponse();
+
+  const input = CreateReviewerBrowserSchema.safeParse(body.value);
   if (!input.success) {
     return NextResponse.json({ error: "A PIN is required" }, { status: 422 });
   }

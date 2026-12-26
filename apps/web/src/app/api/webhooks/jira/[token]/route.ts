@@ -1,9 +1,15 @@
 import { findJiraInstallationByWebhookToken } from "@/app/_domains/integration/_services/jira/find-jira-installation-by-webhook-token";
 import { handleJiraWebhook } from "@/app/_domains/integration/_services/jira/handle-jira-webhook";
 import { verifyJiraWebhookToken } from "@/app/_domains/integration/_helpers/jira/verify-webhook-token";
+import { readTextWithin } from "@/server/http/read-body-within";
+import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
 import { type NextRequest, NextResponse } from "next/server";
 
 type RouteParams = { params: Promise<{ token: string }> };
+
+// Jira documents no maximum. A delivery describes one change, so this leaves
+// it plenty of room.
+const DELIVERY_MAX_BYTES = 5 * 1024 * 1024;
 
 /**
  * Inbound Jira Cloud webhooks.
@@ -41,7 +47,9 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
-  const rawBody = await req.text();
+  const body = await readTextWithin(req, DELIVERY_MAX_BYTES);
+  if (body.failure === "too-large") return requestTooLargeResponse();
+  const rawBody = body.value ?? "";
 
   let payload: unknown;
   try {

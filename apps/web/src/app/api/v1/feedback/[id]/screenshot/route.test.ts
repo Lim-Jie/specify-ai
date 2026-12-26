@@ -9,9 +9,10 @@
  * widgets already installed on customer sites cannot be forced to update.
  */
 
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  blockRateLimit,
+  blockRateLimitFor,
   createAssetDouble,
   FEEDBACK_ID,
   feedbackRow,
@@ -156,7 +157,7 @@ describe("PUT /api/v1/feedback/:id/screenshot", () => {
 
   // The create already spent a submit slot, so the attach does not spend another.
   it("accepts an upload once the submit limit is spent", async () => {
-    blockRateLimit();
+    blockRateLimitFor(`submit:${PROJECT_ID}`);
 
     const response = await PUT(attachRequest(), routeParams);
 
@@ -379,5 +380,48 @@ describe("PUT /api/v1/feedback/:id/screenshot", () => {
     );
 
     expect(response.status).toBe(200);
+  });
+});
+
+describe("the limits of PUT /api/v1/feedback/:id/screenshot", () => {
+  it.each(oversizedBodies(5 * 1024 * 1024 + 64 * 1024))(
+    "refuses a body above the largest Screenshot and its envelope that %s",
+    async (_case, oversized) => {
+      const { body, headers } = oversized();
+
+      const response = await PUT(attachRequest(body, { headers }), routeParams);
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "The request is too large.",
+      });
+      expect(putObjectDouble).not.toHaveBeenCalled();
+    },
+  );
+
+  it("takes the largest Screenshot and its envelope", async () => {
+    const response = await PUT(
+      attachRequest(
+        screenshotForm(screenshotFile("image/png", 5 * 1024 * 1024)),
+      ),
+      routeParams,
+    );
+
+    expect(response.status).toBe(200);
+    expect(putObjectDouble).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses past the attach limit, before it reads the file", async () => {
+    blockRateLimitFor(`attach:${PROJECT_ID}`);
+    const request = attachRequest();
+
+    const response = await PUT(request, routeParams);
+
+    expect(response.status).toBe(429);
+    await expect(response.json()).resolves.toEqual({
+      error: "Rate limit exceeded. Try again later.",
+    });
+    expect(request.bodyUsed).toBe(false);
+    expect(putObjectDouble).not.toHaveBeenCalled();
   });
 });

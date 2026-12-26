@@ -15,6 +15,7 @@ export {
 } from "./_helpers/request-type";
 export {
   getSuggestedChangeName,
+  MAX_SUGGESTED_CHANGES,
   readSuggestedChanges,
   type SuggestedChange,
   SuggestedChangesSchema,

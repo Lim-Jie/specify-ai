@@ -11,6 +11,8 @@ import { auth } from "@/server/auth";
 import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
 import { createStorage } from "@/server/storage";
 import { DomainError } from "@/server/errors/domain-errors";
+import { JSON_BODY_MAX_BYTES } from "@/server/http/read-body-within";
+import { withBodyLimit } from "@/server/http/with-body-limit";
 import { getStorageBucket, getStorageProvider } from "@/server/storage/config";
 import { RejectUpload, route, type Router } from "@better-upload/server";
 import { toRouteHandler } from "@better-upload/server/adapters/next";
@@ -208,7 +210,7 @@ const videoPosterRoute = route({
 });
 
 // Built per request so a missing bucket name fails the upload, not the module import.
-export function POST(req: Request) {
+function signUpload(req: Request) {
   const router: Router = {
     client: createStorage().uploadClient,
     bucketName: getStorageBucket(),
@@ -220,3 +222,6 @@ export function POST(req: Request) {
   };
   return toRouteHandler(router).POST(req);
 }
+
+// The request only describes the files: their bytes go to the signed address.
+export const POST = withBodyLimit(signUpload, JSON_BODY_MAX_BYTES);

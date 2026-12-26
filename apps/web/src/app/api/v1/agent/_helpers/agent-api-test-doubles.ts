@@ -180,13 +180,14 @@ type AgentRequestInit = {
   /** Omitted → no Authorization header at all. */
   token?: string | null;
   body?: unknown;
-  /** Passed through untouched, so a test can send invalid JSON. */
-  rawBody?: string;
+  /** Passed through untouched, so a test can send invalid JSON or a stream. */
+  rawBody?: BodyInit;
+  headers?: Record<string, string>;
 };
 
 export function agentRequest(url: string, init: AgentRequestInit = {}) {
   const { method = "GET", token = AGENT_TOKEN, body, rawBody } = init;
-  const headers = new Headers();
+  const headers = new Headers(init.headers);
   if (token) headers.set("authorization", `Bearer ${token}`);
   if (body !== undefined || rawBody !== undefined) {
     headers.set("content-type", "application/json");

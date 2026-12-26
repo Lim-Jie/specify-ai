@@ -14,6 +14,9 @@ const RATE_LIMITS = {
   // An abuse backstop shared by every Reviewer of a Project; the plan's
   // Feedback limit is the real ceiling. Sized for a live review session.
   submit: { max: 500, windowMs: 3_600_000 } satisfies RateLimitConfig,
+  // The files that follow a submit: a Screenshot, a Recording and one retry of
+  // it, so a Project never meets this limit before the one above.
+  attach: { max: 1500, windowMs: 3_600_000 } satisfies RateLimitConfig,
   // Per Reviewer, so one Reviewer's open tabs cannot hide the Widget from the
   // others. A widget config read without a Reviewer token counts per Project.
   read: { max: 1000, windowMs: 3_600_000 } satisfies RateLimitConfig,

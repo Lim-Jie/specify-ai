@@ -1,9 +1,17 @@
 import { handleLinearWebhook } from "@/app/_domains/integration/_services/linear/handle-linear-webhook";
 import { verifyLinearWebhookSignature } from "@/app/_domains/integration/_helpers/linear/verify-webhook-signature";
+import { readTextWithin } from "@/server/http/read-body-within";
+import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
 import { type NextRequest, NextResponse } from "next/server";
 
+// Linear documents no maximum. A delivery describes one change, so this leaves
+// it plenty of room.
+const DELIVERY_MAX_BYTES = 5 * 1024 * 1024;
+
 export async function POST(req: NextRequest) {
-  const rawBody = await req.text();
+  const body = await readTextWithin(req, DELIVERY_MAX_BYTES);
+  if (body.failure === "too-large") return requestTooLargeResponse();
+  const rawBody = body.value ?? "";
   const signature = req.headers.get("linear-signature");
 
   let signatureValid: boolean;

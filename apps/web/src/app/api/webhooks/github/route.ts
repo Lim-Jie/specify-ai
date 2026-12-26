@@ -1,11 +1,18 @@
 import { handleGitHubWebhook } from "@/app/_domains/integration/_services/github/handle-github-webhook";
 import { verifyWebhookSignature } from "@/app/_domains/integration/_helpers/github/verify-webhook-signature";
+import { readTextWithin } from "@/server/http/read-body-within";
+import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
 import { requireEnv } from "@/utils/environment/require-env";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
+// GitHub caps the payload of a delivery at 25 MB.
+const DELIVERY_MAX_BYTES = 25 * 1024 * 1024;
+
 export async function POST(req: NextRequest) {
-  const rawBody = await req.text();
+  const body = await readTextWithin(req, DELIVERY_MAX_BYTES);
+  if (body.failure === "too-large") return requestTooLargeResponse();
+  const rawBody = body.value ?? "";
   const signature = req.headers.get("x-hub-signature-256") ?? "";
   const secret = requireEnv(
     "GITHUB_WEBHOOK_SECRET",

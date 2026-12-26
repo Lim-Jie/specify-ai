@@ -4,6 +4,8 @@ import {
 } from "@/app/_domains/integration/_services/trello/handle-trello-webhook";
 import { verifyTrelloWebhookSignature } from "@/app/_domains/integration/_helpers/trello/verify-webhook-signature";
 import { getTrelloWebhookCallbackUrl } from "@/app/_domains/integration/_helpers/trello/webhook-callback-url";
+import { readTextWithin } from "@/server/http/read-body-within";
+import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
 import { type NextRequest, NextResponse } from "next/server";
 
 // Trello sends an unsigned HEAD to the callback URL before it accepts a new
@@ -12,8 +14,14 @@ export function HEAD() {
   return new Response(null, { status: 200 });
 }
 
+// Trello documents no maximum. A delivery describes one change, so this leaves
+// it plenty of room.
+const DELIVERY_MAX_BYTES = 5 * 1024 * 1024;
+
 export async function POST(req: NextRequest) {
-  const rawBody = await req.text();
+  const body = await readTextWithin(req, DELIVERY_MAX_BYTES);
+  if (body.failure === "too-large") return requestTooLargeResponse();
+  const rawBody = body.value ?? "";
   const linkId = req.nextUrl.searchParams.get("link");
   const signature = req.headers.get("x-trello-webhook");
 
