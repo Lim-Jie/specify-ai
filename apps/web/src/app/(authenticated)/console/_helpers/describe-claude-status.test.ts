@@ -108,9 +108,24 @@ describe("describeClaudeStatus", () => {
     });
   });
 
-  it("reads a removed subscription as no connection", () => {
+  it("offers a removed subscription again, next to an API key", () => {
     expect(
       describeFor({ claudeSubscription: { isRemoved: true } }),
-    ).toMatchObject({ icon: "noKey", title: "No Claude API key" });
+    ).toMatchObject({
+      icon: "noKey",
+      title: "No Claude connection",
+      description: "Use this computer's Claude subscription or add an API key.",
+      action: "Set up",
+      needsAction: false,
+    });
+    expect(
+      describeFor({
+        claudeSubscription: { isRemoved: true },
+        canUpdate: false,
+      }),
+    ).toMatchObject({
+      description: "An owner or admin can set it up.",
+      action: "View",
+    });
   });
 });

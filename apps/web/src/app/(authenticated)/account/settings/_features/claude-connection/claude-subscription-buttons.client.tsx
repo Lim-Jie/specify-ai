@@ -31,7 +31,7 @@ function useUpdateClaudeSubscription(organizationId: string) {
           });
           toast.success(
             isEnabled
-              ? "Claude subscription in use."
+              ? "Claude subscription selected."
               : "Claude subscription removed.",
           );
         },
@@ -95,13 +95,11 @@ export function UseClaudeSubscriptionButton({
 
   return (
     <Button
-      variant="link"
       size="sm"
-      className="w-fit px-0"
       disabled={update.isPending}
       onClick={() => update.mutate({ organizationId, isEnabled: true })}
     >
-      Use the Claude subscription of this computer
+      Use subscription
     </Button>
   );
 }
