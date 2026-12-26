@@ -1030,7 +1030,9 @@ for (const fixture of WIDGET_FIXTURES) {
 
       await pin.click();
       await page.getByRole("button", { name: "Edit" }).click();
-      await page.locator("textarea").fill("The heading overlaps the logo");
+      await page
+        .locator("textarea:visible")
+        .fill("The heading overlaps the logo");
       await page.getByRole("button", { name: "Save" }).click();
 
       await expect
@@ -1091,11 +1093,13 @@ for (const fixture of WIDGET_FIXTURES) {
         .getByRole("button", { name: "Feedback: The heading is misaligned" })
         .click();
       await page.getByRole("button", { name: "Edit" }).click();
-      await page.locator("textarea").fill("Will not be saved");
+      await page.locator("textarea:visible").fill("Will not be saved");
       await page.getByRole("button", { name: "Save" }).click();
 
       await expect(page.getByText("Storage unavailable")).toBeVisible();
-      await expect(page.locator("textarea")).toHaveValue("Will not be saved");
+      await expect(page.locator("textarea:visible")).toHaveValue(
+        "Will not be saved",
+      );
     });
 
     test("shows the decision that made the server refuse an edit", async ({

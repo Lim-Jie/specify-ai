@@ -1,5 +1,6 @@
 import {
   FEEDBACK_TITLE_TRANSCRIPT_SELECT,
+  formatTicketId,
   getFeedbackTitle,
   readTitleFirstSentence,
 } from "@/app/_domains/feedback";
@@ -83,7 +84,7 @@ export async function sendStatusChangeEmail(
       email: true,
       emailConfirmedAt: true,
       emailUnsubscribedAt: true,
-      project: { select: { name: true, siteUrl: true } },
+      project: { select: { name: true, siteUrl: true, ticketPrefix: true } },
     },
   });
   const skipped = readSkipReason(reviewer);
@@ -101,6 +102,7 @@ export async function sendStatusChangeEmail(
     },
     select: {
       id: true,
+      ticketNumber: true,
       status: true,
       comment: true,
       pageUrl: true,
@@ -140,6 +142,10 @@ export async function sendStatusChangeEmail(
     const copy = getClientStatusCopy(status);
     return [
       {
+        ticketId: formatTicketId(
+          reviewer.project.ticketPrefix,
+          item.ticketNumber,
+        ),
         title: toSingleLine(
           getFeedbackTitle({
             comment: item.comment,

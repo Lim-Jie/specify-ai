@@ -5,10 +5,12 @@ import type { RequestType } from "../_helpers/request-type";
 import { getFeedbackStatusAppearance } from "./feedback-status-appearance";
 import { RequestTypeChip } from "./request-type-chip";
 import { TextWithColors } from "./text-with-colors";
+import { TicketId } from "./ticket-id";
 
 type FeedbackLinkCardProps = {
   feedback: {
     id: string;
+    ticketId: string;
     title: string;
     status: string;
     requestType: RequestType | null;
@@ -52,14 +54,13 @@ export function FeedbackLinkCard({
             <TextWithColors text={splitComment(feedback.title).title} />
           </span>
         </span>
-        {(feedback.requestType ?? children) && (
-          <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            {feedback.requestType && (
-              <RequestTypeChip requestType={feedback.requestType} />
-            )}
-            {children}
-          </span>
-        )}
+        <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <TicketId ticketId={feedback.ticketId} />
+          {feedback.requestType && (
+            <RequestTypeChip requestType={feedback.requestType} />
+          )}
+          {children}
+        </span>
       </span>
     </>
   );

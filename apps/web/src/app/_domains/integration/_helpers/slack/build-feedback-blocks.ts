@@ -72,6 +72,8 @@ export function statusBadge(
 }
 
 type BuildFeedbackBlocksFeedback = {
+  // Optional so a message built before ticket IDs existed still renders.
+  ticketId?: string;
   reviewerName: string | null;
   comment: string;
   recordingDurationMs?: number | null;
@@ -122,7 +124,9 @@ export function buildFeedbackBlocks({
   screenshotUrl,
 }: BuildFeedbackBlocksParams): BuildFeedbackBlocksResult {
   const reviewerName = escapeSlackText(feedback.reviewerName ?? "Anonymous");
-  const heading = `*${reviewerName}*\n`;
+  const heading = feedback.ticketId
+    ? `*${escapeSlackText(feedback.ticketId)}* · *${reviewerName}*\n`
+    : `*${reviewerName}*\n`;
   const comment = truncateSlackText(
     escapeSlackText(formatSlackTitle(feedback)),
     SECTION_TEXT_MAX_LENGTH - heading.length,

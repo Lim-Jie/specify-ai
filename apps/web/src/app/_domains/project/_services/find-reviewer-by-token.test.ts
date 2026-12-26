@@ -7,6 +7,7 @@ type FakeDb = NonNullable<Parameters<typeof findReviewerByToken>[2]>;
 type Where = {
   projectId: string;
   isActive: boolean;
+  videoId: null;
   OR: [
     { token: { in: string[] } },
     { browsers: { some: { tokenHash: string } } },
@@ -47,7 +48,7 @@ describe("findReviewerByToken", () => {
     expect(db.reviewer.findFirst).not.toHaveBeenCalled();
   });
 
-  it("looks among the active Reviewers of the Project only", async () => {
+  it("looks among the active site Reviewers of the Project only", async () => {
     const db = fakeDb(sha256Hex(RAW));
 
     await findReviewerByToken(RAW, "project_1", db);
@@ -57,6 +58,8 @@ describe("findReviewerByToken", () => {
         where: expect.objectContaining({
           projectId: "project_1",
           isActive: true,
+          // A Video's Reviewer must not reach the site's Feedback.
+          videoId: null,
         }),
       }),
     );

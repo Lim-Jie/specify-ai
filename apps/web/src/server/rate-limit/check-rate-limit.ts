@@ -17,6 +17,9 @@ const RATE_LIMITS = {
   // Per Reviewer, so one Reviewer's open tabs cannot hide the Widget from the
   // others. A widget config read without a Reviewer token counts per Project.
   read: { max: 1000, windowMs: 3_600_000 } satisfies RateLimitConfig,
+  // Comments and their deletion, per Reviewer: a conversation on a few
+  // items, not a flood.
+  comment: { max: 60, windowMs: 3_600_000 } satisfies RateLimitConfig,
   // Opening and ending conversations. A session reopens on every page load.
   voice: { max: 600, windowMs: 3_600_000 } satisfies RateLimitConfig,
   // Wrong PINs, per Project. A PIN has four characters, so this is what keeps

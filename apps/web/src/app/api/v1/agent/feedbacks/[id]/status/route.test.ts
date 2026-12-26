@@ -56,17 +56,23 @@ function seedFeedback({
   status = "new",
 }: { projectId?: string; status?: string } = {}) {
   let stored = status;
-  agentApiPrisma.feedback.findFirst.mockImplementation(
-    async ({ where }: { where: { projectId: { in: string[] } } }) =>
-      where.projectId.in.includes(projectId)
-        ? { id: FEEDBACK_ID, status: stored }
-        : null,
-  );
   agentApiPrisma.feedback.findMany.mockImplementation(
-    async ({ where }: { where: { status?: { in: string[] } } }) =>
-      where.status && !where.status.in.includes(stored)
+    async ({
+      where,
+    }: {
+      where: { projectId?: { in: string[] }; status?: { in: string[] } };
+    }) => {
+      // The lookup by id or ticket ID, scoped to the token's Projects.
+      if (where.projectId) {
+        return where.projectId.in.includes(projectId)
+          ? [{ id: FEEDBACK_ID, status: stored }]
+          : [];
+      }
+      // The guarded write's read of the current Status.
+      return where.status && !where.status.in.includes(stored)
         ? []
-        : [{ id: FEEDBACK_ID, status: stored }],
+        : [{ id: FEEDBACK_ID, status: stored }];
+    },
   );
   agentApiPrisma.feedback.updateManyAndReturn.mockImplementation(
     async ({
@@ -301,12 +307,14 @@ describe("POST /api/v1/agent/feedbacks/[id]/status", () => {
   });
 
   it("updates the Status of a video Feedback as for a page Feedback", async () => {
-    agentApiPrisma.feedback.findFirst.mockResolvedValueOnce({
-      id: FEEDBACK_ID,
-      status: "new",
-      videoId: "d4f0a2c1-7e3b-4b7a-9a1e-2c5f8e9d1b23",
-      pageUrl: null,
-    });
+    agentApiPrisma.feedback.findMany.mockResolvedValueOnce([
+      {
+        id: FEEDBACK_ID,
+        status: "new",
+        videoId: "d4f0a2c1-7e3b-4b7a-9a1e-2c5f8e9d1b23",
+        pageUrl: null,
+      },
+    ]);
 
     const response = await POST(
       statusRequest({ status: "resolved" }),

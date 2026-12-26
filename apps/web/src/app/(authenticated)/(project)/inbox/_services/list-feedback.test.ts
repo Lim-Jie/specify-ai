@@ -21,6 +21,8 @@ const baseRow = {
   os: null,
   viewportWidth: null,
   viewportHeight: null,
+  ticketNumber: 12,
+  project: { ticketPrefix: "ACM" },
   reviewer: { id: "reviewer_1", name: "Ada" },
   assignee: null,
   screenshot: null,

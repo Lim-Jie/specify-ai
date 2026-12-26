@@ -85,6 +85,8 @@ export const videoRow = {
 /** A Feedback on `videoRow`: an instant with a point, page fields empty. */
 export const videoFeedbackRow = {
   id: "feedback_video_1",
+  ticketNumber: 13,
+  project: { ticketPrefix: "ACM" },
   status: "new",
   comment: "The logo jumps when the menu opens",
   videoId: VIDEO_ID,

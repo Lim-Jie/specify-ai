@@ -1,6 +1,7 @@
 import {
   readFeedbackTitle,
   readRequestType,
+  readTicketId,
   readSuggestedChanges,
 } from "@/app/_domains/feedback";
 import { summarizeFeedbackRecording } from "@/app/_domains/feedback/_helpers/read-cached-recording-steps";
@@ -12,6 +13,7 @@ import type { Prisma } from "@workspace/db/types";
 // detail Sheet (the Task board, the Video page) so it accepts their items as is.
 
 export const inboxFeedbackInclude = {
+  project: { select: { ticketPrefix: true } },
   reviewer: { select: { id: true, name: true, colorSlot: true } },
   video: { select: { title: true } },
   assignee: {
@@ -102,6 +104,7 @@ export async function toInboxFeedbackItem(f: InboxFeedbackRow) {
   const suggestedChanges = readSuggestedChanges(f.suggestedChanges);
   return {
     id: f.id,
+    ticketId: readTicketId(f),
     createdAt: f.createdAt,
     updatedAt: f.updatedAt,
     status: f.status,

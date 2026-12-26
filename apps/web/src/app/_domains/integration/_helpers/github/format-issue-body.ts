@@ -122,8 +122,17 @@ export type FeedbackForIssue = {
   frameHeight?: number | null;
 };
 
-export function formatIssueTitle(feedback: FeedbackTitleSource): string {
-  return truncateTitle(getFeedbackTitle(feedback));
+/**
+ * The Issue title: the Feedback's title, cut at 80 characters, after its
+ * ticket ID in brackets when there is one, so the Tracker and the dashboard
+ * name the item the same way.
+ */
+export function formatIssueTitle(
+  feedback: FeedbackTitleSource,
+  ticketId?: string,
+): string {
+  const title = truncateTitle(getFeedbackTitle(feedback));
+  return ticketId ? `[${ticketId}] ${title}` : title;
 }
 
 function truncateTitle(comment: string): string {

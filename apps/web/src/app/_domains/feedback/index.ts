@@ -75,3 +75,9 @@ export {
   readFeedbackTitle,
   readTitleFirstSentence,
 } from "./_helpers/get-feedback-title";
+export {
+  feedbackReferenceWhere,
+  formatTicketId,
+  readTicketId,
+  readTicketQuery,
+} from "./_helpers/ticket-id";

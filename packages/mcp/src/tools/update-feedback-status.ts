@@ -1,7 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { z } from "zod";
 import type { SpecifyClient } from "../api-client";
-import { FeedbackStatusEnum } from "../schemas";
+import { FeedbackReferenceSchema, FeedbackStatusEnum } from "../schemas";
 
 export function registerUpdateFeedbackStatus(
   server: McpServer,
@@ -14,10 +13,9 @@ export function registerUpdateFeedbackStatus(
       description:
         "Update the status of a feedback item. Use 'in_progress' when you start working on a fix, and 'resolved' when the fix is complete. 'approved', 'partially_approved' and 'rejected' are the team's decision, which the reviewer sees: set one only when the user asks for it.",
       inputSchema: {
-        feedback_id: z
-          .string()
-          .uuid()
-          .describe("The feedback item ID to update"),
+        feedback_id: FeedbackReferenceSchema.describe(
+          "The feedback item ID to update, or its ticket ID such as ACM-12",
+        ),
         status: FeedbackStatusEnum.describe("The new status"),
       },
     },

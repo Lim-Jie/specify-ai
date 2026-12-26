@@ -50,6 +50,8 @@ const AGENT_SUGGESTED_CHANGES_MAX_CHARACTERS = 20_000;
 
 export type FeedbackForMarkdown = {
   id: string;
+  // Optional so a caller with no ticket ID yet still renders.
+  ticketId?: string;
   status: string;
   comment: string;
   requestType?: string | null;
@@ -387,6 +389,7 @@ function renderFeedbackMarkdown(
 
   lines.push(`# Feedback ${f.id}`);
   lines.push("");
+  if (f.ticketId) lines.push(`**Ticket:** ${f.ticketId}`);
   lines.push(`**Status:** ${f.status}`);
   const requestType = readRequestType(f.requestType);
   if (requestType) {

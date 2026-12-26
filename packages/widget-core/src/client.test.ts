@@ -398,3 +398,54 @@ describe("SpecifyClient.openAccess", () => {
     });
   });
 });
+
+describe("SpecifyClient comments", () => {
+  it("reads the comments of a Feedback with the Reviewer token", async () => {
+    const comment = {
+      id: "comment_1",
+      author: "Dana · Team",
+      side: "team",
+      body: "On it.",
+      mine: false,
+      createdAt: "2026-12-01T09:00:00.000Z",
+    };
+    const fetchDouble = stubFetch(Response.json({ comments: [comment] }));
+
+    await expect(
+      client.getComments("feedback_1", "reviewer_token"),
+    ).resolves.toEqual([comment]);
+    const [url, init] = fetchDouble.mock.calls[0]!;
+    expect(url).toBe("https://api.test/api/v1/feedback/feedback_1/comments");
+    expect(init?.method).toBe("GET");
+    expect(init?.headers).toEqual({
+      "X-API-Key": "project_key",
+      "X-Reviewer-Token": "reviewer_token",
+    });
+  });
+
+  it("posts a comment as JSON", async () => {
+    const fetchDouble = stubFetch(
+      Response.json({ id: "comment_2" }, { status: 201 }),
+    );
+
+    await client.addComment("feedback_1", "Thanks.", "reviewer_token");
+
+    const [url, init] = fetchDouble.mock.calls[0]!;
+    expect(url).toBe("https://api.test/api/v1/feedback/feedback_1/comments");
+    expect(init?.method).toBe("POST");
+    expect(init?.body).toBe(JSON.stringify({ body: "Thanks." }));
+  });
+
+  it("deletes a comment and rejects when the server refuses", async () => {
+    const fetchDouble = stubFetch(new Response(null, { status: 204 }));
+    await client.deleteComment("feedback_1", "comment_2", "reviewer_token");
+    expect(fetchDouble.mock.calls[0]![0]).toBe(
+      "https://api.test/api/v1/feedback/feedback_1/comments/comment_2",
+    );
+
+    stubFetch(Response.json({ error: "Comment not found." }, { status: 404 }));
+    await expect(
+      client.deleteComment("feedback_1", "comment_3", "reviewer_token"),
+    ).rejects.toThrow();
+  });
+});

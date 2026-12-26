@@ -118,6 +118,9 @@ export function feedbackRow(overrides: Row = {}): Row {
     screenshot: null,
     screenshotAfterId: null,
     reviewer: { id: REVIEWER_ID, name: REVIEWER_NAME },
+    ticketNumber: 1,
+    project: { ticketPrefix: "ACM" },
+    _count: { comments: 0 },
     ...overrides,
   };
 }
@@ -128,7 +131,8 @@ export const reviewApiTables: {
   reviewers: Row[];
   feedbacks: Row[];
   assets: Row[];
-} = { videos: [], reviewers: [], feedbacks: [], assets: [] };
+  comments: Row[];
+} = { videos: [], reviewers: [], feedbacks: [], assets: [], comments: [] };
 
 // Scalar conditions only: a nested filter (`{ not: null }`, a relation) is not
 // interpreted and always matches, which is enough for the review routes.
@@ -193,6 +197,9 @@ const createFeedback = vi.fn(async ({ data, select }: CreateArgs) => {
     selector: null,
     metadata: null,
     createdAt: CREATED_AT,
+    ticketNumber: reviewApiTables.feedbacks.length + 1,
+    project: { ticketPrefix: "ACM" },
+    _count: { comments: 0 },
     ...data,
     reviewer: reviewer ? { id: reviewer.id, name: reviewer.name } : null,
     screenshot: screenshot ? { key: screenshot.key } : null,
@@ -251,6 +258,16 @@ export const reviewApiPrisma = {
     create: createIn(() => reviewApiTables.assets, "asset"),
     delete: deleteIn(() => reviewApiTables.assets),
   },
+  feedbackComment: {
+    create: createIn(() => reviewApiTables.comments, "comment"),
+    updateMany: vi.fn(async ({ where, data }: WriteArgs) => {
+      const rows = reviewApiTables.comments.filter((row) =>
+        matchesWhere(row, where),
+      );
+      for (const row of rows) Object.assign(row, data);
+      return { count: rows.length };
+    }),
+  },
   subscription: { findFirst: vi.fn() },
   webhookEvent: { updateMany: vi.fn() },
   webhookDelivery: { updateMany: vi.fn() },
@@ -284,6 +301,7 @@ export function resetReviewApiDoubles() {
   reviewApiTables.reviewers = [reviewerRow()];
   reviewApiTables.feedbacks = [];
   reviewApiTables.assets = [];
+  reviewApiTables.comments = [];
 
   reviewApiPrisma.subscription.findFirst.mockResolvedValue(null);
   reviewApiPrisma.feedback.count.mockResolvedValue(0);

@@ -146,6 +146,8 @@ describe("GET /api/v1/review/:secret", () => {
     expect(body.feedback).toEqual([
       {
         id: FEEDBACK_ID,
+        ticketId: "ACM-1",
+        commentCount: 0,
         status: "new",
         comment: "The logo jumps here",
         pageUrl: null,
@@ -163,6 +165,8 @@ describe("GET /api/v1/review/:secret", () => {
       },
       {
         id: "feedback_2",
+        ticketId: "ACM-1",
+        commentCount: 0,
         status: "resolved",
         comment: "Transition too slow",
         pageUrl: null,
@@ -180,6 +184,8 @@ describe("GET /api/v1/review/:secret", () => {
       },
       {
         id: "feedback_3",
+        ticketId: "ACM-1",
+        commentCount: 0,
         status: "closed",
         comment: "Music is too loud",
         pageUrl: null,

@@ -22,10 +22,14 @@ export type FeedbackForTrelloCard = Omit<
 >;
 
 // Trello shows a card name on one line.
-export function formatTrelloCardName(feedback: FeedbackTitleSource): string {
-  return formatIssueTitle({
-    comment: getFeedbackTitle(feedback).replace(/\s+/g, " ").trim(),
-  });
+export function formatTrelloCardName(
+  feedback: FeedbackTitleSource,
+  ticketId?: string,
+): string {
+  return formatIssueTitle(
+    { comment: getFeedbackTitle(feedback).replace(/\s+/g, " ").trim() },
+    ticketId,
+  );
 }
 
 /**

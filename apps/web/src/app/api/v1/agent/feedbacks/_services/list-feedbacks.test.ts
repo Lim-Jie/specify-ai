@@ -40,6 +40,8 @@ const feedbackRow = {
   metadata: { source: "bugherd" },
   diagnosticTrail: null,
   customMetadata: { userId: "user_42", beta: true },
+  ticketNumber: 12,
+  project: { ticketPrefix: "ACM" },
   reviewer: { name: "Dana" },
   createdAt: new Date("2026-01-02T03:04:05.000Z"),
 };
@@ -99,6 +101,7 @@ describe("listFeedbacks", () => {
     expect(result.items).toEqual([
       {
         id: "feedback_1",
+        ticketId: "ACM-12",
         status: "new",
         comment: "The submit button does nothing",
         videoId: null,

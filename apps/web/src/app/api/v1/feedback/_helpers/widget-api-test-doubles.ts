@@ -92,6 +92,7 @@ export const widgetApiPrisma = {
     update: vi.fn(),
     delete: vi.fn(),
   },
+  feedbackComment: { create: vi.fn(), updateMany: vi.fn() },
   voiceConversation: { findFirst: vi.fn() },
   narratedRecordingUsage: { count: vi.fn(), create: vi.fn() },
   webhookEvent: { updateMany: vi.fn() },

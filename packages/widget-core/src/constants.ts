@@ -50,6 +50,10 @@ export type Labels = {
   retryButton: string;
   errorMessage: string;
   deleteConfirm: string;
+  commentPlaceholder: string;
+  commentButton: string;
+  commentDeleted: string;
+  commentNotice: string;
   deleteButton: string;
   editButton: string;
   saveButton: string;
@@ -164,6 +168,10 @@ export const DEFAULT_LABELS: Labels = {
   retryButton: "Retry",
   errorMessage: "Something went wrong",
   deleteConfirm: "Delete this feedback?",
+  commentPlaceholder: "Add a comment",
+  commentButton: "Comment",
+  commentDeleted: "Comment deleted.",
+  commentNotice: "Everyone on this item sees all comments.",
   deleteButton: "Delete",
   editButton: "Edit",
   saveButton: "Save",

@@ -9,6 +9,7 @@ const LARGE = Math.ceil(CEILING * 0.6);
 
 const narratedFeedback = {
   id: "feedback_1",
+  ticketNumber: 3,
   status: "new",
   comment: "",
   videoId: null,
@@ -44,7 +45,12 @@ const narratedFeedback = {
     sentences: [{ text: "The menu flickers.", startedAt: 0, endedAt: 1_200 }],
     firstSentence: "The menu flickers.",
   },
-  project: { id: "project_1", name: "Client site", organizationId: "org_1" },
+  project: {
+    id: "project_1",
+    name: "Client site",
+    organizationId: "org_1",
+    ticketPrefix: "CLI",
+  },
   video: null,
 };
 

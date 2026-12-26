@@ -93,6 +93,8 @@ const createdFeedbackRow = {
 
 const listedFeedbackRow = {
   ...createdFeedbackRow,
+  ticketNumber: 4,
+  project: { ticketPrefix: "ACM" },
   screenshot: { key: "shot.png", provider: "r2", bucket: STORAGE_BUCKET },
 };
 
@@ -933,6 +935,7 @@ describe("GET /api/v1/feedback", () => {
       feedback: [
         {
           id: "feedback_1",
+          ticketId: "ACM-4",
           status: "new",
           comment: validFeedbackPayload.comment,
           pageUrl: validFeedbackPayload.pageUrl,

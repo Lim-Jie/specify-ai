@@ -13,6 +13,8 @@ import {
 import { emailTailwindConfig } from "./tailwind.config";
 
 export type FeedbackStatusUpdateItem = {
+  /** The short ID the team uses for it too, such as `ACM-12`. */
+  ticketId: string;
   title: string;
   statusLabel: string;
   statusSentence: string;
@@ -55,6 +57,9 @@ export function FeedbackStatusUpdateEmail({
                   key={index}
                   className="mb-[16px] border border-solid border-border px-[20px] py-[16px]"
                 >
+                  <Text className="mt-0 mb-[4px] font-mono text-[12px] leading-[16px] text-muted-foreground">
+                    {item.ticketId}
+                  </Text>
                   <Text className="mt-0 mb-[8px] text-[16px] leading-[24px] font-medium break-words text-foreground">
                     {item.title}
                   </Text>

@@ -7,6 +7,7 @@ import { postMessage } from "./slack-client";
 import { findAwaitedFeedback } from "../../_helpers/find-awaited-feedback";
 import {
   FEEDBACK_TITLE_TRANSCRIPT_SELECT,
+  readTicketId,
   readTitleFirstSentence,
 } from "@/app/_domains/feedback";
 import { prisma } from "@workspace/db";
@@ -53,6 +54,7 @@ export const notifySlackFeedbackCreated = inngest.createFunction(
 
     const { blocks, text } = buildFeedbackBlocks({
       feedback: {
+        ticketId: readTicketId(feedback),
         reviewerName: feedback.reviewer.name,
         comment: feedback.comment,
         recordingDurationMs: feedback.recordingDurationMs,

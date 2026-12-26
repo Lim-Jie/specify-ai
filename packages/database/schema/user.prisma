@@ -25,6 +25,8 @@ model User {
   testimonialRequest TestimonialRequest?
   testimonials       Testimonial[]
 
+  feedbackComments FeedbackComment[]
+
   // Asset relations
   uploadedAssets Asset[] @relation("AssetUploader")
   uploadedVideos Video[] @relation("VideoUploader")

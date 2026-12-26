@@ -60,3 +60,11 @@ export const FeedbackItemSchema = z.object({
       "Arbitrary key/value pairs from the source tool (e.g. originalId, tags)",
     ),
 });
+
+/** A feedback item's ID, or its ticket ID such as `ACM-12`. */
+export const FeedbackReferenceSchema = z
+  .string()
+  .regex(
+    /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[A-Za-z]+-\d{1,9})$/i,
+    "Pass the feedback ID or its ticket ID, such as ACM-12.",
+  );

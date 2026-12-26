@@ -2,6 +2,7 @@ import { rethrowDomainErrorsAsNonRetriable } from "@/server/errors/non-retriable
 import {
   FEEDBACK_TITLE_TRANSCRIPT_SELECT,
   FeedbackStatusEnum,
+  readTicketId,
   readTitleFirstSentence,
 } from "@/app/_domains/feedback";
 import { formatTrelloCardName } from "../../_helpers/trello/format-card-description";
@@ -75,11 +76,14 @@ export const createTrelloCard = inngest.createFunction(
       const card = await withTrelloAccessToken(organizationId, (token) =>
         createCard(token, {
           listId: link.newListId,
-          name: formatTrelloCardName({
-            comment: feedback.comment,
-            recordingDurationMs: feedback.recordingDurationMs,
-            firstSentence: readTitleFirstSentence(feedback.transcript),
-          }),
+          name: formatTrelloCardName(
+            {
+              comment: feedback.comment,
+              recordingDurationMs: feedback.recordingDurationMs,
+              firstSentence: readTitleFirstSentence(feedback.transcript),
+            },
+            readTicketId(feedback),
+          ),
           description,
           labelIds: link.defaultLabelIds,
         }),

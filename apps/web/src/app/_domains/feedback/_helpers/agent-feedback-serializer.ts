@@ -3,6 +3,7 @@ import { readTitleFirstSentence } from "./get-feedback-title";
 import { summarizeFeedbackRecording } from "./read-cached-recording-steps";
 import { readFeedbackSelection } from "./read-feedback-selection";
 import { readSuggestedChanges } from "./suggested-changes";
+import { readTicketId } from "./ticket-id";
 
 /**
  * The JSON shape of a Feedback for an agent: one serializer for the agent API
@@ -11,6 +12,8 @@ import { readSuggestedChanges } from "./suggested-changes";
 
 type FeedbackRow = {
   id: string;
+  ticketNumber: number;
+  project: { ticketPrefix: string };
   status: string;
   comment: string;
   videoId: string | null;
@@ -59,6 +62,8 @@ export function toAgentFeedbackItem(
 
   return {
     id: f.id,
+    // The short, human ID, such as `ACM-12`; `id` stays the key every route takes.
+    ticketId: readTicketId(f),
     status: f.status,
     // The note as written: never the fallback label, never a spoken sentence.
     comment: f.comment,

@@ -12,6 +12,27 @@ describe("statusBadge", () => {
 });
 
 describe("buildFeedbackBlocks", () => {
+  it("opens the message with the ticket ID", () => {
+    const { blocks } = buildFeedbackBlocks({
+      feedback: {
+        ticketId: "ACM-12",
+        reviewerName: "Ada",
+        comment: "The menu flickers",
+        pageUrl: null,
+        browserName: null,
+        os: null,
+      },
+      status: "new",
+      actor: "human",
+      dashboardUrl: "https://app.example.com/inbox?feedback=fb_1",
+      screenshotUrl: null,
+    });
+
+    expect(blocks[0]).toMatchObject({
+      text: { text: "*ACM-12* · *Ada*\nThe menu flickers" },
+    });
+  });
+
   it("names a narrated Recording whose note is empty", () => {
     const { blocks, text } = buildFeedbackBlocks({
       feedback: {

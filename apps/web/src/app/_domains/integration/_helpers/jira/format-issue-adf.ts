@@ -137,10 +137,14 @@ function bullet(content: AdfNode[]): AdfNode {
  * before the shared 80-char truncation. Truncating first would not help: a
  * newline can sit anywhere inside the first 80 characters.
  */
-export function formatJiraSummary(feedback: FeedbackTitleSource): string {
-  return formatIssueTitle({
-    comment: getFeedbackTitle(feedback).replace(/\s+/g, " ").trim(),
-  });
+export function formatJiraSummary(
+  feedback: FeedbackTitleSource,
+  ticketId?: string,
+): string {
+  return formatIssueTitle(
+    { comment: getFeedbackTitle(feedback).replace(/\s+/g, " ").trim() },
+    ticketId,
+  );
 }
 
 export function formatIssueAdf(feedback: FeedbackForJiraIssue): AdfDocument {

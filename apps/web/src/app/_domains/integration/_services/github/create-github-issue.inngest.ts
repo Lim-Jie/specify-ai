@@ -8,6 +8,7 @@ import { getInstallationOctokit } from "./github-app";
 import {
   FEEDBACK_TITLE_TRANSCRIPT_SELECT,
   FeedbackStatusEnum,
+  readTicketId,
   readTitleFirstSentence,
 } from "@/app/_domains/feedback";
 import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
@@ -90,11 +91,14 @@ export const createGitHubIssue = inngest.createFunction(
     const dashboardUrl = buildFeedbackDashboardUrl(feedback);
     const recording = await refreshIssueRecording(feedback);
 
-    const title = formatIssueTitle({
-      comment: feedback.comment,
-      recordingDurationMs: feedback.recordingDurationMs,
-      firstSentence: readTitleFirstSentence(feedback.transcript),
-    });
+    const title = formatIssueTitle(
+      {
+        comment: feedback.comment,
+        recordingDurationMs: feedback.recordingDurationMs,
+        firstSentence: readTitleFirstSentence(feedback.transcript),
+      },
+      readTicketId(feedback),
+    );
     // GitHub drops HTML it does not know, such as a `<Button>` in a comment.
     const body = formatIssueBody(
       escapeIssueHtml({

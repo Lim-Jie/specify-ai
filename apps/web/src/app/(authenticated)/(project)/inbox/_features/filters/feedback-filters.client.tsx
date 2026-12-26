@@ -23,7 +23,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@workspace/ui/components/input-group";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import { Search } from "lucide-react";
 import * as React from "react";
 import type { BoardRequestType } from "../../_helpers/board-request-type";
 import type { BoardSort } from "../../_helpers/board-column-order";
@@ -46,6 +52,8 @@ type FeedbackFiltersProps = {
     | undefined;
   reviewerId: string | null;
   onReviewerChange: (reviewerId: string | null) => void;
+  search: string;
+  onSearchChange: (search: string) => void;
   sort: BoardSort;
   onSortChange: (sort: BoardSort) => void;
 };
@@ -99,6 +107,8 @@ export function FeedbackFilters({
   reviewers,
   reviewerId,
   onReviewerChange,
+  search,
+  onSearchChange,
   sort,
   onSortChange,
 }: FeedbackFiltersProps) {
@@ -113,6 +123,18 @@ export function FeedbackFilters({
 
   return (
     <div className="flex w-full flex-wrap items-center gap-2 sm:w-fit">
+      <InputGroup className="w-full sm:w-[200px]">
+        <InputGroupAddon>
+          <Search />
+        </InputGroupAddon>
+        <InputGroupInput
+          type="search"
+          value={search}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder="Search by ID or comment"
+          aria-label="Search by ID or comment"
+        />
+      </InputGroup>
       {/* The picker owns the source list, so a failed read says so rather
           than offering a filter with nothing in it. The sort select stays
           available in every state: it needs no read of its own. */}

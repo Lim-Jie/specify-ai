@@ -35,6 +35,7 @@ import {
   getBoardColumnId,
   getDropStatus,
 } from "../../_helpers/board-columns";
+import { matchesFeedbackSearch } from "@/app/_domains/feedback/_helpers/matches-feedback-search";
 import { BulkActionToolbar } from "../actions-toolbar/bulk-action-toolbar.client";
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
 import {
@@ -55,6 +56,8 @@ type KanbanBoardProps = {
   requestType: BoardRequestType | null;
   /** Null shows the Feedback of everyone. */
   reviewerId: string | null;
+  /** What the search box holds: a ticket ID or words of the comment. */
+  search: string;
   sort: BoardSort;
   onSelectFeedback: (id: string) => void;
 };
@@ -89,6 +92,7 @@ export function KanbanBoard({
   source,
   requestType,
   reviewerId,
+  search,
   sort,
   onSelectFeedback,
 }: KanbanBoardProps) {
@@ -120,9 +124,10 @@ export function KanbanBoard({
           getBoardColumnId(f.status) !== null &&
           matchesBoardSource(f, source) &&
           matchesBoardRequestType(f, requestType) &&
-          (reviewerId === null || f.reviewer.id === reviewerId),
+          (reviewerId === null || f.reviewer.id === reviewerId) &&
+          matchesFeedbackSearch(f, search),
       ),
-    [feedback, source, requestType, reviewerId],
+    [feedback, source, requestType, reviewerId, search],
   );
 
   const grouped = React.useMemo(() => {
