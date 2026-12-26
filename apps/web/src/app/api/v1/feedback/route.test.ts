@@ -1077,8 +1077,7 @@ describe("GET /api/v1/feedback", () => {
     );
   });
 
-  // The Widget that asks with `?url=` is an old one, which sends its page's
-  // address whole.
+  // A Widget from before it hid them sends its page's address whole.
   it("gives an older Widget the pins of a page whose address holds a secret", async () => {
     const page = `${ALLOWED_ORIGIN}/invite?token=invite-secret-1`;
     const hidden = `${ALLOWED_ORIGIN}/invite?token=%5Bredacted%5D`;

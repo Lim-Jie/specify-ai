@@ -1,4 +1,4 @@
-import { REDACTED, redactPageUrl } from "@workspace/widget-core";
+import { holdsSecret, redactPageUrl } from "@workspace/widget-core";
 
 /**
  * Finds the Feedback of the page at `url`. A page's secret is hidden in what is
@@ -10,9 +10,11 @@ import { REDACTED, redactPageUrl } from "@workspace/widget-core";
  */
 export function buildPageFilter(url: string) {
   const page = redactPageUrl(url);
-  const hasSecret = page !== url || page.includes(encodeURIComponent(REDACTED));
-  if (!hasSecret) {
-    return { where: { pageUrl: url }, isOnPage: () => true };
+  if (!holdsSecret(url)) {
+    // A link that asks for a PIN is stored without the parameter that does.
+    const where =
+      page === url ? { pageUrl: url } : { pageUrl: { in: [url, page] } };
+    return { where, isOnPage: () => true };
   }
   const [path = page] = page.split(/[?#]/);
   return {

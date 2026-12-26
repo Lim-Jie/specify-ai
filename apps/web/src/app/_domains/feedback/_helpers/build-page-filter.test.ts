@@ -13,6 +13,23 @@ describe("buildPageFilter", () => {
     expect(buildPageFilter(url).where).toEqual({ pageUrl: url });
   });
 
+  it("asks for both addresses of a page whose link asks for a PIN", () => {
+    const url = "https://client.test/search?page=2&specify=";
+    expect(buildPageFilter(url).where).toEqual({
+      pageUrl: { in: [url, "https://client.test/search?page=2"] },
+    });
+  });
+
+  it("matches a page whose secret stands in an address it holds", () => {
+    const whole = `https://client.test/login?next=${encodeURIComponent("/invite?token=abc")}`;
+    const hidden = `https://client.test/login?next=${encodeURIComponent("/invite?token=%5Bredacted%5D")}`;
+    for (const url of [whole, hidden]) {
+      expect(isOnPage(url, whole)).toBe(true);
+      expect(isOnPage(url, hidden)).toBe(true);
+      expect(isOnPage(url, "https://client.test/login")).toBe(false);
+    }
+  });
+
   it.each([
     ["whole", "https://client.test/invite?step=1&token=invite-secret-1"],
     ["hidden", HIDDEN],
