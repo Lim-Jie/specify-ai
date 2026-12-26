@@ -7,7 +7,7 @@ import {
 import type { ListFeedbackInput } from "./list-feedback.schema";
 
 export async function listFeedback(
-  { projectId, userId }: ListFeedbackInput & { userId: string },
+  { projectId, feedbackId, userId }: ListFeedbackInput & { userId: string },
   db: typeof prisma = prisma,
 ) {
   const project = await db.project.findUnique({ where: { id: projectId } });
@@ -27,7 +27,7 @@ export async function listFeedback(
   }
 
   const feedback = await db.feedback.findMany({
-    where: { projectId },
+    where: { projectId, id: feedbackId },
     orderBy: { createdAt: "desc" },
     include: inboxFeedbackInclude,
   });

@@ -6,6 +6,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@workspace/ui/components/tabs";
+import { GUIDE_COLUMN } from "../_components/guide-text";
 
 type EnvironmentTabsProps = {
   /** The steps for a site on localhost. */
@@ -20,7 +21,7 @@ export function EnvironmentTabs({
 }: EnvironmentTabsProps) {
   return (
     <Tabs defaultValue="development" className="gap-8">
-      <TabsList>
+      <TabsList className={GUIDE_COLUMN}>
         <TabsTrigger value="development">Development</TabsTrigger>
         <TabsTrigger value="production">Production</TabsTrigger>
       </TabsList>

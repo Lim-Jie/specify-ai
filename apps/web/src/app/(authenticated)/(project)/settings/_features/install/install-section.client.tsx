@@ -51,7 +51,10 @@ export function InstallSection({ projectId }: InstallSectionProps) {
         <InstallSnippet publicId={project.publicId} origin={origin} />
         <p className="text-sm text-muted-foreground">
           See every step in{" "}
-          <Link href="/developers" className="text-primary hover:underline">
+          <Link
+            href="/settings/developers"
+            className="text-primary hover:underline"
+          >
             Developer docs
           </Link>
           .

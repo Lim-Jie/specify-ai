@@ -1,4 +1,5 @@
 import type { ListFeedbackOutput } from "@/app/(authenticated)/(project)/inbox/_services/list-feedback";
+import type { ListTicketsOutput } from "@/app/(authenticated)/(project)/tickets/_services/list-tickets";
 import { planRankPlacement } from "@/app/(authenticated)/(project)/inbox/_helpers/feedback-rank-placement";
 import {
   type BoardStatus,
@@ -34,6 +35,9 @@ export function useFeedbackMutations() {
   // Partial input, so every page, search and sort of the archive table matches.
   const archivedQueryKey =
     trpc.authenticated.projects.feedback.listArchived.queryKey({ projectId });
+  // The same for the Tickets page.
+  const ticketsQueryKey =
+    trpc.authenticated.projects.feedback.listTickets.queryKey({ projectId });
   // The Video page reads the same Feedback through its own query.
   const videoQueryKey = trpc.authenticated.projects.video.get.pathKey();
 
@@ -44,6 +48,7 @@ export function useFeedbackMutations() {
       queryClient.invalidateQueries({ queryKey: feedbackQueryKey }),
       queryClient.invalidateQueries({ queryKey: newCountQueryKey }),
       queryClient.invalidateQueries({ queryKey: archivedQueryKey }),
+      queryClient.invalidateQueries({ queryKey: ticketsQueryKey }),
       queryClient.invalidateQueries({ queryKey: videoQueryKey }),
       // Every open timeline: a Status change adds an entry to each it touched.
       queryClient.invalidateQueries({
@@ -54,20 +59,36 @@ export function useFeedbackMutations() {
   const updateStatus = useMutation(
     trpc.authenticated.projects.feedback.updateStatus.mutationOptions({
       onMutate: async ({ feedbackId, status }) => {
-        await queryClient.cancelQueries({ queryKey: feedbackQueryKey });
-        const previous = queryClient.getQueryData(feedbackQueryKey);
+        const queryKeys = [feedbackQueryKey, ticketsQueryKey];
+        await Promise.all(
+          queryKeys.map((queryKey) => queryClient.cancelQueries({ queryKey })),
+        );
+        const previous = queryKeys.flatMap((queryKey) =>
+          queryClient.getQueriesData({ queryKey }),
+        );
 
-        queryClient.setQueryData(
-          feedbackQueryKey,
-          (old: ListFeedbackOutput | undefined) =>
+        // Every copy of the list: the Tickets page reads the open one alone.
+        queryClient.setQueriesData<ListFeedbackOutput>(
+          { queryKey: feedbackQueryKey },
+          (old) =>
             old?.map((f) => (f.id === feedbackId ? withStatus(f, status) : f)),
+        );
+        queryClient.setQueriesData<ListTicketsOutput>(
+          { queryKey: ticketsQueryKey },
+          (old) =>
+            old && {
+              ...old,
+              tickets: old.tickets.map((ticket) =>
+                ticket.id === feedbackId ? { ...ticket, status } : ticket,
+              ),
+            },
         );
 
         return { previous };
       },
       onError: (_err, _vars, context) => {
-        if (context?.previous) {
-          queryClient.setQueryData(feedbackQueryKey, context.previous);
+        for (const [queryKey, data] of context?.previous ?? []) {
+          queryClient.setQueryData(queryKey, data);
         }
         toast.error("Failed to update status.");
       },
@@ -147,6 +168,7 @@ export function useFeedbackMutations() {
       onSuccess: () =>
         Promise.all([
           queryClient.invalidateQueries({ queryKey: feedbackQueryKey }),
+          queryClient.invalidateQueries({ queryKey: ticketsQueryKey }),
           queryClient.invalidateQueries({ queryKey: videoQueryKey }),
         ]),
       onError: () => {
@@ -160,6 +182,7 @@ export function useFeedbackMutations() {
       onSuccess: () =>
         Promise.all([
           queryClient.invalidateQueries({ queryKey: feedbackQueryKey }),
+          queryClient.invalidateQueries({ queryKey: ticketsQueryKey }),
           queryClient.invalidateQueries({ queryKey: videoQueryKey }),
         ]),
       onError: () => {
@@ -181,6 +204,10 @@ export function useFeedbackMutations() {
     ) => move.mutate({ projectId, feedbackId, status, beforeId, afterId }),
     updateAssignee: (feedbackId: string, assigneeId: string | null) =>
       updateAssignee.mutate({ feedbackId, assigneeId }),
+    /** Who the last assignment is for until it shows, null for nobody. */
+    pendingAssigneeId: updateAssignee.isPending
+      ? updateAssignee.variables.assigneeId
+      : undefined,
     updateRequestType: (feedbackId: string, requestType: RequestType | null) =>
       updateRequestType.mutate({ feedbackId, requestType }),
   };
