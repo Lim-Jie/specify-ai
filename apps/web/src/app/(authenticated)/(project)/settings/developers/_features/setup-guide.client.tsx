@@ -12,7 +12,12 @@ import {
   AccordionTrigger,
 } from "@workspace/ui/components/accordion";
 import Link from "next/link";
-import { GUIDE_LINK, GuideStep, GuideSteps } from "../_components/guide-text";
+import {
+  GUIDE_COLUMN,
+  GUIDE_LINK,
+  GuideStep,
+  GuideSteps,
+} from "../_components/guide-text";
 import type { GuideProject } from "../_types/guide-project";
 import { ProjectPicker } from "./project-picker.client";
 import { CreateProjectScene } from "./scenes/create-project-scene.client";
@@ -90,7 +95,11 @@ export function SetupGuide({
           />
         </GuideStep>
       </GuideSteps>
-      <Accordion type="single" collapsible className="border-y">
+      <Accordion
+        type="single"
+        collapsible
+        className={`border-y ${GUIDE_COLUMN}`}
+      >
         <AccordionItem value="reference">
           <AccordionTrigger>Options and troubleshooting</AccordionTrigger>
           <AccordionContent>{children}</AccordionContent>
