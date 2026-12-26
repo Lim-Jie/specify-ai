@@ -145,6 +145,7 @@ export async function captureViewportScreenshot(
       boxes: [focus],
       scale: canvas.width / innerWidth,
       shade: true,
+      corners: true,
     });
     return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
   } catch (err) {
