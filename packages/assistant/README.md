@@ -111,11 +111,11 @@ The assistant's answers are spoken by the voice server, or by a speech provider 
 
 ### Private text
 
-What somebody types into a field is never recorded, and the assistant never reads it. A screenshot can show it. Mark anything else that must stay private with one of two attributes. Each covers the element and everything inside it.
+The value of a field is never recorded, and the assistant never reads it. A screenshot can show it. Mark anything else that must stay private with one of two attributes, also where your page repeats what somebody typed, such as a live preview. Each covers the element and everything inside it.
 
 | Attribute            | In the recording              | In the screenshot | The assistant       |
 | -------------------- | ----------------------------- | ----------------- | ------------------- |
-| `data-specify-mask`  | Its text becomes `*`          | Shown             | Never gets its text |
+| `data-specify-mask`  | Its words become `*`          | Shown             | Never gets its text |
 | `data-specify-block` | An empty box of the same size | Left out          | Never gets its text |
 
 ```html
@@ -123,7 +123,7 @@ What somebody types into a field is never recorded, and the assistant never read
 <div data-specify-block><!-- an order history --></div>
 ```
 
-`data-specify-mask` on `<body>` masks all the text of the page in the recording, but not attributes such as `alt` or `placeholder`. To send no recording at all, set `captureRecording` to `false`.
+`data-specify-mask` covers text and the attributes that hold words, such as `alt` or `placeholder`. What the recording needs to look right stays: `id`, `class`, `style` and the addresses of images, video, audio and embeds. On `<body>`, it covers all the page shows, but not its title and address. To send no recording at all, set `captureRecording` to `false`.
 
 ## Content security policy
 

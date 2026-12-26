@@ -49,10 +49,10 @@ export function InstallReference({ origin }: InstallReferenceProps) {
           term: "data-specify-mask",
           description: (
             <>
-              The recording keeps the text of the page, but never what is typed
-              into a field. Add this to an element whose text is private: the
-              recording shows <Code>*</Code> in its place and the assistant
-              never gets it. The screenshot still shows it.
+              The recording keeps the text of the page, but never the value of a
+              field. Add this to an element whose text is private: the recording
+              shows <Code>*</Code> in its place and the assistant never gets it.
+              The screenshot still shows it.
             </>
           ),
         },
