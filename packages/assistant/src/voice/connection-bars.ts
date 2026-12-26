@@ -37,13 +37,15 @@ export function createConnectionBars() {
     tip.hidden = true;
   };
   function openTip() {
-    // Safari does not focus a button by itself, and a tap elsewhere closes this.
+    // Safari does not focus a button by itself, and losing focus closes the tip.
     button.focus();
     showTip();
   }
   button.addEventListener("pointerenter", showTip);
   button.addEventListener("focus", showTip);
-  button.addEventListener("pointerleave", hideTip);
+  button.addEventListener("pointerleave", () => {
+    if (!button.matches(":focus")) hideTip();
+  });
   button.addEventListener("blur", hideTip);
   button.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || tip.hidden) return;

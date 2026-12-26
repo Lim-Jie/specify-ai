@@ -66,6 +66,7 @@ describe("createConnectionBars", () => {
     button().dispatchEvent(new Event("pointerleave"));
     expect(tip().hidden).toBe(true);
     button().click();
+    button().dispatchEvent(new Event("pointerleave"));
     expect(tip().hidden).toBe(false);
     button().blur();
     expect(tip().hidden).toBe(true);
