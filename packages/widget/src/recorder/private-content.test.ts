@@ -19,11 +19,27 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const FULL_SNAPSHOT = 2;
+const QUIET_ROUNDS = 5;
+
+/**
+ * Waits until the recorder is done. It reads what is inside a frame one timer
+ * later, and a frame in there one more. Timers of one length run in the order
+ * they were set, so counting them holds on a slow machine, where a time does not.
+ */
+async function settle(events: readonly eventWithTime[]) {
+  let quietRounds = 0;
+  while (quietRounds < QUIET_ROUNDS) {
+    const seen = events.length;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    quietRounds = events.length === seen ? quietRounds + 1 : 0;
+  }
+}
 
 /**
  * What a Recording of the page holds, as JSON, from its start to after `act`.
- * `shadowHtml` goes in a shadow root of the page's `x-card`.
+ * `shadowHtml` goes in a shadow root of the page's `x-card`. Fails when the
+ * recorder did not get that far, so what is missing was left out on purpose.
  */
 async function recordPage(
   html: string,
@@ -47,14 +63,15 @@ async function recordPage(
     maskTextSelector: MASK_TEXT_SELECTOR,
     blockSelector: BLOCK_SELECTOR,
   });
-  await settle();
+  await settle(events);
+  expect(events.map(({ type }) => type)).toContain(FULL_SNAPSHOT);
   const before = events.length;
   act?.();
-  await settle();
-  return {
-    all: JSON.stringify(events),
-    after: JSON.stringify(events.slice(before)),
-  };
+  document.body.append(document.createElement("hr"));
+  await settle(events);
+  const after = JSON.stringify(events.slice(before));
+  expect(after).toContain('"tagName":"hr"');
+  return { all: JSON.stringify(events), after };
 }
 
 function find(selector: string) {
@@ -526,6 +543,7 @@ describe("a masked web component or frame", () => {
       },
       "<p>One</p>",
     );
+    expect(radio.checked).toBe(true);
     expect(all).not.toContain("Secret");
   });
 
