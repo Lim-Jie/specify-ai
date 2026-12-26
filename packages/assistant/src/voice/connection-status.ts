@@ -1,11 +1,12 @@
-import type { ConnectionQuality } from "livekit-client";
+import type { ConnectionQuality, ConnectionState } from "livekit-client";
 
 /** As LiveKit's server measures it, from what each side sends and receives. */
 type Quality = `${ConnectionQuality}`;
 
 /** What the room says about its connection and both sides of it. */
 export type RoomConnection = {
-  isConnected: boolean;
+  /** LiveKit's own states: only its signal is lost while `signalReconnecting`. */
+  state: `${ConnectionState}`;
   own: Quality;
   assistant: Quality;
 };
@@ -13,10 +14,11 @@ export type RoomConnection = {
 type ConnectionSignals = {
   isOnline: boolean;
   /**
-   * `dropped` once the room was lost, and `answered` when our own server has
-   * answered since then: the User's internet works, so the fault is not there.
+   * `faltering` while the sound may still go through, `dropped` once the room
+   * was lost, and `answered` when our own server has answered since then: the
+   * User's internet works, so the fault is not there.
    */
-  link: "none" | "joined" | "dropped" | "answered";
+  link: "none" | "joined" | "faltering" | "dropped" | "answered";
   own: Quality;
   assistant: Quality;
   isAssistantGone: boolean;
@@ -33,12 +35,13 @@ export type ConnectionReading = {
 
 /**
  * How long a reading has to last before it is shown, so that a short dip shows
- * nothing. LiveKit's server measures every 5 seconds: after 6, the next
- * measurement has agreed. A break is known at once, and what LiveKit or a change
- * of Wi-Fi mends by itself is mostly over within 2.
+ * nothing. A break is known at once, and a change of Wi-Fi is over within 2
+ * seconds. The rest is a doubt for longer: LiveKit's server measures every 5
+ * seconds, so that after 6 a second measurement has agreed, and a signal that
+ * LiveKit mends in that time was never missed.
  */
-export const MEASURED_HOLD_MS = 6000;
 export const BREAK_HOLD_MS = 2000;
+export const DOUBT_HOLD_MS = 6000;
 
 const LEVELS = {
   excellent: "good",
@@ -76,7 +79,7 @@ function readConnection({
   }
   const level = LEVELS[own];
   const isOwnBad = level === "weak" || level === "lost";
-  if (link === "dropped" || level === "lost") {
+  if (link === "dropped" || link === "faltering" || level === "lost") {
     // Fine until it broke, it can be either side, so it is nobody's.
     const lost = `${isOwnBad ? "Your" : "The"} connection was lost.`;
     return {
@@ -102,12 +105,6 @@ function readConnection({
   };
 }
 
-function holdFor(shown: ConnectionReading, next: ConnectionReading) {
-  if (shown.level === "none" || next.level === "none") return 0;
-  const isMeasured = next.level === "weak" || next.level === "fair";
-  return isMeasured && !shown.isStopped ? MEASURED_HOLD_MS : BREAK_HOLD_MS;
-}
-
 const UNKNOWN: Omit<ConnectionSignals, "isOnline"> = {
   link: "none",
   own: "unknown",
@@ -129,9 +126,20 @@ export function createConnectionMonitor(
   let timer: ReturnType<typeof setTimeout> | undefined;
   const listening = new AbortController();
 
+  function holdFor(next: ConnectionReading, isOnline: boolean) {
+    if (shown.level === "none" || next.level === "none") return 0;
+    const isDoubt =
+      next.level === "weak" ||
+      next.level === "fair" ||
+      (isOnline && signals.link === "faltering");
+    // Out of a break, there is something to go back to at once.
+    return isDoubt && !shown.isStopped ? DOUBT_HOLD_MS : BREAK_HOLD_MS;
+  }
+
   function refresh() {
     clearTimeout(timer);
-    const next = readConnection({ ...signals, isOnline: navigator.onLine });
+    const isOnline = navigator.onLine;
+    const next = readConnection({ ...signals, isOnline });
     if (next.level === shown.level && next.text === shown.text) {
       differsSince = null;
       return;
@@ -139,7 +147,7 @@ export function createConnectionMonitor(
     const now = performance.now();
     // Not from the latest change: what keeps changing would never be shown.
     differsSince ??= now;
-    const wait = differsSince + holdFor(shown, next) - now;
+    const wait = differsSince + holdFor(next, isOnline) - now;
     if (wait > 0) {
       timer = setTimeout(refresh, wait);
       return;
@@ -161,26 +169,31 @@ export function createConnectionMonitor(
   refresh();
 
   return {
-    setRoom({ isConnected, own, assistant }: RoomConnection) {
-      if (isConnected) {
+    setRoom({ state, own, assistant }: RoomConnection) {
+      if (state === "connected") {
         update({ link: "joined", own, assistant });
-      } else if (signals.link === "joined") {
+      } else if (signals.link !== "joined" && signals.link !== "faltering") {
+        return;
+      } else if (state === "signalReconnecting") {
+        update({ link: "faltering" });
+      } else {
         // Without a room, the assistant is out of sight and not gone.
         update({ link: "dropped", isAssistantGone: false });
       }
     },
     /** It did not come, or came and left. */
     setAssistantGone(isAssistantGone: boolean) {
-      if (signals.link === "dropped") return;
-      update({ isAssistantGone });
+      if (signals.link !== "dropped") update({ isAssistantGone });
     },
     /** Whether somebody still tries to get the conversation back. */
     setRetrying(isRetrying: boolean) {
       update({ isRetrying });
     },
-    /** Our own server answered while there was no room. */
-    setAnswered() {
-      if (signals.link !== "none") update({ link: "answered" });
+    /** Whether our own server answered while there was no room. */
+    setAnswered(isAnswered: boolean) {
+      if (signals.link === "none") return;
+      if (isAnswered) update({ link: "answered" });
+      else update({ link: "dropped", isAssistantGone: false });
     },
     /** Without a conversation, nothing is known. */
     reset: () => update(UNKNOWN),

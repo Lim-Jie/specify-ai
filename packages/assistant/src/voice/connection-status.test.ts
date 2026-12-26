@@ -4,16 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BREAK_HOLD_MS,
   createConnectionMonitor,
-  MEASURED_HOLD_MS,
+  DOUBT_HOLD_MS,
 } from "./connection-status.js";
 import type { ConnectionReading, RoomConnection } from "./connection-status.js";
 
 const FINE: RoomConnection = {
-  isConnected: true,
+  state: "connected",
   own: "excellent",
   assistant: "excellent",
 };
-const CUT: RoomConnection = { ...FINE, isConnected: false };
+const FALTERING: RoomConnection = { ...FINE, state: "signalReconnecting" };
+const CUT: RoomConnection = { ...FINE, state: "reconnecting" };
 
 describe("createConnectionMonitor", () => {
   let shown: ConnectionReading[];
@@ -43,7 +44,7 @@ describe("createConnectionMonitor", () => {
 
   it("claims nothing before there is a room", () => {
     expect(last()).toBe("none: Not connected.");
-    monitor.setAnswered();
+    monitor.setAnswered(true);
     monitor.setRoom(CUT);
     vi.advanceTimersByTime(60_000);
     expect(shown).toHaveLength(1);
@@ -67,7 +68,7 @@ describe("createConnectionMonitor", () => {
       ["poor", "weak: Your connection is weak."],
     ] as const)("tells a %s measurement of the User's side", (own, reading) => {
       monitor.setRoom({ ...FINE, own });
-      vi.advanceTimersByTime(MEASURED_HOLD_MS);
+      vi.advanceTimersByTime(DOUBT_HOLD_MS);
       expect(last()).toBe(reading);
     });
 
@@ -85,6 +86,19 @@ describe("createConnectionMonitor", () => {
       monitor.setRetrying(false);
       vi.advanceTimersByTime(BREAK_HOLD_MS);
       expect(last()).toBe("lost: The connection was lost.");
+    });
+
+    it("shows a lost signal that lasts, or at once when the sound is lost too", () => {
+      monitor.setRoom(FALTERING);
+      vi.advanceTimersByTime(DOUBT_HOLD_MS);
+      expect(last()).toBe("lost: The connection was lost. Reconnecting.");
+      monitor.setRoom(FINE);
+      vi.advanceTimersByTime(BREAK_HOLD_MS);
+      monitor.setRoom(FALTERING);
+      vi.advanceTimersByTime(BREAK_HOLD_MS);
+      expect(last()).toBe("good: Your connection is good.");
+      monitor.setRoom(CUT);
+      expect(last()).toBe("lost: The connection was lost. Reconnecting.");
     });
 
     it("names the User's side when it was weak before the room was lost", () => {
@@ -107,7 +121,7 @@ describe("createConnectionMonitor", () => {
         "good: The assistant is not responding. Your connection is fine.",
       );
       monitor.setRoom({ ...FINE, own: "poor" });
-      vi.advanceTimersByTime(MEASURED_HOLD_MS);
+      vi.advanceTimersByTime(DOUBT_HOLD_MS);
       expect(last()).toBe(
         "weak: The assistant is not responding. Your connection is weak.",
       );
@@ -117,7 +131,7 @@ describe("createConnectionMonitor", () => {
       monitor.setAssistantGone(true);
       vi.advanceTimersByTime(BREAK_HOLD_MS);
       const before = shown.length;
-      monitor.setAnswered();
+      monitor.setAnswered(true);
       vi.advanceTimersByTime(BREAK_HOLD_MS);
       monitor.setRoom({ ...FINE, own: "unknown", assistant: "unknown" });
       vi.advanceTimersByTime(BREAK_HOLD_MS);
@@ -125,6 +139,18 @@ describe("createConnectionMonitor", () => {
       monitor.setAssistantGone(false);
       vi.advanceTimersByTime(BREAK_HOLD_MS);
       expect(last()).toBe("good: Your connection is good.");
+    });
+
+    it("still knows of the assistant's absence after a lost signal", () => {
+      monitor.setAssistantGone(true);
+      vi.advanceTimersByTime(BREAK_HOLD_MS);
+      monitor.setRoom(FALTERING);
+      vi.advanceTimersByTime(BREAK_HOLD_MS / 2);
+      monitor.setRoom(FINE);
+      vi.advanceTimersByTime(60_000);
+      expect(last()).toBe(
+        "good: The assistant is not responding. Your connection is fine.",
+      );
     });
 
     it("tells a weak side of the assistant from the User's own", () => {
@@ -149,16 +175,26 @@ describe("createConnectionMonitor", () => {
     it("clears the User's side once our server answers but the room does not", () => {
       monitor.setRoom(CUT);
       vi.advanceTimersByTime(BREAK_HOLD_MS);
-      monitor.setAnswered();
+      monitor.setAnswered(true);
       vi.advanceTimersByTime(BREAK_HOLD_MS);
       expect(last()).toBe(
         "good: The assistant is not responding. Your connection is fine.",
       );
     });
 
+    it("does not call the connection fine once our server is out of reach", () => {
+      monitor.setAssistantGone(true);
+      vi.advanceTimersByTime(BREAK_HOLD_MS);
+      monitor.setAnswered(false);
+      monitor.setRetrying(false);
+      vi.advanceTimersByTime(BREAK_HOLD_MS);
+      expect(last()).toBe("lost: The connection was lost.");
+    });
+
     it.each([
-      ["a weak measurement", MEASURED_HOLD_MS, { ...FINE, own: "poor" }],
+      ["a weak measurement", DOUBT_HOLD_MS, { ...FINE, own: "poor" }],
       ["a lost room", BREAK_HOLD_MS, CUT],
+      ["a lost signal", DOUBT_HOLD_MS, FALTERING],
     ] as const)("shows nothing of %s that passes", (_, holdMs, dip) => {
       const before = shown.length;
       for (let i = 0; i < 5; i += 1) {
@@ -174,7 +210,7 @@ describe("createConnectionMonitor", () => {
     it("shows trouble that keeps changing its form", () => {
       for (const own of ["poor", "good", "poor", "good"] as const) {
         monitor.setRoom({ ...FINE, own });
-        vi.advanceTimersByTime(MEASURED_HOLD_MS / 3);
+        vi.advanceTimersByTime(DOUBT_HOLD_MS / 3);
       }
       expect(shown.at(-1)?.level).not.toBe("good");
     });

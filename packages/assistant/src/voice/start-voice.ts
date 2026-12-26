@@ -476,7 +476,7 @@ export function startVoice({
         }),
       });
       if (isOver()) return;
-      connection.setAnswered();
+      connection.setAnswered(true);
       session.conversationId = started.conversationId;
       log.model.setCurrent(started.model);
       save();
@@ -549,7 +549,8 @@ export function startVoice({
       if (isOver()) return;
       dropRoom();
       if (error instanceof SessionRefused) {
-        connection.reset();
+        if (error.isAnswer) connection.reset();
+        else connection.setAnswered(false);
         offerReconnect(error.message, error.canRetry);
         return;
       }

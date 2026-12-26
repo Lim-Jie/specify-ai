@@ -75,7 +75,7 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
     .window-sign { stroke: rgba(0, 0, 0, 0.6); }
   }
   .who { display: grid; flex: 1; min-width: 0; padding-left: 6px; line-height: 18px; }
-  .who strong { font-weight: 600; }
+  .who strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
   .state { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
   /* One question at a time: the change takes the place of who is at work. */
   .panel-change:has(> :not([hidden])) { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
@@ -189,7 +189,7 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   .connection button:focus-visible { background: var(--fill); color: var(--text); }
   .connection [data-level="weak"] { --bars: #f5bf4f; }
   .connection [data-level="lost"] { --bars: var(--danger); }
-  .connection-sign { fill: none; stroke: var(--bars, currentColor); stroke-width: 3.6; stroke-linecap: round; }
+  .connection-sign { fill: none; stroke: var(--bars, currentColor); stroke-width: 4; stroke-linecap: round; }
   :is([data-level="none"], [data-level="lost"]) .connection-bar,
   [data-level="weak"] .connection-bar + .connection-bar,
   [data-level="fair"] .connection-bar + .connection-bar + .connection-bar { stroke: var(--line-strong); }
@@ -508,6 +508,9 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   @media (max-width: 480px) {
     .dock { ${place.phoneDock} }
     .talk .icon-button { width: 36px; height: 36px; }
+    .talk { gap: 4px; }
+    /* Into the gaps, or a phone 360 wide would cut off the assistant's name. */
+    .connection { margin: 0 -3px; }
     .connection button { height: 36px; }
     /* Smaller text makes iOS zoom into the page on focus. */
     .field { font-size: 16px; }

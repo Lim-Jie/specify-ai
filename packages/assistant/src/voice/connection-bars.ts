@@ -2,8 +2,8 @@ import { createButton, createElement } from "../dom.js";
 import { addPath, createSvg } from "../menu-art.js";
 import type { ConnectionReading } from "./connection-status.js";
 
-const BARS = ["M5 19v-2", "M12 19v-7", "M19 19V6"];
-const CUT = "M3 4l17 17";
+const BARS = ["M5 19v-4", "M12 19v-8.5", "M19 19V5.5"];
+const CUT = "M3 3.5L20.5 21";
 
 const isTrouble = ({ isStopped, level }: ConnectionReading) =>
   isStopped || level === "weak";
@@ -14,7 +14,7 @@ const isTrouble = ({ isStopped, level }: ConnectionReading) =>
  * good again.
  */
 export function createConnectionBars() {
-  const sign = createSvg("connection-sign", 18);
+  const sign = createSvg("connection-sign", 20);
   for (const d of BARS) addPath(sign, "connection-bar", d);
   addPath(sign, "connection-cut", CUT);
   const tip = createElement("span", { className: "connection-tip" });

@@ -10,7 +10,6 @@ import {
 } from "@workspace/voice-protocol";
 import type { AnswerTime } from "@workspace/voice-protocol";
 import {
-  ConnectionState,
   DisconnectReason,
   Room,
   RoomEvent,
@@ -168,7 +167,7 @@ export async function joinRoom({
 
   function reportConnection() {
     onConnection({
-      isConnected: room.state === ConnectionState.Connected,
+      state: room.state,
       own: room.localParticipant.connectionQuality,
       assistant: findAgent()?.connectionQuality ?? "unknown",
     });
