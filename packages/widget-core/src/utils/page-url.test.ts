@@ -87,6 +87,13 @@ describe("redactPageUrl", () => {
     );
   });
 
+  it("hides the secret of an address that is not a whole URL", () => {
+    expect(redactPageUrl("/reset?token=abc")).toBe(
+      "/reset?token=%5Bredacted%5D",
+    );
+    expect(redactPageUrl("")).toBe("");
+  });
+
   it("leaves an address without a secret as it is", () => {
     const href = "https://shop.example/search?q=a%20b&postcode=1010#reviews";
     expect(redactPageUrl(href)).toBe(href);

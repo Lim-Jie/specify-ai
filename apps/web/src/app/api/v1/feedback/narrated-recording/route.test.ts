@@ -109,7 +109,7 @@ function audioFile(type = "audio/webm", bytes = 32) {
 
 function uploadForm({
   data = validPayload,
-  events = new File([new Uint8Array(16)], "events.gz", {
+  events = new File([gzipSync("[]")], "events.gz", {
     type: "application/gzip",
   }),
   audio = [audioFile()],
@@ -261,6 +261,58 @@ describe("POST /api/v1/feedback/narrated-recording", () => {
         contentType: "audio/webm",
       }),
     );
+  });
+
+  it("hides the secrets of every page in the events it stores", async () => {
+    const events = [
+      {
+        type: 4,
+        timestamp: 1,
+        data: { href: "https://client.test/invite?token=invite-secret-1" },
+      },
+      {
+        type: 3,
+        timestamp: 2,
+        data: { texts: ["invite-secret-1", "stop-secret-2"] },
+      },
+    ];
+
+    await POST(
+      uploadRequest(
+        uploadForm({
+          // The address it started on, which no event says.
+          data: {
+            ...validPayload,
+            pageUrl: "https://client.test/reset?token=stop-secret-2",
+          },
+          events: new File([gzipSync(JSON.stringify(events))], "events.gz"),
+        }),
+      ),
+    );
+
+    const stored = putObjectDouble.mock.calls
+      .map(([, object]) => object as { key: string; body: Buffer })
+      .find(({ key }) => key.startsWith("feedback-recordings/"));
+    const text = gunzipSync(stored?.body ?? Buffer.alloc(0)).toString();
+    expect(text).toContain("texts");
+    expect(text).not.toContain("invite-secret-1");
+    expect(text).not.toContain("stop-secret-2");
+  });
+
+  it("keeps the voice of a Recording whose events cannot be read", async () => {
+    const events = new File(["not gzip"], "events.gz");
+
+    const response = await POST(uploadRequest(uploadForm({ events })));
+
+    expect(response.status).toBe(201);
+    const sizes = putObjectDouble.mock.calls.map(([, object]) => {
+      const { key, body } = object as { key: string; body: Buffer };
+      return [key.split("/")[0], body.length];
+    });
+    expect(sizes).toEqual([
+      ["feedback-recordings", 0],
+      ["feedback-audio", 32],
+    ]);
   });
 
   it.each([

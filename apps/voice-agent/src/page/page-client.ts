@@ -1,9 +1,13 @@
 import type { RpcReply } from "@workspace/voice-protocol";
-import type { z } from "zod";
 import {
   MAX_RPC_PAYLOAD_BYTES,
   rpcReplySchema,
 } from "@workspace/voice-protocol";
+import {
+  createServerRedactor,
+  withoutSecretsInLog,
+} from "@workspace/widget-core";
+import { z } from "zod";
 
 /** A reload takes a few seconds. After this, the User is taken as away. */
 const RELOAD_WAIT_MS = 8_000;
@@ -24,6 +28,15 @@ const TIMEOUTS_MS: Partial<Record<string, number>> = {
   "comment.save": 30_000,
 };
 
+/** Where a reply names the page of the User or the assistant's own. */
+const PageAddressesSchema = z.object({
+  data: z.object({
+    url: z.string().optional(),
+    userUrl: z.string().optional(),
+    aiUrl: z.string().optional(),
+  }),
+});
+
 type PageMethod<P, R> = {
   method: string;
   params: z.ZodType<P>;
@@ -43,6 +56,7 @@ type PageClientInput = {
 
 export class PageClient {
   readonly #input: PageClientInput;
+  readonly #secrets = createServerRedactor();
 
   constructor(input: PageClientInput) {
     this.#input = input;
@@ -67,10 +81,23 @@ export class PageClient {
     const timeoutMs = TIMEOUTS_MS[method] ?? DEFAULT_TIMEOUT_MS;
     try {
       const reply = await this.#input.send({ method, payload, timeoutMs });
-      return rpcReplySchema(result).parse(JSON.parse(reply)) as RpcReply<R>;
+      const answer = this.#withoutSecrets(JSON.parse(reply));
+      return rpcReplySchema(result).parse(answer) as RpcReply<R>;
     } catch (error) {
       return failed("failed", describe(error));
     }
+  }
+
+  /**
+   * An older assistant sends the addresses of its pages whole, and what it
+   * reads of a page may repeat their secrets. Claude and the log get neither.
+   */
+  #withoutSecrets(answer: unknown) {
+    const pages = PageAddressesSchema.safeParse(answer);
+    for (const address of Object.values(pages.data?.data ?? {})) {
+      this.#secrets.learn(address);
+    }
+    return withoutSecretsInLog(answer, this.#secrets.redactor());
   }
 }
 

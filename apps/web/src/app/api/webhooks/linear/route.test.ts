@@ -67,7 +67,11 @@ function issuePayload(action: string) {
     action,
     type: "Issue",
     organizationId: LINEAR_ORG_ID,
-    data: { id: "issue-1", state: { type: "completed" } },
+    data: {
+      id: "issue-1",
+      state: { type: "completed" },
+      description: "Page: https://client.test/invite?token=invite-secret-1",
+    },
   });
 }
 
@@ -236,7 +240,7 @@ describe("POST /api/webhooks/linear", () => {
         action: "update",
         organizationId: LINEAR_ORG_ID,
         installationId: INSTALLATION_ID,
-        issue: { id: "issue-1", state: { type: "completed" } },
+        issue: { id: "issue-1" },
       },
     });
   });

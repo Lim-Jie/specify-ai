@@ -6,7 +6,8 @@
  * assert on responses only, never on how the handler reaches them.
  *
  * The S3 cases pin the contract the other providers add: avatar and logo keys
- * redirect to a short-lived signed URL, everything else stays unreachable.
+ * redirect to a short-lived signed URL, a Recording is served with a signed
+ * token, everything else stays unreachable.
  */
 
 import {
@@ -19,6 +20,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gunzipSync, gzipSync } from "node:zlib";
 import {
   afterAll,
   afterEach,
@@ -41,8 +43,12 @@ let storageRoot: string;
 // The S3 backend would need bucket credentials; the local backend is reached
 // through its own module and stays real.
 const getSignedUrlDouble = vi.fn();
+const getObjectDouble = vi.fn();
 vi.mock("@/server/storage", () => ({
-  createStorage: () => ({ getSignedUrl: getSignedUrlDouble }),
+  createStorage: () => ({
+    getSignedUrl: getSignedUrlDouble,
+    get: getObjectDouble,
+  }),
 }));
 
 vi.stubEnv("BETTER_AUTH_SECRET", "secret_characterization");
@@ -84,12 +90,40 @@ beforeAll(async () => {
 afterEach(() => {
   vi.stubEnv("STORAGE_PROVIDER", "local");
   getSignedUrlDouble.mockReset();
+  getObjectDouble.mockReset();
 });
 
 afterAll(async () => {
   vi.unstubAllEnvs();
   await rm(storageRoot, { recursive: true, force: true });
 });
+
+const RECORDING_KEY = "feedback-recordings/project_1/invite.gz";
+const RECORDING_WITH_SECRET = gzipSync(
+  JSON.stringify([
+    {
+      type: 4,
+      timestamp: 1,
+      data: { href: "https://client.test/invite?token=invite-secret-1" },
+    },
+  ]),
+);
+
+function getRecording() {
+  const signedUrl = createLocalStorageUrl(
+    { bucket: BUCKET, key: RECORDING_KEY, method: "GET" },
+    60,
+  );
+  return GET(
+    storageRequest(RECORDING_KEY, undefined, tokenOf(signedUrl)),
+    routeContext(RECORDING_KEY),
+  );
+}
+
+async function readEvents(response: Response) {
+  const body = Buffer.from(await response.arrayBuffer());
+  return gunzipSync(body).toString();
+}
 
 describe("GET /api/storage with the local provider", () => {
   it("serves a user avatar without a token", async () => {
@@ -156,7 +190,7 @@ describe("GET /api/storage with the local provider", () => {
   // decompress it on the way, past the reader's cap on the decompressed size.
   it("serves a Recording with a signed token as gzip, without Content-Encoding", async () => {
     const key = "feedback-recordings/project_1/recording.gz";
-    const gzipBytes = Buffer.from([0x1f, 0x8b, 0x08, 0x00, 0x01, 0x02]);
+    const gzipBytes = gzipSync('[{"type":3,"timestamp":1}]', { level: 1 });
     await writeObject(key, gzipBytes);
     const signedUrl = createLocalStorageUrl(
       { bucket: BUCKET, key, method: "GET" },
@@ -172,6 +206,17 @@ describe("GET /api/storage with the local provider", () => {
     expect(response.headers.get("content-type")).toBe("application/gzip");
     expect(response.headers.get("content-encoding")).toBeNull();
     expect(Buffer.from(await response.arrayBuffer())).toEqual(gzipBytes);
+  });
+
+  it("hides the secrets of a page's address in a Recording", async () => {
+    await writeObject(RECORDING_KEY, RECORDING_WITH_SECRET);
+
+    const response = await getRecording();
+
+    expect(response.status).toBe(200);
+    const events = await readEvents(response);
+    expect(events).toContain("https://client.test/invite?token=");
+    expect(events).not.toContain("invite-secret-1");
   });
 
   it("refuses a Recording without a token", async () => {
@@ -414,6 +459,37 @@ describe("GET /api/storage with an S3 provider", () => {
       { bucket: BUCKET, key: AVATAR_KEY },
       3600,
     );
+  });
+
+  it("serves a Recording itself, with the secrets of a page's address hidden", async () => {
+    useS3();
+    getObjectDouble.mockResolvedValue(RECORDING_WITH_SECRET);
+
+    const response = await getRecording();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/gzip");
+    expect(getObjectDouble).toHaveBeenCalledWith({
+      bucket: BUCKET,
+      key: RECORDING_KEY,
+    });
+    const events = await readEvents(response);
+    expect(events).toContain("https://client.test/invite?token=");
+    expect(events).not.toContain("invite-secret-1");
+  });
+
+  it("answers not found for a Recording without a token or without a file", async () => {
+    useS3();
+    getObjectDouble.mockResolvedValue(null);
+
+    const withoutToken = await GET(
+      storageRequest(RECORDING_KEY),
+      routeContext(RECORDING_KEY),
+    );
+
+    expect(withoutToken.status).toBe(404);
+    expect(getObjectDouble).not.toHaveBeenCalled();
+    expect((await getRecording()).status).toBe(404);
   });
 
   it("redirects an organization logo to a signed URL", async () => {

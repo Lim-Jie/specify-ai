@@ -14,12 +14,11 @@ export const syncLinearIssueStatus = inngest.createFunction(
   },
   async ({ event }) => {
     const { action, installationId, issue } = event.data;
-    const issueId = issue?.id;
-    if (typeof issueId !== "string") return { skipped: "no_issue_data" };
+    if (!issue) return { skipped: "no_issue_data" };
 
     return applyObservedIssueState(
       {
-        reference: { tracker: "linear", issueId, installationId },
+        reference: { tracker: "linear", issueId: issue.id, installationId },
         deleted: action === "remove",
       },
       linearTrackerAdapter(prisma),

@@ -1,5 +1,4 @@
 import type { eventWithTime, mutationData } from "@rrweb/types";
-import type { PageRedactor } from "@workspace/widget-core";
 
 // What a Recording says about its page session, and what an rrweb event costs
 // the buffer. Plain data in and out, so it is tested without a browser.
@@ -95,24 +94,6 @@ export function markPageSessions<E extends { type: number; timestamp: number }>(
       data: { tag: PAGE_SESSION_TAG, payload: marker() },
     });
   };
-}
-
-/**
- * The event, with the secrets of the page address hidden wherever it repeats
- * them: the meta event that opens each snapshot names the page, and rrweb makes
- * every link whole, so one to `#top` carries the page's query too.
- */
-export function withoutPageSecrets<E extends object>(
-  event: E,
-  redact: PageRedactor | null,
-): E {
-  if (!redact) return event;
-  const json = JSON.stringify(event);
-  if (redact(json) === json) return event;
-  // Each text on its own: a secret may also read as a name or a number here.
-  return JSON.parse(json, (_key, value: unknown) =>
-    typeof value === "string" ? redact(value) : value,
-  ) as E;
 }
 
 // By its source: a style rule a page inserts carries `adds` too, and no

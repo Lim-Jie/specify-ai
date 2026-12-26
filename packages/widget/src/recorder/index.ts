@@ -1,6 +1,6 @@
 import { record } from "@rrweb/record";
 import type { eventWithTime } from "@rrweb/types";
-import { createPageRedactor } from "@workspace/widget-core";
+import { createPageRedactor, withoutPageSecrets } from "@workspace/widget-core";
 
 import { WIDGET_ATTRIBUTE } from "../capture-attributes.js";
 import type { PageRecording } from "./contract.js";
@@ -9,7 +9,6 @@ import {
   markPageSessions,
   readPageSessionMarker,
   withPageSessionMarker,
-  withoutPageSecrets,
 } from "./page-session.js";
 import type { PageSessionMarker } from "./page-session.js";
 import {
@@ -86,6 +85,8 @@ export function startRecording(): PageRecording {
         maskPrivateContent(emitted, (id) => record.mirror.getNode(id));
         // The stop and discard clicks, among others, name the Widget.
         const event = withoutWidgetTargets(
+          // The meta event names the page, and rrweb makes every link whole, so
+          // one to `#top` carries the page's query too.
           withoutPageSecrets(emitted, pageRedactor()),
           isPageNode,
         );

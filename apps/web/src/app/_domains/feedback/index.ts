@@ -6,6 +6,7 @@ export {
   VisibleFeedbackStatusEnum,
 } from "./_helpers/feedback-status";
 export type { FeedbackStatus } from "./_types/feedback-status";
+export { buildPageFilter } from "./_helpers/build-page-filter";
 export {
   readRequestType,
   REQUEST_TYPE_LABELS,

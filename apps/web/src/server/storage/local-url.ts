@@ -17,6 +17,10 @@ function sign(payload: string) {
     .digest();
 }
 
+/**
+ * A link that this app serves itself: every object of local storage, and with
+ * any storage a Recording, whose secrets it hides on the way out.
+ */
 export function createLocalStorageUrl(access: LocalAccess, expiresIn: number) {
   const payload = Buffer.from(
     JSON.stringify({

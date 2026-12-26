@@ -86,6 +86,7 @@ export const widgetApiPrisma = {
   asset: { findMany: vi.fn(), deleteMany: vi.fn() },
   feedback: {
     findFirst: vi.fn(),
+    findUnique: vi.fn(),
     findMany: vi.fn(),
     count: vi.fn(),
     create: vi.fn(),

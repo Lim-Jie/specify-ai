@@ -202,6 +202,7 @@ export async function POST(req: NextRequest) {
   try {
     assets = await createNarratedRecordingAssets({
       projectId: project.id,
+      pageUrl: data.pageUrl,
       events: Buffer.from(await events.arrayBuffer()),
       audio: await Promise.all(
         data.audioSegments.flatMap((segment, position) => {

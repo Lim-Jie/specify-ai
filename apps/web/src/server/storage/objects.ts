@@ -2,6 +2,8 @@ import "server-only";
 
 import { createStorage } from "@/server/storage";
 import { getStorageBucket } from "./config";
+import { createLocalStorageUrl } from "./local-url";
+import { isRecordingKey } from "./recording-key";
 
 export async function putStorageObject({
   key,
@@ -50,12 +52,15 @@ export async function deleteStorageObjects(keys: string[]) {
   return createStorage().deleteMany(getStorageBucket(), keys);
 }
 
-export function getStorageObjectUrl(
+export async function getStorageObjectUrl(
   { key }: { key: string },
   expiresIn = 3600,
 ) {
-  return createStorage().getSignedUrl(
-    { bucket: getStorageBucket(), key },
-    expiresIn,
-  );
+  const object = { bucket: getStorageBucket(), key };
+  // A Recording stored before may hold a secret in its page's address, which
+  // the app hides as it serves the file. The bucket would hand it out whole.
+  if (isRecordingKey(key)) {
+    return createLocalStorageUrl({ ...object, method: "GET" }, expiresIn);
+  }
+  return createStorage().getSignedUrl(object, expiresIn);
 }

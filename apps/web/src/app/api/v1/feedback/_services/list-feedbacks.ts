@@ -1,4 +1,8 @@
-import { readSuggestedChanges, readTicketId } from "@/app/_domains/feedback";
+import {
+  buildPageFilter,
+  readSuggestedChanges,
+  readTicketId,
+} from "@/app/_domains/feedback";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
 import { prisma } from "@workspace/db";
 import { formatNarratedRecording } from "../_helpers/format-narrated-recording";
@@ -19,11 +23,9 @@ export async function listFeedbacks({
   projectId,
   pageUrl,
 }: ListFeedbacksInput) {
-  const feedbackList = await prisma.feedback.findMany({
-    where: {
-      projectId,
-      ...(pageUrl ? { pageUrl } : {}),
-    },
+  const page = pageUrl ? buildPageFilter(pageUrl) : null;
+  const rows = await prisma.feedback.findMany({
+    where: { projectId, ...page?.where },
     orderBy: { createdAt: "desc" },
     // Keep the heavy Diagnostic Trail out of the widget's hot read path, and
     // Custom metadata away from Reviewers (ADR-0018).
@@ -35,6 +37,8 @@ export async function listFeedbacks({
       screenshotAfter: { select: { key: true, provider: true, bucket: true } },
     },
   });
+
+  const feedbackList = page ? rows.filter(page.isOnPage) : rows;
 
   return Promise.all(
     feedbackList.map(async (f) => {

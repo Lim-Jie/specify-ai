@@ -1,3 +1,4 @@
+import { gunzipSync, gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createAssetDouble,
@@ -45,10 +46,10 @@ const RECORDING_ASSET_ID = "asset_recording_1";
 
 const routeParams = { params: Promise.resolve({ id: FEEDBACK_ID }) };
 
-function recordingFile(bytes = 16) {
-  return new File([new Uint8Array(bytes)], "recording.gz", {
-    type: "application/gzip",
-  });
+const EVENTS_FILE = gzipSync("[]");
+
+function recordingFile(bytes: BlobPart = EVENTS_FILE) {
+  return new File([bytes], "recording.gz", { type: "application/gzip" });
 }
 
 type RecordingFormInit = {
@@ -104,7 +105,7 @@ describe("PUT /api/v1/feedback/:id/recording", () => {
       expect.objectContaining({
         filename: "recording.gz",
         mimeType: "application/gzip",
-        size: 16n,
+        size: BigInt(EVENTS_FILE.length),
       }),
     );
     expect(widgetApiPrisma.feedback.update).toHaveBeenCalledWith(
@@ -148,17 +149,68 @@ describe("PUT /api/v1/feedback/:id/recording", () => {
     expect(inngestSendDouble).not.toHaveBeenCalled();
   });
 
-  it("stores the bytes as received, without decompressing them", async () => {
-    const bytes = new Uint8Array([0x1f, 0x8b, 8, 0, 1, 2, 3]);
-    const file = new File([bytes], "recording.gz");
+  it("hides the secrets of the page's address in what it stores", async () => {
+    const page = "https://client.test/invite?token=invite-secret-1";
+    const events = [
+      { type: 4, timestamp: 1, data: { href: page, width: 1, height: 1 } },
+      { type: 3, timestamp: 2, data: { attributes: { href: `${page}#top` } } },
+      { type: 3, timestamp: 3, data: { text: "Accept the invite" } },
+    ];
+    const file = recordingFile(gzipSync(JSON.stringify(events)));
 
-    await PUT(attachRequest(recordingForm({ file })), routeParams);
+    const response = await PUT(
+      attachRequest(recordingForm({ file })),
+      routeParams,
+    );
+
+    expect(response.status).toBe(204);
+    const [, { body }] = putObjectDouble.mock.calls[0] as [
+      unknown,
+      { body: Buffer },
+    ];
+    const stored = gunzipSync(body).toString();
+    expect(stored).not.toContain("invite-secret-1");
+    expect(stored).toContain("Accept the invite");
+    expect(createAssetDouble).toHaveBeenCalledWith(
+      expect.objectContaining({ size: BigInt(body.length) }),
+    );
+  });
+
+  it("stores the bytes as received when they hold no secret", async () => {
+    const events = [
+      { type: 4, timestamp: 1, data: { href: "https://client.test/?page=2" } },
+    ];
+    // A level of its own, which compressing the file again would not keep.
+    const bytes = gzipSync(JSON.stringify(events), { level: 1 });
+
+    await PUT(
+      attachRequest(recordingForm({ file: recordingFile(bytes) })),
+      routeParams,
+    );
 
     const [, { body }] = putObjectDouble.mock.calls[0] as [
       unknown,
       { body: Buffer },
     ];
     expect([...body]).toEqual([...bytes]);
+  });
+
+  it("refuses a file it cannot read, and keeps nothing of it", async () => {
+    const file = recordingFile(new Uint8Array([0x1f, 0x8b, 8, 0, 1, 2, 3]));
+
+    const response = await PUT(
+      attachRequest(recordingForm({ file })),
+      routeParams,
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: "Recording file cannot be read",
+    });
+    expect(putObjectDouble).not.toHaveBeenCalled();
+    expect(createAssetDouble).not.toHaveBeenCalled();
+    expect(widgetApiPrisma.feedback.update).not.toHaveBeenCalled();
+    expect(inngestSendDouble).not.toHaveBeenCalled();
   });
 
   it("accepts a recording that lasts no time at all", async () => {
@@ -295,7 +347,9 @@ describe("PUT /api/v1/feedback/:id/recording", () => {
   it("rejects a recording above the 4MB limit", async () => {
     const response = await PUT(
       attachRequest(
-        recordingForm({ file: recordingFile(4 * 1024 * 1024 + 1) }),
+        recordingForm({
+          file: recordingFile(new Uint8Array(4 * 1024 * 1024 + 1)),
+        }),
       ),
       routeParams,
     );

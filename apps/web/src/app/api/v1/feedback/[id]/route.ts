@@ -88,6 +88,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     const updated = await updateFeedbackComment({
       feedbackId: id,
       comment: parsed.data.comment,
+      pageUrl: feedback.pageUrl,
     });
 
     return NextResponse.json(updated);

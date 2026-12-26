@@ -1,11 +1,7 @@
 import { getStorageObject } from "@/server/storage/objects";
-import { promisify } from "node:util";
-import { gunzip } from "node:zlib";
 import { z } from "zod";
 
-import { RECORDING_MAX_DECOMPRESSED_BYTES } from "@/app/_domains/feedback";
-
-const gunzipAsync = promisify(gunzip);
+import { parseRecordingFile } from "./parse-recording-file";
 
 // Only the fields every rrweb event carries; the rest is the derivation's to read.
 const RecordingEventsSchema = z.array(
@@ -23,8 +19,9 @@ export type RecordingUnreadableReason =
 type ReadStorageObject = (object: { key: string }) => Promise<Buffer | null>;
 
 /**
- * The events of a stored Recording file. Never throws: every failure is an
- * `unreadable` result, so a damaged file never fails the Feedback it belongs to.
+ * The events of a stored Recording file, with the secrets of its site's
+ * addresses hidden. Never throws: every failure is an `unreadable` result, so a
+ * damaged file never fails the Feedback it belongs to.
  */
 export async function getRecordingEvents(
   recording: { key: string },
@@ -42,27 +39,10 @@ export async function getRecordingEvents(
   }
   if (!file) return { readable: false, reason: "missing" };
 
-  let json: string;
-  try {
-    // zlib stops inflating as soon as the output passes the bound.
-    const inflated = await gunzipAsync(file, {
-      maxOutputLength: RECORDING_MAX_DECOMPRESSED_BYTES,
-    });
-    json = inflated.toString("utf8");
-  } catch (error) {
-    if (error instanceof RangeError) {
-      return { readable: false, reason: "too-large" };
-    }
-    return { readable: false, reason: "not-gzip" };
-  }
+  const contents = await parseRecordingFile(file);
+  if (!contents.parsed) return { readable: false, reason: contents.reason };
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(json);
-  } catch {
-    return { readable: false, reason: "invalid-events" };
-  }
-  const events = RecordingEventsSchema.safeParse(parsed);
+  const events = RecordingEventsSchema.safeParse(contents.content);
   if (!events.success) return { readable: false, reason: "invalid-events" };
   return { readable: true, events: events.data };
 }

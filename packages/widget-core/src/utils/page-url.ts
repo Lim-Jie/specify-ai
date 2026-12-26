@@ -7,7 +7,13 @@ import { withoutAccessParam } from "./token.js";
  * hidden, as a reset, invite or sign-in link carries them.
  */
 export function redactPageUrl(href: string) {
-  return redactUrl(withoutAccessParam(href));
+  let page = href;
+  try {
+    page = withoutAccessParam(href);
+  } catch {
+    // Not a URL. A server also reads what was saved without a check.
+  }
+  return redactUrl(page);
 }
 
 // A site that routes with the fragment shows another page for each one. Without

@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createPageRedactor } from "./page-redactor.js";
+import {
+  createAddressRedactor,
+  createPageRedactor,
+  withoutPageSecrets,
+} from "./page-redactor.js";
 
 const SECRET = "4f1a9c0be27d";
 
@@ -139,5 +143,72 @@ describe("createPageRedactor", () => {
     expect(createPageRedactor()()?.("#/$&/x?token=abc")).toBe(
       "#/$&/x?token=%5Bredacted%5D",
     );
+  });
+});
+
+describe("createAddressRedactor", () => {
+  it("hides the secrets of every address it was told of, with no page around", () => {
+    const addresses = createAddressRedactor();
+    addresses.learn("https://app.example/reset?token=4f1a9c0be27d");
+    addresses.learn("https://app.example/invite?invite_token=c81e728d9d4c");
+    expect(addresses.redactor()?.("4f1a9c0be27d, c81e728d9d4c")).toBe(
+      "[redacted], [redacted]",
+    );
+  });
+
+  it("has nothing to do for addresses without a secret", () => {
+    const addresses = createAddressRedactor();
+    addresses.learn("https://shop.example/product?code=A1");
+    addresses.learn("not an address");
+    expect(addresses.redactor()).toBeNull();
+  });
+});
+
+describe("withoutPageSecrets", () => {
+  const redact = (text: string) => text.replaceAll("token=abc", "token=hidden");
+
+  function snapshot(address: string) {
+    const link = { type: 2, tagName: "a", attributes: { href: address } };
+    return { type: 2, data: { node: { type: 0, childNodes: [link] } } };
+  }
+
+  it("hides the secret in the meta event and in every node of a snapshot", () => {
+    const meta = (href: string) => ({ type: 4, data: { href, width: 1 } });
+    for (const event of [meta, snapshot]) {
+      expect(
+        withoutPageSecrets(
+          event(`https://shop.example/reset?token=abc#top`),
+          redact,
+        ),
+      ).toEqual(event(`https://shop.example/reset?token=hidden#top`));
+    }
+  });
+
+  it("changes the texts of an event only, not its names or its numbers", () => {
+    const event = {
+      type: 3,
+      timestamp: 1748210573,
+      data: { attributes: { "48210573": "id 48210573", path: "48210573\\" } },
+    };
+    const digits = (text: string) => text.replaceAll("48210573", "hidden");
+    expect(withoutPageSecrets(event, digits)).toEqual({
+      ...event,
+      data: { attributes: { "48210573": "id hidden", path: "hidden\\" } },
+    });
+    const withSlash = (text: string) => text.replaceAll("48210573\\", "hidden");
+    expect(withoutPageSecrets(event, withSlash).data.attributes.path).toBe(
+      "hidden",
+    );
+  });
+
+  it("passes an event without a secret through as it is", () => {
+    const event = snapshot(`https://shop.example/cart?page=2`);
+    expect(withoutPageSecrets(event, redact)).toBe(event);
+    expect(withoutPageSecrets(event, null)).toBe(event);
+  });
+
+  it("passes a value that is not there through", () => {
+    expect(withoutPageSecrets(undefined, redact)).toBeUndefined();
+    expect(withoutPageSecrets(null, redact)).toBeNull();
   });
 });
