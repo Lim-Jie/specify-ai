@@ -194,11 +194,13 @@ describe("redactUrl", () => {
     "#/invite/4f1a9c0be27d4f1a",
     `/s/${JWT}`,
     "/invite%2F4f1a9c0be27d4f1a",
+    "/shop;b%2Finvite%2FZk3bQ9xLwRt7==",
+    "#/shop;v=1;token=ab\\4f1a9c0be27d4f1a",
     "/orders;v=2;jsessionid=4F1A9C0B/items?page=2",
     "https://shop.example/orders;jsessionid=4F1A9C0B",
   ])("hides the secret in the path of %s", (address) => {
     const safe = redactUrl(address);
-    const marks = address.startsWith("/invite%2F")
+    const marks = address.includes("invite%2F")
       ? /(%2F)/
       : /([/?#;]|=(?=[\w%]))/;
     const parts = address.split(marks);
@@ -226,7 +228,9 @@ describe("redactUrl", () => {
     "https://id.example/invite/%E6%8B%9B%E5%BE%85%E7%8A%B6%E3%81%AE%E6%9B%B8%E3%81%8D%E6%96%B9",
     "/_next/static/chunks/4f1a9c0be27d.js",
     "https://app.example/preset/Zk3bQ9xLwRt7",
+    "https://app.example/screenshot-preset/Zk3bQ9xLwRt7",
     "https://app.example/auth/users/9f8b7c6d-1a2b-4c3d-8e4f-5a6b7c8d9e0f",
+    "https://app.example/auth/users%2F9f8b7c6d-1a2b-4c3d-8e4f-5a6b7c8d9e0f",
     "https://shop.example/brands/victorias-secret/bras/B07XJ8C8F5",
     "https://scan.example/token/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
     "https://shop.example/orders;v=2;sort=asc/items",
@@ -253,12 +257,25 @@ describe("redactUrl", () => {
       "https://app.example/login;lang=en;returnUrl=",
       "/#/login;lang=en;returnUrl=",
       "/login;lang=en/next=",
+      "/login;lang%2Fnext=",
     ]) {
       expect(redactUrl(`${page}${encodeURIComponent(address)}/now?a=b`)).toBe(
         `${page}${encodeURIComponent(safe)}/now?a=b`,
       );
     }
   });
+
+  it.each(["https://app.example/go/", "/shop;lang=en/go/"])(
+    "hides the secret of an address that is a part of %s",
+    (page) => {
+      const address = encodeURIComponent("https://b.example/me?token=abc");
+      const safe = redactUrl(`${page}${address}/now`);
+      expect(safe).toBe(
+        `${page}${encodeURIComponent("https://b.example/me?token=%5Bredacted%5D")}/now`,
+      );
+      expect(redactUrl(safe)).toBe(safe);
+    },
+  );
 
   it("returns an unparseable URL unchanged", () => {
     expect(redactUrl("http://[bad")).toBe("http://[bad");

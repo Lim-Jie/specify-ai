@@ -117,32 +117,53 @@ type OnSecret = (raw: string, value: string) => void;
 const HIDDEN = encodeURIComponent(REDACTED);
 const SITE = /^(?:\w+:)?\/\/[^/;]*/;
 
-// What stands between two parts of a path: the mark, which JSON may write as
-// `\/`, behind the parameters of the part before it.
-const MARKS = /(;[^/\\]*(?:\\?\/)?|\\?\/)/;
-const ALL_MARKS = /(;[^/\\]*(?:\\?\/)?|\\?\/|%2F)/i;
-// Without a `/` of its own, or in base64, which may have one.
-const ONE_PART = /^(?:[^/]+|[\w+/-]+=*)$/;
+// A parameter of a part, as in `/orders;jsessionid=…`, or a part that is one. In
+// JSON a `/` is written `\/`. The `=` that ends a text in base64 starts no value.
+const PARAM = /(?:(?!%2F)[^;=/\\])+=(?!=+(?:[;/\\]|%2F|$))(?:[^;/\\]|\\(?!\/))*/
+  .source;
+const PARAMS = new RegExp(`([;/]|%2F)(${PARAM})`, "gi");
+// Between two parts of a path: the parameters of the first one, and the `/`.
+const MARK = String.raw`(?:;${PARAM})+(?:\\?\/)?|\\?\/`;
+const MARKS = new RegExp(`(${MARK})`);
+const ALL_MARKS = new RegExp(`(${MARK}|%2F)`, "i");
+const BASE64 = /^[\w+/-]+=*$/;
+
+/** Without a `/` of its own, unless that belongs to a secret in base64. */
+const isOnePart = (part: string) =>
+  !part.includes("/") ||
+  (BASE64.test(part) && !part.split("/").some((piece) => isSlug(piece)));
 
 function hideInParts(
   path: string,
-  onSecret: OnSecret | undefined,
   marks: RegExp,
+  onSecret: OnSecret | undefined,
+  depth: number,
 ) {
   const parts = path.split(marks);
   const safe = parts.map((raw, at) => {
     const isMark = at % 2 === 1;
     if (isMark || raw.length < LEAST_SECRET_LENGTH) return raw;
     const part = decode(raw);
-    // Hidden before, in an address that a parameter holds.
-    if (part === HIDDEN) return raw;
+    // An address in a part, as in `/go/https%3A%2F%2F…%3Ftoken%3D…`.
+    const nests = part.includes("=") && !raw.includes("=");
+    const isTooDeep = nests && depth === MAX_NESTED;
+    if (nests && !isTooDeep) {
+      const nested = hideSecrets(part, onSecret, depth + 1);
+      if (nested !== part) return encodeURIComponent(nested);
+    }
+    // Hidden before, in an address that a parameter or a part holds.
+    if (part.includes(HIDDEN)) return raw;
     const isSecret =
       // Or hidden already, and decoded since.
       part === REDACTED ||
-      (ONE_PART.test(part) &&
-        isSensitivePart(part, parts[at - 2], parts[at - 4]));
+      isTooDeep ||
+      (isOnePart(part) && isSensitivePart(part, parts[at - 2], parts[at - 4]));
     if (!isSecret) return raw;
     onSecret?.(raw, part);
+    // Two secrets with an encoded `/` between them look like one in base64.
+    if (!isTooDeep) {
+      part.split("/").forEach((piece) => onSecret?.(piece, piece));
+    }
     return HIDDEN;
   });
   return safe.join("");
@@ -156,18 +177,14 @@ function hideInPath(
   const [site = ""] = SITE.exec(path) ?? [];
   const params = path
     .slice(site.length)
-    // A part may be a parameter or have some, as in `/orders;jsessionid=…`.
     .replace(
-      /([;/])([^;=/\\]+=[^;/\\]+)/g,
+      PARAMS,
       (_, mark: string, param: string) =>
         mark + hideInParam(param, onSecret, depth),
     );
-  const safe = hideInParts(params, onSecret, MARKS);
   // An encoded `/` may belong to a secret, so each part is read whole first.
-  const rest = /%2F/i.test(safe)
-    ? hideInParts(safe, onSecret, ALL_MARKS)
-    : safe;
-  return site + rest;
+  const safe = hideInParts(params, MARKS, onSecret, depth);
+  return site + hideInParts(safe, ALL_MARKS, onSecret, depth);
 }
 
 /** Whether a `=` belongs to a part of a path, by what stands before it. */

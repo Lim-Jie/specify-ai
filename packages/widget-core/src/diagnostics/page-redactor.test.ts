@@ -302,6 +302,8 @@ describe("createAddressRedactor", () => {
 
   it.each([
     [`/invite/${SECRET};lang=en`],
+    [`/invite/${SECRET}%2Faccept`],
+    [`/invite/Zk3bQ9xLwRt7%2F${SECRET}`],
     [String.raw`\/a;v=1;token=${SECRET}\/b`],
   ])("learns no more than the secret itself from %s", (address) => {
     const addresses = createAddressRedactor();
