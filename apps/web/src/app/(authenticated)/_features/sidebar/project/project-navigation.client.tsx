@@ -14,14 +14,7 @@ import {
   useSidebar,
 } from "@workspace/ui/components/sidebar";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import {
-  CodeXml,
-  House,
-  MessagesSquare,
-  Settings2,
-  SquarePlay,
-  Users,
-} from "lucide-react";
+import { CodeXml, House, Settings2, SquarePlay, Users } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -44,11 +37,6 @@ export function ProjectNavigation() {
     { label: "Home", href: "/home" as const, icon: House },
     { label: "Users", href: "/users" as const, icon: Users },
     { label: "Videos", href: "/videos" as const, icon: SquarePlay },
-    {
-      label: "Conversations",
-      href: "/conversations" as const,
-      icon: MessagesSquare,
-    },
     {
       label: "Developer docs",
       href: "/developers" as const,
@@ -92,7 +80,10 @@ export function ProjectNavigation() {
                   asChild
                   isActive={
                     pathname === item.href ||
-                    pathname.startsWith(`${item.href}/`)
+                    pathname.startsWith(`${item.href}/`) ||
+                    // The conversations have no entry: Users leads to them.
+                    (item.href === "/users" &&
+                      pathname.startsWith("/conversations"))
                   }
                   tooltip={item.label}
                   className={cn(

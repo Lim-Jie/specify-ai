@@ -98,7 +98,8 @@ type ReviewerGridProps = {
 
 function ReviewerGrid({ children }: ReviewerGridProps) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    // As many as fit beside the conversations without cutting a figure's name.
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(18.75rem,100%),1fr))] gap-4">
       {children}
     </div>
   );

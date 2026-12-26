@@ -36,6 +36,7 @@ export function ConversationPage({ conversationId }: ConversationPageProps) {
   return (
     <DashboardPageContent
       breadcrumbs={[
+        { label: "Users", link: "/users" },
         { label: "Conversations", link: "/conversations" },
         { label: conversationQuery.data?.reviewer.name ?? "Conversation" },
       ]}

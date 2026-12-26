@@ -6,7 +6,6 @@ import {
   ChevronsUpDown,
   CodeXml,
   House,
-  MessagesSquare,
   PanelLeft,
   Settings2,
   SquarePlay,
@@ -18,7 +17,6 @@ const PAGES = [
   { label: "Home", path: "/home", icon: House },
   { label: "Users", path: "/users", icon: Users },
   { label: "Videos", path: "/videos", icon: SquarePlay },
-  { label: "Conversations", path: "/conversations", icon: MessagesSquare },
   { label: "Developer docs", path: "/developers", icon: CodeXml },
   { label: "Settings", path: "/settings", icon: Settings2 },
 ] as const;
