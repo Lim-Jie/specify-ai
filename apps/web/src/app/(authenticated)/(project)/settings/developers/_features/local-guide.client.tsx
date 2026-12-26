@@ -3,6 +3,7 @@
 import { CodeSnippet } from "@/app/_components/code-snippet";
 import {
   Code,
+  GUIDE_COLUMN,
   GUIDE_LINK,
   GuideSection,
   GuideStep,
@@ -95,7 +96,7 @@ export function LocalGuide({
             <CodeSnippet language="Shell" code="pnpm dev:all" />
           </GuideStep>
         </GuideSteps>
-        <p className="text-sm text-muted-foreground">
+        <p className={`text-sm text-muted-foreground ${GUIDE_COLUMN}`}>
           Under Anthropic&apos;s terms, a Claude subscription is for your own
           use: internal testing on this computer, never other people or a
           production site. Remove the subscription any time in Account settings.

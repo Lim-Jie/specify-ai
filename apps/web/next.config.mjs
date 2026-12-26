@@ -26,6 +26,17 @@ const nextConfig = {
       // There is no public site: the login sends a signed-in user on to Home.
       { source: "/", destination: "/login", permanent: false },
       { source: "/reviewers", destination: "/users", permanent: true },
+      // The Developer docs are a section of Settings.
+      {
+        source: "/developers",
+        destination: "/settings/developers/cloud",
+        permanent: true,
+      },
+      {
+        source: "/developers/:guide",
+        destination: "/settings/developers/:guide",
+        permanent: true,
+      },
       // The Task board is hidden for now. Home opens the same links, such as
       // `?feedbackId=` from an email. Temporary, so no browser remembers it.
       { source: "/inbox", destination: "/home", permanent: false },

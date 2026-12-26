@@ -1,7 +1,7 @@
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Info } from "lucide-react";
 import Link from "next/link";
-import { GUIDE_LINK } from "../_components/guide-text";
+import { GUIDE_COLUMN, GUIDE_LINK } from "../_components/guide-text";
 import {
   getDashboardHosting,
   type Hosting,
@@ -44,14 +44,17 @@ export function OtherDashboardNotice({
   };
 
   return (
-    <Alert>
+    <Alert className={`w-auto ${GUIDE_COLUMN}`}>
       <Info />
       <AlertDescription>
         <p>
           This code is for {GUIDE_TARGETS[guide]}, but this dashboard runs{" "}
           {where[dashboard]}, so its projects do not exist there. For code that
           works with this dashboard, see{" "}
-          <Link href={`/developers/${dashboard}`} className={GUIDE_LINK}>
+          <Link
+            href={`/settings/developers/${dashboard}`}
+            className={GUIDE_LINK}
+          >
             {GUIDE_LABELS[dashboard]}
           </Link>
           .
