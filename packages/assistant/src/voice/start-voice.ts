@@ -300,8 +300,10 @@ export function startVoice({
   }
 
   function toggleMute() {
-    session.muted = microphone === "on";
-    void room?.setMuted(session.muted);
+    // What the button says, also before the microphone is there.
+    session.muted = microphone !== "muted" && microphone !== "refused";
+    if (room) void room.setMuted(session.muted);
+    else showMicrophone(session.muted ? "muted" : "on");
     save();
   }
 
