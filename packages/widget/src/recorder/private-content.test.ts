@@ -775,3 +775,59 @@ describe("a field the recorder does not mask by itself", () => {
     expect(all).toContain('"value":"Send"');
   });
 });
+
+describe("the secrets of addresses in a page", () => {
+  const SECRET = "4f1a9c0be27d";
+  const HIDDEN = "/invite?token=%5Bredacted%5D";
+
+  it.each([
+    `<a href="/invite?token=${SECRET}">Invite</a>`,
+    `<a href="/invite/${SECRET}">Invite</a>`,
+    `<map><area href="/invite?token=${SECRET}"></map>`,
+    `<form action="/invite?token=${SECRET}"></form>`,
+    `<button formaction="/invite?token=${SECRET}">Join</button>`,
+    `<button data-clipboard-text="https://app.example/invite?token=${SECRET}">Copy</button>`,
+    `<div data-props='{"link":"/invite?token=${SECRET}"}'></div>`,
+    `<button title="Copies /invite?token=${SECRET}">Copy</button>`,
+    `<svg><a xlink:href="/invite?token=${SECRET}"></a></svg>`,
+    `<a href="/login?next=${encodeURIComponent(`/invite?token=${SECRET}`)}">Log in</a>`,
+  ])("are hidden in %s", async (html) => {
+    const { all } = await recordPage(html);
+    expect(all).toContain("invite");
+    expect(all).toContain("redacted");
+    expect(all).not.toContain(SECRET);
+  });
+
+  it("are hidden in a link that is added or changed later", async () => {
+    const { after } = await recordPage(
+      '<a id="old" href="/team">Team</a>',
+      () => {
+        find("#old").setAttribute("href", `/invite?token=${SECRET}`);
+        const link = document.createElement("a");
+        link.href = `/invite?token=second-${SECRET}`;
+        document.body.append(link);
+      },
+    );
+    expect(after.split(HIDDEN)).toHaveLength(3);
+    expect(after).not.toContain(SECRET);
+  });
+
+  it("stay in an address that a replay loads", async () => {
+    const image = `/photo.png?signature=${SECRET}`;
+    const { all } = await recordPage(
+      `<img src="${image}" srcset="${image} 2x"><video poster="${image}"></video><link rel="stylesheet" href="/site.css?signature=${SECRET}">`,
+    );
+    expect(all.split(`signature=${SECRET}`)).toHaveLength(5);
+  });
+
+  it("leaves other addresses and attributes as they are", async () => {
+    const { all } = await recordPage(
+      `<a class="w-1/2" data-path="a/b?c#d" href="https://shop.example/orders/9f8b7c6d-1a2b-4c3d-8e4f-5a6b7c8d9e0f?page=2#top">Order</a>`,
+    );
+    expect(all).toContain('"class":"w-1/2"');
+    expect(all).toContain('"data-path":"a/b?c#d"');
+    expect(all).toContain(
+      "https://shop.example/orders/9f8b7c6d-1a2b-4c3d-8e4f-5a6b7c8d9e0f?page=2#top",
+    );
+  });
+});

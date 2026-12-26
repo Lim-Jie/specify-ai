@@ -12,6 +12,7 @@ import {
 } from "@workspace/widget-core";
 
 import { WIDGET_ATTRIBUTE } from "../capture-attributes.js";
+import { hideInLinks, learnFrame } from "./page-secrets.js";
 
 // Keeps what a site marks private out of a Recording where rrweb does not. It
 // masks text and typed values only, copies every attribute as it is, and does
@@ -297,7 +298,9 @@ function maskAttributes<A extends object>(
   const maskValue = (name: string, value: unknown) => {
     if (isPrivate && name === "style" && value) return withoutWords(value);
     if (typeof value !== "string" || NO_WORDS.test(value)) return value;
-    return isMasked(name, value) ? stars(value) : value;
+    if (isMasked(name, value)) return stars(value);
+    // A replay loads what is kept, so an address there has to stay whole.
+    return isKept(name, element) ? value : hideInLinks(value);
   };
   return Object.fromEntries(
     Object.entries(attributes)
@@ -330,6 +333,10 @@ export function maskPrivateContent(event: eventWithTime, nodeOf: NodeOf) {
     if (!sitsIn || sitsIn.block) {
       if ("childNodes" in node) node.childNodes = [];
       return false;
+    }
+    if (read(onPage, "nodeType") === Node.DOCUMENT_NODE) {
+      const { defaultView } = onPage as Document;
+      if (defaultView) learnFrame(defaultView);
     }
     if ("attributes" in node) {
       node.attributes = maskAttributes(

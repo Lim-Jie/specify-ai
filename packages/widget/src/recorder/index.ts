@@ -1,9 +1,10 @@
 import { record } from "@rrweb/record";
 import type { eventWithTime } from "@rrweb/types";
-import { createPageRedactor, withoutPageSecrets } from "@workspace/widget-core";
+import { withoutPageSecrets } from "@workspace/widget-core";
 
 import { WIDGET_ATTRIBUTE } from "../capture-attributes.js";
 import type { PageRecording } from "./contract.js";
+import { readSecrets } from "./page-secrets.js";
 import {
   countMutations,
   markPageSessions,
@@ -79,7 +80,6 @@ export function startRecording(): PageRecording {
       marker,
       mutationsOf: countMutations,
     });
-    const pageRedactor = createPageRedactor();
     const stopRecord = record({
       emit: (emitted) => {
         maskPrivateContent(emitted, (id) => record.mirror.getNode(id));
@@ -87,7 +87,7 @@ export function startRecording(): PageRecording {
         const event = withoutWidgetTargets(
           // The meta event names the page, and rrweb makes every link whole, so
           // one to `#top` carries the page's query too.
-          withoutPageSecrets(emitted, pageRedactor()),
+          withoutPageSecrets(emitted, readSecrets()),
           isPageNode,
         );
         if (!event) return;
@@ -126,9 +126,14 @@ export function startRecording(): PageRecording {
     return {
       take() {
         buffer.tick();
+        const secrets = readSecrets();
         const candidates = buffer.copy().map((recording) => ({
           ...recording,
-          events: withPageSessionMarker(recording.events, recording.marker),
+          // Once more: a page may show a secret before it links to it.
+          events: withoutPageSecrets(
+            withPageSessionMarker(recording.events, recording.marker),
+            secrets,
+          ),
         }));
         suspended = true;
         return toRecordingFile(candidates);
