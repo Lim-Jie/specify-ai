@@ -55,7 +55,8 @@ describe("claimAccountAttempt", () => {
   });
 
   it("leaves an address emails that one client cannot use up", async () => {
-    await claim(25, () => ({ ip: IP, email: EMAIL }));
+    // More than the address gets from everyone.
+    await claim(40, () => ({ ip: IP, email: EMAIL }));
 
     expect(await claim(1, () => ({ ip: OTHER_IP, email: EMAIL }))).toBe(1);
   });
