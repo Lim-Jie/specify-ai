@@ -12,6 +12,15 @@ import { nextJsConfig } from "./next.js";
 // about the convention rules and their globs, not about type information.
 const untypedConfig = [...nextJsConfig, tseslint.configs.disableTypeChecked];
 
+// One for the whole file: building it takes longer than most of these tests.
+// The config declares the `local` plugin itself, so it is passed as-is: a
+// second `plugins` block redefining it is a flat-config error.
+const eslint = new ESLint({
+  cwd: fileURLToPath(new URL("../../apps/web/", import.meta.url)),
+  overrideConfigFile: true,
+  overrideConfig: untypedConfig,
+});
+
 const SERVICE =
   "src/app/_domains/subscription/_services/get-active-subscription.ts";
 const SCHEMA =
@@ -56,15 +65,7 @@ const CONVENTION_RULES = {
  * through ESLint's own matcher rather than by eye, because route groups keep
  * their parentheses and dynamic segments their brackets.
  */
-async function severityResolver(ruleName) {
-  // The config declares the `local` plugin itself, so it is passed as-is: a
-  // second `plugins` block redefining it is a flat-config error.
-  const eslint = new ESLint({
-    cwd: fileURLToPath(new URL("../../apps/web/", import.meta.url)),
-    overrideConfigFile: true,
-    overrideConfig: untypedConfig,
-  });
-
+function severityResolver(ruleName) {
   return async (file) => {
     const resolved = await eslint.calculateConfigForFile(file);
     const entry = resolved?.rules?.[ruleName];
@@ -84,22 +85,12 @@ function onlyEntryFor(ruleName) {
 
 /** Every message one rule reports for this source text at this path. */
 async function messagesFor(file, code, ruleId) {
-  const eslint = new ESLint({
-    cwd: fileURLToPath(new URL("../../apps/web/", import.meta.url)),
-    overrideConfigFile: true,
-    overrideConfig: untypedConfig,
-  });
   const [result] = await eslint.lintText(code, { filePath: file });
 
   return result.messages.filter((message) => message.ruleId === ruleId);
 }
 
 async function schemaPurityMessagesFor(file, code) {
-  const eslint = new ESLint({
-    cwd: fileURLToPath(new URL("../../apps/web/", import.meta.url)),
-    overrideConfigFile: true,
-    overrideConfig: untypedConfig,
-  });
   const [result] = await eslint.lintText(code, { filePath: file });
 
   return result.messages.filter(
@@ -220,7 +211,7 @@ describe("every convention rule is on", () => {
 
   it("resolves every rule to error", async () => {
     for (const [rule, file] of Object.entries(CONVENTION_RULES)) {
-      const severityFor = await severityResolver(rule);
+      const severityFor = severityResolver(rule);
 
       expect([rule, await severityFor(file)]).toEqual([rule, 2]);
     }
@@ -235,7 +226,7 @@ describe("every convention rule is on", () => {
   });
 
   it("applies to every services scope, not a migrated subset", async () => {
-    const severityFor = await severityResolver("local/services-verb-prefix");
+    const severityFor = severityResolver("local/services-verb-prefix");
 
     expect(
       await severityFor("src/app/api/v1/agent/_services/require-agent-auth.ts"),
@@ -301,9 +292,7 @@ describe("every convention rule is on", () => {
   // `"use server"`, so the rule was turned off for them. They are gone, and so
   // is the exemption.
   it("no longer exempts the role-suffixed procedure files from the server action suffix", async () => {
-    const severityFor = await severityResolver(
-      "local/require-server-action-suffix",
-    );
+    const severityFor = severityResolver("local/require-server-action-suffix");
 
     expect(
       await severityFor(
@@ -322,11 +311,6 @@ describe("require-service-output-type", () => {
     "src/app/(authenticated)/(project)/inbox/_features/kanban/kanban-card.client.tsx";
 
   async function messagesFor(file, code) {
-    const eslint = new ESLint({
-      cwd: fileURLToPath(new URL("../../apps/web/", import.meta.url)),
-      overrideConfigFile: true,
-      overrideConfig: untypedConfig,
-    });
     const [result] = await eslint.lintText(code, { filePath: file });
 
     return result.messages.filter((message) => message.ruleId === RULE);
@@ -371,7 +355,7 @@ describe("services-no-bare-error", () => {
   });
 
   it("resolves to error for a service in every scope", async () => {
-    const severityFor = await severityResolver("local/services-no-bare-error");
+    const severityFor = severityResolver("local/services-no-bare-error");
 
     expect(await severityFor(SERVICE)).toBe(2);
     expect(
@@ -383,7 +367,7 @@ describe("services-no-bare-error", () => {
   // reaches it. What is left in the server folder is infrastructure, and its
   // bare `throw new Error(` sites stay as they are (ADR 0012).
   it("does not reach the server folder", async () => {
-    const severityFor = await severityResolver("local/services-no-bare-error");
+    const severityFor = severityResolver("local/services-no-bare-error");
 
     expect(
       await severityFor("src/server/auth/config/email-and-password.tsx"),
@@ -399,11 +383,6 @@ describe("services-verb-prefix", () => {
   const INTEGRATION = "src/app/_domains/integration/_services";
 
   async function verbMessagesFor(file) {
-    const eslint = new ESLint({
-      cwd: fileURLToPath(new URL("../../apps/web/", import.meta.url)),
-      overrideConfigFile: true,
-      overrideConfig: untypedConfig,
-    });
     const [result] = await eslint.lintText(`export function anything() {}\n`, {
       filePath: file,
     });
@@ -525,11 +504,6 @@ describe("the server folder import lock", () => {
   const BARREL = "@/app/_domains/subscription";
 
   async function restrictedImportsFor(file, specifier) {
-    const eslint = new ESLint({
-      cwd: fileURLToPath(new URL("../../apps/web/", import.meta.url)),
-      overrideConfigFile: true,
-      overrideConfig: untypedConfig,
-    });
     const [result] = await eslint.lintText(
       `import x from "${specifier}";\nexport default x;\n`,
       { filePath: file },
@@ -637,11 +611,6 @@ describe("no-client-import-of-server-folder", () => {
   const RULE = "local/no-client-import-of-server-folder";
 
   async function serverFolderMessagesFor(file, specifier) {
-    const eslint = new ESLint({
-      cwd: fileURLToPath(new URL("../../apps/web/", import.meta.url)),
-      overrideConfigFile: true,
-      overrideConfig: untypedConfig,
-    });
     const [result] = await eslint.lintText(
       `"use client";\nimport { x } from "${specifier}";\nexport const y = x;\n`,
       { filePath: file },
@@ -685,11 +654,6 @@ describe("the layer import table", () => {
   const RULE = "local/no-cross-layer-import";
 
   async function layerMessagesFor(file, code) {
-    const eslint = new ESLint({
-      cwd: fileURLToPath(new URL("../../apps/web/", import.meta.url)),
-      overrideConfigFile: true,
-      overrideConfig: untypedConfig,
-    });
     const [result] = await eslint.lintText(code, { filePath: file });
 
     return result.messages.filter((message) => message.ruleId === RULE);
@@ -1201,11 +1165,6 @@ describe("no-raw-tailwind-colors", () => {
   const MOCK_SCREEN = `const Mock = () => <span className="bg-zinc-800 text-red-500" />;\n`;
 
   async function rawColorWarningsFor(file, source = MOCK_SCREEN) {
-    const eslint = new ESLint({
-      cwd: fileURLToPath(new URL("../../apps/web/", import.meta.url)),
-      overrideConfigFile: true,
-      overrideConfig: untypedConfig,
-    });
     const [result] = await eslint.lintText(source, { filePath: file });
 
     return result.messages.filter(
@@ -1255,7 +1214,7 @@ describe("no-relative-test-mock", () => {
     expect(entry.files).toEqual(["**/*.test.{ts,tsx}"]);
     expect(entry.rules[RULE]).toBe("error");
 
-    const severityFor = await severityResolver(RULE);
+    const severityFor = severityResolver(RULE);
 
     expect(await severityFor(SERVICE_TEST)).toBe(2);
     expect(await severityFor(SERVICE)).toBeUndefined();
@@ -1299,11 +1258,6 @@ describe("no-relative-test-mock", () => {
   // A naming-shaped rule rather than a boundary one: the exception is a
   // comment a reviewer reads in the diff, not an entry in this file.
   it("is disableable with a reason", async () => {
-    const eslint = new ESLint({
-      cwd: fileURLToPath(new URL("../../apps/web/", import.meta.url)),
-      overrideConfigFile: true,
-      overrideConfig: untypedConfig,
-    });
     const [result] = await eslint.lintText(
       `import { vi } from "vitest";\n// eslint-disable-next-line ${RULE} -- a reviewed one-off\nvi.mock("./sibling", () => ({}));\n`,
       { filePath: SERVICE_TEST },
@@ -1333,7 +1287,7 @@ describe("the style rules", () => {
 
       expect([rule, entry.files]).toEqual([rule, ["**/src/**/*.{ts,tsx}"]]);
 
-      const severityFor = await severityResolver(rule);
+      const severityFor = severityResolver(rule);
 
       expect([rule, await severityFor(FEATURE)]).toEqual([rule, 2]);
       expect([rule, await severityFor(SERVICE)]).toEqual([rule, 2]);
@@ -1464,7 +1418,7 @@ describe("no-restricted-patterns", () => {
 
     expect(entry.files).toEqual(["**/src/**/*.{ts,tsx}"]);
 
-    const severityFor = await severityResolver(RULE);
+    const severityFor = severityResolver(RULE);
 
     expect(await severityFor(FEATURE)).toBe(2);
     expect(await severityFor(SERVICE)).toBe(2);
@@ -1575,7 +1529,7 @@ describe("no-em-dash-in-copy", () => {
 
     expect(entry.files).toEqual(["**/src/**/*.{ts,tsx}"]);
 
-    const severityFor = await severityResolver(RULE);
+    const severityFor = severityResolver(RULE);
 
     expect(await severityFor(FEATURE)).toBe(2);
     expect(await severityFor(SERVICE)).toBe(2);
@@ -1639,11 +1593,6 @@ describe("the disable comment policy", () => {
   const FILE = "src/app/_domains/subscription/_features/plan-card.tsx";
 
   async function lintDirective(code) {
-    const eslint = new ESLint({
-      cwd: fileURLToPath(new URL("../../apps/web/", import.meta.url)),
-      overrideConfigFile: true,
-      overrideConfig: untypedConfig,
-    });
     const [result] = await eslint.lintText(code, { filePath: FILE });
 
     return result.messages;
@@ -1722,11 +1671,6 @@ describe("the disable comment policy", () => {
   // The layer import table is a boundary too: a row is lifted by a named
   // allowlist entry in `next.js`, not by the module the row guards.
   it("reports a directive targeting the layer import table", async () => {
-    const eslint = new ESLint({
-      cwd: fileURLToPath(new URL("../../apps/web/", import.meta.url)),
-      overrideConfigFile: true,
-      overrideConfig: untypedConfig,
-    });
     const [result] = await eslint.lintText(
       `// eslint-disable-next-line local/no-cross-layer-import -- just this once\nimport { prisma } from "@workspace/db";\nexport const y = prisma;\n`,
       { filePath: "src/app/(authenticated)/_features/plan-card.tsx" },
