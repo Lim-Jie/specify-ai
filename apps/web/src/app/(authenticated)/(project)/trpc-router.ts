@@ -13,6 +13,10 @@ import { protectedProcedure, router } from "@/server/trpc/trpc";
 import { headers } from "next/headers";
 import { addFeedbackComment } from "./inbox/_services/add-feedback-comment";
 import { AddFeedbackCommentSchema } from "./inbox/_services/add-feedback-comment.schema";
+import { addFeedbackLink } from "./inbox/_services/add-feedback-link";
+import { AddFeedbackLinkSchema } from "./inbox/_services/add-feedback-link.schema";
+import { deleteFeedbackLink } from "./inbox/_services/delete-feedback-link";
+import { DeleteFeedbackLinkSchema } from "./inbox/_services/delete-feedback-link.schema";
 import { deleteOwnFeedbackComment } from "./inbox/_services/delete-own-feedback-comment";
 import { DeleteOwnFeedbackCommentSchema } from "./inbox/_services/delete-own-feedback-comment.schema";
 import { getFeedbackTimeline } from "./inbox/_services/get-feedback-timeline";
@@ -488,6 +492,24 @@ export const projectsRouter = router({
         deleteOwnFeedbackComment({
           feedbackId: input.feedbackId,
           commentId: input.commentId,
+          userId: ctx.session.user.id,
+        }),
+      ),
+    addLink: protectedProcedure
+      .input(AddFeedbackLinkSchema)
+      .mutation(({ input, ctx }) =>
+        addFeedbackLink({
+          feedbackId: input.feedbackId,
+          url: input.url,
+          userId: ctx.session.user.id,
+        }),
+      ),
+    deleteLink: protectedProcedure
+      .input(DeleteFeedbackLinkSchema)
+      .mutation(({ input, ctx }) =>
+        deleteFeedbackLink({
+          feedbackId: input.feedbackId,
+          linkId: input.linkId,
           userId: ctx.session.user.id,
         }),
       ),

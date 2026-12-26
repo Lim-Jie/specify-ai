@@ -23,6 +23,7 @@ export const ALL_AGENT_SCOPES = [
   "feedbacks:read",
   "feedbacks:create",
   "feedbacks:update_status",
+  "feedbacks:link",
 ];
 
 const TOKEN_HASH = crypto
@@ -57,6 +58,7 @@ export const agentApiPrisma = {
     updateManyAndReturn: vi.fn(),
   },
   feedbackStatusChange: { createManyAndReturn: vi.fn() },
+  feedbackLink: { count: vi.fn(), upsert: vi.fn() },
   reviewer: {
     findFirst: vi.fn(),
     findMany: vi.fn(),

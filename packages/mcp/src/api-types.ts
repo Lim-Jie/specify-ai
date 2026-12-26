@@ -230,6 +230,13 @@ export type UpdateStatusResponse = {
   updatedAt: string;
 };
 
+export type LinkFeedbackResponse = {
+  feedbackId: string;
+  provider: string;
+  /** The address as it is stored: without a query or a fragment. */
+  url: string;
+};
+
 export type CreateFeedbackInput = {
   comment: string;
   pageUrl: string;

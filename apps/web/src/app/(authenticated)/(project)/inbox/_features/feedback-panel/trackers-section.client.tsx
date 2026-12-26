@@ -1,6 +1,7 @@
 "use client";
 
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
+import { AttachedGitHubLinks } from "./attached-github-links.client";
 import { GitHubIssueBadge } from "./github-issue-badge.client";
 import { JiraIssueBadge } from "./jira-issue-badge.client";
 import { LinearIssueBadge } from "./linear-issue-badge.client";
@@ -19,6 +20,7 @@ type TrackersSectionProps = {
   linearIssueLink: FeedbackItem["linearIssueLink"];
   jiraIssueLink: FeedbackItem["jiraIssueLink"];
   trelloIssueLink: FeedbackItem["trelloIssueLink"];
+  links: FeedbackItem["links"];
 };
 
 export function TrackersSection({
@@ -32,8 +34,10 @@ export function TrackersSection({
   linearIssueLink,
   jiraIssueLink,
   trelloIssueLink,
+  links,
 }: TrackersSectionProps) {
-  const showGitHub = hasGitHubLink || githubIssueLink !== null;
+  const showGitHub =
+    hasGitHubLink || githubIssueLink !== null || links.length > 0;
   const showLinear = hasLinearLink || linearIssueLink !== null;
   const showJira = hasJiraLink || jiraIssueLink !== null;
   const showTrello = hasTrelloLink || trelloIssueLink !== null;
@@ -54,6 +58,11 @@ export function TrackersSection({
             projectId={projectId}
           />
         )}
+        <AttachedGitHubLinks
+          feedbackId={feedbackId}
+          issueLink={githubIssueLink}
+          links={links}
+        />
         {showLinear && (
           <LinearIssueBadge
             issueLink={linearIssueLink}
