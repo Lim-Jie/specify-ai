@@ -7,6 +7,7 @@
     "db:gen": "prisma generate",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test *.test.ts",
+    "clean:page-secrets": "tsx scripts/clean-page-secrets.ts",
     "db:seed": "dotenv -e .env.local -- npx prisma db seed",
     "db:pull": "dotenv -e .env.local -- npx prisma db pull",
     "migrate:dev": "npx prisma migrate dev",
