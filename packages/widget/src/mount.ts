@@ -2,7 +2,7 @@ import {
   createDiagnosticsRecorder,
   FEEDBACK_ADDED_EVENT,
   isSamePage,
-  readPageRedactor,
+  readPageSecrets,
   watchPageAddress,
 } from "@workspace/widget-core";
 import type {
@@ -152,7 +152,7 @@ export function mountWidget({
   if (options.captureRecording) {
     void loadRecorder?.().then((module) => {
       if (module && !destroyed) {
-        recording = module.startRecording(readPageRedactor);
+        recording = module.startRecording(readPageSecrets);
       }
     });
   }

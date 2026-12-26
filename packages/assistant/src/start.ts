@@ -2,15 +2,15 @@ import {
   DEFAULT_LABELS,
   DEFAULT_WIDGET_POSITION,
   fetchApi,
-  readPageRedactor,
+  readPageSecrets,
   SpecifyClient,
   WIDGET_POSITIONS,
 } from "@workspace/widget-core";
 import type {
   DiagnosticTrail,
   FeedbackItem,
+  KnownSecret,
   WidgetPosition,
-  PageRedactor,
 } from "@workspace/widget-core";
 import { hasOpenPin, openAccess } from "@workspace/widget/internal";
 import type {
@@ -51,7 +51,7 @@ export type AssistantInput = {
    * The Widget's: it knows the addresses the page had before the voice file
    * came. Absent from an older first file too.
    */
-  readPageRedactor?: () => PageRedactor | null;
+  readPageSecrets?: () => KnownSecret[];
 };
 
 export type Assistant = {
@@ -195,7 +195,7 @@ function offerAssistant({
           settings,
           widget: onPage,
           readDiagnosticTrail: onPage.readDiagnosticTrail,
-          readPageRedactor,
+          readPageSecrets,
         });
         press(assistant);
       } catch (error) {

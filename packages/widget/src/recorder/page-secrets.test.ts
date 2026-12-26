@@ -100,9 +100,11 @@ it("hides the secrets of the page, of its frames and of its links together", asy
 });
 
 it("hides what the Widget knew before the recorder came", async () => {
-  const { hide, watchPage } = await load();
-  watchPage(() => (text) => text.replaceAll(SECRET, "[redacted]"));
+  const { hide, knownSecrets, watchPage } = await load();
+  watchPage(() => [[SECRET, "[redacted]"]]);
   expect(hide(`Code ${SECRET}`)).toBe("Code [redacted]");
+  // For the next page too, which nobody else tells.
+  expect(knownSecrets()).toEqual([[SECRET, "[redacted]"]]);
 });
 
 it("hides what an earlier page of the same Recording knew", async () => {
@@ -120,6 +122,23 @@ it("hides what an earlier page of the same Recording knew", async () => {
     { text: "[redacted] [redacted]" },
     { text: "Next" },
   ]);
+});
+
+it("looks for the secrets an earlier page left in time, however many", async () => {
+  const { hideKnownSecrets } = await load();
+  const events = Array.from({ length: 50_000 }, (_, id) => ({
+    text: `row ${id} says "${SECRET}"`,
+  }));
+  const texts = [
+    // Both ways it is written, as `knownSecrets` has them.
+    `"${SECRET}"`,
+    `\\"${SECRET}\\"`,
+    ...Array.from({ length: 1_000 }, (_, at) => `${at}-c81e728d9d4c`),
+  ];
+  const secrets = texts.map((text): [string, string] => [text, "[redacted]"]);
+  expect(hideKnownSecrets(events, secrets).at(-1)).toEqual({
+    text: "row 49999 says [redacted]",
+  });
 });
 
 it("still knows the secret of the page among many links that have one", async () => {

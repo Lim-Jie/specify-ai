@@ -44,7 +44,7 @@ describe("watchPageAddress", () => {
 
     const { hidePageSecrets, readPageRedactor, watchPageAddress } =
       await load();
-    watchPageAddress(first.readPageRedactor);
+    watchPageAddress(first.readPageSecrets);
     expect(hidePageSecrets(`Code ${SECRET}`)).toBe("Code [redacted]");
     expect(readPageRedactor()?.(SECRET)).toBe("[redacted]");
   });

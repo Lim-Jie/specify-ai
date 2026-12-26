@@ -5,10 +5,10 @@ import {
   isSecretInWords,
   joinRedactors,
   redactAddresses,
-  replaceEach,
+  redactorOf,
   withoutPageSecrets,
 } from "@workspace/widget-core";
-import type { KnownSecret, PageRedactor } from "@workspace/widget-core";
+import type { KnownSecret } from "@workspace/widget-core";
 
 // Hides the secrets of page addresses in a Recording: those of the page and its
 // frames, and those a link to another page holds.
@@ -16,13 +16,13 @@ import type { KnownSecret, PageRedactor } from "@workspace/widget-core";
 const pages = createPageRedactor();
 // Apart from the page's own, which any number of links must not push out.
 const links = createAddressRedactor();
-let readEarlier: (() => PageRedactor | null) | undefined;
+let readEarlier: (() => KnownSecret[]) | undefined;
 
 /**
  * Learns every address of the page from now on, until the function it returns is
- * called. `earlier` answers with what hides the secrets of those it had before.
+ * called. `earlier` answers with the secrets of those it had before.
  */
-export function watchPage(earlier?: () => PageRedactor | null) {
+export function watchPage(earlier?: () => KnownSecret[]) {
   readEarlier = earlier;
   pages.watch();
   return pages.stop;
@@ -32,7 +32,11 @@ export function watchPage(earlier?: () => PageRedactor | null) {
 export const watchFrame = (view: Window) => pages.watch(view);
 
 /** Every secret known by now, for a page that sends the Recording later. */
-export const knownSecrets = () => [...pages.known(), ...links.known()];
+export const knownSecrets = () => [
+  ...(readEarlier?.() ?? []),
+  ...pages.known(),
+  ...links.known(),
+];
 
 const learnLink = hideEscaped((address) =>
   // A parameter of a link may hold an email address or a plain word, which the
@@ -52,17 +56,30 @@ export const hideInAttribute = (value: string, learns: boolean) =>
 const LOADED = /^(src|srcset|poster|background)$/;
 const LOADED_BY_STYLE = /(url\([^()]*\))/;
 
+/** Those of `known` that stand in `value`: each one costs time in every text. */
+function findIn(value: unknown, known: KnownSecret[]) {
+  if (known.length === 0) return known;
+  const json = JSON.stringify(value);
+  return known.filter(([text]) => {
+    const written = JSON.stringify(text).slice(1, -1);
+    return json.includes(text) || (written !== text && json.includes(written));
+  });
+}
+
 /**
  * Events without what repeats a secret known by now. A page may show one before
  * the link or the address that has it, so they are hidden once more before they
  * leave. `earlier` are the secrets known to the pages before this one.
  */
 export function hideKnownSecrets<T>(events: T, earlier: KnownSecret[] = []) {
-  const hideInPage = joinRedactors(readEarlier?.() ?? null, pages.redactor());
+  const hideInPage = joinRedactors(
+    redactorOf(readEarlier?.() ?? []),
+    pages.redactor(),
+  );
   const safe = withoutPageSecrets(events, hideInPage);
   const hideLinked = joinRedactors(
     links.redactor(),
-    earlier.length > 0 ? replaceEach(earlier) : null,
+    redactorOf(findIn(safe, earlier)),
   );
   if (!hideLinked) return safe;
   return withoutPageSecrets(safe, hideLinked, (text, name) =>

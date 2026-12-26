@@ -72,7 +72,7 @@ export {
   createAddressRedactor,
   createPageRedactor,
   joinRedactors,
-  replaceEach,
+  redactorOf,
   withoutPageSecrets,
 } from "./diagnostics/page-redactor.js";
 export type { KnownSecret, PageRedactor } from "./diagnostics/page-redactor.js";
@@ -113,6 +113,7 @@ export {
   hidePageSecrets,
   readAttributeWithoutSecret,
   readPageRedactor,
+  readPageSecrets,
   watchPageAddress,
 } from "./utils/page-secrets.js";
 export {

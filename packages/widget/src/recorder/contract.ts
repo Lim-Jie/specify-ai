@@ -4,9 +4,9 @@ import type {
   DiagnosticTrail,
   DiagnosticsRecorder,
   FeedbackClient,
+  KnownSecret,
   NarratedRecordingData,
   NarratedRecordingUploadResult,
-  PageRedactor,
 } from "@workspace/widget-core";
 
 /** A Recording's file, ready to upload, with what travels beside it. */
@@ -216,12 +216,10 @@ export type NarratedHeld =
 
 export type RecorderModule = {
   /**
-   * `readPageRedactor` is the Widget's: it knows the addresses the page had
+   * `readPageSecrets` is the Widget's: it knows the addresses the page had
    * before this file came.
    */
-  startRecording: (
-    readPageRedactor?: () => PageRedactor | null,
-  ) => PageRecording;
+  startRecording: (readPageSecrets?: () => KnownSecret[]) => PageRecording;
   /** Requests the microphone, then records the page through `page`. */
   startNarratedRecording: (
     page: PageRecording,

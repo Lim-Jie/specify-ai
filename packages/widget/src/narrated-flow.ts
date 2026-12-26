@@ -1,4 +1,4 @@
-import { getBrowserInfo, readPageRedactor } from "@workspace/widget-core";
+import { getBrowserInfo, readPageSecrets } from "@workspace/widget-core";
 import type {
   DiagnosticsRecorder,
   FeedbackClient,
@@ -264,7 +264,7 @@ export function createNarratedFlow({
   // Recording's rrweb instance when it runs, else one of its own.
   function pageFor(module: RecorderModule) {
     const automatic = host.pageRecording();
-    const page = automatic ?? module.startRecording(readPageRedactor);
+    const page = automatic ?? module.startRecording(readPageSecrets);
     return { page, onDemand: page === automatic ? null : page };
   }
 

@@ -4,7 +4,7 @@ import { stubPage } from "../test-page.js";
 import {
   createAddressRedactor,
   createPageRedactor,
-  replaceEach,
+  redactorOf,
   withoutPageSecrets,
 } from "./page-redactor.js";
 
@@ -75,6 +75,17 @@ describe("createPageRedactor", () => {
       `https://app.example/callback?code=${SECRET}`,
     );
     expect(createPageRedactor().redactor()?.(SECRET)).toBe("[redacted]");
+  });
+
+  it("knows the secret of a page that has a `performance` of its own", () => {
+    const getEntriesByType = () => {
+      throw new Error("Not the browser's");
+    };
+    const performance = { getEntriesByType };
+    stubPage(`https://app.example/reset?token=${SECRET}`, { performance });
+    const { redactor, watch } = createPageRedactor();
+    watch();
+    expect(redactor()?.(SECRET)).toBe("[redacted]");
   });
 
   it.each(["48210573", "sunflower"])(
@@ -292,10 +303,11 @@ describe("createAddressRedactor", () => {
   it("tells what it knows, so another page can hide the same", () => {
     const addresses = createAddressRedactor();
     addresses.learn(`/invite?token=${SECRET}`);
-    const elsewhere = replaceEach(addresses.known());
-    expect(elsewhere(`${SECRET} at /invite?token=${SECRET}`)).toBe(
+    const elsewhere = redactorOf(addresses.known());
+    expect(elsewhere?.(`${SECRET} at /invite?token=${SECRET}`)).toBe(
       "[redacted] at /invite?token=%5Bredacted%5D",
     );
+    expect(redactorOf([])).toBeNull();
   });
 
   it("has nothing to do for addresses without a secret", () => {

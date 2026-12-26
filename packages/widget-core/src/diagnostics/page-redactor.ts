@@ -22,7 +22,7 @@ export type KnownSecret = [from: string, to: string];
 
 type Replacer = (known: KnownSecret[]) => PageRedactor;
 
-export const replaceEach: Replacer = (known) => {
+const replaceEach: Replacer = (known) => {
   // The longest first: a secret, or a query, may begin with another one.
   known.sort(([a], [b]) => b.length - a.length);
   return (text) => {
@@ -31,6 +31,10 @@ export const replaceEach: Replacer = (known) => {
     return safe;
   };
 };
+
+/** What hides these, or null when there are none. */
+export const redactorOf = (known: KnownSecret[]) =>
+  known.length > 0 ? replaceEach([...known]) : null;
 
 /** Says which values are the secret wherever they stand. */
 type IsAlone = (value: string) => boolean;
@@ -98,25 +102,25 @@ export function createPageRedactor(isAlone?: IsAlone) {
   let watched = new WeakSet<History>();
   let watching = new AbortController();
 
-  function read(view: Window) {
-    const { href } = view.location;
-    if (href === knownHrefs.get(view)) return;
-    knownHrefs.set(view, href);
-    // The site may have taken the secret off its address before we started. And
-    // it may have put a `performance` of its own in place, which must not stop us.
-    const performance: Partial<Performance> = view.performance;
-    const [load] = performance.getEntriesByType?.("navigation") ?? [];
-    if (load) learn(load.name, isAlone);
-    learn(href, isAlone);
-  }
-
-  /** Runs `step` where nothing of ours may stand in the way of the site. */
+  /** Runs `step`, which reads what a site may have replaced by its own. */
   function attempt(step: () => void) {
     try {
       step();
     } catch {
-      // The addresses between two calls of `redactor` are missed.
+      // What it would have learned is missed.
     }
+  }
+
+  function read(view: Window) {
+    const { href } = view.location;
+    if (href === knownHrefs.get(view)) return;
+    // The site may have taken the secret off its address before we started.
+    attempt(() => {
+      const [load] = view.performance.getEntriesByType("navigation");
+      if (load) learn(load.name, isAlone);
+    });
+    learn(href, isAlone);
+    knownHrefs.set(view, href);
   }
 
   /** Without the Navigation API: the history as the site calls it. */

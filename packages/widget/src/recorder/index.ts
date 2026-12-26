@@ -65,9 +65,9 @@ export { sendNarratedRecording } from "./narrated-upload.js";
  * a recorder that cannot start leaves the page as it was.
  */
 export const startRecording: RecorderModule["startRecording"] = (
-  readPageRedactor,
+  readPageSecrets,
 ) => {
-  const stopWatching = watchPage(readPageRedactor);
+  const stopWatching = watchPage(readPageSecrets);
   try {
     // From the Selection to the end of comment mode: the events of that time
     // are dropped, and a full snapshot on resume makes up for them.
