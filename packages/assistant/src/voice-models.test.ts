@@ -24,12 +24,15 @@ afterEach(() => {
 });
 
 describe("fetchVoiceModels", () => {
-  it("asks the dashboard as the Reviewer of the project", async () => {
+  it("asks the dashboard as the Reviewer, without the address of the page", async () => {
     const fetchDouble = answer(JSON.stringify(OFFERED));
     expect(await fetchVoiceModels(CALLER)).toEqual(OFFERED);
     expect(fetchDouble).toHaveBeenCalledExactlyOnceWith(
       "https://hub.test/api/v1/voice/models",
-      { headers: { "X-API-Key": "proj_1", "X-Reviewer-Token": "tok_1" } },
+      {
+        headers: { "X-API-Key": "proj_1", "X-Reviewer-Token": "tok_1" },
+        referrerPolicy: "strict-origin",
+      },
     );
   });
 

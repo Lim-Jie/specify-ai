@@ -32,6 +32,8 @@ export async function fetchVoiceModels({
 }: Caller): Promise<VoiceModels | null> {
   const response = await fetch(`${apiOrigin}/api/v1/voice/models`, {
     headers: { "X-API-Key": projectId, "X-Reviewer-Token": reviewerToken },
+    // The page's address can hold a secret, whatever policy the site has.
+    referrerPolicy: "strict-origin",
   }).catch(() => null);
   if (response?.status === 403 || response?.status === 404) return null;
   const body: unknown = response?.ok
