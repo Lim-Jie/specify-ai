@@ -9,6 +9,7 @@ import {
 } from "@/app/_domains/voice/_helpers/format-usage";
 import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { CONSOLE_GRID } from "../_components/console-grid";
 import type { ListProjectSummariesOutput } from "../_services/list-project-summaries";
 
 type Project = ListProjectSummariesOutput[number];
@@ -22,7 +23,7 @@ export function ProjectCards({ projects }: ProjectCardsProps) {
   const router = useRouter();
 
   return (
-    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className={CONSOLE_GRID}>
       {projects.map((project) => (
         <li key={project.id}>
           <ProjectCard
