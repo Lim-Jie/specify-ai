@@ -9,29 +9,25 @@ class FakeMicrophone {
   isOpen = true;
   isMuted = false;
   isPaused = false;
+  isPublished = false;
+  /** Whether a sound in the room could have left the browser at any time. */
+  wasHeard = false;
 
-  /** Whether a sound in the room would leave the browser. */
   get isHeard() {
-    return this.isOpen && !this.isMuted && !this.isPaused;
+    return this.isOpen && this.isPublished && !this.isMuted && !this.isPaused;
   }
 
-  mute() {
-    this.isMuted = true;
+  change(change: Partial<Pick<this, "isMuted" | "isPaused" | "isPublished">>) {
+    Object.assign(this, change);
+    this.wasHeard ||= this.isHeard;
     return Promise.resolve();
   }
 
+  mute = () => this.change({ isMuted: true });
+  pauseUpstream = () => this.change({ isPaused: true });
+  resumeUpstream = () => this.change({ isPaused: false });
   stop() {
     this.isOpen = false;
-  }
-
-  pauseUpstream() {
-    this.isPaused = true;
-    return Promise.resolve();
-  }
-
-  resumeUpstream() {
-    this.isPaused = false;
-    return Promise.resolve();
   }
 }
 
@@ -60,19 +56,15 @@ vi.mock("livekit-client", async (importOriginal) => {
       },
       publishTrack: (microphone: FakeMicrophone) => {
         this.#published = microphone;
-        return Promise.resolve();
+        return microphone.change({ isPublished: true });
       },
-      setMicrophoneEnabled: (enabled: boolean) => {
+      setMicrophoneEnabled: async (enabled: boolean) => {
         const microphone = this.#published;
-        if (!microphone || microphone.isMuted === !enabled) {
-          return Promise.resolve();
-        }
-        microphone.isMuted = !enabled;
-        if (this.#options?.publishDefaults?.stopMicTrackOnMute) {
-          microphone.stop();
-          if (enabled) this.#published = this.#open();
-        }
-        return Promise.resolve();
+        if (!microphone || microphone.isMuted === !enabled) return;
+        await microphone.change({ isMuted: !enabled });
+        if (!this.#options?.publishDefaults?.stopMicTrackOnMute) return;
+        microphone.stop();
+        if (enabled) this.#published = this.#open();
       },
     };
 
@@ -176,7 +168,7 @@ describe("the microphone", () => {
     await Promise.all([unmuted, muted]);
 
     expect(microphones()).toHaveLength(1);
-    expect(microphones()[0]?.isHeard).toBe(false);
+    expect(microphones()[0]?.wasHeard).toBe(false);
     expect(shown.at(-1)).toBe("muted");
   });
 

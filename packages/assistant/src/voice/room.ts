@@ -217,14 +217,15 @@ export async function joinRoom({
    * voice.
    */
   async function switchMicrophone() {
-    const muted = wantsMuted;
     try {
       // Muted from the start: the browser is not asked until it is needed.
-      if (!muted && !findMicrophone()) await publishMicrophone();
+      if (!wantsMuted && !findMicrophone()) await publishMicrophone();
+      if (!wantsMuted) await findMicrophone()?.resumeUpstream();
+      // Read only now: it may have been muted during the steps above, and the
+      // next one lets sound out.
+      const muted = wantsMuted;
       await room.localParticipant.setMicrophoneEnabled(!muted);
-      const microphone = findMicrophone();
-      if (muted) await microphone?.pauseUpstream();
-      else await microphone?.resumeUpstream();
+      if (muted) await findMicrophone()?.pauseUpstream();
       if (muted === wantsMuted) onMicrophone(muted ? "muted" : "on");
     } catch (error) {
       console.warn("[specify] the microphone is not available:", error);
