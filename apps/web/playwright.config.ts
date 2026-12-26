@@ -53,6 +53,7 @@ export default defineConfig({
     {
       name: "firefox",
       testMatch: [
+        "ai-view.spec.ts",
         "widget.spec.ts",
         "widget-screenshot.spec.ts",
         "recording-player*.spec.ts",

@@ -440,4 +440,44 @@ describe("the changes of the comments on the board", () => {
     expect(document.querySelectorAll("#cart")).toHaveLength(1);
     expect(pick("#many").textContent).toBe("OneTwo");
   });
+
+  describe("with an element moved out of a list the site still draws", () => {
+    const list = () => pick("nav");
+    const order = () => [...list().children].map((item) => item.id).join(" ");
+    let cart: Element;
+
+    beforeEach(() => {
+      cart = pick("#cart");
+      trials.try(
+        [{ kind: "move", ref: "cart", place: "first_in", target: "many" }],
+        document,
+        find,
+      );
+    });
+
+    it("lets the site take the element away", () => {
+      expect(list().removeChild(cart)).toBe(cart);
+      expect(cart.isConnected).toBe(false);
+      trials.undo("all");
+      expect(order()).toBe("shop about");
+      expect(pick("#many").textContent).toBe("OneTwo");
+    });
+
+    it("lets the site put another one before it", () => {
+      const added = document.createElement("a");
+      added.id = "blog";
+      list().insertBefore(added, cart);
+      trials.undo("all");
+      expect(order()).toBe("shop about blog cart");
+    });
+
+    it("lets the site give it a new place", () => {
+      list().insertBefore(cart, pick("#shop"));
+      expect(cart.parentElement).toBe(pick("#many"));
+      trials.undo("all");
+      expect(order()).toBe("cart shop about");
+      list().appendChild(cart);
+      expect(order()).toBe("shop about cart");
+    });
+  });
 });
