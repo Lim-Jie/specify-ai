@@ -1,4 +1,4 @@
-import { hidePageSecrets } from "./page-words.js";
+import { hidePageSecrets } from "./page-secrets.js";
 import { hasPrivateName, MASKED, readPublicText } from "./private-text.js";
 import type { SelectorStrategies } from "./selector.js";
 
@@ -59,13 +59,13 @@ const squash = (text: string) => text.replace(/\s+/g, " ").trim();
  * with nothing to say or only private text, needs only the tag.
  */
 export function fitsDescription(element: Element, description: string) {
-  // A comment saved before the page's secrets were hidden describes it with them.
+  // Both without them, so a description fits whichever way it was saved.
   const comparable = (text: string) => squash(hidePageSecrets(text, element));
   const wanted = comparable(description);
   return (
     wanted === element.tagName.toLowerCase() ||
     wanted === comparable(describeElement(element)) ||
-    // The same for private text.
+    // Or with the label as the page reads.
     wanted === comparable(describeElement(element, rawLabelOf(element)))
   );
 }

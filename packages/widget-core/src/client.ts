@@ -1,7 +1,7 @@
 import { withoutPageSecrets } from "./diagnostics/page-redactor.js";
 import { redactUrl } from "./diagnostics/redact.js";
 import { fetchApi } from "./fetch-api.js";
-import { hidePageSecrets } from "./utils/page-words.js";
+import { readPageRedactor } from "./utils/page-secrets.js";
 import type {
   AccessResult,
   CreateFeedbackData,
@@ -24,9 +24,10 @@ const RESOURCE_LIMIT_EXCEEDED = "RESOURCE_LIMIT_EXCEEDED";
 const INVALID_PIN = "INVALID_PIN";
 
 // What a Reviewer writes and what is read on the page may repeat the secret of
-// the page's address. That leaves without it, so only here is it known.
+// the page's address. The address is sent with its secret hidden, so the server
+// cannot find what repeats it.
 const toJson = (data: object) =>
-  JSON.stringify(withoutPageSecrets(data, (text) => hidePageSecrets(text)));
+  JSON.stringify(withoutPageSecrets(data, readPageRedactor()));
 
 export type ClientOptions = {
   apiKey: string;
@@ -223,8 +224,8 @@ export class SpecifyClient implements FeedbackClient {
   /**
    * Sends a narrated Recording and its Feedback in one atomic request
    * (ADR-0029). `XMLHttpRequest` rather than `fetch`, which reports no upload
-   * progress, except where it would name an address with a secret. Never
-   * rejects: every ending is a result.
+   * progress, except where it would name an address with a secret: there
+   * `onProgress` is told null. Never rejects: every ending is a result.
    */
   sendNarratedRecording(
     { recordingId, data, events, audio }: NarratedRecordingUpload,
@@ -243,6 +244,7 @@ export class SpecifyClient implements FeedbackClient {
 
     // `XMLHttpRequest` follows the site's own referrer policy.
     if (redactUrl(window.location.href) !== window.location.href) {
+      onProgress?.(null);
       return fetchApi(url, {
         method: "POST",
         headers: this.headers(reviewerToken),

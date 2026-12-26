@@ -1,5 +1,5 @@
 import { fitsDescription } from "./element-context.js";
-import { hidePageSecrets, readStableAttribute } from "./page-words.js";
+import { hidePageSecrets, readAttributeWithoutSecret } from "./page-secrets.js";
 import { hasPrivateName } from "./private-text.js";
 
 export type SelectorStrategies = {
@@ -126,7 +126,7 @@ export function isGeneratedId(id: string) {
 
 /** The id of an element when a selector may use it: one that stays, and is no secret. */
 export function readStableId(element: Element) {
-  const id = readStableAttribute(element, "id");
+  const id = readAttributeWithoutSecret(element, "id");
   return id && !isGeneratedId(id) ? id : null;
 }
 
@@ -201,10 +201,10 @@ export function generateSelectors(el: Element): {
   const strategies: SelectorStrategies = {};
   // A selector is sent with the comment, and these two hold text of the page.
   const readName = (attribute: "placeholder" | "aria-label") =>
-    hasPrivateName(el) ? null : readStableAttribute(el, attribute);
+    hasPrivateName(el) ? null : readAttributeWithoutSecret(el, attribute);
 
   // 1. data-testid
-  const testId = readStableAttribute(el, "data-testid");
+  const testId = readAttributeWithoutSecret(el, "data-testid");
   if (testId) {
     const selector = `[data-testid="${CSS.escape(testId)}"]`;
     if (isUnique(selector)) {
@@ -222,7 +222,7 @@ export function generateSelectors(el: Element): {
   }
 
   // 3. name
-  const name = readStableAttribute(el, "name");
+  const name = readAttributeWithoutSecret(el, "name");
   if (name && /^(input|textarea|select)$/i.test(el.tagName)) {
     const tag = el.tagName.toLowerCase();
     const type = el.getAttribute("type");

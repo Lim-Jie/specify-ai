@@ -2,6 +2,8 @@ import {
   createDiagnosticsRecorder,
   FEEDBACK_ADDED_EVENT,
   isSamePage,
+  readPageRedactor,
+  watchPageAddress,
 } from "@workspace/widget-core";
 import type {
   DiagnosticsRecorder,
@@ -130,7 +132,9 @@ export function mountWidget({
   shadow.adoptedStyleSheets = [sheet, accent];
   const unguardHost = guardHost(host, shadow);
 
-  // Starts at mount, stops on destroy: an opted-out site never patches globals.
+  const stopWatching = watchPageAddress();
+  // Starts at mount, stops on destroy. A site that opted out keeps its own
+  // `console` and requests.
   let recorder: DiagnosticsRecorder | null = null;
   if (options.captureDiagnostics) {
     recorder = createDiagnosticsRecorder({ apiOrigin: options.apiOrigin });
@@ -147,7 +151,9 @@ export function mountWidget({
   let recording: PageRecording | null = null;
   if (options.captureRecording) {
     void loadRecorder?.().then((module) => {
-      if (module && !destroyed) recording = module.startRecording();
+      if (module && !destroyed) {
+        recording = module.startRecording(readPageRedactor);
+      }
     });
   }
 
@@ -743,6 +749,7 @@ export function mountWidget({
       list.close();
       recorder?.stop();
       recording?.stop();
+      stopWatching();
       window.removeEventListener("pageshow", onPageShow);
       window.removeEventListener(FEEDBACK_ADDED_EVENT, onFeedbackAdded);
       recorder = null;

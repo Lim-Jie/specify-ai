@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SpecifyClient } from "./client.js";
+import { stubPage } from "./test-page.js";
 
 const client = new SpecifyClient({
   apiKey: "project_key",
@@ -11,11 +12,6 @@ function stubFetch(response: Response) {
   const fetchDouble = vi.fn<typeof fetch>().mockResolvedValue(response);
   vi.stubGlobal("fetch", fetchDouble);
   return fetchDouble;
-}
-
-function stubPage(href: string) {
-  const history = { pushState: vi.fn(), replaceState: vi.fn() };
-  vi.stubGlobal("window", { location: { href }, history, performance: {} });
 }
 
 beforeEach(() => {
@@ -427,6 +423,16 @@ describe("SpecifyClient and the address of the page", () => {
     const json = body instanceof FormData ? body.get("data") : body;
     expect(json).toContain("See [redacted]");
     expect(json).not.toContain(SECRET);
+  });
+
+  it("tells that the progress of a narrated Recording is unknown", async () => {
+    stubPage(`https://app.example/invite?token=${SECRET}`);
+    stubFetch(Response.json({ id: "feedback_1" }));
+    const onProgress = vi.fn();
+    await client.sendNarratedRecording(narratedUpload(), "tok_1", {
+      onProgress,
+    });
+    expect(onProgress.mock.calls).toEqual([[null]]);
   });
 
   it.each([

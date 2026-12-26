@@ -160,6 +160,14 @@ describe("normalizeCustomMetadata", () => {
     },
   );
 
+  it("does not report a key whose value was hidden", () => {
+    const hide = (text: string) => text.replaceAll("s3cret", "hidden");
+    expect(normalizeCustomMetadata({ token: "s3cret" }, hide)).toEqual({
+      customMetadata: { token: "hidden" },
+      warnings: [],
+    });
+  });
+
   it("does not report a key that only contains a sensitive word", () => {
     expect(normalizeCustomMetadata({ tokenCount: 3 }).warnings).toEqual([]);
   });

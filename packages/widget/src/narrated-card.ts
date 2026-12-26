@@ -75,8 +75,8 @@ export type NarratedCard = {
     take?: NarratedCardTake,
     takeFocus?: boolean,
   ) => string;
-  /** The upload's progress while sending, from 0 to 1. */
-  setProgress: (fraction: number) => void;
+  /** The upload's progress while sending, from 0 to 1, or null when unknown. */
+  setProgress: (fraction: number | null) => void;
   close: () => void;
 };
 
@@ -156,7 +156,9 @@ export function createNarratedCard(
   progressText.className = "card-text card-progress-text";
   progressText.setAttribute("aria-live", "polite");
 
-  function setProgress(fraction: number) {
+  function setProgress(fraction: number | null) {
+    progress.hidden = progressText.hidden = fraction === null;
+    if (fraction === null) return;
     const percent = Math.min(100, Math.max(0, Math.round(fraction * 100)));
     progress.setAttribute("aria-valuenow", String(percent));
     progressFill.style.width = `${percent}%`;

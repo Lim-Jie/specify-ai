@@ -71,9 +71,11 @@ export {
 export {
   createAddressRedactor,
   createPageRedactor,
+  joinRedactors,
+  replaceEach,
   withoutPageSecrets,
 } from "./diagnostics/page-redactor.js";
-export type { PageRedactor } from "./diagnostics/page-redactor.js";
+export type { KnownSecret, PageRedactor } from "./diagnostics/page-redactor.js";
 export {
   createServerRedactor,
   holdsSecret,
@@ -109,9 +111,10 @@ export type { SelectorStrategies } from "./utils/selector.js";
 export { captureElementContext } from "./utils/element-context.js";
 export {
   hidePageSecrets,
-  readStableAttribute,
+  readAttributeWithoutSecret,
+  readPageRedactor,
   watchPageAddress,
-} from "./utils/page-words.js";
+} from "./utils/page-secrets.js";
 export {
   BLOCK_ATTRIBUTE,
   FIELDS,

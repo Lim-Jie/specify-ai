@@ -17,10 +17,12 @@ function remember(texts: Map<string, string>, from: string, to: string) {
   if (oldest && texts.size > MAX_REMEMBERED) texts.delete(oldest);
 }
 
-/** Replaces each text it knows by another. */
-type Replacer = (known: [from: string, to: string][]) => PageRedactor;
+/** A text to hide, and what stands in for it. */
+export type KnownSecret = [from: string, to: string];
 
-const replaceEach: Replacer = (known) => {
+type Replacer = (known: KnownSecret[]) => PageRedactor;
+
+export const replaceEach: Replacer = (known) => {
   // The longest first: a secret, or a query, may begin with another one.
   known.sort(([a], [b]) => b.length - a.length);
   return (text) => {
@@ -59,8 +61,11 @@ export function createAddressRedactor(replacer = replaceEach) {
     });
   }
 
+  const known = () => [...parts, ...values];
+
   return {
     hide,
+    known,
     learn(address: string, isAlone?: IsAlone) {
       for (const part of [/^[^?#]*/, /\?[^#]*/, /#.*/s]) {
         const [text = ""] = part.exec(address) ?? [];
@@ -73,47 +78,25 @@ export function createAddressRedactor(replacer = replaceEach) {
     },
     /** Null while no address had a secret. */
     redactor: () =>
-      parts.size + values.size > 0
-        ? (redact ??= replacer([...parts, ...values]))
-        : null,
+      parts.size + values.size > 0 ? (redact ??= replacer(known())) : null,
   };
 }
 
-/**
- * Calls `onChange` at each address a window has without a page load, so one that
- * is there for a moment only is not missed.
- */
-function watchAddress(view: Window, onChange: () => void) {
-  // Not in every browser yet.
-  const { navigation } = view as Window & { navigation?: EventTarget };
-  if (navigation) {
-    navigation.addEventListener("currententrychange", onChange);
-    return;
-  }
-  const { history } = view;
-  for (const name of ["pushState", "replaceState"] as const) {
-    const original = history[name];
-    history[name] = (...args) => {
-      // Before it too: a sign-in sets its fragment without the history.
-      onChange();
-      original.apply(history, args);
-      onChange();
-    };
-  }
-}
+// Not in every browser yet, and a site may have a variable of this name.
+const isNavigation = (value: unknown): value is EventTarget =>
+  Object.prototype.toString.call(value) === "[object Navigation]";
 
 /**
  * Hides the secrets of the page's address in what a page repeats them in: a
  * link to `#top` once it is made whole, the hidden field of a reset form, a
- * request that reports the visit, an error that names the page. The function
- * it returns reads the address of a window anew, remembers its latest secrets
- * and those it was loaded with, and answers null while there has been none.
- * From its first call on it also learns the addresses between two calls.
+ * request that reports the visit, an error that names the page.
  */
 export function createPageRedactor(isAlone?: IsAlone) {
-  const { learn, redactor } = createAddressRedactor();
+  const { known, learn, redactor } = createAddressRedactor();
   const knownHrefs = new WeakMap<Window, string>();
-  const watched = new WeakSet<History>();
+  const patched = new WeakSet<History>();
+  let watched = new WeakSet<History>();
+  let watching = new AbortController();
 
   function read(view: Window) {
     const { href } = view.location;
@@ -127,33 +110,98 @@ export function createPageRedactor(isAlone?: IsAlone) {
     learn(href, isAlone);
   }
 
-  return (view: Window = window) => {
-    // A frame has the same window for each page, and another history.
-    if (!watched.has(view.history)) {
-      watched.add(view.history);
-      watchAddress(view, () => {
-        try {
-          read(view);
-        } catch {
-          // Never in the way of the site's own navigation.
-        }
-      });
+  /** Runs `step` where nothing of ours may stand in the way of the site. */
+  function attempt(step: () => void) {
+    try {
+      step();
+    } catch {
+      // The addresses between two calls of `redactor` are missed.
     }
-    read(view);
-    return redactor();
+  }
+
+  /** Without the Navigation API: the history as the site calls it. */
+  function patch(history: History, onChange: () => void) {
+    // Once: another script may have wrapped ours since, so it stays in place.
+    if (patched.has(history)) return;
+    patched.add(history);
+    const learnChange = () => {
+      if (watched.has(history)) onChange();
+    };
+    for (const name of ["pushState", "replaceState"] as const) {
+      const original = history[name];
+      history[name] = (...args) => {
+        // Before it too: a sign-in sets its fragment without the history.
+        learnChange();
+        original.apply(history, args);
+        learnChange();
+      };
+    }
+  }
+
+  return {
+    known,
+    /**
+     * Reads the address of a window anew, and remembers its latest secrets and
+     * those it was loaded with. Null while there has been none.
+     */
+    redactor(view: Window = window) {
+      read(view);
+      return redactor();
+    },
+    /**
+     * Learns every address the window has from now on, so one that is there for
+     * a moment only is not missed.
+     */
+    watch(view: Window = window) {
+      attempt(() => {
+        // A frame has the same window for each page, and another history.
+        const { history } = view;
+        if (watched.has(history)) return;
+        watched.add(history);
+        const onChange = () => attempt(() => read(view));
+        onChange();
+        const { navigation } = view as Window & { navigation?: unknown };
+        if (isNavigation(navigation)) {
+          navigation.addEventListener("currententrychange", onChange, {
+            signal: watching.signal,
+          });
+        } else patch(history, onChange);
+      });
+    },
+    /** Ends every `watch`. What was learned stays. */
+    stop() {
+      watching.abort();
+      watching = new AbortController();
+      watched = new WeakSet();
+    },
   };
+}
+
+/** Both, one after the other, where either may have nothing to hide. */
+export function joinRedactors(
+  first: PageRedactor | null,
+  second: PageRedactor | null,
+): PageRedactor | null {
+  if (!first || !second) return first ?? second;
+  return (text) => second(first(text));
 }
 
 /**
  * The value with `redact` applied to each of its texts. The value itself when
- * there is nothing to hide in it.
+ * there is nothing to hide in it. `apply` is for a caller that leaves some of
+ * them, or parts of them, as they are.
  */
-export function withoutPageSecrets<T>(value: T, redact: PageRedactor | null) {
+export function withoutPageSecrets<T>(
+  value: T,
+  redact: PageRedactor | null,
+  apply?: (text: string, name: string) => string,
+) {
   if (!redact || value === undefined) return value;
   const json = JSON.stringify(value);
   if (redact(json) === json) return value;
   // Each text on its own: a secret may also read as a name or a number here.
-  return JSON.parse(json, (_key, part: unknown) =>
-    typeof part === "string" ? redact(part) : part,
-  ) as T;
+  return JSON.parse(json, (name, part: unknown) => {
+    if (typeof part !== "string") return part;
+    return apply ? apply(part, name) : redact(part);
+  }) as T;
 }

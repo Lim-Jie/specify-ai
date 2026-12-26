@@ -34,8 +34,9 @@ export function resolveCustomMetadata(
   }
 
   // A site often sends its own address along.
-  const { customMetadata, warnings } = normalizeCustomMetadata(input, (text) =>
-    hidePageSecrets(text),
+  const { customMetadata, warnings } = normalizeCustomMetadata(
+    input,
+    hidePageSecrets,
   );
   for (const warning of warnings) warn(warning.message);
   return Object.keys(customMetadata).length > 0 ? customMetadata : undefined;

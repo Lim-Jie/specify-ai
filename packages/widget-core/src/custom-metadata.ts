@@ -62,14 +62,14 @@ export function normalizeCustomMetadata(
   // reassigning the record's prototype.
   const entries: [string, CustomMetadataValue][] = [];
   const keys = new Set<string>();
-  for (const [givenKey, given] of Object.entries(input)) {
-    const rawKey = hide(givenKey);
+  for (const [ownKey, given] of Object.entries(input)) {
+    const fullKey = hide(ownKey);
     const value: unknown = typeof given === "string" ? hide(given) : given;
     if (!isPrimitiveValue(value)) {
       warnings.push({
         kind: "value-dropped",
-        key: rawKey,
-        message: `customMetadata "${rawKey}" was dropped: values must be a string, a finite number, a boolean or null.`,
+        key: fullKey,
+        message: `customMetadata "${fullKey}" was dropped: values must be a string, a finite number, a boolean or null.`,
       });
       continue;
     }
@@ -77,19 +77,19 @@ export function normalizeCustomMetadata(
     if (entries.length >= CUSTOM_METADATA_MAX_KEYS) {
       warnings.push({
         kind: "too-many-keys",
-        key: rawKey,
-        message: `customMetadata "${rawKey}" was dropped: at most ${CUSTOM_METADATA_MAX_KEYS} keys are kept.`,
+        key: fullKey,
+        message: `customMetadata "${fullKey}" was dropped: at most ${CUSTOM_METADATA_MAX_KEYS} keys are kept.`,
       });
       continue;
     }
 
-    let key = rawKey;
+    let key = fullKey;
     if (key.length > CUSTOM_METADATA_MAX_KEY_LENGTH) {
       key = key.slice(0, CUSTOM_METADATA_MAX_KEY_LENGTH);
       warnings.push({
         kind: "key-truncated",
-        key: rawKey,
-        message: `customMetadata key "${rawKey}" was truncated to ${CUSTOM_METADATA_MAX_KEY_LENGTH} characters.`,
+        key: fullKey,
+        message: `customMetadata key "${fullKey}" was truncated to ${CUSTOM_METADATA_MAX_KEY_LENGTH} characters.`,
       });
     }
 
@@ -97,8 +97,8 @@ export function normalizeCustomMetadata(
     if (keys.has(key)) {
       warnings.push({
         kind: "duplicate-key",
-        key: rawKey,
-        message: `customMetadata "${rawKey}" was dropped: its truncated key "${key}" is already used.`,
+        key: fullKey,
+        message: `customMetadata "${fullKey}" was dropped: its truncated key "${key}" is already used.`,
       });
       continue;
     }
@@ -111,17 +111,17 @@ export function normalizeCustomMetadata(
       kept = kept.slice(0, CUSTOM_METADATA_MAX_VALUE_LENGTH);
       warnings.push({
         kind: "value-truncated",
-        key: rawKey,
-        message: `customMetadata "${rawKey}" value was truncated to ${CUSTOM_METADATA_MAX_VALUE_LENGTH} characters.`,
+        key: fullKey,
+        message: `customMetadata "${fullKey}" value was truncated to ${CUSTOM_METADATA_MAX_VALUE_LENGTH} characters.`,
       });
     }
 
-    // Reported, never redacted: the developer chose the key (ADR-0018).
-    if (isSensitiveParam(rawKey, String(value))) {
+    // Reported, not redacted for its key: the developer chose that (ADR-0018).
+    if (value === given && isSensitiveParam(fullKey, String(value))) {
       warnings.push({
         kind: "sensitive-key",
-        key: rawKey,
-        message: `customMetadata "${rawKey}" looks sensitive; it is sent unredacted and shown to your team and in mirrored Issues.`,
+        key: fullKey,
+        message: `customMetadata "${fullKey}" looks sensitive; it is sent unredacted and shown to your team and in mirrored Issues.`,
       });
     }
 
