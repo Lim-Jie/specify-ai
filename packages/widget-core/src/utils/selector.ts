@@ -1,4 +1,5 @@
 import { fitsDescription } from "./element-context.js";
+import { hidePageSecrets, readStableAttribute } from "./page-words.js";
 import { hasPrivateName } from "./private-text.js";
 
 export type SelectorStrategies = {
@@ -123,6 +124,19 @@ export function isGeneratedId(id: string) {
   );
 }
 
+/** The id of an element when a selector may use it: one that stays, and is no secret. */
+export function readStableId(element: Element) {
+  const id = readStableAttribute(element, "id");
+  return id && !isGeneratedId(id) ? id : null;
+}
+
+/** The classes of an element that a selector may use. */
+export function readStableClasses(element: Element) {
+  return Array.from(element.classList).filter(
+    (name) => !isUnstableClass(name) && hidePageSecrets(name, element) === name,
+  );
+}
+
 /**
  * The `:nth-of-type()` step of an element among its siblings. It counts from
  * the end when a copy React keeps hidden comes before the element and none
@@ -159,8 +173,9 @@ function buildNthOfTypePath(el: Element): string {
   let current: Element | null = el;
 
   while (current && current !== document.documentElement) {
-    const idSelector = current.id && `#${CSS.escape(current.id)}`;
-    if (idSelector && !isGeneratedId(current.id) && isUnique(idSelector)) {
+    const id = readStableId(current);
+    const idSelector = id && `#${CSS.escape(id)}`;
+    if (idSelector && isUnique(idSelector)) {
       parts.unshift(idSelector);
       break;
     }
@@ -186,10 +201,10 @@ export function generateSelectors(el: Element): {
   const strategies: SelectorStrategies = {};
   // A selector is sent with the comment, and these two hold text of the page.
   const readName = (attribute: "placeholder" | "aria-label") =>
-    hasPrivateName(el) ? null : el.getAttribute(attribute);
+    hasPrivateName(el) ? null : readStableAttribute(el, attribute);
 
   // 1. data-testid
-  const testId = el.getAttribute("data-testid");
+  const testId = readStableAttribute(el, "data-testid");
   if (testId) {
     const selector = `[data-testid="${CSS.escape(testId)}"]`;
     if (isUnique(selector)) {
@@ -198,15 +213,16 @@ export function generateSelectors(el: Element): {
   }
 
   // 2. id
-  if (el.id && !isGeneratedId(el.id)) {
-    const selector = `#${CSS.escape(el.id)}`;
+  const id = readStableId(el);
+  if (id) {
+    const selector = `#${CSS.escape(id)}`;
     if (isUnique(selector)) {
       strategies.id = selector;
     }
   }
 
   // 3. name
-  const name = el.getAttribute("name");
+  const name = readStableAttribute(el, "name");
   if (name && /^(input|textarea|select)$/i.test(el.tagName)) {
     const tag = el.tagName.toLowerCase();
     const type = el.getAttribute("type");
@@ -237,9 +253,7 @@ export function generateSelectors(el: Element): {
   }
 
   // 6. Stable CSS classes
-  const stableClasses = Array.from(el.classList).filter(
-    (cls) => !isUnstableClass(cls),
-  );
+  const stableClasses = readStableClasses(el);
   if (stableClasses.length > 0) {
     const tag = el.tagName.toLowerCase();
     const classSelector = stableClasses

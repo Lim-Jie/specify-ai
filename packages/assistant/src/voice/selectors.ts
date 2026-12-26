@@ -1,9 +1,10 @@
 import {
   hasPrivateName,
-  isGeneratedId,
   isUniqueIn,
-  isUnstableClass,
   nthOfTypeStep,
+  readStableAttribute,
+  readStableClasses,
+  readStableId,
 } from "@workspace/widget-core";
 import type { SelectorStrategies } from "@workspace/widget-core";
 
@@ -19,13 +20,13 @@ function nthOfTypePath(element: Element) {
     current && current !== page.documentElement;
     current = current.parentElement
   ) {
-    const { id, tagName } = current;
+    const id = readStableId(current);
     const idSelector = id && `#${CSS.escape(id)}`;
-    if (idSelector && !isGeneratedId(id) && isUniqueIn(page, idSelector)) {
+    if (idSelector && isUniqueIn(page, idSelector)) {
       parts.unshift(idSelector);
       break;
     }
-    parts.unshift(`${tagName.toLowerCase()}${nthOfTypeStep(current)}`);
+    parts.unshift(`${current.tagName.toLowerCase()}${nthOfTypeStep(current)}`);
   }
   return parts.join(" > ");
 }
@@ -36,7 +37,7 @@ export function generateSelectors(element: Element): {
 } {
   const tag = element.tagName.toLowerCase();
   const attribute = (name: string) => {
-    const value = element.getAttribute(name);
+    const value = readStableAttribute(element, name);
     return value ? `[${name}="${CSS.escape(value)}"]` : null;
   };
   const ifUnique = (selector: string | null) =>
@@ -49,19 +50,15 @@ export function generateSelectors(element: Element): {
   const isPrivate = hasPrivateName(element);
   const placeholder = isField && !isPrivate ? attribute("placeholder") : null;
   const ariaLabel = isPrivate ? null : attribute("aria-label");
-  const classes = [...element.classList]
-    .filter((className) => !isUnstableClass(className))
+  const id = readStableId(element);
+  const classes = readStableClasses(element)
     .map((className) => `.${CSS.escape(className)}`)
     .join("");
 
   const nthOfType = nthOfTypePath(element);
   const strategies: SelectorStrategies = {
     dataTestId: ifUnique(attribute("data-testid")),
-    id: ifUnique(
-      element.id && !isGeneratedId(element.id)
-        ? `#${CSS.escape(element.id)}`
-        : null,
-    ),
+    id: ifUnique(id && `#${CSS.escape(id)}`),
     name: ifUnique(name && `${tag}${name}${attribute("type") ?? ""}`),
     placeholder: ifUnique(placeholder && `${tag}${placeholder}`),
     ariaLabel: ifUnique(ariaLabel && `${tag}${ariaLabel}`),

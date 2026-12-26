@@ -68,6 +68,7 @@ export {
   redactUrl,
 } from "./diagnostics/redact.js";
 export {
+  createAddressRedactor,
   createPageRedactor,
   withoutPageSecrets,
 } from "./diagnostics/page-redactor.js";
@@ -97,14 +98,19 @@ export { isComposing } from "./utils/keyboard.js";
 export {
   generateSelector,
   generateSelectors,
-  isGeneratedId,
   isUniqueIn,
-  isUnstableClass,
   nthOfTypeStep,
+  readStableClasses,
+  readStableId,
   resolveElement,
 } from "./utils/selector.js";
 export type { SelectorStrategies } from "./utils/selector.js";
 export { captureElementContext } from "./utils/element-context.js";
+export {
+  hidePageSecrets,
+  readStableAttribute,
+  watchPageAddress,
+} from "./utils/page-words.js";
 export {
   BLOCK_ATTRIBUTE,
   FIELDS,

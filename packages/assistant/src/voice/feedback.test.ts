@@ -39,7 +39,10 @@ function sentComment() {
   return JSON.parse(data) as Record<string, unknown>;
 }
 
-function send(readDiagnosticTrail?: () => DiagnosticTrail | undefined) {
+function send(
+  readDiagnosticTrail?: () => DiagnosticTrail | undefined,
+  subject = SUBJECT,
+) {
   const save = createCommentSender({
     projectId: "proj_1",
     apiOrigin: "https://hub.test",
@@ -47,7 +50,7 @@ function send(readDiagnosticTrail?: () => DiagnosticTrail | undefined) {
     conversationId: () => "conversation_1",
     readDiagnosticTrail,
   });
-  return save(SUBJECT, CONTENT);
+  return save(subject, CONTENT);
 }
 
 beforeEach(() => {
@@ -68,6 +71,28 @@ describe("createCommentSender", () => {
       comment: "Pay does nothing\n\nPressing Pay leaves the page as it was.",
       voiceConversationId: "conversation_1",
       diagnosticTrail: TRAIL,
+    });
+  });
+
+  it("hides the secret of the page's address in all that the comment holds", async () => {
+    const secret = "4f1a9c0be27d";
+    window.history.replaceState(null, "", `/invite?token=${secret}`);
+    const suggestion = {
+      changes: [{ selector: `[data-code="${secret}"]` }],
+      madeOn: [],
+    } as unknown as CommentSubject["suggestion"];
+
+    await send(undefined, {
+      ...SUBJECT,
+      said: { originalRequest: `Hide ${secret}`, currentState: secret },
+      suggestion,
+    });
+
+    expect(JSON.stringify(sentComment())).not.toContain(secret);
+    expect(sentComment()).toMatchObject({
+      originalRequest: "Hide [redacted]",
+      currentState: "[redacted]",
+      suggestedChanges: [{ selector: '[data-code="[redacted]"]' }],
     });
   });
 

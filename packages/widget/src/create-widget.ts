@@ -1,3 +1,4 @@
+import { watchPageAddress } from "@workspace/widget-core";
 import type {
   FeedbackClient,
   FeedbackItem,
@@ -59,6 +60,7 @@ export function createWidget(input: CreateWidgetOptions): HostedWidget {
   ) {
     return createInertWidget();
   }
+  watchPageAddress();
   const part = {
     enabled: result.options.narratedRecording,
     client,

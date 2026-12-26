@@ -41,10 +41,12 @@ function isPrimitiveValue(value: unknown): value is CustomMetadataValue {
  * Bring an arbitrary value in line with the Custom metadata limits. The Widget
  * runs it before submitting and the server on ingest, so both agree on what is
  * stored. Never throws: whatever cannot be kept is dropped or truncated and
- * reported as a warning.
+ * reported as a warning. `hide` is applied to every key and text before it is
+ * cut, which could leave half of what it hides.
  */
 export function normalizeCustomMetadata(
   input: unknown,
+  hide = (text: string) => text,
 ): NormalizedCustomMetadata {
   const warnings: CustomMetadataWarning[] = [];
 
@@ -60,7 +62,9 @@ export function normalizeCustomMetadata(
   // reassigning the record's prototype.
   const entries: [string, CustomMetadataValue][] = [];
   const keys = new Set<string>();
-  for (const [rawKey, value] of Object.entries(input)) {
+  for (const [givenKey, given] of Object.entries(input)) {
+    const rawKey = hide(givenKey);
+    const value: unknown = typeof given === "string" ? hide(given) : given;
     if (!isPrimitiveValue(value)) {
       warnings.push({
         kind: "value-dropped",

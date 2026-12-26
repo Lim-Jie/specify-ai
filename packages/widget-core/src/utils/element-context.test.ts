@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { captureElementContext } from "./element-context.js";
 
@@ -106,5 +106,61 @@ describe("captureElementContext", () => {
       "#target",
     );
     expect(elementDescription).toBe('textarea "Your note"');
+  });
+});
+
+describe("captureElementContext on a page with a secret in its address", () => {
+  const SECRET = "4f1a9c0be27d";
+
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("hides the secret where the page shows it", () => {
+    window.history.replaceState(null, "", `/invite?token=${SECRET}`);
+    const { elementDescription, nearbyText } = contextOf(
+      `<p>Your code</p><p id="target">${SECRET}</p><p>Keep it safe</p>`,
+      "#target",
+    );
+    expect(elementDescription).toBe('p "[redacted]"');
+    expect(nearbyText).toBe("Your code | [redacted] | Keep it safe");
+  });
+
+  it("hides it in the name of an element", () => {
+    window.history.replaceState(null, "", `/join/${SECRET}`);
+    const { elementDescription } = contextOf(
+      `<button id="target" aria-label="Copy ${SECRET}"></button>`,
+      "#target",
+    );
+    expect(elementDescription).toBe('button "Copy [redacted]"');
+  });
+
+  it("hides all of it where a long text is cut", () => {
+    window.history.replaceState(null, "", `/invite?token=${SECRET}`);
+    const { elementDescription } = contextOf(
+      `<p id="target">${"x".repeat(45)}${SECRET}</p>`,
+      "#target",
+    );
+    expect(elementDescription).not.toContain(SECRET.slice(0, 5));
+  });
+
+  it("still knows it once the site has taken it off the address", () => {
+    window.history.replaceState(null, "", `/invite?token=first-${SECRET}`);
+    contextOf("<p id='target'>Welcome</p>", "#target");
+    window.history.replaceState(null, "", "/home");
+    const { nearbyText } = contextOf(
+      `<p id="target">first-${SECRET}</p>`,
+      "#target",
+    );
+    expect(nearbyText).toBe("[redacted]");
+  });
+
+  it("leaves words that a secret parameter may hold as they are", () => {
+    window.history.replaceState(null, "", "/plans?auth=required");
+    const { nearbyText } = contextOf(
+      "<p id='target'>Sign-in is required</p>",
+      "#target",
+    );
+    expect(nearbyText).toBe("Sign-in is required");
   });
 });

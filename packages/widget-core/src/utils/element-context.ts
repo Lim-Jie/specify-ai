@@ -1,3 +1,4 @@
+import { hidePageSecrets } from "./page-words.js";
 import { hasPrivateName, MASKED, readPublicText } from "./private-text.js";
 import type { SelectorStrategies } from "./selector.js";
 
@@ -27,7 +28,9 @@ function rawLabelOf(el: Element) {
 /** What the element is called, without anything the site or a User keeps private. */
 function labelOf(el: Element) {
   const name = hasPrivateName(el) ? null : ownNameOf(el);
-  return name ?? readPublicText(el, "").slice(0, 50);
+  if (name !== null) return hidePageSecrets(name, el);
+  // Before it is cut, which could leave half a secret.
+  return hidePageSecrets(readPublicText(el, ""), el).slice(0, 50);
 }
 
 /**
@@ -56,17 +59,19 @@ const squash = (text: string) => text.replace(/\s+/g, " ").trim();
  * with nothing to say or only private text, needs only the tag.
  */
 export function fitsDescription(element: Element, description: string) {
-  const wanted = squash(description);
+  // A comment saved before the page's secrets were hidden describes it with them.
+  const comparable = (text: string) => squash(hidePageSecrets(text, element));
+  const wanted = comparable(description);
   return (
     wanted === element.tagName.toLowerCase() ||
-    wanted === squash(describeElement(element)) ||
-    // A comment saved before private text was left out describes it with that.
-    wanted === squash(describeElement(element, rawLabelOf(element)))
+    wanted === comparable(describeElement(element)) ||
+    // The same for private text.
+    wanted === comparable(describeElement(element, rawLabelOf(element)))
   );
 }
 
 function textOf(el: Element | null) {
-  return el ? readPublicText(el, MASKED) : "";
+  return el ? hidePageSecrets(readPublicText(el, MASKED), el) : "";
 }
 
 /**
