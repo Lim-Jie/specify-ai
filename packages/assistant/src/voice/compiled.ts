@@ -8,8 +8,11 @@ import {
 import { SuggestedChangeSchema } from "@workspace/voice-protocol";
 
 import { MADE_ON } from "./feedback.js";
+import { isButtonLink } from "./link-guard.js";
 import { withoutReplaced } from "./replaced.js";
 import type { Trials } from "./trials.js";
+import { pressedPart } from "./user-press.js";
+import { ROUTER_PATIENCE_MS } from "./view.js";
 import type { View } from "./view.js";
 
 const LOOK_EVERY_MS = 150;
@@ -40,6 +43,10 @@ function waitsForReact(page: Document) {
 
 const isTakenOver = (element: Element) =>
   Object.keys(element).some((key) => key.startsWith("__reactFiber$"));
+
+/** Whether the site's own code answers to this element by now. */
+export const isAlive = (element: Element) =>
+  !waitsForReact(element.ownerDocument) || isTakenOver(element);
 
 function changesOf({ suggestedChanges }: FeedbackItem) {
   return (suggestedChanges ?? []).flatMap((change) => {
@@ -141,6 +148,8 @@ export function createCompiled({ view, trials, items }: CompiledInput) {
     }
     const isNewPage = page !== shown.page || url !== shown.url;
     if (isNewPage) {
+      // What was done to the last document went with it.
+      if (page !== shown.page) trials.saved.show(page, []);
       leaving = null;
       flagged = [];
       shown = { page, url, since: now, repairs: 0 };
@@ -149,6 +158,20 @@ export function createCompiled({ view, trials, items }: CompiledInput) {
     const wanted = open.filter(({ status }) => status !== "rejected");
     const hasChanged = showChanges(page, wanted, now);
     showFlags(page, open, isNewPage || hasChanged);
+  }
+
+  /** The page as the site knows it, whose own code is about to leave it. */
+  function leave() {
+    const page = view.loaded;
+    if (!page) return;
+    trials.saved.show(page, []);
+    leaving = page.URL;
+  }
+
+  /** It did not leave after all. */
+  function stay() {
+    leaving = null;
+    sync();
   }
 
   return {
@@ -180,17 +203,34 @@ export function createCompiled({ view, trials, items }: CompiledInput) {
       trials.keep(id);
       awaited = { id, until: performance.now() + PATIENCE_MS };
     },
-    /** The page as the site knows it, whose own code is about to leave it. */
-    leave() {
-      const page = view.loaded;
-      if (!page) return;
-      trials.saved.show(page, []);
-      leaving = page.URL;
-    },
-    /** It did not leave after all. */
-    stay() {
-      leaving = null;
-      sync();
+    leave,
+    stay,
+    /**
+     * The User presses something: the site's own code is to find the page as it
+     * knows it, and the changes are back before the next frame is drawn. After
+     * a link they wait for the next page, which a router takes a while to bring.
+     */
+    makeWay(pressed: Element) {
+      // Without the changes it would be gone, and the press with it.
+      if (trials.isAdded(pressed)) return;
+      const page = pressed.ownerDocument;
+      // Words of a change that were just selected would be let go.
+      if (!page.getSelection()?.isCollapsed && !pressedPart(pressed)) return;
+      const { activeElement: focused } = page;
+      leave();
+      // Moved along with what is around it, a field lets go of the keyboard.
+      const isLost = page.activeElement !== focused;
+      shown.repairs = 0;
+      const link = pressed.closest("a[href]");
+      if (link && !isButtonLink(link)) {
+        setTimeout(stay, ROUTER_PATIENCE_MS);
+        return;
+      }
+      requestAnimationFrame(() => {
+        stay();
+        if (!isLost || page.activeElement !== page.body) return;
+        (focused as HTMLElement | null)?.focus({ preventScroll: true });
+      });
     },
     destroy() {
       clearInterval(timer);

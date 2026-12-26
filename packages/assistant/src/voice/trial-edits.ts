@@ -204,6 +204,56 @@ function requirePlace(place: Place, target: Element) {
   }
 }
 
+/** By the parent an element was moved out of, what stands there for it. */
+const marksIn = new WeakMap<Node, Map<Node, Comment>>();
+
+/**
+ * Leaves a mark where an element is moved away from. The site's own code still
+ * counts it among the children there, and would have the browser throw when it
+ * takes it out or puts something before it, which can bring the whole page
+ * down. The mark answers for it instead.
+ */
+function leaveMark(element: Element, mark: Comment) {
+  const home = element.parentNode;
+  element.before(mark);
+  if (!home) return;
+  const marks = marksIn.get(home) ?? new Map<Node, Comment>();
+  marksIn.set(home, marks.set(element, mark));
+  const { appendChild, insertBefore, removeChild } = Node.prototype;
+  const standIn = (node: Node) => {
+    const own = marks.get(node);
+    return own?.parentNode === home ? own : node;
+  };
+  Object.assign(home, {
+    appendChild(node: Node) {
+      appendChild.call(home, standIn(node));
+      return node;
+    },
+    insertBefore(node: Node, before: Node | null) {
+      insertBefore.call(home, standIn(node), before && standIn(before));
+      return node;
+    },
+    removeChild(node: Node) {
+      removeChild.call(home, standIn(node));
+      if (marks.delete(node)) node.parentNode?.removeChild(node);
+      return node;
+    },
+  });
+}
+
+/** Puts the element back in the place of its mark. */
+function takeMark(element: Element, mark: Comment) {
+  const home = mark.parentNode;
+  if (!home) return;
+  mark.replaceWith(element);
+  const marks = marksIn.get(home);
+  marks?.delete(element);
+  if (marks?.size) return;
+  for (const name of ["appendChild", "insertBefore", "removeChild"]) {
+    Reflect.deleteProperty(home, name);
+  }
+}
+
 function moveStep(element: Element, place: Place, target: Element): Step {
   requirePlace(place, target);
   if (element.contains(target)) {
@@ -212,12 +262,12 @@ function moveStep(element: Element, place: Place, target: Element): Step {
   const mark = element.ownerDocument.createComment("");
   const before = describePlace(element);
   const apply = () => {
-    element.before(mark);
+    leaveMark(element, mark);
     put([element], place, target);
   };
   const revert = () => {
     // The site may have drawn its old place anew, with an element of its own.
-    if (mark.parentNode) mark.replaceWith(element);
+    if (mark.parentNode) takeMark(element, mark);
     else element.remove();
   };
   apply();
@@ -244,12 +294,12 @@ export function standInStep(stand: Element, element: Element): Step {
     before: null,
     after: "",
     apply() {
-      element.before(mark);
+      leaveMark(element, mark);
       stand.replaceWith(element);
     },
     revert() {
       element.replaceWith(stand);
-      if (mark.parentNode) mark.replaceWith(element);
+      takeMark(element, mark);
     },
   };
 }

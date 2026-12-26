@@ -162,4 +162,50 @@ describe("createCompiled", () => {
     compiled.stay();
     expect(title()).toBe("Bowls a");
   });
+
+  it("makes way for a press and is back in the next frame", () => {
+    items = [comment("a", 1)];
+    compiled.setShown(true);
+    compiled.makeWay(pick("#intro"));
+    expect(title()).toBe("Bowls");
+    vi.advanceTimersByTime(20);
+    expect(title()).toBe("Bowls a");
+  });
+
+  it("lets go of no words that were just selected in a change", () => {
+    items = [comment("a", 1)];
+    compiled.setShown(true);
+    document.getSelection()?.selectAllChildren(pick("#title"));
+    compiled.makeWay(pick("#title"));
+    expect(title()).toBe("Bowls a");
+    expect(document.getSelection()?.toString()).toBe("Bowls a");
+    document.getSelection()?.removeAllRanges();
+  });
+
+  it("comes back after every press that draws a part anew", () => {
+    items = [comment("a", 1)];
+    compiled.setShown(true);
+    for (let press = 0; press < 8; press += 1) {
+      compiled.makeWay(pick("#intro"));
+      vi.advanceTimersByTime(20);
+      pick("#title").outerHTML = `<h1 id="title">Bowls</h1>`;
+      vi.advanceTimersByTime(200);
+      expect(title()).toBe("Bowls a");
+    }
+  });
+
+  it("does it again when the same page is loaded once more", () => {
+    items = [comment("a", 1)];
+    const view = { loaded: document };
+    const copy = createCompiled({
+      view: view as View,
+      trials,
+      items: () => items,
+    });
+    copy.setShown(true);
+    view.loaded = new DOMParser().parseFromString(PAGE, "text/html");
+    vi.advanceTimersByTime(200);
+    expect(view.loaded.querySelector("#title")?.textContent).toBe("Bowls a");
+    copy.destroy();
+  });
 });

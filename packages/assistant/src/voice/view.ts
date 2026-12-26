@@ -8,6 +8,7 @@ import type { ElementRefs } from "./element-refs.js";
 import { pointOn } from "./pointer.js";
 import type { Point } from "./pointer.js";
 import { PageError } from "./rpc-reply.js";
+import { followUser } from "./user-press.js";
 import { createViewBar } from "./view-bar.js";
 import type { ViewBarActions } from "./view-bar.js";
 import { createViewScroll } from "./view-scroll.js";
@@ -15,7 +16,7 @@ import { createViewScroll } from "./view-scroll.js";
 const FIRST_LOAD_TIMEOUT_MS = 20_000;
 const POLL_MS = 50;
 /** A click a router ignored: the address is opened directly instead. */
-const ROUTER_PATIENCE_MS = 2000;
+export const ROUTER_PATIENCE_MS = 2000;
 const QUIET_MS = 300;
 const SETTLE_LIMIT_MS = 3000;
 /** Less than this over the panel is no place to show a change in. */
@@ -42,6 +43,10 @@ export type View = {
   /** Whether the User sees this copy, over the whole window. */
   readonly isSpectating: boolean;
   setSpectating: (spectating: boolean) => void;
+  /** Keeps the User's hands off the copy, which has to stay as it is. */
+  setHeld: (held: boolean) => void;
+  /** Does what the User has pressed on another copy. */
+  pressAgain: (element: Element) => void;
   /** The line over the copy. */
   bar: ReturnType<typeof createViewBar>;
   /** How much of the copy, from its top, the panel leaves for this element. */
@@ -61,8 +66,13 @@ type ViewInput = ViewBarActions & {
   url: string;
   refs: ElementRefs;
   onPage: (url: string) => void;
-  /** The User pressed a link on the copy. */
-  onLink: (link: Element) => void;
+  /**
+   * The User presses something on the copy. Answers whether the page may take
+   * it, and is asked too when the copy is held and takes nothing.
+   */
+  onPress: (element: Element) => boolean;
+  /** The User scrolls, types or presses on the copy. */
+  onUse?: () => void;
 };
 
 function wait(ms: number) {
@@ -127,7 +137,7 @@ function createFrame(url: string) {
       name: AI_VIEW_WINDOW_NAME,
       src: url,
       title: "The assistant's copy of this site",
-      // Unreachable for the User and unable to take the focus.
+      // Unreachable for the User until they look at it.
       inert: "",
       "aria-hidden": "true",
       tabindex: "-1",
@@ -149,17 +159,16 @@ export function createView({
   url,
   refs,
   onPage,
-  onLink,
+  onPress,
+  onUse,
   ...barActions
 }: ViewInput): View {
   const frame = createFrame(withoutAccessParam(url));
   const layer = createElement("div", { className: "view-layer" });
   const scroll = createViewScroll({
-    page: frameDocument,
-    moved: [frame, layer],
-    covered: SPECTATOR_BAR,
+    page: look,
     roomFor,
-    onLink,
+    onPress,
   });
   const stage = createElement("div", { className: "view-stage" }, [
     frame,
@@ -178,14 +187,29 @@ export function createView({
 
   let mode: ViewMode = "own_view";
   let isSpectating = false;
+  let isHeld = false;
+  let arriving = 0;
   let loads = 0;
   let known: Document | null = null;
+  let user: ReturnType<typeof followUser> | null = null;
   let cursorAt = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
   let pointed: { element: Element; until: number } | null = null;
   frame.addEventListener("load", () => {
     loads += 1;
     notice();
+    // Not `frameDocument`: the page left may finish while the next one is only
+    // beginning to arrive.
+    const isOutOfReach = frame.contentDocument === null;
+    if (known && !arriving && isOutOfReach) comeBackFrom(known.URL);
   });
+
+  /** The User pressed something that led to where this frame cannot go. */
+  function comeBackFrom(url: string) {
+    // Only once: the page before may be out of reach as well by now.
+    known = null;
+    frame.src = url;
+    bar.notify("This page could not be opened.");
+  }
 
   /**
    * Null before the first load, while a page has only begun to arrive, on an
@@ -201,19 +225,59 @@ export function createView({
     }
   }
 
+  /** The page in the copy belongs to the User while they look at it. */
+  function setReach() {
+    const isOpen = isSpectating && !isHeld && known !== null;
+    if (frame.inert !== isOpen) return;
+    frame.inert = !isOpen;
+    frame.tabIndex = isOpen ? 0 : -1;
+    if (isOpen) frame.removeAttribute("aria-hidden");
+    else frame.setAttribute("aria-hidden", "true");
+    scroll.element.inert = isOpen;
+    // Out of reach, it would still have the keyboard. Safari only lets go of it
+    // for something else.
+    if (isOpen || container.activeElement !== frame) return;
+    if (isSpectating) scroll.element.focus({ preventScroll: true });
+    else window.focus();
+  }
+
+  function follow(page: Document) {
+    known = page;
+    refs.reset();
+    silence(page);
+    user = followUser({
+      page,
+      onPress,
+      onUse({ type }) {
+        onUse?.();
+        if (type !== "pointerdown") return;
+        // What stands open over the copy closes on a press elsewhere.
+        const options = { bubbles: true, composed: true };
+        frame.dispatchEvent(new PointerEvent(type, options));
+      },
+      onRefuse: bar.notify,
+    });
+    // The next page takes no press before it is followed as well.
+    page.defaultView?.addEventListener("pagehide", () => {
+      frame.inert = true;
+    });
+  }
+
   // Runs on every look at the page: the site may also move by itself.
   function notice() {
     const page = frameDocument();
     if (!page) return;
-    if (page !== known) {
-      known = page;
-      refs.reset();
-      silence(page);
-    }
+    if (page !== known) follow(page);
+    setReach();
     const address = new URL(withoutAccessParam(page.URL));
     if (bar.setPath(`${address.pathname}${address.search}`)) {
       onPage(address.toString());
     }
+  }
+
+  function look() {
+    notice();
+    return frameDocument();
   }
 
   function current(): Document {
@@ -235,15 +299,20 @@ export function createView({
     timeoutMs: number,
   ) {
     const deadline = Date.now() + timeoutMs;
-    while (Date.now() < deadline) {
-      const page = frameDocument();
-      const moved = page && (page !== from.page || page.URL !== from.url);
-      if (moved && page.readyState !== "loading") return page;
-      // Loaded, yet out of reach: the site, or the page it leads to, refuses.
-      if (!page && loads > from.loads) return null;
-      await wait(POLL_MS);
+    arriving += 1;
+    try {
+      while (Date.now() < deadline) {
+        const page = frameDocument();
+        const moved = page && (page !== from.page || page.URL !== from.url);
+        if (moved && page.readyState !== "loading") return page;
+        // Loaded, yet out of reach: the site, or the page it leads to, refuses.
+        if (!page && loads > from.loads) return null;
+        await wait(POLL_MS);
+      }
+      return undefined;
+    } finally {
+      arriving -= 1;
     }
-    return undefined;
   }
 
   function position() {
@@ -316,10 +385,14 @@ export function createView({
     return top < LEAST_ROOM ? whole : top;
   }
 
-  /** At the size of the User's window, whatever is seen of it. */
+  /**
+   * At the size of the User's window, less the bar while they look at it: what
+   * the site keeps at the bottom, such as the buttons of a dialog, is in reach.
+   */
   function layout() {
     const { innerWidth, innerHeight } = window;
-    const size = { width: `${innerWidth}px`, height: `${innerHeight}px` };
+    const height = innerHeight - (isSpectating ? SPECTATOR_BAR : 0);
+    const size = { width: `${innerWidth}px`, height: `${height}px` };
     Object.assign(frame.style, size);
     Object.assign(stage.style, size);
   }
@@ -327,11 +400,12 @@ export function createView({
   function setSpectating(spectating: boolean) {
     isSpectating = spectating && mode === "own_view";
     root.toggleAttribute("data-spectating", isSpectating);
+    layout();
+    setReach();
     if (isSpectating) scroll.start();
     else scroll.stop();
   }
 
-  layout();
   setSpectating(false);
   // First, so the panel stands over it.
   container.prepend(root);
@@ -357,6 +431,11 @@ export function createView({
       return isSpectating;
     },
     setSpectating,
+    setHeld(held) {
+      isHeld = held;
+      setReach();
+    },
+    pressAgain: (element) => user?.pressAgain(element),
     bar,
     roomFor,
     goTo: scroll.goTo,
