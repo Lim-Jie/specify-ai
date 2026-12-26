@@ -266,6 +266,9 @@ for (const embed of EMBEDS) {
           <canvas id="e2e-canvas" width="80" height="40"></canvas>
           <video id="e2e-video" width="80" height="40"></video>
           <iframe src="https://third-party.e2e.test/" width="80" height="40"></iframe>
+          <section data-specify-mask aria-label="Masked secret">
+            <iframe src="https://third-party.e2e.test/?of=masked-secret" title="Masked secret"></iframe>
+          </section>
           <button id="e2e-page-button" type="button">Page button</button>
         `;
         document.body.prepend(fixture);
@@ -334,7 +337,7 @@ for (const embed of EMBEDS) {
       expect(inputs.length).toBeGreaterThan(0);
       for (const { data } of inputs) expect(data?.text).toMatch(/^\**$/);
 
-      expect(json).not.toContain("Masked secret");
+      expect(json).not.toMatch(/masked.secret/i);
       expect(json).not.toContain("nested secret");
       expect(json).toContain("****** ******");
       expect(json).not.toContain("Blocked secret");

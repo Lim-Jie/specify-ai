@@ -1,12 +1,6 @@
 import { record } from "@rrweb/record";
 import type { eventWithTime } from "@rrweb/types";
-import {
-  BLOCK_ATTRIBUTE,
-  createPageRedactor,
-  MASK_ATTRIBUTE,
-  TEXT_FIELDS,
-  withoutPageSecrets,
-} from "@workspace/widget-core";
+import { createPageRedactor, withoutPageSecrets } from "@workspace/widget-core";
 
 import { WIDGET_ATTRIBUTE } from "../capture-attributes.js";
 import type { PageRecording } from "./contract.js";
@@ -17,6 +11,11 @@ import {
   withPageSessionMarker,
 } from "./page-session.js";
 import type { PageSessionMarker } from "./page-session.js";
+import {
+  BLOCK_SELECTOR,
+  MASK_TEXT_SELECTOR,
+  maskPrivateContent,
+} from "./private-content.js";
 import { createRecordingBuffer } from "./recording-buffer.js";
 import { toRecordingFile } from "./recording-file.js";
 import { withoutWidgetTargets } from "./widget-interactions.js";
@@ -29,13 +28,6 @@ const TICK_MS = 1_000;
 // pointer positions, and between two recorded scroll positions of one element.
 const MOUSEMOVE_SAMPLE_MS = 100;
 const SCROLL_SAMPLE_MS = 150;
-
-// Matched with `closest`, so no descendant can be exempted. What the Reviewer
-// typed or picked is masked in these like the value of a native field.
-const MASK_TEXT_SELECTOR = `[${MASK_ATTRIBUTE}], ${TEXT_FIELDS}`;
-// The Widget's host renders as `display: contents`, so its placeholder is empty
-// and sizeless, and its shadow root is never serialized.
-const BLOCK_SELECTOR = `[${BLOCK_ATTRIBUTE}], [${WIDGET_ATTRIBUTE}]`;
 
 function sessionMarker(navigationType: string | undefined) {
   return readPageSessionMarker({
@@ -90,6 +82,7 @@ export function startRecording(): PageRecording {
     const pageRedactor = createPageRedactor();
     const stopRecord = record({
       emit: (emitted) => {
+        maskPrivateContent(emitted, (id) => record.mirror.getNode(id));
         // The stop and discard clicks, among others, name the Widget.
         const event = withoutWidgetTargets(
           // The meta event names the page, and rrweb makes every link whole, so
