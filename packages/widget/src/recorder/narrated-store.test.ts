@@ -110,6 +110,24 @@ describe("openNarratedStore", () => {
     ]);
   });
 
+  it("keeps each secret once, and the latest thousand", async () => {
+    const clock = setup();
+    const store = await openOrFail(clock.environment);
+    await store.begin(start("rec-1", clock.time));
+    for (const from of [0, 0, 600]) {
+      const secrets = Array.from({ length: 600 }, (_, at): [string, string] => [
+        `secret-${from + at}`,
+        "[redacted]",
+      ]);
+      await store.appendEvents([], secrets);
+    }
+
+    const secrets = (await readOrFail(store))?.secrets ?? [];
+    expect(secrets).toHaveLength(1_000);
+    expect(secrets.at(0)?.[0]).toBe("secret-200");
+    expect(secrets.at(-1)?.[0]).toBe("secret-1199");
+  });
+
   it("reads back what was written as soon as it is written", async () => {
     const clock = setup();
     const store = await openOrFail(clock.environment);

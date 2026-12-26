@@ -110,7 +110,8 @@ export async function toNarratedTake(
     startedAt,
     durationMs,
     audio,
-    trail: trail ?? (() => recording.trail),
+    trail: () =>
+      hideKnownSecrets(trail ? trail() : recording.trail, recording.secrets),
     kept: kept ?? keepNarrated(store),
   };
 }

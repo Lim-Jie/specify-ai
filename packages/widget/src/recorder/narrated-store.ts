@@ -152,10 +152,16 @@ function isTrail(value: unknown): value is DiagnosticTrail {
   );
 }
 
-/** Several batches as one, in their order. */
+// Each one is searched for in the whole Recording as it stops, and a page may
+// sign its links anew every second.
+const MAX_SECRETS = 1_000;
+
+/** Several batches as one, in their order, each secret once. */
 const joinEvents = (batches: Partial<NarratedEvents>[]): NarratedEvents => ({
   events: batches.flatMap(({ events = [] }) => events),
-  secrets: batches.flatMap(({ secrets = [] }) => secrets),
+  secrets: [...new Map(batches.flatMap(({ secrets = [] }) => secrets))].slice(
+    -MAX_SECRETS,
+  ),
 });
 
 type Outcome<T> = { ok: true; value: T } | { ok: false };

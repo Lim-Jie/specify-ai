@@ -1,7 +1,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { KnownSecret } from "@workspace/widget-core";
+import type { DiagnosticTrail, KnownSecret } from "@workspace/widget-core";
 
 import { openNarratedStore } from "./narrated-store.js";
 import { readNarratedTake } from "./narrated-take.js";
@@ -133,6 +133,26 @@ describe("readNarratedTake", () => {
     expect(await gunzipJson(take.events)).toEqual([
       { type: 3, data: { text: "Code: [redacted]" } },
       { type: 3, data: { text: "Copied" } },
+    ]);
+  });
+
+  it("hides it in the Diagnostic Trail too, as that stands when it is asked for", async () => {
+    const store = await storeHolding({
+      stop: STARTED_AT + 40,
+      secrets: [["4f1a9c0be27d", "[redacted]"]],
+    });
+    const network: DiagnosticTrail["network"] = [];
+    const console: DiagnosticTrail["console"] = [];
+    const take = await readNarratedTake(store, {
+      emptyContentType: "",
+      trail: () => ({ console, network }),
+    });
+
+    const entry = { level: "log", timestamp: STARTED_AT } as const;
+    console.push({ ...entry, message: "used 4f1a9c0be27d" });
+
+    expect(take?.trail()?.console).toEqual([
+      { ...entry, message: "used [redacted]" },
     ]);
   });
 
