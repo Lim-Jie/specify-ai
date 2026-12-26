@@ -175,7 +175,6 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   @keyframes saying { to { opacity: 0.15; } }
 
   .notice { display: flex; align-items: center; gap: 2px; padding: 2px 6px 6px; color: var(--body); font-size: 13px; line-height: 18px; }
-  .notice:empty { display: none; }
   .notice .icon-button { width: 34px; height: 34px; }
 
   .talk .icon-button { width: 40px; height: 40px; border-radius: 50%; background: var(--fill); }

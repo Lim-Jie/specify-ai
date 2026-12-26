@@ -60,4 +60,19 @@ describe("createPanel", () => {
     panel.setNotice("network", null);
     expect(read(".notice")).toBe("The assistant could not start.");
   });
+
+  it("does not have the same reason read aloud again", () => {
+    panel.setNotice("network", { text: offline.text });
+    const written = panel.element.querySelector(".notice span")?.firstChild;
+    panel.setNotice("connection", {
+      text: "The assistant could not start.",
+      action: { icon: "retry", label: "Try again", run: vi.fn() },
+    });
+    const button = panel.element.querySelector(".notice button");
+    panel.setNotice("network", { text: offline.text });
+    expect(panel.element.querySelector(".notice button")).toBe(button);
+    panel.setNotice("connection", null);
+    expect(panel.element.querySelector(".notice button")).toBeNull();
+    expect(written?.isConnected).toBe(true);
+  });
 });

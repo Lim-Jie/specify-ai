@@ -70,11 +70,14 @@ export function createPanel(
     className: "state",
     attributes: { role: "status" },
   });
-  const noticeLine = createElement("span", {
-    className: "notice",
-    attributes: { role: "status" },
-  });
+  const noticeText = createElement("span");
+  const noticeLine = createElement(
+    "span",
+    { className: "notice", attributes: { role: "status", hidden: "" } },
+    [noticeText],
+  );
   const notices = new Map<NoticeKey, Notice>();
+  let noticeAction: Notice["action"];
 
   const bars = createConnectionBars();
   const mute = createIconButton("microphone", "Mute", actions.onMute);
@@ -198,12 +201,19 @@ export function createPanel(
       // It says why, for the one under it that can try again.
       const action =
         first === "network" ? notices.get("connection")?.action : shown?.action;
-      noticeLine.replaceChildren(
-        ...(shown ? [createElement("span", { text: shown.text })] : []),
-        ...(action
-          ? [createIconButton(action.icon, action.label, action.run)]
-          : []),
-      );
+      const text = shown?.text ?? "";
+      noticeLine.hidden = !shown;
+      // Only what changed is written, or the same line is read aloud again.
+      if (noticeText.textContent !== text) noticeText.textContent = text;
+      if (action !== noticeAction) {
+        noticeAction = action;
+        noticeText.nextSibling?.remove();
+        if (action) {
+          noticeLine.append(
+            createIconButton(action.icon, action.label, action.run),
+          );
+        }
+      }
       showState();
     },
     showTranscript: transcript.render,
