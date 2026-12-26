@@ -94,13 +94,13 @@ const isSlug = (part: string) =>
  */
 function isSensitivePart(part: string, before = "", twoBefore = "") {
   if (JWT.test(part)) return true;
-  if (!looksLikeSecret(part)) return false;
+  if (!looksLikeSecret(part) || isSlug(part)) return false;
   const name = normalizeParam(before);
-  const isNamed =
+  return (
     REDACT_PATH_NAME.test(name) ||
     REDACT_PATH_NAME_BEFORE.test(name) ||
-    REDACT_PATH_NAME.test(normalizeParam(twoBefore));
-  return isNamed && !isSlug(part);
+    REDACT_PATH_NAME.test(normalizeParam(twoBefore))
+  );
 }
 
 /** The text as it reads without its percent-encoding, if it has a valid one. */
@@ -117,34 +117,57 @@ type OnSecret = (raw: string, value: string) => void;
 const HIDDEN = encodeURIComponent(REDACTED);
 const SITE = /^(?:\w+:)?\/\/[^/;]*/;
 
+// What stands between two parts of a path: the mark, which JSON may write as
+// `\/`, behind the parameters of the part before it.
+const MARKS = /(;[^/\\]*(?:\\?\/)?|\\?\/)/;
+const ALL_MARKS = /(;[^/\\]*(?:\\?\/)?|\\?\/|%2F)/i;
+// Without a `/` of its own, or in base64, which may have one.
+const ONE_PART = /^(?:[^/]+|[\w+/-]+=*)$/;
+
+function hideInParts(
+  path: string,
+  onSecret: OnSecret | undefined,
+  marks: RegExp,
+) {
+  const parts = path.split(marks);
+  const safe = parts.map((raw, at) => {
+    const isMark = at % 2 === 1;
+    if (isMark || raw.length < LEAST_SECRET_LENGTH) return raw;
+    const part = decode(raw);
+    // Hidden before, in an address that a parameter holds.
+    if (part === HIDDEN) return raw;
+    const isSecret =
+      // Or hidden already, and decoded since.
+      part === REDACTED ||
+      (ONE_PART.test(part) &&
+        isSensitivePart(part, parts[at - 2], parts[at - 4]));
+    if (!isSecret) return raw;
+    onSecret?.(raw, part);
+    return HIDDEN;
+  });
+  return safe.join("");
+}
+
 function hideInPath(
   path: string,
   onSecret: OnSecret | undefined,
   depth: number,
 ) {
   const [site = ""] = SITE.exec(path) ?? [];
-  const parts = path
+  const params = path
     .slice(site.length)
-    // A part may have parameters of its own, as in `/orders;jsessionid=…`.
+    // A part may be a parameter or have some, as in `/orders;jsessionid=…`.
     .replace(
-      /;([^;=/]+=[^;/]+)/g,
-      (_, param: string) => `;${hideInParam(param, onSecret, depth)}`,
-    )
-    // With the marks between them, which JSON may write as `\/`.
-    .split(/(\\?\/|%2F)/i);
-  const safe = parts.map((raw, at) => {
-    if (raw.length < LEAST_SECRET_LENGTH) return raw;
-    const part = decode(raw);
-    // Hidden above, in an address that a parameter holds.
-    if (part === HIDDEN) return raw;
-    // Or hidden already, and decoded since.
-    const isSecret =
-      part === REDACTED || isSensitivePart(part, parts[at - 2], parts[at - 4]);
-    if (!isSecret) return raw;
-    onSecret?.(raw, part);
-    return HIDDEN;
-  });
-  return site + safe.join("");
+      /([;/])([^;=/\\]+=[^;/\\]+)/g,
+      (_, mark: string, param: string) =>
+        mark + hideInParam(param, onSecret, depth),
+    );
+  const safe = hideInParts(params, onSecret, MARKS);
+  // An encoded `/` may belong to a secret, so each part is read whole first.
+  const rest = /%2F/i.test(safe)
+    ? hideInParts(safe, onSecret, ALL_MARKS)
+    : safe;
+  return site + rest;
 }
 
 /** Whether a `=` belongs to a part of a path, by what stands before it. */

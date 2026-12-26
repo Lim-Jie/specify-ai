@@ -300,6 +300,15 @@ describe("createAddressRedactor", () => {
     );
   });
 
+  it.each([
+    [`/invite/${SECRET};lang=en`],
+    [String.raw`\/a;v=1;token=${SECRET}\/b`],
+  ])("learns no more than the secret itself from %s", (address) => {
+    const addresses = createAddressRedactor();
+    addresses.learn(address);
+    expect(addresses.redactor()?.(`Code ${SECRET}`)).toBe("Code [redacted]");
+  });
+
   it("tells what it knows, so another page can hide the same", () => {
     const addresses = createAddressRedactor();
     addresses.learn(`/invite?token=${SECRET}`);

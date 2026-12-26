@@ -175,6 +175,12 @@ describe("redactUrl", () => {
     "/auth/4f1a9c0be27d4f1a?team=7",
     "/reset-token/4f1a9c0be27d4f1a",
     "/pin-reset/4f1a9c0be27d4f1a",
+    "/otp-reset/4f1a9c0be27d4f1a",
+    "/app-reset/4f1a9c0be27d4f1a",
+    "/webhook-secret/4f1a9c0be27d4f1a",
+    "/invite;lang=en/4f1a9c0be27d4f1a",
+    "/shop;lang=en/token=4f1a9c0be27d4f1a",
+    "/invite/Zk3bQ9%2FxLwRt7a%2B9dE2%2FfG4hJ==",
     "/api-key/4f1a9c0be27d4f1a",
     "/client-secret/4f1a9c0be27d4f1a",
     "/invite/ABCD-1234-EFGH",
@@ -192,7 +198,9 @@ describe("redactUrl", () => {
     "https://shop.example/orders;jsessionid=4F1A9C0B",
   ])("hides the secret in the path of %s", (address) => {
     const safe = redactUrl(address);
-    const marks = /([/?#;=]|%2F)/;
+    const marks = address.startsWith("/invite%2F")
+      ? /(%2F)/
+      : /([/?#;]|=(?=[\w%]))/;
     const parts = address.split(marks);
     const kept = safe.split(marks);
     // That part alone, so the address still says which page it is.
@@ -241,10 +249,13 @@ describe("redactUrl", () => {
     ["/invite?token=4f1a9c0be27d", "/invite?token=%5Bredacted%5D"],
     ["/invite/4f1a9c0be27d", "/invite/%5Bredacted%5D"],
   ])("hides the secret of %s that a part of a path holds", (address, safe) => {
-    for (const page of ["https://app.example/", "/#/"]) {
-      const login = `${page}login;lang=en;returnUrl=`;
-      expect(redactUrl(`${login}${encodeURIComponent(address)}/now?a=b`)).toBe(
-        `${login}${encodeURIComponent(safe)}/now?a=b`,
+    for (const page of [
+      "https://app.example/login;lang=en;returnUrl=",
+      "/#/login;lang=en;returnUrl=",
+      "/login;lang=en/next=",
+    ]) {
+      expect(redactUrl(`${page}${encodeURIComponent(address)}/now?a=b`)).toBe(
+        `${page}${encodeURIComponent(safe)}/now?a=b`,
       );
     }
   });
