@@ -4,6 +4,7 @@ import {
   VOICE_SETTINGS_ID,
 } from "@/app/_domains/voice";
 import { getVoiceAllowance } from "@/app/_domains/voice/_services/get-voice-allowance";
+import { getVoiceModels } from "@/app/_domains/voice/_services/get-voice-models";
 import { NotFoundError } from "@/server/errors/domain-errors";
 import {
   getLivekitConfig,
@@ -96,7 +97,9 @@ export async function openVoiceSession(
         select: { id: true },
       });
 
-  const model = chosenModel ?? (await getDefaultModel(db));
+  const model = chosenModel
+    ? await keepOffered({ organizationId, chosenModel }, db)
+    : await getDefaultModel(db);
   return {
     session: {
       conversationId: id,
@@ -111,6 +114,22 @@ export async function openVoiceSession(
     },
     refusal: null,
   };
+}
+
+/**
+ * A Reviewer's choice is paid for by the Organization, and is theirs only while
+ * Claude offers it: the default takes its place otherwise.
+ */
+async function keepOffered(
+  {
+    organizationId,
+    chosenModel,
+  }: { organizationId: string; chosenModel: string },
+  db: typeof prisma,
+) {
+  const { models, defaultModel } = await getVoiceModels({ organizationId }, db);
+  const isOffered = models.some(({ id }) => id === chosenModel);
+  return isOffered ? chosenModel : defaultModel;
 }
 
 async function getDefaultModel(db: typeof prisma) {

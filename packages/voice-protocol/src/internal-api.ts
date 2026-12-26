@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { OfferedModelSchema } from "./models.js";
 import { RequestTypeSchema } from "./request-type.js";
 
 /**
@@ -27,6 +28,8 @@ export const ConversationBootstrapSchema = z.object({
   /** The Claude session to resume, null for a first connection. */
   claudeSessionId: z.string().nullable(),
   model: z.string(),
+  /** The ids of what the User can switch to. */
+  offeredModels: z.array(z.string()),
   effort: EffortSchema,
   /**
    * The Anthropic API key of the Project's Organization. Null when it has none:
@@ -126,3 +129,17 @@ export const RecordedUsageSchema = z.object({
   allowance: z.object({ allowed: z.boolean(), reason: z.string().nullable() }),
 });
 export type RecordedUsage = z.infer<typeof RecordedUsageSchema>;
+
+const ReportedModelsSchema = z.array(OfferedModelSchema).max(200).nullable();
+
+/**
+ * PUT /models answers 204: what the sign-ins that only the agent holds offer.
+ * Null when Claude did not say, and empty without that sign-in.
+ */
+export const ReportModelsSchema = z.object({
+  /** The Claude Code sign-in of the agent's machine. */
+  subscription: ReportedModelsSchema,
+  /** The agent's own key for the Claude API. */
+  server: ReportedModelsSchema,
+});
+export type ReportModels = z.infer<typeof ReportModelsSchema>;

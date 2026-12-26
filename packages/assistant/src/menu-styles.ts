@@ -132,6 +132,14 @@ export const menuCss = (position: WidgetPosition) => `
   .specify .plain { padding: 6px 13px; border-radius: 10px; background: var(--lift); font-size: 13px; font-weight: 500; line-height: 18px; }
   .specify .plain:hover, .specify .plain:focus-visible { background: var(--line); }
 
+  .specify select { all: initial; box-sizing: border-box; max-width: 138px; padding: 6px 30px 6px 12px; overflow: hidden; border: 1px solid transparent; border-radius: 10px; background: var(--lift); color: inherit; color-scheme: inherit; font: inherit; font-size: 13px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .specify select:hover:enabled, .specify select:focus-visible { border-color: var(--specify-foreground); }
+  .specify select:disabled { color: var(--muted); cursor: default; }
+  .setting select + svg { flex: none; margin-left: -40px; color: var(--muted); pointer-events: none; }
+  .setting select:disabled + svg { visibility: hidden; }
+
+  /* Below this size a phone zooms the page to what is pressed. */
+  @media (pointer: coarse) { .specify select { font-size: 16px; } }
   @media (prefers-reduced-motion: reduce) {
     .menu { animation: none; }
     .switch, .switch::after { transition: none; }
