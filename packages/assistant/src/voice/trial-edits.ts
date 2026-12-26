@@ -11,6 +11,8 @@ import { buildTrialElements, isSafeValue } from "./trial-html.js";
 /** One thing done to the page, which can be taken back and done again. */
 export type Step = {
   element: Element;
+  /** What it was put next to or in. */
+  target?: Element;
   kind: SuggestedChange["kind"];
   property: string | null;
   before: string | null;
@@ -19,6 +21,8 @@ export type Step = {
   written?: string;
   apply: () => void;
   revert: () => void;
+  /** Whether its old place is gone, so that it cannot go back there. */
+  isAdrift?: () => boolean;
 };
 
 type Place = Extract<TrialEdit, { kind: "move" }>["place"];
@@ -43,6 +47,25 @@ export function readLook(element: Element, property: string) {
 }
 
 /**
+ * Takes a property out of a style, and answers how to give it back. A part such
+ * as `border-top-color` goes along with `border-color`.
+ */
+function takeOut(style: CSSStyleDeclaration, property: string) {
+  const given = [property, ...Array.from(style)].map((name) => ({
+    name,
+    value: style.getPropertyValue(name),
+    priority: style.getPropertyPriority(name),
+  }));
+  style.removeProperty(property);
+  const left = new Set(Array.from(style));
+  return () => {
+    for (const { name, value, priority } of given) {
+      if (value && !left.has(name)) style.setProperty(name, value, priority);
+    }
+  };
+}
+
+/**
  * Changes one look. A transition of the site would show and report the old
  * value for a while, so it is held back until the new one is in.
  */
@@ -58,28 +81,45 @@ export function styleStep(
     throw new PageError("refused", `${property} may not load a file.`);
   }
   const { style } = element;
-  const set = (name: string, next: string, priority: string) => {
-    // A value the browser refuses would leave the last one standing.
-    style.removeProperty(name);
-    if (next) style.setProperty(name, next, priority);
-  };
-  const was = {
-    value: style.getPropertyValue(property),
-    priority: style.getPropertyPriority(property),
-  };
-  const change = (next: string, priority: string) => {
-    const transition = style.getPropertyValue("transition");
-    const transitionPriority = style.getPropertyPriority("transition");
+  const read = () =>
+    `${style.getPropertyValue(property)} ${style.getPropertyPriority(property)}`;
+  const change = (make: () => void) => {
+    const giveBack = takeOut(style, "transition");
     style.setProperty("transition", "none", "important");
-    set(property, next, priority);
+    make();
     const look = readLook(element, property);
-    set("transition", transition, transitionPriority);
+    style.removeProperty("transition");
+    giveBack();
+    return look;
+  };
+  let revert: () => void = () => undefined;
+  // Reads what is there each time: what is beneath it may have changed.
+  const apply = () => {
+    const hadStyle = element.hasAttribute("style");
+    let giveBack: () => void = () => undefined;
+    const look = change(() => {
+      // A value the browser refuses would leave the last one standing.
+      giveBack = takeOut(style, property);
+      style.setProperty(property, value, "important");
+    });
+    const given = read();
+    revert = () => {
+      change(() => {
+        // The site has written its own since, which stays.
+        if (read() !== given) return;
+        style.removeProperty(property);
+        giveBack();
+      });
+      // Read first: Chrome writes the attribute late, and would bring it back.
+      const isBare = element.getAttribute("style") === "";
+      if (isBare && !hadStyle) element.removeAttribute("style");
+    };
     return look;
   };
   const before = readLook(element, property);
-  const after = change(value, "important");
+  const after = apply();
   if (!style.getPropertyValue(property)) {
-    change(was.value, was.priority);
+    revert();
     throw new PageError(
       "invalid_params",
       `"${value}" is not a value for ${property}.`,
@@ -92,8 +132,8 @@ export function styleStep(
     before,
     after,
     written: value,
-    apply: () => void change(value, "important"),
-    revert: () => void change(was.value, was.priority),
+    apply: () => void apply(),
+    revert: () => revert(),
   };
 }
 
@@ -126,15 +166,19 @@ function textStep(element: Element, text: string): Step {
     ? "value"
     : "placeholder";
   if (element.matches("input, textarea")) {
-    const was = element.getAttribute(attribute);
+    let was = element.getAttribute(attribute);
     return {
       element,
       kind: "text",
       property: null,
       before: isMasked(element) ? MASKED : was,
       after: text,
-      apply: () => element.setAttribute(attribute, text),
+      apply() {
+        was = element.getAttribute(attribute);
+        element.setAttribute(attribute, text);
+      },
       revert() {
+        if (element.getAttribute(attribute) !== text) return;
         if (was === null) element.removeAttribute(attribute);
         else element.setAttribute(attribute, was);
       },
@@ -142,7 +186,8 @@ function textStep(element: Element, text: string): Step {
   }
   const pieces = textPieces(element);
   const first = pieces[0] ?? element.ownerDocument.createTextNode("");
-  const was = pieces.map((piece) => piece.nodeValue ?? "");
+  const read = () => pieces.map((piece) => piece.nodeValue ?? "");
+  let was = read();
   const before = was.join("").replace(/\s+/g, " ").trim();
   return {
     element,
@@ -154,13 +199,18 @@ function textStep(element: Element, text: string): Step {
     // The site may still hold on to these nodes, so they stay and only say
     // something else.
     apply() {
+      was = read();
       if (pieces.length === 0) element.append(first);
       pieces.forEach((piece) => (piece.nodeValue = ""));
       first.nodeValue = text;
     },
     revert() {
       if (pieces.length === 0) first.remove();
-      pieces.forEach((piece, index) => (piece.nodeValue = was[index] ?? ""));
+      pieces.forEach((piece, index) => {
+        // What the site has written since stays.
+        if (piece.nodeValue !== (index === 0 ? text : "")) return;
+        piece.nodeValue = was[index] ?? "";
+      });
     },
   };
 }
@@ -225,12 +275,14 @@ function moveStep(element: Element, place: Place, target: Element): Step {
   revert();
   return {
     element,
+    target,
     kind: "move",
     property: null,
     before,
     after,
     apply,
     revert,
+    isAdrift: () => !mark.parentNode,
   };
 }
 
@@ -251,6 +303,7 @@ export function standInStep(stand: Element, element: Element): Step {
       element.replaceWith(stand);
       if (mark.parentNode) mark.replaceWith(element);
     },
+    isAdrift: () => !mark.parentNode,
   };
 }
 
@@ -264,6 +317,7 @@ function addStep(html: string, place: Place, target: Element): Step[] {
       : elements;
   return added.map((element) => ({
     element,
+    target,
     kind: "add",
     property: null,
     before: null,

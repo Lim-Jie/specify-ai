@@ -320,21 +320,33 @@ export function createTrials() {
       get isBroken() {
         return saved.isBroken;
       },
+      get isTorn() {
+        return saved.isTorn;
+      },
       /** The elements they changed that can be seen. */
       elements: () =>
         saved
           .steps()
           .flatMap(({ element, kind }) => (kind === "hide" ? [] : [element])),
-      /** Never while something is tried, which was tried on top of them. */
+      /**
+       * Answers whether the page has changed. While something is tried on top
+       * of them, comments only leave: another one could change what is tried.
+       */
       show(
         current: Document,
         comments: readonly SavedComment[],
         isReady?: (element: Element) => boolean,
       ) {
         forgetOtherPage(current);
-        if (batches.length > 0) return;
+        if (batches.length > 0) {
+          const outdated = saved.outdated(comments, steps());
+          if (outdated.length === 0) return false;
+          onBase(() => saved.drop(outdated, steps()));
+          return true;
+        }
         saved.show(current, comments, isReady);
         version += 1;
+        return true;
       },
     },
     /** Goes up when the page beneath what is tried now has changed. */
