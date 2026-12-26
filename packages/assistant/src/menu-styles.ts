@@ -113,7 +113,7 @@ export const menuCss = (position: WidgetPosition) => `
   .settings-head { display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 2px 12px 6px 4px; font-weight: 600; }
   .specify .back { display: flex; padding: 10px; border-radius: 12px; color: var(--muted); }
   .specify .back:hover, .specify .back:focus-visible { background: var(--fill); color: var(--specify-foreground); }
-  .setting { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 9px 9px 9px 10px; }
+  .setting { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 56px; padding: 9px 9px 9px 10px; }
   .setting + .setting { border-top: 1px solid var(--line); }
   .setting-name { flex: 1; font-size: 13px; font-weight: 500; line-height: 18px; }
   .setting-hint { display: block; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 16px; }
@@ -132,10 +132,10 @@ export const menuCss = (position: WidgetPosition) => `
   .specify .plain { padding: 6px 13px; border-radius: 10px; background: var(--lift); font-size: 13px; font-weight: 500; line-height: 18px; }
   .specify .plain:hover, .specify .plain:focus-visible { background: var(--line); }
 
-  .specify select { all: initial; box-sizing: border-box; max-width: 138px; padding: 6px 30px 6px 12px; overflow: hidden; border: 1px solid transparent; border-radius: 10px; background: var(--lift); color: inherit; color-scheme: inherit; font: inherit; font-size: 13px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .specify select { all: initial; box-sizing: border-box; flex: 1 0 100%; min-width: 0; padding: 6px 30px 6px 12px; overflow: hidden; border: 1px solid transparent; border-radius: 10px; background: var(--lift); color: inherit; color-scheme: inherit; font: inherit; font-size: 13px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
   .specify select:hover:enabled, .specify select:focus-visible { border-color: var(--specify-foreground); }
   .specify select:disabled { color: var(--muted); cursor: default; }
-  .setting select + svg { flex: none; margin-left: -40px; color: var(--muted); pointer-events: none; }
+  .setting select + svg { position: absolute; right: 21px; bottom: 18px; color: var(--muted); pointer-events: none; }
   .setting select:disabled + svg { visibility: hidden; }
 
   /* Below this size a phone zooms the page to what is pressed. */
