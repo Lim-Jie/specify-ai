@@ -577,6 +577,14 @@ export const nextJsConfig = withBinarySeverity([
     },
   },
   {
+    // Every module a route is made of. A test reads the requests it made.
+    files: ["**/src/app/api/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "local/no-unbounded-body-read": "error",
+    },
+  },
+  {
     // Test files only: the rule reads a `vi.mock()` call, which exists nowhere
     // else, and the boundary it names is a boundary for a test rather than for
     // production code.
