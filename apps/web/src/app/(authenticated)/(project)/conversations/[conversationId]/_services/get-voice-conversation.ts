@@ -1,4 +1,8 @@
-import { getFeedbackTitle, readRequestType } from "@/app/_domains/feedback";
+import {
+  formatTicketId,
+  getFeedbackTitle,
+  readRequestType,
+} from "@/app/_domains/feedback";
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 import type { GetVoiceConversationInput } from "./get-voice-conversation.schema";
@@ -13,7 +17,7 @@ export async function getVoiceConversation(
     select: {
       id: true,
       createdAt: true,
-      project: { select: { organizationId: true } },
+      project: { select: { organizationId: true, ticketPrefix: true } },
       reviewer: { select: { id: true, name: true, colorSlot: true } },
       messages: {
         orderBy: { at: "asc" },
@@ -30,6 +34,7 @@ export async function getVoiceConversation(
         orderBy: { createdAt: "asc" },
         select: {
           id: true,
+          ticketNumber: true,
           comment: true,
           status: true,
           requestType: true,
@@ -58,6 +63,10 @@ export async function getVoiceConversation(
     messages: conversation.messages,
     feedback: conversation.feedback.map((item) => ({
       id: item.id,
+      ticketId: formatTicketId(
+        conversation.project.ticketPrefix,
+        item.ticketNumber,
+      ),
       title: getFeedbackTitle(item),
       status: item.status,
       requestType: readRequestType(item.requestType),

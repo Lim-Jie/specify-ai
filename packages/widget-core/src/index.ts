@@ -6,6 +6,7 @@ export type {
   AccessResult,
   WidgetPosition,
   FeedbackStatus,
+  FeedbackComment,
   FeedbackItem,
   FeedbackReviewer,
   FeedbackListResponse,
@@ -36,7 +37,6 @@ export type {
 
 export {
   FEEDBACK_STATUSES,
-  FINAL_FEEDBACK_STATUSES,
   WIDGET_POSITIONS,
   STATUS_COLORS,
   DEFAULT_WIDGET_COLOR,

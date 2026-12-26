@@ -79,6 +79,8 @@ const feedbackRow = {
   metadata: { source: "bugherd" },
   diagnosticTrail: null,
   customMetadata: { userId: "user_42", beta: true },
+  ticketNumber: 12,
+  project: { ticketPrefix: "ACM" },
   reviewer: { name: "Dana" },
   createdAt: new Date("2026-01-02T03:04:05.000Z"),
   recordingId: null,
@@ -202,6 +204,7 @@ describe("GET /api/v1/agent/feedbacks", () => {
       feedbacks: [
         {
           id: "feedback_1",
+          ticketId: "ACM-12",
           status: "new",
           comment: "The submit button does nothing",
           videoId: null,
@@ -534,6 +537,7 @@ describe("GET /api/v1/agent/feedbacks with the video filter", () => {
       feedbacks: [
         {
           id: "feedback_video_1",
+          ticketId: "ACM-13",
           status: "new",
           comment: "The logo jumps when the menu opens",
           videoId: VIDEO_ID,
@@ -681,11 +685,14 @@ describe("POST /api/v1/agent/feedbacks", () => {
   beforeEach(() => {
     agentApiPrisma.feedback.count.mockResolvedValue(0);
     agentApiPrisma.feedback.create.mockResolvedValue(createdRow);
-    agentApiPrisma.reviewer.findFirst.mockResolvedValue({
-      id: REVIEWER_ID,
-      name: "Imported feedback",
-      isActive: true,
-    });
+    agentApiPrisma.reviewer.findMany.mockResolvedValue([]);
+    agentApiPrisma.reviewer.create.mockImplementation(
+      async ({ data }: { data: { name: string } }) => ({
+        id: REVIEWER_ID,
+        name: data.name,
+        isActive: true,
+      }),
+    );
   });
 
   it("refuses a token that lacks the create scope", async () => {

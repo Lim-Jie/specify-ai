@@ -79,3 +79,16 @@ it("rejects empty acceptance and partial recipient refusals", async () => {
     ).rejects.toMatchObject({ code: "REJECTED" });
   }
 });
+
+it("passes extra headers through to the message", async () => {
+  const transport = createTransport();
+  const mailer = new SmtpMailer(transport);
+  const headers = {
+    "List-Unsubscribe": "<https://example.com/unsubscribe>",
+    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+  };
+  await mailer.emails.send({ ...options, headers });
+  expect(transport.sendMail).toHaveBeenCalledWith(
+    expect.objectContaining({ headers }),
+  );
+});

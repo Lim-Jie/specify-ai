@@ -3,10 +3,11 @@
 import { Button } from "@workspace/ui/components/button";
 import { CopyButton } from "@workspace/ui/components/copy-button";
 import { cn } from "@workspace/ui/lib/utils";
-import { Pencil, Share2 } from "lucide-react";
+import { MessageSquare, Pencil, Share2 } from "lucide-react";
 import { useState } from "react";
 import { SelectionMarker } from "@/app/_domains/video/_components/selection-marker";
 import { FeedbackStatusPill } from "@/app/_domains/feedback/_components/feedback-status-pill";
+import { TicketId } from "@/app/_domains/feedback/_components/ticket-id";
 import { formatFeedbackTime } from "@/app/_domains/video/_helpers/format-timecode";
 import { mapSelectionToBox } from "@/app/_domains/video/_helpers/map-selection-to-box";
 import type {
@@ -15,6 +16,7 @@ import type {
 } from "../../_types/review-page-data";
 import { DeleteFeedbackButton } from "./delete-feedback-button.client";
 import { EditFeedbackForm } from "./edit-feedback-form.client";
+import { FeedbackThread } from "./feedback-thread.client";
 import { useOwnFeedbackMutations } from "./use-own-feedback-mutations";
 
 // The thumbnail box is 16:9 whatever the Video's shape; the frame is
@@ -28,6 +30,7 @@ type FeedbackCardProps = {
   isOwn: boolean;
   isActive: boolean;
   canManage: boolean;
+  canComment: boolean;
   link: string;
   onSelect: () => void;
 };
@@ -39,10 +42,12 @@ export function FeedbackCard({
   isOwn,
   isActive,
   canManage,
+  canComment,
   link,
   onSelect,
 }: FeedbackCardProps) {
   const [isEditingRequested, setIsEditing] = useState(false);
+  const [isThreadOpen, setIsThreadOpen] = useState(false);
   // A refresh that finds the Feedback no longer editable closes the form.
   const isEditing = canManage && isEditingRequested;
   const { editFeedback, deleteFeedback } = useOwnFeedbackMutations({
@@ -84,6 +89,7 @@ export function FeedbackCard({
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+            <TicketId ticketId={feedback.ticketId} />
             <span className="font-mono font-medium tabular-nums">
               {formatFeedbackTime(feedback.startMs, feedback.endMs)}
             </span>
@@ -121,6 +127,16 @@ export function FeedbackCard({
         </div>
       ) : (
         <div className="mt-1 flex items-center justify-end gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="mr-auto h-8 px-2 text-xs text-muted-foreground"
+            aria-expanded={isThreadOpen}
+            onClick={() => setIsThreadOpen((open) => !open)}
+          >
+            <MessageSquare />
+            {formatCommentCount(feedback.commentCount)}
+          </Button>
           <CopyButton
             content={link}
             icon={Share2}
@@ -150,6 +166,20 @@ export function FeedbackCard({
           ) : null}
         </div>
       )}
+
+      {isThreadOpen ? (
+        <FeedbackThread
+          secret={secret}
+          videoId={video.id}
+          feedbackId={feedback.id}
+          canComment={canComment}
+        />
+      ) : null}
     </article>
   );
+}
+
+function formatCommentCount(count: number) {
+  if (count === 0) return "Comment";
+  return count === 1 ? "1 comment" : `${count} comments`;
 }

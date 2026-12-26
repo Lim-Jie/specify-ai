@@ -6,6 +6,7 @@ import { getFreshScreenshotUrl } from "./get-fresh-screenshot-url";
 import { updateMessage } from "./slack-client";
 import {
   FEEDBACK_TITLE_TRANSCRIPT_SELECT,
+  readTicketId,
   readTitleFirstSentence,
 } from "@/app/_domains/feedback";
 import { prisma } from "@workspace/db";
@@ -57,6 +58,7 @@ export const updateSlackFeedbackMessage = inngest.createFunction(
 
     const { blocks, text } = buildFeedbackBlocks({
       feedback: {
+        ticketId: readTicketId(feedback),
         reviewerName: feedback.reviewer.name,
         comment: feedback.comment,
         recordingDurationMs: feedback.recordingDurationMs,

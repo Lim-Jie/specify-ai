@@ -56,6 +56,7 @@ export const agentApiPrisma = {
     update: vi.fn(),
     updateManyAndReturn: vi.fn(),
   },
+  feedbackStatusChange: { createManyAndReturn: vi.fn() },
   reviewer: {
     findFirst: vi.fn(),
     findMany: vi.fn(),
@@ -84,6 +85,8 @@ export const videoRow = {
 /** A Feedback on `videoRow`: an instant with a point, page fields empty. */
 export const videoFeedbackRow = {
   id: "feedback_video_1",
+  ticketNumber: 13,
+  project: { ticketPrefix: "ACM" },
   status: "new",
   comment: "The logo jumps when the menu opens",
   videoId: VIDEO_ID,
@@ -136,6 +139,14 @@ export function resetAgentApiDoubles() {
       typeof operations === "function"
         ? operations(agentApiPrisma)
         : Promise.all(operations),
+  );
+  // The Status change rows a real Status change writes, one per Feedback.
+  agentApiPrisma.feedbackStatusChange.createManyAndReturn.mockImplementation(
+    async ({ data }: { data: Array<{ feedbackId: string }> }) =>
+      data.map(({ feedbackId }, index) => ({
+        id: `status_change_${index + 1}`,
+        feedbackId,
+      })),
   );
   allowRateLimit();
 

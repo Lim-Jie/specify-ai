@@ -6,7 +6,7 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { resolveLabels } from "./labels.js";
-import { isFinal, statusColor, statusLabel } from "./status.js";
+import { isOver, statusColor, statusLabel } from "./status.js";
 
 describe("statusLabel", () => {
   it("names every status", () => {
@@ -47,16 +47,12 @@ describe("statusColor", () => {
   });
 });
 
-describe("isFinal", () => {
-  it("counts Rejected, Resolved and Archived as final, and an approval as open", () => {
-    expect(FEEDBACK_STATUSES.filter(isFinal)).toEqual([
-      "rejected",
-      "resolved",
-      "closed",
-    ]);
+describe("isOver", () => {
+  it("puts away Resolved and Archived, and keeps every decision in sight", () => {
+    expect(FEEDBACK_STATUSES.filter(isOver)).toEqual(["resolved", "closed"]);
   });
 
   it("keeps a status a newer server sends open", () => {
-    expect(isFinal("on_hold")).toBe(false);
+    expect(isOver("on_hold")).toBe(false);
   });
 });

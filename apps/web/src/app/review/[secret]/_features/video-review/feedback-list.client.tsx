@@ -75,7 +75,7 @@ export function FeedbackList({
             <EmptyTitle>No comments</EmptyTitle>
             <EmptyDescription>
               {hiddenCount > 0
-                ? "Every comment on this video is rejected, resolved or archived."
+                ? "Every comment on this video is resolved or archived."
                 : "No one has commented on this video yet."}
             </EmptyDescription>
           </EmptyHeader>
@@ -96,6 +96,7 @@ export function FeedbackList({
                 item.status === "new" &&
                 item.reviewer.id === ownReviewerId
               }
+              canComment={video.annotationsOpen && ownReviewerId !== null}
               link={getFeedbackLink(item.id)}
               onSelect={() => onSelect(item)}
             />

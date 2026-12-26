@@ -12,7 +12,14 @@ export function prismaWebhookEventStore(
         where: { id: feedbackId },
         include: {
           reviewer: { select: { name: true } },
-          project: { select: { id: true, name: true, organizationId: true } },
+          project: {
+            select: {
+              id: true,
+              name: true,
+              organizationId: true,
+              ticketPrefix: true,
+            },
+          },
           video: { select: { id: true, title: true } },
           screenshot: { select: { key: true } },
           screenshotAfter: { select: { key: true } },

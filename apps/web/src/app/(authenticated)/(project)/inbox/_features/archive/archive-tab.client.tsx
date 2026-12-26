@@ -16,6 +16,7 @@ import {
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { formatDistanceToNow } from "date-fns";
+import { TicketId } from "@/app/_domains/feedback/_components/ticket-id";
 import { AlertCircle } from "lucide-react";
 import * as React from "react";
 import { FeedbackTitleText } from "../../_components/feedback-title-text";
@@ -161,7 +162,8 @@ export function ArchiveTab({ projectId }: ArchiveTabProps) {
       accessorKey: "comment",
       header: "Comment",
       cell: ({ row }) => (
-        <div className="flex max-w-[300px] items-center gap-1.5">
+        <div className="flex max-w-[360px] items-center gap-1.5">
+          <TicketId ticketId={row.original.ticketId} />
           <FeedbackTitleText
             className="min-w-0 truncate text-sm"
             text={row.original.comment}
@@ -309,7 +311,7 @@ export function ArchiveTab({ projectId }: ArchiveTabProps) {
         setCurrentPage={changePage}
         search={search}
         setSearch={changeSearch}
-        searchInputPlaceholder="Search by comment..."
+        searchInputPlaceholder="Search by comment or ID..."
         isLoading={archiveQuery.isFetching}
         onSortingChange={changeSorting}
         selectionActions={

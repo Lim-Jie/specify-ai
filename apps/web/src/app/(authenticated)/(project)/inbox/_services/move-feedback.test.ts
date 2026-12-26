@@ -253,6 +253,7 @@ describe("moveFeedback", () => {
           newStatus: "in_progress",
           previousStatus: "new",
           actor: "user",
+          statusChangeId: expect.any(String),
         },
       ]);
       expect(db.feedback.findMany).toHaveBeenCalledWith(

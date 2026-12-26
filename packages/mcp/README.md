@@ -86,9 +86,9 @@ A feedback item with a Recording carries one Recording line with its duration an
 
 Get one feedback item in full: its markdown and its screenshot as an image. When the item has a Recording, a Timeline section takes the place of Diagnostics: what the reviewer did before submitting (clicks, typing, navigations, scrolling), merged in time order with the console logs and network requests, ending with the selected element. Typed values are never captured.
 
-| Parameter     | Type   | Required | Description                           |
-| ------------- | ------ | -------- | ------------------------------------- |
-| `feedback_id` | string | Yes      | The feedback ID from `list_feedbacks` |
+| Parameter     | Type   | Required | Description                                                              |
+| ------------- | ------ | -------- | ------------------------------------------------------------------------ |
+| `feedback_id` | string | Yes      | The feedback ID from `list_feedbacks`, or its ticket ID such as `ACM-12` |
 
 When the screenshot cannot be downloaded or is larger than 3 MB, only the markdown is returned, with the screenshot's link.
 
@@ -125,18 +125,18 @@ Update the status of a feedback item. `approved`, `partially_approved`, and `rej
 
 | Parameter     | Type   | Required | Description                                                                                 |
 | ------------- | ------ | -------- | ------------------------------------------------------------------------------------------- |
-| `feedback_id` | string | Yes      | The feedback ID                                                                             |
+| `feedback_id` | string | Yes      | The feedback ID, or its ticket ID such as `ACM-12`                                          |
 | `status`      | string | Yes      | `new`, `approved`, `partially_approved`, `rejected`, `in_progress`, `resolved`, or `closed` |
 
 ### `create_feedbacks`
 
 Create one or many feedback items. Designed for migrating from BugHerd, Marker.io, Userback, Usersnap, and similar tools — feed the agent a CSV or JSON export and it will populate Specify. The batch is atomic, and integrations (e.g. GitHub issue creation) are intentionally skipped so an import does not fan out into hundreds of issues.
 
-| Parameter       | Type   | Required | Description                                                                                         |
-| --------------- | ------ | -------- | --------------------------------------------------------------------------------------------------- |
-| `feedbacks`     | array  | Yes      | Up to 100 feedback items per call. See item shape below.                                            |
-| `reviewer_name` | string | No       | Name of the reviewer to attribute imports to. Reused if it exists. Defaults to "Imported feedback". |
-| `source`        | string | No       | Origin tool tag (e.g. `bugherd`, `marker.io`). Stamped into each item's metadata.                   |
+| Parameter       | Type   | Required | Description                                                                                                                            |
+| --------------- | ------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `feedbacks`     | array  | Yes      | Up to 100 feedback items per call. See item shape below.                                                                               |
+| `reviewer_name` | string | No       | Name of the reviewer to attribute imports to. Each import gets a reviewer of its own under this name. Defaults to "Imported feedback". |
+| `source`        | string | No       | Origin tool tag (e.g. `bugherd`, `marker.io`). Stamped into each item's metadata.                                                      |
 
 Each feedback item:
 

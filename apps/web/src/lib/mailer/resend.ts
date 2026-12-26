@@ -53,6 +53,7 @@ export class ResendMailer implements Mailer {
           subject: options.subject,
           html: options.body,
           ...(attachments && { attachments }),
+          ...(options.headers && { headers: options.headers }),
         });
       } else {
         throw new EmailError(

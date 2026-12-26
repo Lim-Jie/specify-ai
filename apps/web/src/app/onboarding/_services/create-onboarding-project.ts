@@ -1,5 +1,6 @@
 import { generateApiKey } from "@/app/_domains/project/_helpers/generate-api-key";
 import { generatePublicId } from "@/app/_domains/project/_helpers/generate-public-id";
+import { findFreeTicketPrefix } from "@/app/_domains/project/_services/find-free-ticket-prefix";
 import { ForbiddenError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 
@@ -40,6 +41,10 @@ export async function createOnboardingProject(
       name,
       siteUrl,
       publicId: generatePublicId(),
+      ticketPrefix: await findFreeTicketPrefix(
+        { organizationId: membership.organizationId, projectName: name },
+        db,
+      ),
       apiKeyHash: hash,
       apiKeyLastFour: lastFour,
       organizationId: membership.organizationId,

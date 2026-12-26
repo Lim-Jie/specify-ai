@@ -125,6 +125,7 @@ describe("applyObservedIssueState", () => {
         previousStatus: "in_progress",
         origin: "jira",
         actor: "tracker",
+        statusChangeId: expect.any(String),
       },
     ]);
   });
@@ -163,9 +164,10 @@ describe("applyObservedIssueState", () => {
     );
 
     expect(convergence.statuses.get("feedback_1")).toBe("resolved");
+    // Recorded, for the push that is still to come to compare with.
     expect(convergence.links.get("link_1")).toMatchObject({
       mirroredStatus: "in_progress",
-      issueState: { issueStatusCategory: "indeterminate" },
+      issueState: { issueStatusCategory: "new" },
     });
     expect(convergence.events).toEqual([]);
   });
@@ -364,6 +366,7 @@ describe("applyObservedIssueState on GitHub", () => {
         previousStatus: "new",
         origin: "github",
         actor: "tracker",
+        statusChangeId: expect.any(String),
       },
     ]);
   });
@@ -526,6 +529,7 @@ describe("applyObservedIssueState on Linear", () => {
         {
           feedbackId: "feedback_1",
           newStatus: status,
+          statusChangeId: expect.any(String),
           previousStatus: feedbackStatusFromLinearStateType(from),
           origin: "linear",
           actor: "tracker",
@@ -781,6 +785,7 @@ describe("applyObservedIssueState on Trello", () => {
         {
           feedbackId: "feedback_1",
           newStatus: status,
+          statusChangeId: expect.any(String),
           previousStatus: from,
           origin: "trello",
           actor: "tracker",

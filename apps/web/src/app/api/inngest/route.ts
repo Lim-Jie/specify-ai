@@ -35,6 +35,9 @@ import { deliverWebhookDelivery } from "@/app/_domains/webhooks/_services/delive
 import { purgeExpiredWebhookDeliveries } from "@/app/_domains/webhooks/_services/purge-expired-webhook-deliveries.inngest";
 import { notifyWebhookEndpointDeliveryFailed } from "@/app/_domains/webhooks/_services/notify-webhook-endpoint-delivery-failed.inngest";
 import { notifyWebhookEndpointDisabled } from "@/app/_domains/webhooks/_services/notify-webhook-endpoint-disabled.inngest";
+import { requestStatusChangeEmail } from "@/app/_domains/status-email/_services/request-status-change-email.inngest";
+import { requestPendingStatusEmails } from "@/app/_domains/status-email/_services/request-pending-status-emails.inngest";
+import { notifyStatusChange } from "@/app/_domains/status-email/_services/notify-status-change.inngest";
 import { serve } from "inngest/next";
 
 // Required by v4 checkpointing: client maxRuntime ("50s") must sit below this.
@@ -79,5 +82,8 @@ export const { GET, POST, PUT } = serve({
     purgeExpiredWebhookDeliveries,
     notifyWebhookEndpointDeliveryFailed,
     notifyWebhookEndpointDisabled,
+    requestStatusChangeEmail,
+    notifyStatusChange,
+    requestPendingStatusEmails,
   ],
 });

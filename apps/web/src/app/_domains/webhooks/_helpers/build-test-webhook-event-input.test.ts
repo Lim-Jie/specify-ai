@@ -27,6 +27,7 @@ function build(
 
 const sampleFeedbackJson = {
   id: "feedback_sample",
+  ticketId: "SAM-1",
   status: "new",
   comment: "The Subscribe button does nothing when clicked.",
   videoId: null,

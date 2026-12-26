@@ -10,13 +10,6 @@ export const FEEDBACK_STATUSES: FeedbackStatus[] = [
   "closed",
 ];
 
-/** The statuses that leave nothing to do. The others are open work. */
-export const FINAL_FEEDBACK_STATUSES: FeedbackStatus[] = [
-  "rejected",
-  "resolved",
-  "closed",
-];
-
 export const WIDGET_POSITIONS: WidgetPosition[] = [
   "bottom-right",
   "bottom-left",
@@ -30,6 +23,7 @@ export const STATUS_COLORS: Record<FeedbackStatus, string> = {
   new: "#ef4444",
   approved: "#0d9488",
   partially_approved: "#8b5cf6",
+  // Not red, which is New here: the two would be the same dot in the list.
   rejected: "#e000c6",
   in_progress: "#f59e0b",
   resolved: "#22c55e",
@@ -56,6 +50,10 @@ export type Labels = {
   retryButton: string;
   errorMessage: string;
   deleteConfirm: string;
+  commentPlaceholder: string;
+  commentButton: string;
+  commentDeleted: string;
+  commentNotice: string;
   deleteButton: string;
   editButton: string;
   saveButton: string;
@@ -170,6 +168,10 @@ export const DEFAULT_LABELS: Labels = {
   retryButton: "Retry",
   errorMessage: "Something went wrong",
   deleteConfirm: "Delete this feedback?",
+  commentPlaceholder: "Add a comment",
+  commentButton: "Comment",
+  commentDeleted: "Comment deleted.",
+  commentNotice: "Everyone on this item sees all comments.",
   deleteButton: "Delete",
   editButton: "Edit",
   saveButton: "Save",

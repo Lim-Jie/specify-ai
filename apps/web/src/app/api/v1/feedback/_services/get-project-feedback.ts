@@ -7,8 +7,8 @@ type GetProjectFeedbackInput = {
 };
 
 /**
- * One Feedback of a Project, read before the widget edits or deletes it. The
- * Project scope is the whole access rule: any active Reviewer of the Project
+ * One Feedback of a Project, read before the widget changes it. The Project scope
+ * is the whole access rule: any active Reviewer of the Project
  * may act on any of its Feedback, not only on the ones they submitted.
  */
 export async function getProjectFeedback({

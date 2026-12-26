@@ -1,4 +1,7 @@
-import type { FeedbackStatus } from "@/app/_domains/feedback";
+import {
+  feedbackReferenceWhere,
+  type FeedbackStatus,
+} from "@/app/_domains/feedback";
 import { prismaStatusConvergence } from "@/app/_domains/integration/_services/_prisma-status-convergence";
 import {
   updateStatus,
@@ -8,6 +11,7 @@ import { NotFoundError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 
 type UpdateFeedbackStatusInput = {
+  /** The Feedback's id, or its ticket ID such as `ACM-12`. */
   feedbackId: string;
   status: FeedbackStatus;
   /** The projects the Agent token's Organization owns: the write's whole scope. */
@@ -25,14 +29,17 @@ export async function updateFeedbackStatus(
   db: typeof prisma = prisma,
   convergence: StatusConvergence = prismaStatusConvergence(db),
 ) {
-  const feedback = await db.feedback.findFirst({
+  const matches = await db.feedback.findMany({
     where: {
-      id: feedbackId,
+      ...feedbackReferenceWhere(feedbackId),
       projectId: { in: organizationProjects.map((p) => p.id) },
     },
     select: { id: true, status: true },
+    // Two answers mean a ticket ID whose prefix two Projects share.
+    take: 2,
   });
 
+  const feedback = matches.length === 1 ? matches[0] : undefined;
   if (!feedback) {
     // No period: this copy is the published agent API contract.
     throw new NotFoundError("Feedback not found");

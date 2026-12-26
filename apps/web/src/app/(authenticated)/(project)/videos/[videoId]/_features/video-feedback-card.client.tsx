@@ -1,6 +1,7 @@
 "use client";
 
 import { FeedbackStatusPill } from "@/app/_domains/feedback/_components/feedback-status-pill";
+import { TicketId } from "@/app/_domains/feedback/_components/ticket-id";
 import { SelectionMarker } from "@/app/_domains/video/_components/selection-marker";
 import { formatFeedbackTime } from "@/app/_domains/video/_helpers/format-timecode";
 import { mapSelectionToBox } from "@/app/_domains/video/_helpers/map-selection-to-box";
@@ -56,6 +57,7 @@ export function VideoFeedbackCard({
       </div>
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <TicketId ticketId={feedback.ticketId} />
           <span className="font-mono font-medium tabular-nums">
             {formatFeedbackTime(feedback.startMs ?? 0, feedback.endMs)}
           </span>

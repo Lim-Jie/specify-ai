@@ -3,7 +3,7 @@ import type {
   FeedbackItem,
 } from "@workspace/widget-core";
 import { expect, test } from "@playwright/test";
-import type { Locator } from "@playwright/test";
+import type { Locator, Route } from "@playwright/test";
 
 import { dragAcross } from "./area-drag";
 import {
@@ -824,6 +824,11 @@ for (const fixture of WIDGET_FIXTURES) {
         feedback: [
           stubbedItem(pageUrl, { status: "approved" }),
           stubbedItem(pageUrl, {
+            id: "fb_partial",
+            status: "partially_approved",
+            comment: "Move the menu and hide the footer",
+          }),
+          stubbedItem(pageUrl, {
             id: "fb_rejected",
             status: "rejected",
             comment: "Make the logo bigger",
@@ -833,25 +838,38 @@ for (const fixture of WIDGET_FIXTURES) {
       await seedReviewerToken(page);
       await page.goto(fixture.path);
 
-      const pins = page.getByRole("button", { name: /^Feedback: / });
-      await expect(pins).toHaveCount(1);
-      await pins.click();
       const popover = page.locator(".popover");
-      await expect(
-        popover.getByText("Approved", { exact: true }),
-      ).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(popover).toBeHidden();
+      for (const { comment, decision } of [
+        { comment: "The heading is misaligned", decision: "Approved" },
+        {
+          comment: "Move the menu and hide the footer",
+          decision: "Partially approved",
+        },
+        { comment: "Make the logo bigger", decision: "Rejected" },
+      ]) {
+        await page
+          .getByRole("button", { name: `Feedback: ${comment}` })
+          .click();
+        await expect(
+          popover.getByText(decision, { exact: true }),
+        ).toBeVisible();
+        // The words the team answered can no longer be changed.
+        for (const name of ["Edit", "Delete"]) {
+          await expect(popover.getByRole("button", { name })).toBeHidden();
+        }
+        await expect(
+          popover.getByRole("button", { name: "Close" }),
+        ).toBeFocused();
+        await page.keyboard.press("Escape");
+        await expect(popover).toBeHidden();
+      }
 
       await page.getByRole("button", { name: "Start feedback" }).click();
       await page.getByRole("button", { name: "Show feedback list" }).click();
       const list = page.getByRole("dialog", { name: "Feedback", exact: true });
-      await expect(list.getByText("Approved", { exact: true })).toBeVisible();
-      const rejected = list.getByText("Rejected", { exact: true });
-      await expect(rejected).toBeHidden();
-
-      await page.getByRole("button", { name: "Show resolved" }).click();
-      await expect(rejected).toBeVisible();
+      for (const name of ["Approved", "Partially approved", "Rejected"]) {
+        await expect(list.getByText(name, { exact: true })).toBeVisible();
+      }
     });
 
     test("activates a list row of the current page", async ({
@@ -1012,7 +1030,9 @@ for (const fixture of WIDGET_FIXTURES) {
 
       await pin.click();
       await page.getByRole("button", { name: "Edit" }).click();
-      await page.locator("textarea").fill("The heading overlaps the logo");
+      await page
+        .locator("textarea:visible")
+        .fill("The heading overlaps the logo");
       await page.getByRole("button", { name: "Save" }).click();
 
       await expect
@@ -1073,11 +1093,61 @@ for (const fixture of WIDGET_FIXTURES) {
         .getByRole("button", { name: "Feedback: The heading is misaligned" })
         .click();
       await page.getByRole("button", { name: "Edit" }).click();
-      await page.locator("textarea").fill("Will not be saved");
+      await page.locator("textarea:visible").fill("Will not be saved");
       await page.getByRole("button", { name: "Save" }).click();
 
       await expect(page.getByText("Storage unavailable")).toBeVisible();
-      await expect(page.locator("textarea")).toHaveValue("Will not be saved");
+      await expect(page.locator("textarea:visible")).toHaveValue(
+        "Will not be saved",
+      );
+    });
+
+    test("shows the decision that made the server refuse an edit", async ({
+      page,
+      baseURL,
+    }) => {
+      const pageUrl = new URL(fixture.path, baseURL).href;
+      await stubWidgetApi(page, { feedback: [stubbedItem(pageUrl)] });
+      await seedReviewerToken(page);
+      await page.goto(fixture.path);
+      await page
+        .getByRole("button", { name: "Feedback: The heading is misaligned" })
+        .click();
+
+      // The team rejects it while the popover is open.
+      const answer = (route: Route, status: number, body: unknown) =>
+        route.fulfill({
+          status,
+          headers: {
+            "Access-Control-Allow-Origin":
+              route.request().headers()["origin"] ?? "*",
+          },
+          contentType: "application/json",
+          body: JSON.stringify(body),
+        });
+      await page.route("**/api/v1/feedback/fb_stubbed", (route) =>
+        route.request().method() === "PUT"
+          ? answer(route, 409, { error: "Already reviewed." })
+          : route.fallback(),
+      );
+      await page.route("**/api/v1/feedback", (route) =>
+        route.request().method() === "GET"
+          ? answer(route, 200, {
+              feedback: [stubbedItem(pageUrl, { status: "rejected" })],
+            })
+          : route.fallback(),
+      );
+      const popover = page.locator(".popover");
+      await popover.getByRole("button", { name: "Edit" }).click();
+      await popover.locator("textarea:visible").fill("Will not be saved");
+      await popover.getByRole("button", { name: "Save" }).click();
+
+      await expect(popover.getByText("Already reviewed.")).toBeVisible();
+      await expect(
+        popover.getByText("Rejected", { exact: true }),
+      ).toBeVisible();
+      await popover.getByRole("button", { name: "Cancel" }).click();
+      await expect(popover.getByRole("button", { name: "Edit" })).toBeHidden();
     });
 
     test("shows the server error with retry and cancel", async ({ page }) => {

@@ -76,7 +76,7 @@ export function ReviewWorkspace({
   initialFeedbackId,
   onPlaybackError,
 }: ReviewWorkspaceProps) {
-  // A `?feedback=` link opens on that card, revealed even when it is hidden.
+  // A `?feedback=` link opens on that card, revealed even when resolved.
   const [initialFeedback] = useState(() =>
     data.feedback.find((item) => item.id === initialFeedbackId),
   );

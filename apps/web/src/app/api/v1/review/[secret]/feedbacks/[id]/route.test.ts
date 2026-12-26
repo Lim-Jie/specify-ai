@@ -16,6 +16,7 @@ import {
   resetReviewApiDoubles,
   REVIEWER_ID,
   REVIEWER_NAME,
+  reviewApiPrisma,
   reviewApiTables,
   reviewRequest,
   reviewRouteParams,
@@ -112,6 +113,16 @@ const refusals: {
     expect: expectNotFound,
   },
   {
+    name: "answers 404 when the team decides between the check and the write",
+    arrange: () => {
+      reviewApiTables.feedbacks = [feedbackRow({ status: "approved" })];
+      reviewApiPrisma.feedback.findFirst.mockResolvedValueOnce(
+        feedbackRow({ status: "new" }),
+      );
+    },
+    expect: expectNotFound,
+  },
+  {
     name: "answers 404 for own Feedback already in_progress",
     arrange: () => {
       reviewApiTables.feedbacks = [feedbackRow({ status: "in_progress" })];
@@ -199,6 +210,8 @@ describe("PATCH /api/v1/review/:secret/feedbacks/:id", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       id: FEEDBACK_ID,
+      ticketId: "ACM-1",
+      commentCount: 0,
       status: "new",
       comment: "The logo jumps",
       pageUrl: null,

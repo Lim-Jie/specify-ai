@@ -19,6 +19,8 @@ const noVideo = {
 
 const pageRow = {
   id: "feedback_1",
+  ticketNumber: 7,
+  project: { ticketPrefix: "ACM" },
   status: "new",
   comment: "The submit button does nothing",
   ...noVideo,
@@ -96,6 +98,7 @@ describe("toAgentFeedbackItem", () => {
   it("leaves a page item as the agent API returned it, with null video keys", () => {
     expect(toAgentFeedbackItem(pageRow, SCREENSHOT_URL)).toEqual({
       id: "feedback_1",
+      ticketId: "ACM-7",
       status: "new",
       comment: "The submit button does nothing",
       videoId: null,

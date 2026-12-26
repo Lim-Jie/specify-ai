@@ -60,6 +60,7 @@ export async function restoreFeedbacks(
       status: "new",
       onlyFrom: "closed",
       actor: "user",
+      actingUserId: userId,
     },
     convergence,
   );

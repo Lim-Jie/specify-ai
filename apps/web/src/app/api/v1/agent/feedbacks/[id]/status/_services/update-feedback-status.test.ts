@@ -23,11 +23,16 @@ function setup({
   const convergence = inMemoryStatusConvergence({ [FEEDBACK_ID]: status });
   const db = {
     feedback: {
-      findFirst: vi.fn(
+      findMany: vi.fn(
         async ({ where }: { where: { projectId: { in: string[] } } }) =>
           where.projectId.in.includes(projectId)
-            ? { id: FEEDBACK_ID, status: convergence.statuses.get(FEEDBACK_ID) }
-            : null,
+            ? [
+                {
+                  id: FEEDBACK_ID,
+                  status: convergence.statuses.get(FEEDBACK_ID),
+                },
+              ]
+            : [],
       ),
       findUniqueOrThrow: vi.fn(async () => ({
         id: FEEDBACK_ID,
@@ -101,6 +106,7 @@ describe("updateFeedbackStatus", () => {
         newStatus: "in_progress",
         previousStatus: "new",
         actor: "agent",
+        statusChangeId: expect.any(String),
       },
     ]);
   });

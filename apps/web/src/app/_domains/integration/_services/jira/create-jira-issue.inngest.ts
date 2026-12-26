@@ -19,6 +19,7 @@ import { jiraTrackerAdapter } from "./_jira-tracker-adapter";
 import {
   FEEDBACK_TITLE_TRANSCRIPT_SELECT,
   FeedbackStatusEnum,
+  readTicketId,
   readTitleFirstSentence,
 } from "@/app/_domains/feedback";
 import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
@@ -132,11 +133,14 @@ export const createJiraIssue = inngest.createFunction(
       issue = await createIssue(accessToken, installation.cloudId, {
         jiraProjectId: link.jiraProjectId,
         issueTypeId: link.issueTypeId,
-        summary: formatJiraSummary({
-          comment: feedback.comment,
-          recordingDurationMs: feedback.recordingDurationMs,
-          firstSentence: readTitleFirstSentence(feedback.transcript),
-        }),
+        summary: formatJiraSummary(
+          {
+            comment: feedback.comment,
+            recordingDurationMs: feedback.recordingDurationMs,
+            firstSentence: readTitleFirstSentence(feedback.transcript),
+          },
+          readTicketId(feedback),
+        ),
         description,
         labels: link.defaultLabels,
       });
@@ -166,8 +170,8 @@ export const createJiraIssue = inngest.createFunction(
         issueKey: issue.key,
         issueUrl: `${installation.siteUrl}/browse/${issue.key}`,
         issueStatusCategory: issue.statusCategory,
-        // A Feedback already Resolved or Archived gets an open issue, so the
-        // link starts pending (ADR-0025).
+        // A Feedback already Rejected, Resolved or Archived gets an open issue,
+        // so the link starts pending (ADR-0025).
         mirroredStatus: mirrored ? status : null,
       },
     });

@@ -3,6 +3,7 @@
 import { ReviewerAvatar } from "@/app/_domains/project/_components/reviewer-avatar.client";
 import { RequestTypeChip } from "@/app/_domains/feedback/_components/request-type-chip";
 import { SuggestedChip } from "@/app/_domains/feedback/_components/suggested-chip";
+import { TicketId } from "@/app/_domains/feedback/_components/ticket-id";
 import { useSortable } from "@dnd-kit/sortable";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { cn } from "@workspace/ui/lib/utils";
@@ -144,6 +145,8 @@ function KanbanCardView({
         )}
 
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <TicketId ticketId={feedback.ticketId} />
+          <span aria-hidden>·</span>
           <ReviewerAvatar reviewer={feedback.reviewer} size={20} />
           <span className="min-w-0 truncate">{feedback.reviewer.name}</span>
           <span aria-hidden>·</span>

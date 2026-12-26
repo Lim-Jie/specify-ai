@@ -11,6 +11,12 @@ import { UpdateVideoTitleSchema } from "@/app/_domains/video/_services/update-vi
 import { enforceFeature } from "@/server/trpc/middlewares/enforce-feature";
 import { protectedProcedure, router } from "@/server/trpc/trpc";
 import { headers } from "next/headers";
+import { addFeedbackComment } from "./inbox/_services/add-feedback-comment";
+import { AddFeedbackCommentSchema } from "./inbox/_services/add-feedback-comment.schema";
+import { deleteOwnFeedbackComment } from "./inbox/_services/delete-own-feedback-comment";
+import { DeleteOwnFeedbackCommentSchema } from "./inbox/_services/delete-own-feedback-comment.schema";
+import { getFeedbackTimeline } from "./inbox/_services/get-feedback-timeline";
+import { GetFeedbackTimelineSchema } from "./inbox/_services/get-feedback-timeline.schema";
 import { getReviewer } from "./users/[reviewerId]/_services/get-reviewer";
 import { GetReviewerSchema } from "./users/[reviewerId]/_services/get-reviewer.schema";
 import { getReviewerUsage } from "./users/[reviewerId]/_services/get-reviewer-usage";
@@ -27,6 +33,9 @@ import { revokeReviewer } from "./users/_services/revoke-reviewer";
 import { replaceReviewerPin } from "./users/_services/replace-reviewer-pin";
 import { ReplaceReviewerPinSchema } from "./users/_services/replace-reviewer-pin.schema";
 import { RevokeReviewerSchema } from "./users/_services/revoke-reviewer.schema";
+import { updateReviewerNotifications } from "./users/_services/update-reviewer-notifications";
+import { UpdateReviewerNotificationsSchema } from "./users/_services/update-reviewer-notifications.schema";
+import { readClientIp } from "@/app/_domains/status-email";
 import { deleteProject } from "./settings/_services/delete-project";
 import { DeleteProjectSchema } from "./settings/_services/delete-project.schema";
 import { getProject } from "./settings/_services/get-project";
@@ -246,6 +255,15 @@ export const projectsRouter = router({
           userId: ctx.session.user.id,
         }),
       ),
+    updateNotifications: protectedProcedure
+      .input(UpdateReviewerNotificationsSchema)
+      .mutation(async ({ input, ctx }) =>
+        updateReviewerNotifications({
+          ...input,
+          userId: ctx.session.user.id,
+          ip: readClientIp(await headers()),
+        }),
+      ),
     revoke: protectedProcedure
       .input(RevokeReviewerSchema)
       .mutation(({ input, ctx }) =>
@@ -444,6 +462,32 @@ export const projectsRouter = router({
         updateFeedbackStatus({
           feedbackId: input.feedbackId,
           status: input.status,
+          userId: ctx.session.user.id,
+        }),
+      ),
+    getTimeline: protectedProcedure
+      .input(GetFeedbackTimelineSchema)
+      .query(({ input, ctx }) =>
+        getFeedbackTimeline({
+          feedbackId: input.feedbackId,
+          userId: ctx.session.user.id,
+        }),
+      ),
+    addComment: protectedProcedure
+      .input(AddFeedbackCommentSchema)
+      .mutation(({ input, ctx }) =>
+        addFeedbackComment({
+          feedbackId: input.feedbackId,
+          body: input.body,
+          userId: ctx.session.user.id,
+        }),
+      ),
+    deleteComment: protectedProcedure
+      .input(DeleteOwnFeedbackCommentSchema)
+      .mutation(({ input, ctx }) =>
+        deleteOwnFeedbackComment({
+          feedbackId: input.feedbackId,
+          commentId: input.commentId,
           userId: ctx.session.user.id,
         }),
       ),

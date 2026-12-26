@@ -3,9 +3,18 @@ import type {
   IssueLinkUpdate,
   IssueReference,
   MirroredIssueLink,
+  StatusChangeActor,
   StatusChangedEventData,
   StatusConvergence,
 } from "./update-status";
+
+/** A stored Status change row. */
+export type InMemoryStatusChange = StatusChangeActor & {
+  id: string;
+  feedbackId: string;
+  previousStatus: FeedbackStatus;
+  newStatus: FeedbackStatus;
+};
 
 /** A stored Issue link: its Feedback's Status is read from the Feedback. */
 export type InMemoryIssueLink = Omit<MirroredIssueLink, "feedbackStatus"> & {
@@ -15,7 +24,8 @@ export type InMemoryIssueLink = Omit<MirroredIssueLink, "feedbackStatus"> & {
 /**
  * Status convergence over a map of Feedback Statuses, for tests: `statuses`
  * holds what was written, `issueLinks` the Issue link updates recorded with
- * it, `links` the stored Issue links, and `events` what was emitted.
+ * it, `links` the stored Issue links, `statusChanges` the Status change rows
+ * written, and `events` what was emitted.
  */
 export function inMemoryStatusConvergence(
   initial: Record<string, FeedbackStatus> = {},
@@ -25,6 +35,7 @@ export function inMemoryStatusConvergence(
   const links = new Map(initialLinks.map((link) => [link.id, { ...link }]));
   const issueLinks: IssueLinkUpdate[] = [];
   const events: StatusChangedEventData[] = [];
+  const statusChanges: InMemoryStatusChange[] = [];
 
   function recordIssueLink({ tracker, id, data }: IssueLinkUpdate) {
     const stored = links.get(id);
@@ -45,13 +56,22 @@ export function inMemoryStatusConvergence(
 
   const convergence: StatusConvergence = {
     store: {
-      writeStatuses({ feedbackIds, status, from, issueLink }) {
+      writeStatuses({ feedbackIds, status, from, issueLink, changedBy }) {
         const written = [...new Set(feedbackIds)].flatMap((id) => {
           const previousStatus = statuses.get(id);
           if (!previousStatus || (from && !from.includes(previousStatus))) {
             return [];
           }
-          return [{ id, previousStatus }];
+          if (previousStatus === status) return [{ id, previousStatus }];
+          const statusChangeId = `change_${statusChanges.length + 1}`;
+          statusChanges.push({
+            id: statusChangeId,
+            feedbackId: id,
+            previousStatus,
+            newStatus: status,
+            ...changedBy,
+          });
+          return [{ id, previousStatus, statusChangeId }];
         });
         for (const { id } of written) statuses.set(id, status);
         if (issueLink) {
@@ -100,5 +120,12 @@ export function inMemoryStatusConvergence(
     },
   };
 
-  return { ...convergence, statuses, issueLinks, links, events };
+  return {
+    ...convergence,
+    statuses,
+    issueLinks,
+    links,
+    events,
+    statusChanges,
+  };
 }

@@ -24,7 +24,7 @@ export function prismaStatusConvergence(
 ): StatusConvergence {
   return {
     store: {
-      writeStatuses({ feedbackIds, status, from, issueLink }) {
+      writeStatuses({ feedbackIds, status, from, issueLink, changedBy }) {
         return db.$transaction(async (tx) => {
           const current = await tx.feedback.findMany({
             where: {
@@ -57,6 +57,31 @@ export function prismaStatusConvergence(
               select: { id: true },
             });
             written.push(...ids.map(({ id }) => ({ id, previousStatus })));
+          }
+
+          // A User re-setting the same Status writes no row: it is not a change.
+          const changed = written.filter(
+            ({ previousStatus }) => previousStatus !== status,
+          );
+          if (changed.length > 0) {
+            const rows = await tx.feedbackStatusChange.createManyAndReturn({
+              data: changed.map(({ id, previousStatus }) => ({
+                feedbackId: id,
+                previousStatus,
+                newStatus: status,
+                actorKind: changedBy.actorKind,
+                origin: changedBy.origin ?? null,
+                actorUserId: changedBy.actorUserId ?? null,
+              })),
+              select: { id: true, feedbackId: true },
+            });
+            const changeIds = new Map(
+              rows.map((row) => [row.feedbackId, row.id]),
+            );
+            for (const entry of written) {
+              const statusChangeId = changeIds.get(entry.id);
+              if (statusChangeId) entry.statusChangeId = statusChangeId;
+            }
           }
 
           if (issueLink) await updateIssueLink(tx, issueLink);

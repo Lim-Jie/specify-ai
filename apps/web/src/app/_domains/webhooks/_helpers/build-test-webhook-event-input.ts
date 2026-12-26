@@ -17,7 +17,11 @@ type BuildTestWebhookEventInputOptions = {
 };
 
 const SAMPLE_FEEDBACK_ID = "feedback_sample";
-const SAMPLE_PROJECT = { id: "project_sample", name: "Sample project" };
+const SAMPLE_PROJECT = {
+  id: "project_sample",
+  name: "Sample project",
+  ticketPrefix: "SAM",
+};
 const SAMPLE_PAGE_URL = "https://example.com/pricing";
 
 /**
@@ -37,6 +41,7 @@ export function buildTestWebhookEventInput({
   const at = now.getTime();
   const feedback = {
     id: SAMPLE_FEEDBACK_ID,
+    ticketNumber: 1,
     status: "new",
     comment: "The Subscribe button does nothing when clicked.",
     videoId: null,

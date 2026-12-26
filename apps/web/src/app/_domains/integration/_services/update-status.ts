@@ -19,6 +19,15 @@ export type StatusChangedEventData = {
   previousStatus: FeedbackStatus;
   origin?: Tracker;
   actor: "user" | "agent" | "tracker";
+  /** The Status change row a real change wrote; absent on a User's no-op. */
+  statusChangeId?: string;
+};
+
+/** Who a Status change row names: the kind of actor, and the account of a User. */
+export type StatusChangeActor = {
+  actorKind: StatusChangedEventData["actor"];
+  origin?: Tracker;
+  actorUserId?: string;
 };
 
 /** The Issue state an Issue link records at its last convergence, per Tracker. */
@@ -77,21 +86,30 @@ export type FeedbackIssueLinkReference<
   T extends MirroringTracker = MirroringTracker,
 > = { tracker: T; feedbackId: string };
 
-/** A Feedback a guarded write wrote, with the Status it had before the write. */
-export type WrittenStatus = { id: string; previousStatus: FeedbackStatus };
+/**
+ * A Feedback a guarded write wrote, with the Status it had before the write,
+ * and the Status change row written with it when the Status really changed.
+ */
+export type WrittenStatus = {
+  id: string;
+  previousStatus: FeedbackStatus;
+  statusChangeId?: string;
+};
 
 export type StatusConvergenceStore = {
   /**
    * Writes `status` to each Feedback whose Status is in `from` (any Status
    * when omitted), in one guarded write, and returns those it wrote with the
-   * Status each had before, read in the same transaction. An `issueLink` is
-   * updated in the same transaction, whether or not the Feedback was written.
+   * Status each had before, read in the same transaction. Each real change
+   * writes a Status change row naming `changedBy`, in the same transaction. An
+   * `issueLink` is updated in it too, whether or not the Feedback was written.
    */
   writeStatuses(input: {
     feedbackIds: string[];
     status: FeedbackStatus;
     from?: FeedbackStatus[];
     issueLink?: IssueLinkUpdate;
+    changedBy: StatusChangeActor;
   }): Promise<WrittenStatus[]>;
   /** Answers a link of the reference's Tracker. */
   findIssueLink(reference: IssueReference): Promise<MirroredIssueLink | null>;
@@ -117,14 +135,23 @@ type UpdateStatusInput = {
   status: FeedbackStatus;
   /** Writes only Feedbacks still in this Status, as Restore does from Archived. */
   onlyFrom?: FeedbackStatus;
-  actor: StatusActor;
   /** The Issue link of the Tracker that drove the change, recorded atomically with it. */
   issueLink?: IssueLinkUpdate;
-};
+} & (
+  | { actor: "user"; /** The account in the inbox. */ actingUserId: string }
+  | { actor: Exclude<StatusActor, "user">; actingUserId?: never }
+);
 
 /** Change a Status: writes it, emits one event per Feedback written, and returns their ids. */
 export async function updateStatus(
-  { feedbackIds, status, onlyFrom, actor, issueLink }: UpdateStatusInput,
+  {
+    feedbackIds,
+    status,
+    onlyFrom,
+    actor,
+    actingUserId,
+    issueLink,
+  }: UpdateStatusInput,
   { store, sendEvents }: StatusConvergence,
 ) {
   if (feedbackIds.length === 0) return [];
@@ -139,20 +166,29 @@ export async function updateStatus(
             candidate !== status && (!onlyFrom || candidate === onlyFrom),
         );
 
+  const eventActor = toEventActor(actor);
   const written = await store.writeStatuses({
     feedbackIds,
     status,
     from,
     issueLink,
+    changedBy: {
+      actorKind: eventActor.actor,
+      ...(eventActor.origin && { origin: eventActor.origin }),
+      ...(actingUserId && { actorUserId: actingUserId }),
+    },
   });
 
+  // The acting account stays on the row: the event reaches the public
+  // Webhooks and the Trackers, which have no use for it.
   if (written.length > 0) {
     await sendEvents(
-      written.map(({ id, previousStatus }) => ({
+      written.map(({ id, previousStatus, statusChangeId }) => ({
         feedbackId: id,
         newStatus: status,
         previousStatus,
-        ...toEventActor(actor),
+        ...eventActor,
+        ...(statusChangeId && { statusChangeId }),
       })),
     );
   }

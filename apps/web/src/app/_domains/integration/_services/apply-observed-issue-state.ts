@@ -61,13 +61,22 @@ export async function applyObservedIssueState<T extends MirroringTracker>(
   // The Tracker still has the Issue, so the deletion was stale or forged.
   if (deleted) return { skipped: "deletion_not_confirmed" } as const;
 
+  const { state } = observed;
+  const recordState = () =>
+    store.refreshIssueState({
+      tracker: link.tracker,
+      id: link.id,
+      issueState: state,
+    } as IssueStateRefresh);
+
   // The Feedback wins until the Tracker has converged to its Status, so an
-  // echo or a stale delivery cannot revert a Status the team just set.
+  // echo or a stale delivery cannot revert a Status the team just set. The state
+  // is recorded, or the push that follows would compare with an older one and
+  // could find nothing to write.
   if (link.mirroredStatus !== link.feedbackStatus) {
+    await recordState();
     return { skipped: "issue_link_pending" } as const;
   }
-
-  const { state } = observed;
 
   // Comments, assignees and field edits leave the state as it was.
   if (isSameIssueState(state, link.issueState)) {
@@ -79,11 +88,7 @@ export async function applyObservedIssueState<T extends MirroringTracker>(
     : adapter.getImpliedStatus(state);
 
   if (!status) {
-    await store.refreshIssueState({
-      tracker: link.tracker,
-      id: link.id,
-      issueState: state,
-    } as IssueStateRefresh);
+    await recordState();
     return { skipped: "issue_state_implies_no_change" } as const;
   }
 

@@ -54,6 +54,7 @@ export function feedbackRow(overrides: Record<string, unknown> = {}) {
     id: FEEDBACK_ID,
     projectId: PROJECT_ID,
     reviewerId: REVIEWER_ID,
+    status: "new",
     comment: "The submit button does nothing",
     ...overrides,
   };
@@ -91,6 +92,7 @@ export const widgetApiPrisma = {
     update: vi.fn(),
     delete: vi.fn(),
   },
+  feedbackComment: { create: vi.fn(), updateMany: vi.fn() },
   voiceConversation: { findFirst: vi.fn() },
   narratedRecordingUsage: { count: vi.fn(), create: vi.fn() },
   webhookEvent: { updateMany: vi.fn() },

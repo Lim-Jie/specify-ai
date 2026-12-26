@@ -7,7 +7,7 @@ import type {
 import { createCompareCard } from "./compare-card.js";
 import { createIcon } from "./icons.js";
 import type { ViewerPicture } from "./picture-viewer.js";
-import { isFinal, statusColor, statusLabel } from "./status.js";
+import { isOver, statusColor, statusLabel } from "./status.js";
 
 // Matches the `specify-list-exit-*` animations on `.list.closing`.
 const LIST_EXIT_MS = 200;
@@ -42,13 +42,13 @@ export type FeedbackList = {
   focusRow: (id?: string) => void;
 };
 
-/** The items a list row is rendered for: the final ones only on request. */
+/** The items a list row is rendered for: resolved and closed only on request. */
 export function listedFeedback(
   items: readonly FeedbackItem[],
   showResolved: boolean,
 ) {
   if (showResolved) return items;
-  return items.filter((item) => !isFinal(item.status));
+  return items.filter((item) => !isOver(item.status));
 }
 
 /**
@@ -96,8 +96,8 @@ const timeFormat = new Intl.DateTimeFormat(undefined, {
 
 /**
  * Every Feedback item of the Project on a timeline, newest first, each as it is
- * now beside how it should be, in a panel that slides over the page. Final items
- * are hidden until the Reviewer asks for them.
+ * now beside how it should be, in a panel that slides over the page. Resolved
+ * and closed items are hidden until the Reviewer asks for them.
  */
 export function createFeedbackList(
   document: Document,
@@ -197,6 +197,7 @@ export function createFeedbackList(
     time.dateTime = item.createdAt;
     time.textContent = timeFormat.format(new Date(item.createdAt));
     when.append(
+      createNode("span", "timeline-page", item.ticketId ?? ""),
       createNode("span", "status-name", statusLabel(item.status, labels)),
       time,
       createNode("span", "timeline-page", pagePath(item.pageUrl)),

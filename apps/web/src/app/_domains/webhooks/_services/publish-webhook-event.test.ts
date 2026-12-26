@@ -22,6 +22,7 @@ function buildFeedback(
 ): PublishableFeedback {
   return {
     id: "feedback_1",
+    ticketNumber: 1,
     status: "new",
     comment: "The submit button does nothing",
     videoId: null,
@@ -52,7 +53,12 @@ function buildFeedback(
     recordingStepsVersion: null,
     recordingForm: null,
     transcript: null,
-    project: { id: "project_1", name: "Storefront", organizationId: "org_1" },
+    project: {
+      id: "project_1",
+      name: "Storefront",
+      organizationId: "org_1",
+      ticketPrefix: "STO",
+    },
     video: null,
     screenshot: { key: "screenshots/feedback_1.png" },
     screenshotAfter: null,
@@ -147,7 +153,12 @@ describe("publishWebhookEvent", () => {
     const { publish, deliveries } = setup({
       feedbacks: [
         buildFeedback({
-          project: { id: "project_new", name: "New", organizationId: "org_1" },
+          project: {
+            id: "project_new",
+            name: "New",
+            organizationId: "org_1",
+            ticketPrefix: "NEW",
+          },
         }),
       ],
     });

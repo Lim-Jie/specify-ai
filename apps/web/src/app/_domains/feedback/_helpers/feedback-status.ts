@@ -24,8 +24,8 @@ export const DecisionStatusEnum = FeedbackStatusEnum.extract([
 // The Statuses a list, a filter or the task board shows: Archived hides an item.
 export const VisibleFeedbackStatusEnum = FeedbackStatusEnum.exclude(["closed"]);
 
-// The Statuses a Video's open Feedback count covers, on the Videos list and
-// the agent API alike. Rejected is an answer, so nothing is left to do.
+// Open work: what a count of open Feedback covers, and the comments the
+// assistant is told about. Rejected is an answer, so nothing is left to do.
 export const OPEN_FEEDBACK_STATUSES = [
   "new",
   "approved",

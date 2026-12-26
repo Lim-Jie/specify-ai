@@ -17,6 +17,9 @@ const RATE_LIMITS = {
   // Per Reviewer, so one Reviewer's open tabs cannot hide the Widget from the
   // others. A widget config read without a Reviewer token counts per Project.
   read: { max: 1000, windowMs: 3_600_000 } satisfies RateLimitConfig,
+  // Comments and their deletion, per Reviewer: a conversation on a few
+  // items, not a flood.
+  comment: { max: 60, windowMs: 3_600_000 } satisfies RateLimitConfig,
   // Opening and ending conversations. A session reopens on every page load.
   voice: { max: 600, windowMs: 3_600_000 } satisfies RateLimitConfig,
   // Wrong PINs, per Project. A PIN has four characters, so this is what keeps
@@ -34,9 +37,21 @@ const RATE_LIMITS = {
     max: 30,
     windowMs: 3_600_000,
   } satisfies RateLimitConfig,
+  // Confirmation emails for a status email address. The address may be a
+  // stranger's, so each one gets few, and a Project and a client IP a ceiling
+  // that stops someone mailing a list of strangers through it.
+  "status-email-address": {
+    max: 3,
+    windowMs: 86_400_000,
+  } satisfies RateLimitConfig,
+  "status-email-project": {
+    max: 50,
+    windowMs: 86_400_000,
+  } satisfies RateLimitConfig,
+  "status-email-ip": { max: 10, windowMs: 3_600_000 } satisfies RateLimitConfig,
 } as const;
 
-type RateLimitAction = keyof typeof RATE_LIMITS;
+export type RateLimitAction = keyof typeof RATE_LIMITS;
 
 function getRateLimitKey(bucketKey: string, action: RateLimitAction) {
   return `v1:${action}:${bucketKey}`;

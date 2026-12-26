@@ -116,6 +116,12 @@ describe("formatFeedbackAsMarkdown", () => {
     ).toBe(todaysOutput);
   });
 
+  it("names the ticket ID above the Status", () => {
+    expect(formatFeedbackAsMarkdown({ ...feedback, ticketId: "ACM-12" })).toBe(
+      todaysOutput.replace("**Status:**", "**Ticket:** ACM-12\n**Status:**"),
+    );
+  });
+
   it("drops the page line when the Feedback has no page URL", () => {
     expect(formatFeedbackAsMarkdown({ ...feedback, pageUrl: null })).toBe(
       todaysOutput.replace("**Page URL:** https://example.com/settings\n", ""),

@@ -34,6 +34,7 @@ import {
 import type { ResolvedDisplayOptions } from "./options.js";
 import { createPictureViewer } from "./picture-viewer.js";
 import type { PinPoint } from "./pin-placement.js";
+import { createCommentThread } from "./comment-thread.js";
 import { createPinPopover } from "./pin-popover.js";
 import { anchorBeside, anchorBelow } from "./popover-shell.js";
 import { createPinLayer, hasOpenPin, resolveTarget } from "./pins.js";
@@ -251,9 +252,26 @@ export function mountWidget({
     state.set({ feedbackItems: next });
   }
 
+  // A refusal can mean that the team has decided since the list was read, so the
+  // popover, which shows the reason, gets the decision too.
+  async function change(request: Promise<unknown>) {
+    try {
+      await request;
+    } catch (error) {
+      if (!destroyed) void loadFeedback();
+      throw error;
+    }
+  }
+
   const pinPopover = createPinPopover(document, shadow, options.labels, {
+    thread: createCommentThread(
+      document,
+      options.labels,
+      client,
+      reviewerToken,
+    ),
     async onSave(item, comment) {
-      await client.updateFeedback(item.id, { comment }, reviewerToken);
+      await change(client.updateFeedback(item.id, { comment }, reviewerToken));
       if (destroyed) return;
       setFeedbackItems(
         state.current.feedbackItems.map((current) =>
@@ -263,7 +281,7 @@ export function mountWidget({
       void loadFeedback();
     },
     async onDelete(item) {
-      await client.deleteFeedback(item.id, reviewerToken);
+      await change(client.deleteFeedback(item.id, reviewerToken));
       if (destroyed) return;
       setFeedbackItems(
         state.current.feedbackItems.filter(({ id }) => id !== item.id),

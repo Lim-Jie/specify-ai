@@ -45,6 +45,7 @@ export async function getVideoFeedbackExport(
     where: { videoId },
     orderBy: [{ startMs: "asc" }, { createdAt: "asc" }],
     include: {
+      project: { select: { ticketPrefix: true } },
       reviewer: { select: { name: true } },
       screenshot: { select: { key: true, provider: true, bucket: true } },
     },
