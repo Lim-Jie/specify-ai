@@ -31,12 +31,20 @@ const LIMITS_CHECK_MS = 250;
 // The Trail is rewritten whole, so less often than the events.
 const TRAIL_FLUSH_MS = 5_000;
 
-/** Answers with those of a list that no list before had. */
+// The store keeps the latest ones. A page that still has an old one says so
+// again in time.
+const NEW_FOR = 500;
+
+/** Answers with those of a list that no list had lately. */
 function onlyNew() {
-  const seen = new Set<string>();
+  const givenAt = new Map<string, number>();
+  let given = 0;
   return (known: KnownSecret[]) => {
-    const added = known.filter(([text]) => !seen.has(text));
-    added.forEach(([text]) => seen.add(text));
+    const added = known.filter(
+      ([text]) => given - (givenAt.get(text) ?? -Infinity) > NEW_FOR,
+    );
+    added.forEach(([text]) => givenAt.set(text, given));
+    given += added.length;
     return added;
   };
 }

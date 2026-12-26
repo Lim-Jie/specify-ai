@@ -1,30 +1,37 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { captureNarratedPage } from "./narrated-page-capture.js";
 import type { NarratedSecrets, NarratedStore } from "./narrated-store.js";
 import { hideInAttribute, watchPage } from "./page-secrets.js";
 import { stubPage } from "../test-page.js";
 
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
+const SECRET = "4f1a9c0be27d";
 
-it("keeps each secret once, and that of a link again once the page opens it", async () => {
+let stopWatching: () => void;
+
+beforeEach(() => {
   vi.useFakeTimers();
   stubPage();
   Object.assign(window, {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   });
-  const stopWatching = watchPage();
+  stopWatching = watchPage();
+});
+
+afterEach(() => {
+  stopWatching();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+/** Records the page, and answers with every secret the store was given. */
+function capture() {
   const written: NarratedSecrets[] = [];
-  const appendEvents = vi.fn<NarratedStore["appendEvents"]>(
-    async (_, known) => {
-      if (known) written.push(known);
-      return true;
-    },
-  );
+  const appendEvents: NarratedStore["appendEvents"] = async (_, known) => {
+    if (known) written.push(known);
+    return true;
+  };
   captureNarratedPage({
     store: { appendEvents } as Partial<NarratedStore> as NarratedStore,
     page: {
@@ -44,21 +51,40 @@ it("keeps each secret once, and that of a link again once the page opens it", as
     onFailure: vi.fn(),
     now: Date.now,
   });
-  const link = "/invite?token=4f1a9c0be27d";
-  const textsOf = (list: keyof NarratedSecrets) =>
+  return (list: keyof NarratedSecrets) =>
     written.flatMap((known) => known[list].map(([text]) => text));
+}
+
+function visit(address: string) {
+  window.location.href = `https://shop.example${address}`;
+  window.history.pushState(null, "", address);
+}
+
+it("keeps each secret once, and that of a link again once the page opens it", async () => {
+  const given = capture();
+  const link = `/invite?token=${SECRET}`;
+  const times = (list: keyof NarratedSecrets) =>
+    given(list).filter((text) => text === SECRET).length;
 
   hideInAttribute(link, true);
   await vi.advanceTimersByTimeAsync(2_000);
-  expect(textsOf("linkSecrets")).toEqual(["4f1a9c0be27d"]);
-  expect(textsOf("secrets")).toEqual([]);
+  expect([times("linkSecrets"), times("secrets")]).toEqual([1, 0]);
 
-  window.location.href = `https://shop.example${link}`;
-  window.history.pushState(null, "", link);
+  visit(link);
   await vi.advanceTimersByTimeAsync(2_000);
-  expect(textsOf("linkSecrets")).toEqual(["4f1a9c0be27d"]);
-  expect(textsOf("secrets").filter((text) => !text.includes("?"))).toEqual([
-    "4f1a9c0be27d",
-  ]);
-  stopWatching();
+  expect([times("linkSecrets"), times("secrets")]).toEqual([1, 1]);
+});
+
+it("gives a secret again that stays in an address the page keeps changing", async () => {
+  const given = capture();
+  for (let at = 0; at < 600; at += 1) {
+    visit(`/invite?token=${SECRET}&signature=rolling-${at}`);
+    await vi.advanceTimersByTimeAsync(1_000);
+  }
+
+  const secrets = given("secrets");
+  expect(secrets.length).toBeGreaterThan(1_000);
+  // The store keeps the latest thousand.
+  expect(secrets.slice(-1_000)).toContain(SECRET);
+  expect(secrets.length).toBeLessThan(2 * new Set(secrets).size);
 });
