@@ -1,3 +1,4 @@
+import { REFERRER_POLICY } from "@workspace/widget-core";
 import type { Labels } from "@workspace/widget-core";
 
 import { createIcon } from "./icons.js";
@@ -76,6 +77,7 @@ export function createPictureViewer(
   const stage = document.createElement("div");
   stage.className = "viewer-stage";
   const image = document.createElement("img");
+  image.referrerPolicy = REFERRER_POLICY;
   image.className = "viewer-image";
   stage.append(image);
   element.append(bar, closeButton, stage);

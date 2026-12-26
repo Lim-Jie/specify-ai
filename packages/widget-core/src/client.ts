@@ -1,3 +1,5 @@
+import { redactUrl } from "./diagnostics/redact.js";
+import { fetchApi } from "./fetch-api.js";
 import type {
   AccessResult,
   CreateFeedbackData,
@@ -44,7 +46,7 @@ export class SpecifyClient implements FeedbackClient {
   }
 
   private async request<T>(path: string, init: RequestInit): Promise<T> {
-    const res = await fetch(`${this.apiOrigin}${path}`, init);
+    const res = await fetchApi(`${this.apiOrigin}${path}`, init);
     if (!res.ok) {
       const body: unknown = await res.json().catch(() => null);
       throw toApiError(res.status, body);
@@ -67,11 +69,14 @@ export class SpecifyClient implements FeedbackClient {
    */
   async openAccess(pin: string): Promise<AccessResult> {
     try {
-      const response = await fetch(`${this.apiOrigin}/api/v1/widget/access`, {
-        method: "POST",
-        headers: { ...this.headers(), "Content-Type": "application/json" },
-        body: JSON.stringify({ pin }),
-      });
+      const response = await fetchApi(
+        `${this.apiOrigin}/api/v1/widget/access`,
+        {
+          method: "POST",
+          headers: { ...this.headers(), "Content-Type": "application/json" },
+          body: JSON.stringify({ pin }),
+        },
+      );
       const body: unknown = await response.json().catch(() => null);
       return toAccessResult(response.status, body);
     } catch {
@@ -211,7 +216,8 @@ export class SpecifyClient implements FeedbackClient {
   /**
    * Sends a narrated Recording and its Feedback in one atomic request
    * (ADR-0029). `XMLHttpRequest` rather than `fetch`, which reports no upload
-   * progress. Never rejects: every ending is a result.
+   * progress, except where it would name an address with a secret. Never
+   * rejects: every ending is a result.
    */
   sendNarratedRecording(
     { recordingId, data, events, audio }: NarratedRecordingUpload,
@@ -228,6 +234,19 @@ export class SpecifyClient implements FeedbackClient {
     const query = new URLSearchParams({ recordingId }).toString();
     const url = `${this.apiOrigin}/api/v1/feedback/narrated-recording?${query}`;
 
+    // `XMLHttpRequest` follows the site's own referrer policy.
+    if (redactUrl(window.location.href) !== window.location.href) {
+      return fetchApi(url, {
+        method: "POST",
+        headers: this.headers(reviewerToken),
+        body: formData,
+      })
+        .then(async (response) =>
+          toNarratedRecordingResult(response.status, await response.text()),
+        )
+        .catch(() => ({ outcome: "failed", status: 0 }));
+    }
+
     return new Promise((resolve) => {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", url);
@@ -241,7 +260,8 @@ export class SpecifyClient implements FeedbackClient {
           }
         };
       }
-      xhr.onload = () => resolve(toNarratedRecordingResult(xhr));
+      xhr.onload = () =>
+        resolve(toNarratedRecordingResult(xhr.status, xhr.responseText));
       xhr.onerror = () => resolve({ outcome: "failed", status: 0 });
       xhr.onabort = () => resolve({ outcome: "failed", status: 0 });
       xhr.ontimeout = () => resolve({ outcome: "failed", status: 0 });
@@ -259,17 +279,18 @@ function parseJson(text: string): unknown {
 }
 
 function toNarratedRecordingResult(
-  xhr: XMLHttpRequest,
+  status: number,
+  text: string,
 ): NarratedRecordingUploadResult {
-  const body = parseJson(xhr.responseText);
+  const body = parseJson(text);
   // 200 answers a retry with the Feedback the first request created.
-  if (xhr.status === 200 || xhr.status === 201) {
+  if (status === 200 || status === 201) {
     return typeof body === "object" && body !== null && "id" in body
       ? { outcome: "sent", feedback: body as CreateFeedbackResponse }
-      : { outcome: "failed", status: xhr.status };
+      : { outcome: "failed", status };
   }
   if (
-    xhr.status === 403 &&
+    status === 403 &&
     typeof body === "object" &&
     body !== null &&
     "code" in body &&
@@ -277,7 +298,7 @@ function toNarratedRecordingResult(
   ) {
     return { outcome: "plan-refused" };
   }
-  return { outcome: "failed", status: xhr.status };
+  return { outcome: "failed", status };
 }
 
 function toAccessResult(status: number, body: unknown): AccessResult {

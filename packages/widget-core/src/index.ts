@@ -1,5 +1,6 @@
 export { SpecifyClient, ApiError } from "./client.js";
 export type { ClientOptions } from "./client.js";
+export { fetchApi, REFERRER_POLICY } from "./fetch-api.js";
 
 export type {
   WidgetConfig,

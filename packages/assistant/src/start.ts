@@ -1,6 +1,7 @@
 import {
   DEFAULT_LABELS,
   DEFAULT_WIDGET_POSITION,
+  fetchApi,
   SpecifyClient,
   WIDGET_POSITIONS,
 } from "@workspace/widget-core";
@@ -109,7 +110,7 @@ async function fetchVoiceConfig(
   { projectId, apiOrigin }: SpecifyOptions,
   reviewerToken: string,
 ) {
-  const response = await fetch(`${apiOrigin}/api/v1/voice/config`, {
+  const response = await fetchApi(`${apiOrigin}/api/v1/voice/config`, {
     headers: { "X-API-Key": projectId, "X-Reviewer-Token": reviewerToken },
   });
   const body: unknown = response.ok ? await response.json() : null;
