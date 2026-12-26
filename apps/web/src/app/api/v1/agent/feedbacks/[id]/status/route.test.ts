@@ -5,6 +5,7 @@
  * on how the handler reaches them, with one exception noted in place.
  */
 
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   agentApiPrisma,
@@ -340,4 +341,24 @@ describe("POST /api/v1/agent/feedbacks/[id]/status", () => {
       },
     ]);
   });
+});
+
+describe("the size of POST /api/v1/agent/feedbacks/[id]/status", () => {
+  it.each(oversizedBodies(64 * 1024))(
+    "refuses a body above 64 KiB that %s",
+    async (_case, oversized) => {
+      const { body, headers } = oversized();
+
+      const response = await POST(
+        agentRequest(STATUS_URL, { method: "POST", rawBody: body, headers }),
+        routeContext(),
+      );
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "The request is too large.",
+        code: "PAYLOAD_TOO_LARGE",
+      });
+    },
+  );
 });
