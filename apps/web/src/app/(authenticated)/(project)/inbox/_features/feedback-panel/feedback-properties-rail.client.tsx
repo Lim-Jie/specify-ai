@@ -100,7 +100,7 @@ export function FeedbackPropertiesRail({
               className="inline-flex max-w-full items-center gap-1 text-primary hover:underline"
               title={feedback.pageUrl}
             >
-              <span className="line-clamp-2 break-all">
+              <span className="line-clamp-2 wrap-anywhere">
                 {formatPagePath(feedback.pageUrl)}
               </span>
               <ExternalLink className="size-3 shrink-0" aria-hidden />
