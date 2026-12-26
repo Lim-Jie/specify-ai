@@ -19,7 +19,7 @@ export type VoiceConfig = z.infer<typeof VoiceConfigSchema>;
 /** GET /api/v1/voice/models: what the Reviewer can choose from. */
 export const VoiceModelsSchema = z.object({
   /**
-   * `unavailable` when Claude did not say what it offers, `not_connected` when
+   * `unavailable` when Claude has not said what it offers, `not_connected` when
    * there is no key and no subscription to ask with.
    */
   status: z.enum(["ready", "unavailable", "not_connected"]),

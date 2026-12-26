@@ -18,8 +18,8 @@ type Listed = {
 const listed = new Map<string, Listed>();
 
 /**
- * The models an Organization's own API key can use, as Claude lists them, or
- * null when Claude does not answer or refuses the key.
+ * The models an Organization's own API key can use, as Claude listed them last,
+ * or null when it never did.
  */
 export function listApiKeyModels({
   organizationId,
@@ -28,17 +28,20 @@ export function listApiKeyModels({
   organizationId: string;
   ciphertext: string;
 }): Promise<OfferedModel[] | null> {
-  const known = listed.get(organizationId);
-  if (known?.ciphertext === ciphertext && Date.now() < known.until) {
-    return known.models;
-  }
+  const kept = listed.get(organizationId);
+  const known = kept?.ciphertext === ciphertext ? kept : undefined;
+  if (known && Date.now() < known.until) return known.models;
 
-  const models = askClaude(ciphertext);
-  const entry = { ciphertext, models, until: Date.now() + RETRY_AFTER_MS };
-  listed.set(organizationId, entry);
-  void models.then((answer) => {
+  const models = askClaude(ciphertext).then((answer) => {
     if (answer) entry.until = Date.now() + KEPT_MS;
+    return answer ?? known?.models ?? null;
   });
+  const entry: Listed = {
+    ciphertext,
+    models,
+    until: Date.now() + RETRY_AFTER_MS,
+  };
+  listed.set(organizationId, entry);
   return models;
 }
 

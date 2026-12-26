@@ -101,6 +101,23 @@ describe("listApiKeyModels", () => {
     expect(await listApiKeyModels(organization)).toEqual([OPUS]);
   });
 
+  it("keeps the last list while Claude does not answer", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const organization = organizationWith(KEY);
+    await listApiKeyModels(organization);
+
+    claude.mockRejectedValue(new Error("offline"));
+    vi.advanceTimersByTime(60 * MINUTE_MS);
+    expect(await listApiKeyModels(organization)).toEqual([OPUS]);
+    vi.advanceTimersByTime(MINUTE_MS);
+    expect(await listApiKeyModels(organization)).toEqual([OPUS]);
+    expect(claude).toHaveBeenCalledTimes(3);
+
+    answerWith(HAIKU);
+    vi.advanceTimersByTime(MINUTE_MS);
+    expect(await listApiKeyModels(organization)).toEqual([HAIKU]);
+  });
+
   it("has no list for a key it cannot read", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const organization = organizationWith(KEY);

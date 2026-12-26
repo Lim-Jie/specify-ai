@@ -134,7 +134,8 @@ const ReportedModelsSchema = z.array(OfferedModelSchema).max(200).nullable();
 
 /**
  * PUT /models answers 204: what the sign-ins that only the agent holds offer.
- * Null when Claude did not say, and empty without that sign-in.
+ * Null when Claude did not say, so that the last list stands, and empty without
+ * that sign-in.
  */
 export const ReportModelsSchema = z.object({
   /** The Claude Code sign-in of the agent's machine. */
