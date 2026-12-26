@@ -24,20 +24,32 @@ it("has nothing to hide on a page without a secret", async () => {
   expect(readSecrets()).toBeNull();
 });
 
-it("hides what repeats the secret of a link, however short it is", async () => {
+it("hides what repeats the secret of a link", async () => {
   const { hideInLinks, readSecrets } = await load();
   expect(hideInLinks(`/invite?token=${SECRET}`)).toBe(
     "/invite?token=%5Bredacted%5D",
   );
-  hideInLinks("/join?token=abc");
-  expect(readSecrets()?.(`Code ${SECRET}, /join?token=abc, abc`)).toBe(
-    "Code [redacted], /join?token=%5Bredacted%5D, abc",
+  expect(readSecrets()?.(`Code ${SECRET}`)).toBe("Code [redacted]");
+  // Too short to look for in what the page says.
+  expect(hideInLinks("/join?token=abc")).toBe("/join?token=%5Bredacted%5D");
+  expect(readSecrets()?.("The abc of it")).toBe("The abc of it");
+});
+
+it("hides the secret of an address in JSON, however that writes it", async () => {
+  const { hideInLinks, readSecrets } = await load();
+  const json =
+    '{"to":"\\/invite\\/4f1a9c0be27d\\/accept?id=1\\u0026code=c81e728d9d4c"}';
+  expect(hideInLinks(json)).toBe(
+    '{"to":"\\/invite\\/%5Bredacted%5D\\/accept?id=1\\u0026code=%5Bredacted%5D"}',
+  );
+  expect(readSecrets()?.("4f1a9c0be27d c81e728d9d4c")).toBe(
+    "[redacted] [redacted]",
   );
 });
 
 it("leaves words and email addresses that a link names as they are", async () => {
   const { hideInLinks, readSecrets } = await load();
-  hideInLinks("/login?auth=required&email=ana@shop.example");
+  hideInLinks(`/login?auth=required&email=ana@shop.example&token=${SECRET}`);
   const text = "A name is required, write to ana@shop.example";
   expect(readSecrets()?.(text)).toBe(text);
 });

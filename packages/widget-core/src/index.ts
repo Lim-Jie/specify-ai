@@ -62,6 +62,7 @@ export type {
   DiagnosticsRecorderOptions,
 } from "./diagnostics/recorder.js";
 export {
+  hideEscaped,
   isSecretInWords,
   isSensitiveParam,
   redactAddresses,

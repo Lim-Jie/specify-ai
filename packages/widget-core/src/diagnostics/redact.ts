@@ -113,17 +113,18 @@ const SITE = /^(?:\w+:)?\/\/[^/]*/;
 
 function hideInPath(path: string, onSecret: OnSecret | undefined) {
   const [site = ""] = SITE.exec(path) ?? [];
-  const parts = path.slice(site.length).split("/");
+  // With the marks between them, which JSON may write as `\/`.
+  const parts = path.slice(site.length).split(/(\\?\/)/);
   const safe = parts.map((raw, at) => {
     if (raw.length < LEAST_SECRET_LENGTH) return raw;
     const part = decode(raw);
-    const before = parts.slice(Math.max(0, at - 2), at);
+    const before = parts.slice(Math.max(0, at - 4), at);
     // Hidden already, and decoded since.
     if (part !== REDACTED && !isSensitivePart(part, before)) return raw;
     onSecret?.(raw, part);
     return HIDDEN;
   });
-  return site + safe.join("/");
+  return site + safe.join("");
 }
 
 function hideInParam(
@@ -207,9 +208,13 @@ const ESCAPED_AND = /(\\u0026|&amp;)/;
 // What a sentence puts after an address, and an address seldom ends with.
 const AFTER_ADDRESS = ".,;:!)*|";
 
-function hideInAddress(address: string) {
-  return address.split(ESCAPED_AND).map(redactUrl).join("");
-}
+type Hide = (address: string) => string;
+
+/** `hide` for an address whose `&` is escaped, as JSON and markup write it. */
+export const hideEscaped =
+  (hide: Hide): Hide =>
+  (address) =>
+    address.split(ESCAPED_AND).map(hide).join("");
 
 /**
  * The text with the secrets of each address in it hidden, whole or relative, as
@@ -217,7 +222,7 @@ function hideInAddress(address: string) {
  */
 export function redactAddresses(
   text: string,
-  hide: (address: string) => string = hideInAddress,
+  hide: Hide = hideEscaped(redactUrl),
 ): string {
   let safe = "";
   let kept = 0;

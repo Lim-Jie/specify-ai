@@ -790,12 +790,24 @@ describe("the secrets of addresses in a page", () => {
     `<div data-props='{"link":"/invite?token=${SECRET}"}'></div>`,
     `<button title="Copies /invite?token=${SECRET}">Copy</button>`,
     `<svg><a xlink:href="/invite?token=${SECRET}"></a></svg>`,
+    `<link rel="prefetch" href="/invite?token=${SECRET}">`,
     `<a href="/login?next=${encodeURIComponent(`/invite?token=${SECRET}`)}">Log in</a>`,
   ])("are hidden in %s", async (html) => {
     const { all } = await recordPage(html);
     expect(all).toContain("invite");
     expect(all).toContain("redacted");
     expect(all).not.toContain(SECRET);
+  });
+
+  it("are hidden in the address of a frame that nobody can read", () => {
+    const frame = document.createElement("iframe");
+    const attributes = { rr_src: `https://maps.example/?token=${SECRET}` };
+    const node = { type: 2, id: 1, tagName: "iframe", attributes };
+    const event = { type: 2, data: { node: { ...node, childNodes: [] } } };
+    maskPrivateContent(event as unknown as eventWithTime, () => frame);
+    expect(event.data.node.attributes.rr_src).toBe(
+      "https://maps.example/?token=%5Bredacted%5D",
+    );
   });
 
   it("are hidden in a link that is added or changed later", async () => {

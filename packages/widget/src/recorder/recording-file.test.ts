@@ -1,5 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stubPage } from "../test-page.js";
+import { hideInLinks } from "./page-secrets.js";
 import type { Recording } from "./recording-buffer.js";
 import { RECORDING_FORMAT_VERSION, toRecordingFile } from "./recording-file.js";
 
@@ -21,6 +23,10 @@ function noise(bytes: number) {
   while (text.length < bytes) text += Math.random().toString(36).slice(2);
   return text.slice(0, bytes);
 }
+
+beforeEach(() => {
+  stubPage();
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -53,6 +59,18 @@ describe("toRecordingFile", () => {
     expect(result?.durationMs).toBe(20_000);
     expect(await readEvents(result?.file ?? new Blob())).toEqual([
       { text: "latest" },
+    ]);
+  });
+
+  it("hides a secret the page showed before it linked to it", async () => {
+    const events = [{ text: "Code 4f1a9c0be27d" }, { text: "Copied" }];
+    hideInLinks("/invite?token=4f1a9c0be27d");
+
+    const result = await toRecordingFile([recording(events, 1_500)]);
+
+    expect(await readEvents(result?.file ?? new Blob())).toEqual([
+      { text: "Code [redacted]" },
+      { text: "Copied" },
     ]);
   });
 

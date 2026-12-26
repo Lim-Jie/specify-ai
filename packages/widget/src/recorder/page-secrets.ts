@@ -1,9 +1,9 @@
 import {
   createAddressRedactor,
   createPageRedactor,
+  hideEscaped,
   isSecretInWords,
   redactAddresses,
-  redactUrl,
 } from "@workspace/widget-core";
 import type { PageRedactor } from "@workspace/widget-core";
 
@@ -19,15 +19,14 @@ export function learnFrame(view: Window) {
   readPage(view);
 }
 
+// It may well name an email address, or a word that the page needs.
+const hideInLink = hideEscaped((address) =>
+  links.hide(address, isSecretInWords),
+);
+
 /** An attribute without the secrets of the addresses in it. Remembers them. */
-export function hideInLinks(value: string) {
-  return redactAddresses(value, (address) => {
-    const safe = redactUrl(address);
-    // It may well name an email address, or a word that the page needs.
-    if (safe !== address) links.learn(address, isSecretInWords);
-    return safe;
-  });
-}
+export const hideInLinks = (value: string) =>
+  redactAddresses(value, hideInLink);
 
 /** Hides every secret known by now, or null when there is none. */
 export function readSecrets(): PageRedactor | null {

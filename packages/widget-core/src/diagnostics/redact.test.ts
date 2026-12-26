@@ -248,6 +248,11 @@ describe("redactAddresses", () => {
       '{"page":"https:\\/\\/a.example\\/invite\\/%5Bredacted%5D"}',
     ],
     [
+      "JSON that escapes the / after it",
+      '{"page":"\\/invite\\/4f1a9c0be27d4f1a\\/accept"}',
+      '{"page":"\\/invite\\/%5Bredacted%5D\\/accept"}',
+    ],
+    [
       "a path",
       "GET /api/invites/4f1a9c0be27d4f1a 404, then w-1/2 and 12/27/2026",
       "GET /api/invites/%5Bredacted%5D 404, then w-1/2 and 12/27/2026",

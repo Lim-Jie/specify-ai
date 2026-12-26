@@ -207,8 +207,11 @@ function withoutWords(style: unknown) {
   return parsed.cssText;
 }
 
+// What a `<link>` names is a style sheet, or nothing that shows in a replay.
+const NAMES_A_PAGE = 'a, area, link:not([rel~="stylesheet" i])';
+
 function isKept(name: string, element: Element) {
-  if (name.endsWith("href") && matches(element, "a, area")) return false;
+  if (name.endsWith("href") && matches(element, NAMES_A_PAGE)) return false;
   return (
     KEPT.has(name) ||
     ADDED_BY_RRWEB.test(name) ||

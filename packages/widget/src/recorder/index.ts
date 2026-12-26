@@ -126,14 +126,9 @@ export function startRecording(): PageRecording {
     return {
       take() {
         buffer.tick();
-        const secrets = readSecrets();
         const candidates = buffer.copy().map((recording) => ({
           ...recording,
-          // Once more: a page may show a secret before it links to it.
-          events: withoutPageSecrets(
-            withPageSessionMarker(recording.events, recording.marker),
-            secrets,
-          ),
+          events: withPageSessionMarker(recording.events, recording.marker),
         }));
         suspended = true;
         return toRecordingFile(candidates);

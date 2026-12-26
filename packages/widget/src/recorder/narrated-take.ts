@@ -1,6 +1,5 @@
 // A stopped narrated Recording, read back from the origin's local store. Needs
 // no capture in memory: a take offered at a later load is read the same way.
-import { withoutPageSecrets } from "@workspace/widget-core";
 import type { DiagnosticTrail } from "@workspace/widget-core";
 
 import type { NarratedAudio, NarratedKept, NarratedTake } from "./contract.js";
@@ -9,8 +8,7 @@ import type {
   NarratedStore,
   StoredNarratedRecording,
 } from "./narrated-store.js";
-import { readSecrets } from "./page-secrets.js";
-import { gzipEvents } from "./recording-file.js";
+import { gzipEvents, withoutLaterSecrets } from "./recording-file.js";
 
 // The last take's erase. A new Recording waits for it: the store holds one
 // Recording per origin, and a late erase would wipe the new one.
@@ -98,10 +96,7 @@ export async function toNarratedTake(
   }
   let events: Blob;
   try {
-    // Once more: a page may show a secret before it links to it.
-    events = await gzipEvents(
-      withoutPageSecrets(recording.events, readSecrets()),
-    );
+    events = await gzipEvents(withoutLaterSecrets(recording.events));
   } catch {
     return null;
   }
