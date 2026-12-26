@@ -7,6 +7,7 @@ export {
 } from "./_helpers/feedback-status";
 export type { FeedbackStatus } from "./_types/feedback-status";
 export { buildPageFilter } from "./_helpers/build-page-filter";
+export { GitHubItemUrlSchema } from "./_helpers/github-item";
 export {
   readRequestType,
   REQUEST_TYPE_LABELS,
@@ -15,6 +16,7 @@ export {
 } from "./_helpers/request-type";
 export {
   getSuggestedChangeName,
+  MAX_SUGGESTED_CHANGES,
   readSuggestedChanges,
   type SuggestedChange,
   SuggestedChangesSchema,
@@ -82,3 +84,7 @@ export {
   readTicketId,
   readTicketQuery,
 } from "./_helpers/ticket-id";
+export {
+  isRecordingEvents,
+  type RecordingEvent,
+} from "./_helpers/recording-events";

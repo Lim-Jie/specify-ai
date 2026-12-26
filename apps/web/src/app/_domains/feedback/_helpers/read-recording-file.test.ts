@@ -134,6 +134,7 @@ describe("readRecordingFile", () => {
     ["not JSON", "<html>"],
     ["not a list", JSON.stringify({ events: EVENTS })],
     ["a list of non-events", JSON.stringify([{ type: "click" }])],
+    ["a gap among its events", JSON.stringify([...EVENTS, null])],
   ])("refuses a file holding %s", async (_case, content) => {
     expect(
       await readRecordingFile({

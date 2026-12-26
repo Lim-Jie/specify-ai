@@ -119,6 +119,7 @@ export function FeedbackMoreInfo({
               linearIssueLink={feedback.linearIssueLink}
               jiraIssueLink={feedback.jiraIssueLink}
               trelloIssueLink={feedback.trelloIssueLink}
+              links={feedback.links}
             />
             {sections.customMetadata && (
               <CustomMetadataSection customMetadata={feedback.customMetadata} />

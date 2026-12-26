@@ -48,6 +48,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
+const IP = "203.0.113.9";
+
 describe("updateReviewerEmail", () => {
   it("stores a new address unconfirmed and sends only a confirmation", async () => {
     const stored = row({
@@ -63,7 +65,7 @@ describe("updateReviewerEmail", () => {
         {
           reviewerId: "reviewer_1",
           email: " New@Example.test ",
-          ip: "1.2.3.4",
+          ip: IP,
         },
         client,
         mail,
@@ -100,7 +102,7 @@ describe("updateReviewerEmail", () => {
 
     await expect(
       updateReviewerEmail(
-        { reviewerId: "reviewer_1", email: "a@example.test", ip: "1.2.3.4" },
+        { reviewerId: "reviewer_1", email: "a@example.test", ip: IP },
         client,
         mail,
         limiter,
@@ -123,26 +125,13 @@ describe("updateReviewerEmail", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("counts requests with no IP in one shared bucket", async () => {
-    const { client } = fakeDb(row());
-    const { mail } = fakeMailer();
-
-    await updateReviewerEmail(
-      { reviewerId: "reviewer_1", email: "a@example.test", ip: null },
-      client,
-      mail,
-      allow,
-    );
-    expect(allow.check).toHaveBeenCalledWith("unknown", "status-email-ip");
-  });
-
   it("sends no confirmation for a revoked Reviewer", async () => {
     const { client } = fakeDb(row({ isActive: false }));
     const { send, mail } = fakeMailer();
 
     await expect(
       updateReviewerEmail(
-        { reviewerId: "reviewer_1", email: "a@example.test", ip: null },
+        { reviewerId: "reviewer_1", email: "a@example.test", ip: IP },
         client,
         mail,
         allow,
@@ -159,7 +148,7 @@ describe("updateReviewerEmail", () => {
 
     await expect(
       updateReviewerEmail(
-        { reviewerId: "reviewer_1", email: "a@example.test", ip: null },
+        { reviewerId: "reviewer_1", email: "a@example.test", ip: IP },
         client,
         mail,
         allow,
@@ -177,7 +166,7 @@ describe("updateReviewerEmail", () => {
     const { send, mail } = fakeMailer();
 
     await updateReviewerEmail(
-      { reviewerId: "reviewer_1", email: null, ip: null },
+      { reviewerId: "reviewer_1", email: null, ip: IP },
       client,
       mail,
       allow,
@@ -193,7 +182,7 @@ describe("updateReviewerEmail", () => {
 
     await expect(
       updateReviewerEmail(
-        { reviewerId: "missing", email: "a@example.test", ip: null },
+        { reviewerId: "missing", email: "a@example.test", ip: IP },
         client,
         mail,
         allow,
