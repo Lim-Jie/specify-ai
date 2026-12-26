@@ -72,13 +72,18 @@ describe("mapTexts", () => {
 
   it("maps the names of an object too when it is told how", () => {
     const value = { a: [{ b: "c" }], d: 1 };
-    const map = {
-      text: (text: string) => `${text}!`,
-      name: (name: string) => name.toUpperCase(),
-    };
-    expect(mapTexts(value, map)).toEqual({ A: [{ B: "c!" }], D: 1 });
-    const name = (text: string) => text;
-    expect(mapTexts(value, { text: name, name })).toBe(value);
+    const shout = (text: string) => text.toUpperCase();
+    expect(mapTexts(value, shout, shout)).toEqual({ A: [{ B: "C" }], D: 1 });
+    const same = (text: string) => text;
+    expect(mapTexts(value, same, same)).toBe(value);
+  });
+
+  it("keeps both of two entries whose names become the same", () => {
+    const hide = (name: string) => name.replace(/\d/, "x");
+    const value = { a1: "one", a2: "two", b: "three" };
+    const safe = mapTexts(value, hide, hide);
+    expect(safe).toEqual({ ax: "one", "ax (2)": "two", b: "three" });
+    expect(Object.keys(mapTexts(safe, hide, hide))).toHaveLength(3);
   });
 
   it("gives the value itself back when no text changes", () => {

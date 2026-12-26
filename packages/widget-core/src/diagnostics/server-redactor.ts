@@ -21,40 +21,50 @@ export function holdsSecret(address: string) {
   return isHidden || redactUrl(address) !== address;
 }
 
-type TextMap = {
-  text: (text: string, key: string) => string;
-  /** For names that anyone may choose. They stay as they are without it. */
-  name?: (name: string) => string;
-};
+type MapText = (text: string, name: string) => string;
+
+/** `mapName` for each name of an object, where two may become the same one. */
+function mapNames(names: string[], mapName: (name: string) => string) {
+  const seen = new Map<string, number>();
+  return names.map((name) => {
+    const safe = mapName(name);
+    const count = (seen.get(safe) ?? 0) + 1;
+    seen.set(safe, count);
+    return count === 1 ? safe : `${safe} (${count})`;
+  });
+}
 
 /**
  * The value with `map` applied to each of its texts, which is told the name the
- * text stands under. The value itself when that changes none.
+ * text stands under. The value itself when that changes none. `mapName` is for
+ * names that anyone may choose: they stay as they are without it.
  */
 export function mapTexts<T>(
   value: T,
-  map: TextMap["text"] | TextMap,
-  key = "",
+  map: MapText,
+  mapName?: (name: string) => string,
+  name = "",
 ): T {
-  const { text, name: mapName = (name: string) => name } =
-    typeof map === "function" ? { text: map } : map;
-  if (typeof value === "string") return text(value, key) as typeof value;
+  if (typeof value === "string") return map(value, name) as typeof value;
   if (typeof value !== "object" || value === null) return value;
   if (Array.isArray(value)) {
     const items: unknown[] = value;
-    const safe = items.map((item) => mapTexts(item, map, key));
+    const safe = items.map((item) => mapTexts(item, map, mapName, name));
     const isSame = safe.every((item, at) => item === items[at]);
     return isSame ? value : (safe as typeof value);
   }
-  const parts: [name: string, part: unknown][] = Object.entries(value);
-  const safe = parts.map(([name, part]): [name: string, part: unknown] => [
-    mapName(name),
-    mapTexts(part, map, name),
-  ]);
-  const isSame = safe.every(
-    ([name, part], at) => name === parts[at]?.[0] && part === parts[at][1],
+  const names = Object.keys(value);
+  const parts: unknown[] = Object.values(value);
+  const safeNames = mapName ? mapNames(names, mapName) : names;
+  const safe = parts.map((part, at) => mapTexts(part, map, mapName, names[at]));
+  const isSame = names.every(
+    (own, at) => own === safeNames[at] && parts[at] === safe[at],
   );
-  return isSame ? value : (Object.fromEntries(safe) as typeof value);
+  return isSame
+    ? value
+    : (Object.fromEntries(
+        safeNames.map((own, at) => [own, safe[at]]),
+      ) as typeof value);
 }
 
 /**
@@ -114,5 +124,5 @@ export function withoutSecretsInWords<T>(value: T, pageUrl?: string | null) {
   const hide = (text: string) =>
     // The secrets we know go first, whatever letters they have.
     redactAddresses(redact?.(text) ?? text, hideInAddress);
-  return mapTexts(value, { text: hide, name: hide });
+  return mapTexts(value, hide, hide);
 }

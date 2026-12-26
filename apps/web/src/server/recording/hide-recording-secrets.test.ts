@@ -120,6 +120,16 @@ describe("hideRecordingSecrets", () => {
     expect(await hide(events, PAGE)).not.toContain("invite-secret-1");
   });
 
+  it("keeps the site alone of a link past what it reads", async () => {
+    const link = `${"/x".repeat(2_600_000)}/invite/link-secret-12`;
+    const json = await hide([
+      meta(PAGE),
+      { href: `https://client.test${link}` },
+      { href: link },
+    ]);
+    expect(json).toContain('{"href":"https://client.test"},{"href":""}');
+  });
+
   it("gives the same file back when there is nothing to hide", async () => {
     const file = gzipSync(
       JSON.stringify([meta("https://client.test/search?page=2")]),

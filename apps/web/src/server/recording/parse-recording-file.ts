@@ -64,7 +64,7 @@ function hideInEvents(events: unknown, pageUrl?: string) {
     const hidden = links.get(text);
     if (hidden !== undefined) return hidden;
     const isRead = isWithinBound(text);
-    const link = isRead ? redactUrl(text) : text.replace(/[?#].*/s, "");
+    const link = isRead ? redactUrl(text) : (readSite(text) ?? "");
     links.set(text, link);
     // It may well name an email address, or a word that the page needs.
     if (isRead && link !== text) secrets.learn(text, isSecretInWords);
