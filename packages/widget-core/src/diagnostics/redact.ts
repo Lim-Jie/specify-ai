@@ -115,36 +115,42 @@ export function decode(text: string) {
 type OnSecret = (raw: string, value: string) => void;
 
 const HIDDEN = encodeURIComponent(REDACTED);
-const SITE = /^(?:\w+:)?\/\/[^/]*/;
+const SITE = /^(?:\w+:)?\/\/[^/;]*/;
 
-function hideInPath(path: string, onSecret: OnSecret | undefined) {
+function hideInPath(
+  path: string,
+  onSecret: OnSecret | undefined,
+  depth: number,
+) {
   const [site = ""] = SITE.exec(path) ?? [];
-  // With the marks between them, which JSON may write as `\/`.
-  const parts = path.slice(site.length).split(/(\\?\/|%2F)/i);
-  const hide = (raw: string, value: string) => {
-    onSecret?.(raw, value);
-    return HIDDEN;
-  };
+  const parts = path
+    .slice(site.length)
+    // A part may have parameters of its own, as in `/orders;jsessionid=…`.
+    .replace(
+      /;([^;=/]+=[^;/]+)/g,
+      (_, param: string) => `;${hideInParam(param, onSecret, depth)}`,
+    )
+    // With the marks between them, which JSON may write as `\/`.
+    .split(/(\\?\/|%2F)/i);
   const safe = parts.map((raw, at) => {
     if (raw.length < LEAST_SECRET_LENGTH) return raw;
     const part = decode(raw);
+    // Hidden above, in an address that a parameter holds.
+    if (part === HIDDEN) return raw;
     // Or hidden already, and decoded since.
-    if (
-      part === REDACTED ||
-      isSensitivePart(part, parts[at - 2], parts[at - 4])
-    ) {
-      return hide(raw, part);
-    }
-    // A part may have parameters of its own, as in `/orders;jsessionid=…`.
-    return raw.replace(
-      /(;([^;=]+)=)([^;]+)/g,
-      (pair, start: string, name: string, value: string) =>
-        isSensitiveParam(name, decode(value))
-          ? start + hide(value, decode(value))
-          : pair,
-    );
+    const isSecret =
+      part === REDACTED || isSensitivePart(part, parts[at - 2], parts[at - 4]);
+    if (!isSecret) return raw;
+    onSecret?.(raw, part);
+    return HIDDEN;
   });
   return site + safe.join("");
+}
+
+/** Whether a `=` belongs to a part of a path, by what stands before it. */
+function isInPart(before: string) {
+  const at = before.indexOf("/");
+  return at !== -1 && before.includes(";", at);
 }
 
 function hideInParam(
@@ -159,8 +165,8 @@ function hideInParam(
   if (!param) return pair;
   const [name, value] = param;
   // An address in the parameter, as in `?next=/invite?token=…`, but not the rest
-  // of a path with parameters of its own.
-  const nests = value.includes("=") && !/\/.*;/.test(name);
+  // of a path, which is read as one.
+  const nests = value.includes("=") && !isInPart(name);
   if (isSensitiveParam(name, value) || (nests && depth === MAX_NESTED)) {
     onSecret?.(raw, value);
     return pair.slice(0, at) + HIDDEN;
@@ -179,7 +185,7 @@ function hideInPair(
 ) {
   const safe = hideInParam(pair, onSecret, depth);
   // The path of the address, or of a route as in `#/invite/<secret>`.
-  return /^[^=]*\//.test(safe) ? hideInPath(safe, onSecret) : safe;
+  return /^[^=]*\//.test(safe) ? hideInPath(safe, onSecret, depth) : safe;
 }
 
 /**

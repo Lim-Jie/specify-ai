@@ -144,6 +144,11 @@ describe("redactUrl", () => {
     },
   );
 
+  it("reads the parts before a parameter of a path in time", () => {
+    const crafted = `https://a.example/#${"/a".repeat(500_000)}=a=b`;
+    expect(redactUrl(crafted)).toBe(crafted);
+  });
+
   it("leaves an anchor alone, even one named like a secret", () => {
     const href = "https://docs.example/account#password-reset";
     expect(redactUrl(href)).toBe(href);
@@ -169,6 +174,9 @@ describe("redactUrl", () => {
     "/login/4f1a9c0be27d4f1a",
     "/auth/4f1a9c0be27d4f1a?team=7",
     "/reset-token/4f1a9c0be27d4f1a",
+    "/pin-reset/4f1a9c0be27d4f1a",
+    "/api-key/4f1a9c0be27d4f1a",
+    "/client-secret/4f1a9c0be27d4f1a",
     "/invite/ABCD-1234-EFGH",
     "/email/verify/42/c81e728d9d4c2f636f067f89cc14862c",
     "/verify_email/X7K2M9QPLD",
@@ -227,6 +235,18 @@ describe("redactUrl", () => {
     const next = encodeURIComponent("/invite/4f1a9c0be27d4f1a");
     const hidden = encodeURIComponent("/invite/%5Bredacted%5D");
     expect(redactUrl(`/login?next=${next}`)).toBe(`/login?next=${hidden}`);
+  });
+
+  it.each([
+    ["/invite?token=4f1a9c0be27d", "/invite?token=%5Bredacted%5D"],
+    ["/invite/4f1a9c0be27d", "/invite/%5Bredacted%5D"],
+  ])("hides the secret of %s that a part of a path holds", (address, safe) => {
+    for (const page of ["https://app.example/", "/#/"]) {
+      const login = `${page}login;lang=en;returnUrl=`;
+      expect(redactUrl(`${login}${encodeURIComponent(address)}/now?a=b`)).toBe(
+        `${login}${encodeURIComponent(safe)}/now?a=b`,
+      );
+    }
   });
 
   it("returns an unparseable URL unchanged", () => {

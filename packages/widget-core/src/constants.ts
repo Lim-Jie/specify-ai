@@ -314,7 +314,7 @@ export const DIAGNOSTICS_REDACT_BY_VALUE_ENDINGS = ["key", "ticket"];
 // `/reset/<user>/<secret>`. Compared like the names above, and the value decides
 // here too: `/reset/done` is a page of its own.
 export const REDACT_PATH_NAME =
-  /(?:token|password|recovery|verify|verification|confirm|confirmation|activate|activation|invites?|invitations?|magiclink|unsubscribe)$|^(?:(?:password|account)?reset|recover|(?:confirm|verify|activate)(?:email|account)|invitelink)$/;
+  /(?:token|password|apikey|(?:client|shared)secret|recovery|verify|verification|confirm|confirmation|activate|activation|invites?|invitations?|magiclink|unsubscribe|[^p]reset)$|^(?:reset|recover|(?:confirm|verify|activate)(?:email|account)|invitelink)$/;
 // These only right before the secret: further on they name a part of the site,
 // as in `/auth/users/<id>`.
 export const REDACT_PATH_NAME_BEFORE =
