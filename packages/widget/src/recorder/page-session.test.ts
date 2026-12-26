@@ -7,7 +7,6 @@ import {
   PAGE_SESSION_TAG,
   readPageSessionMarker,
   withPageSessionMarker,
-  withoutPageSecrets,
 } from "./page-session.js";
 
 const ORIGIN = "https://shop.example";
@@ -170,46 +169,5 @@ describe("markPageSessions", () => {
         },
       },
     ]);
-  });
-});
-
-describe("withoutPageSecrets", () => {
-  const redact = (text: string) => text.replaceAll("token=abc", "token=hidden");
-
-  function snapshot(address: string) {
-    const link = { type: 2, tagName: "a", attributes: { href: address } };
-    return { type: 2, data: { node: { type: 0, childNodes: [link] } } };
-  }
-
-  it("hides the secret in the meta event and in every node of a snapshot", () => {
-    const meta = (href: string) => ({ type: 4, data: { href, width: 1 } });
-    for (const event of [meta, snapshot]) {
-      expect(
-        withoutPageSecrets(event(`${ORIGIN}/reset?token=abc#top`), redact),
-      ).toEqual(event(`${ORIGIN}/reset?token=hidden#top`));
-    }
-  });
-
-  it("changes the texts of an event only, not its names or its numbers", () => {
-    const event = {
-      type: 3,
-      timestamp: 1748210573,
-      data: { attributes: { "48210573": "id 48210573", path: "48210573\\" } },
-    };
-    const digits = (text: string) => text.replaceAll("48210573", "hidden");
-    expect(withoutPageSecrets(event, digits)).toEqual({
-      ...event,
-      data: { attributes: { "48210573": "id hidden", path: "hidden\\" } },
-    });
-    const withSlash = (text: string) => text.replaceAll("48210573\\", "hidden");
-    expect(withoutPageSecrets(event, withSlash).data.attributes.path).toBe(
-      "hidden",
-    );
-  });
-
-  it("passes an event without a secret through as it is", () => {
-    const event = snapshot(`${ORIGIN}/cart?page=2`);
-    expect(withoutPageSecrets(event, redact)).toBe(event);
-    expect(withoutPageSecrets(event, null)).toBe(event);
   });
 });

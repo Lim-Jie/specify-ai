@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isSensitiveParam, redactUrl } from "./redact.js";
+import { isSensitiveParam, redactAddresses, redactUrl } from "./redact.js";
 
 describe("isSensitiveParam", () => {
   it.each([
@@ -110,5 +110,39 @@ describe("redactUrl", () => {
 
   it("returns an unparseable URL unchanged", () => {
     expect(redactUrl("http://[bad")).toBe("http://[bad");
+  });
+});
+
+describe("redactAddresses", () => {
+  it.each([
+    [
+      "a sentence",
+      "GET https://api.example/me?token=abc 401, see http://a.example/#jwt=x.",
+      "GET https://api.example/me?token=%5Bredacted%5D 401, see http://a.example/#jwt=%5Bredacted%5D",
+    ],
+    [
+      "JSON",
+      '{"page":"https://a.example/?token=abc","ok":true}',
+      '{"page":"https://a.example/?token=%5Bredacted%5D","ok":true}',
+    ],
+    [
+      "JSON inside JSON",
+      '{\\"page\\":\\"https://a.example/?token=abc\\"}',
+      '{\\"page\\":\\"https://a.example/?token=%5Bredacted%5D\\"}',
+    ],
+    [
+      "markup",
+      '<a href="https://a.example/?id=1&amp;token=abc">',
+      '<a href="https://a.example/?id=1&amp;token=%5Bredacted%5D">',
+    ],
+  ])("hides the secret of an address in %s", (_name, text, safe) => {
+    expect(redactAddresses(text)).toBe(safe);
+    expect(redactAddresses(safe)).toBe(safe);
+  });
+
+  it("leaves a text without a secret as it is", () => {
+    const text =
+      "Moved the token= field, see https://a.example/?id=12 (step 2)";
+    expect(redactAddresses(text)).toBe(text);
   });
 });

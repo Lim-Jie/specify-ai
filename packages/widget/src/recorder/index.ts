@@ -5,6 +5,7 @@ import {
   createPageRedactor,
   MASK_ATTRIBUTE,
   TEXT_FIELDS,
+  withoutPageSecrets,
 } from "@workspace/widget-core";
 
 import { WIDGET_ATTRIBUTE } from "../capture-attributes.js";
@@ -14,7 +15,6 @@ import {
   markPageSessions,
   readPageSessionMarker,
   withPageSessionMarker,
-  withoutPageSecrets,
 } from "./page-session.js";
 import type { PageSessionMarker } from "./page-session.js";
 import { createRecordingBuffer } from "./recording-buffer.js";
@@ -92,6 +92,8 @@ export function startRecording(): PageRecording {
       emit: (emitted) => {
         // The stop and discard clicks, among others, name the Widget.
         const event = withoutWidgetTargets(
+          // The meta event names the page, and rrweb makes every link whole, so
+          // one to `#top` carries the page's query too.
           withoutPageSecrets(emitted, pageRedactor()),
           isPageNode,
         );

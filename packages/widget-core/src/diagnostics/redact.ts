@@ -106,3 +106,12 @@ export function hideSecrets(
 export function redactUrl(rawUrl: string): string {
   return hideSecrets(rawUrl);
 }
+
+// It ends at a space, a quote or a bracket, and at the backslash that escapes
+// one inside JSON.
+const ADDRESS_IN_TEXT = /\bhttps?:\/\/[^\s"'`<>\\]+/gi;
+
+/** The text with the secrets of each web address in it hidden. */
+export function redactAddresses(text: string): string {
+  return text.replace(ADDRESS_IN_TEXT, redactUrl);
+}
