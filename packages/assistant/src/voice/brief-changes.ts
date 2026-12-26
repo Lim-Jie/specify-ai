@@ -1,4 +1,5 @@
 import type { SuggestedChange } from "@workspace/voice-protocol";
+import { readPageRedactor, withoutPageSecrets } from "@workspace/widget-core";
 
 import { byteLength } from "./rpc-reply.js";
 
@@ -14,11 +15,13 @@ const SHORTEST = 10;
 export function briefChanges(
   changes: readonly SuggestedChange[],
 ): SuggestedChange[] {
+  // Before they are cut: half a secret is found by nobody.
+  const safe = withoutPageSecrets(changes, readPageRedactor());
   let limit = LONGEST;
-  let brief = changes.map((change) => shorten(change, limit));
+  let brief = safe.map((change) => shorten(change, limit));
   while (limit > SHORTEST && byteLength(JSON.stringify(brief)) > MAX_BYTES) {
     limit = Math.floor(limit / 2);
-    brief = changes.map((change) => shorten(change, limit));
+    brief = safe.map((change) => shorten(change, limit));
   }
   return brief;
 }
