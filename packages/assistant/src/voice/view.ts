@@ -1,4 +1,4 @@
-import { withoutAccessParam } from "@workspace/widget-core";
+import { hidePageSecrets, withoutAccessParam } from "@workspace/widget-core";
 import { AI_VIEW_WINDOW_NAME } from "@workspace/voice-protocol";
 import type { ViewMode } from "@workspace/voice-protocol";
 
@@ -226,7 +226,10 @@ export function createView({
 
   function describe(): PageInfo {
     const page = current();
-    return { url: withoutAccessParam(page.URL), title: page.title };
+    return {
+      url: withoutAccessParam(page.URL),
+      title: hidePageSecrets(page.title, page.documentElement),
+    };
   }
 
   /** Waits for another page, or another address on the same one. */

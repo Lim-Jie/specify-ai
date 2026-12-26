@@ -31,6 +31,22 @@ describe("normalizeCustomMetadata", () => {
     });
   });
 
+  it("applies `hide` to keys and texts before it cuts them", () => {
+    const hide = (text: string) => text.replaceAll("secret-value", "hidden");
+    const key = `${"k".repeat(CUSTOM_METADATA_MAX_KEY_LENGTH - 6)}secret-value`;
+    const value = `${"v".repeat(CUSTOM_METADATA_MAX_VALUE_LENGTH - 6)}secret-value`;
+    expect(normalizeCustomMetadata({ [key]: value, seats: 12 }, hide)).toEqual({
+      customMetadata: {
+        [key.replace("secret-value", "hidden")]: value.replace(
+          "secret-value",
+          "hidden",
+        ),
+        seats: 12,
+      },
+      warnings: [],
+    });
+  });
+
   it("drops keys beyond the limit in declared order and reports each", () => {
     const input = Object.fromEntries(
       Array.from({ length: CUSTOM_METADATA_MAX_KEYS + 2 }, (_, i) => [
@@ -143,6 +159,14 @@ describe("normalizeCustomMetadata", () => {
       ]);
     },
   );
+
+  it("does not report a key whose value was hidden", () => {
+    const hide = (text: string) => text.replaceAll("s3cret", "hidden");
+    expect(normalizeCustomMetadata({ token: "s3cret" }, hide)).toEqual({
+      customMetadata: { token: "hidden" },
+      warnings: [],
+    });
+  });
 
   it("does not report a key that only contains a sensitive word", () => {
     expect(normalizeCustomMetadata({ tokenCount: 3 }).warnings).toEqual([]);

@@ -113,13 +113,13 @@ describe("toNarratedUpload with a Trail", () => {
 });
 
 describe("sendNarratedRecording", () => {
-  function stubPage() {
+  function stubLanguages() {
     vi.stubGlobal("navigator", { languages: ["de-DE"] });
     vi.stubGlobal("document", { documentElement: { lang: "de" } });
   }
 
   it("sends through the client with the language hint and passes its answer on", async () => {
-    stubPage();
+    stubLanguages();
     const send = vi.fn<NonNullable<FeedbackClient["sendNarratedRecording"]>>(
       () => Promise.resolve({ outcome: "plan-refused" }),
     );
@@ -142,7 +142,7 @@ describe("sendNarratedRecording", () => {
   });
 
   it("marks the send requested, then erases the take from the origin once sent", async () => {
-    stubPage();
+    stubLanguages();
     const order: string[] = [];
     kept.requestSend.mockImplementationOnce(() => {
       order.push("requestSend");
@@ -166,7 +166,7 @@ describe("sendNarratedRecording", () => {
   });
 
   it("keeps the take on the origin when the send fails or is refused", async () => {
-    stubPage();
+    stubLanguages();
     for (const answer of [
       Promise.resolve({ outcome: "failed", status: 500 }),
       Promise.resolve({ outcome: "plan-refused" }),
@@ -189,7 +189,7 @@ describe("sendNarratedRecording", () => {
   });
 
   it("answers failed, without throwing, when the client cannot send or rejects", async () => {
-    stubPage();
+    stubLanguages();
     const options = { reviewerToken: "token" };
 
     await expect(

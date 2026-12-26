@@ -30,6 +30,19 @@ afterEach(() => {
 });
 
 describe("generateSelectors of the assistant", () => {
+  it("names an element by nothing that repeats the secret of the page", () => {
+    const secret = "4f1a9c0be27d";
+    window.history.replaceState(null, "", `/invite?token=${secret}`);
+    const page = framePage(
+      `<p>One</p><p id="code-${secret}" class="note ${secret}" data-testid="${secret}" aria-label="Code ${secret}">Two</p><p class="note">Three</p>`,
+    );
+    const element = elementOf(page, `#code-${secret}`);
+    const { best, strategies } = generateSelectors(element);
+    window.history.replaceState(null, "", "/");
+    expect(JSON.stringify(strategies)).not.toContain(secret);
+    expect(elementOf(page, best)).toBe(element);
+  });
+
   it("picks an authored hyphenated class over the position", () => {
     const page = framePage(`<h1 class="hero-title">Welcome</h1><h1>Other</h1>`);
 

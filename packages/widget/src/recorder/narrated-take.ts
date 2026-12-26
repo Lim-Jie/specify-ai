@@ -8,6 +8,7 @@ import type {
   NarratedStore,
   StoredNarratedRecording,
 } from "./narrated-store.js";
+import { hideKnownSecrets } from "./page-secrets.js";
 import { gzipEvents } from "./recording-file.js";
 
 // The last take's erase. A new Recording waits for it: the store holds one
@@ -96,7 +97,9 @@ export async function toNarratedTake(
   }
   let events: Blob;
   try {
-    events = await gzipEvents(recording.events);
+    events = await gzipEvents(
+      hideKnownSecrets(recording.events, recording.secrets),
+    );
   } catch {
     return null;
   }
@@ -107,7 +110,8 @@ export async function toNarratedTake(
     startedAt,
     durationMs,
     audio,
-    trail: trail ?? (() => recording.trail),
+    trail: () =>
+      hideKnownSecrets(trail ? trail() : recording.trail, recording.secrets),
     kept: kept ?? keepNarrated(store),
   };
 }

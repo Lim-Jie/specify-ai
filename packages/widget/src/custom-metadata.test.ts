@@ -1,11 +1,40 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resolveCustomMetadata } from "./custom-metadata.js";
+import { stubPage } from "./test-page.js";
+
+const SECRET = "4f1a9c0be27d";
 
 describe("resolveCustomMetadata", () => {
+  beforeEach(() => {
+    stubPage(`https://app.example/invite?token=${SECRET}`);
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("hides the secret of the page's address in keys and in texts", () => {
+    expect(
+      resolveCustomMetadata(() => ({
+        page: `/invite?token=${SECRET}`,
+        [`visit-${SECRET}`]: 1,
+        plan: "pro",
+      })),
+    ).toEqual({
+      page: "/invite?token=%5Bredacted%5D",
+      "visit-[redacted]": 1,
+      plan: "pro",
+    });
+  });
+
+  it("hides a secret that is cut at the length limit whole", () => {
+    const note = `${"x".repeat(495)}${SECRET}`;
+    expect(JSON.stringify(resolveCustomMetadata({ note }))).not.toContain(
+      SECRET.slice(0, 5),
+    );
   });
 
   it("sends nothing when the option is not set", () => {

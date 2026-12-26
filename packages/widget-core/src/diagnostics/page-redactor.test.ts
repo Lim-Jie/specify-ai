@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { stubPage } from "../test-page.js";
 import {
   createAddressRedactor,
   createPageRedactor,
+  redactorOf,
   withoutPageSecrets,
 } from "./page-redactor.js";
 
@@ -10,7 +12,7 @@ const SECRET = "4f1a9c0be27d";
 
 function visit(href: string, loadedAt = href) {
   const performance = { getEntriesByType: () => [{ name: loadedAt }] };
-  vi.stubGlobal("window", { location: { href }, performance });
+  stubPage(href, { performance });
 }
 
 afterEach(() => {
@@ -20,7 +22,7 @@ afterEach(() => {
 describe("createPageRedactor", () => {
   it("has nothing to do while the page has had no secret in its address", () => {
     visit("https://shop.example/product?code=A1#care");
-    expect(createPageRedactor()()).toBeNull();
+    expect(createPageRedactor().redactor()).toBeNull();
   });
 
   it.each([
@@ -37,19 +39,21 @@ describe("createPageRedactor", () => {
     ],
   ])("hides the secret in %s", (_name, text, safe) => {
     visit(`https://app.example/reset?token=${SECRET}&step=2`);
-    expect(createPageRedactor()()?.(text)).toBe(safe);
+    expect(createPageRedactor().redactor()?.(text)).toBe(safe);
   });
 
   it("hides a short secret with the query it stands in, and leaves the word alone", () => {
     visit("https://app.example/reset?token=abc&step=2#code=xyz");
     expect(
-      createPageRedactor()()?.('"/reset?token=abc&step=2#top" and abc'),
+      createPageRedactor().redactor()?.(
+        '"/reset?token=abc&step=2#top" and abc',
+      ),
     ).toBe('"/reset?token=%5Bredacted%5D&step=2#top" and abc');
   });
 
   it("still knows a secret the site has taken off its address", () => {
     visit(`https://app.example/callback?code=${SECRET}`);
-    const redactor = createPageRedactor();
+    const { redactor } = createPageRedactor();
     redactor();
     visit("https://app.example/home");
     expect(redactor()?.(`code ${SECRET}`)).toBe("code [redacted]");
@@ -57,7 +61,7 @@ describe("createPageRedactor", () => {
 
   it("hides a whole query the same way after the site has changed it", () => {
     visit(`https://app.example/reset?token=${SECRET}&specify`);
-    const redactor = createPageRedactor();
+    const { redactor } = createPageRedactor();
     redactor();
     visit(`https://app.example/reset?token=${SECRET}`);
     expect(redactor()?.(`/reset?token=${SECRET}#top`)).toBe(
@@ -70,14 +74,25 @@ describe("createPageRedactor", () => {
       "https://app.example/home",
       `https://app.example/callback?code=${SECRET}`,
     );
-    expect(createPageRedactor()()?.(SECRET)).toBe("[redacted]");
+    expect(createPageRedactor().redactor()?.(SECRET)).toBe("[redacted]");
+  });
+
+  it("knows the secret of a page that has a `performance` of its own", () => {
+    const getEntriesByType = () => {
+      throw new Error("Not the browser's");
+    };
+    const performance = { getEntriesByType };
+    stubPage(`https://app.example/reset?token=${SECRET}`, { performance });
+    const { redactor, watch } = createPageRedactor();
+    watch();
+    expect(redactor()?.(SECRET)).toBe("[redacted]");
   });
 
   it.each(["48210573", "sunflower"])(
     "hides %s elsewhere too when its name says it is a secret",
     (secret) => {
       visit(`https://app.example/reset?token=${secret}`);
-      expect(createPageRedactor()()?.(`value ${secret}`)).toBe(
+      expect(createPageRedactor().redactor()?.(`value ${secret}`)).toBe(
         "value [redacted]",
       );
     },
@@ -85,14 +100,14 @@ describe("createPageRedactor", () => {
 
   it("hides all of a secret that starts with another one", () => {
     visit(`https://app.example/#token=${SECRET}&refresh_token=${SECRET}WXYZ`);
-    expect(createPageRedactor()()?.(`${SECRET}WXYZ ${SECRET}`)).toBe(
+    expect(createPageRedactor().redactor()?.(`${SECRET}WXYZ ${SECRET}`)).toBe(
       "[redacted] [redacted]",
     );
   });
 
   it("knows the secret of another window it is asked about", () => {
     visit("https://app.example/home");
-    const redactor = createPageRedactor();
+    const { redactor } = createPageRedactor();
     expect(redactor()).toBeNull();
     const { window: home } = globalThis;
     visit(`https://app.example/invite?token=${SECRET}`);
@@ -104,7 +119,7 @@ describe("createPageRedactor", () => {
 
   it("still knows an old secret after many addresses that carry one", () => {
     visit(`https://app.example/map?token=${SECRET}`);
-    const redactor = createPageRedactor();
+    const { redactor } = createPageRedactor();
     redactor();
     for (let x = 0; x < 200; x += 1) {
       visit(`https://app.example/map?token=other-${SECRET}&x=${x}`);
@@ -118,7 +133,7 @@ describe("createPageRedactor", () => {
   it("keeps the secrets of the load address and of the latest ones only", () => {
     const loadedAt = `https://app.example/?token=${SECRET}`;
     visit(loadedAt);
-    const redactor = createPageRedactor();
+    const { redactor } = createPageRedactor();
     redactor();
     for (let x = 1000; x < 2000; x += 1) {
       visit(`https://app.example/map?signature=rolling-${x}`, loadedAt);
@@ -133,16 +148,145 @@ describe("createPageRedactor", () => {
     visit(
       `https://app.example/reset?password=${encodeURIComponent('a"b\\c12345\\')}`,
     );
-    const redact = createPageRedactor()();
+    const redact = createPageRedactor().redactor();
     const text = JSON.stringify({ value: 'a"b\\c12345\\' });
     expect(redact?.(text)).toBe('{"value":"[redacted]"}');
   });
 
+  it("hides the secret in the path of the address, and what repeats it", () => {
+    visit(`https://app.example/invite/${SECRET}?team=7`);
+    expect(
+      createPageRedactor().redactor()?.(
+        `https://app.example/invite/${SECRET}#top /join ${SECRET}`,
+      ),
+    ).toBe("https://app.example/invite/%5Bredacted%5D#top /join [redacted]");
+  });
+
+  it("leaves a value alone elsewhere when it is told so", () => {
+    visit(`https://app.example/plans?auth=required&token=${SECRET}`);
+    const redact = createPageRedactor(
+      (value) => value !== "required",
+    ).redactor();
+    expect(redact?.(`required ${SECRET}`)).toBe("required [redacted]");
+  });
+
   it("puts nothing back for a replacement pattern in the address", () => {
     visit("https://app.example/#/$&/x?token=abc");
-    expect(createPageRedactor()()?.("#/$&/x?token=abc")).toBe(
+    expect(createPageRedactor().redactor()?.("#/$&/x?token=abc")).toBe(
       "#/$&/x?token=%5Bredacted%5D",
     );
+  });
+});
+
+describe("createPageRedactor that watches the page", () => {
+  const HOME = "https://app.example/home";
+  const CALLBACK = `https://app.example/callback?code=${SECRET}`;
+
+  /** A page whose address changes as the browser changes it. */
+  function openPage(navigation: unknown) {
+    const location = { href: HOME };
+    const go = (_state: unknown, _title: string, href: string) => {
+      location.href = href;
+      if (navigation instanceof EventTarget) {
+        navigation.dispatchEvent(new Event("currententrychange"));
+      }
+    };
+    const history = { pushState: vi.fn(go), replaceState: vi.fn(go) };
+    stubPage(HOME, { location, history, navigation });
+  }
+
+  /** As the browser's own tells what it is. */
+  class Navigation extends EventTarget {
+    get [Symbol.toStringTag]() {
+      return "Navigation";
+    }
+  }
+
+  const visitForAMoment = ({ history }: Pick<Window, "history">) => {
+    history.pushState(null, "", CALLBACK);
+    history.replaceState(null, "", HOME);
+  };
+
+  it.each([
+    ["the Navigation API", new Navigation()],
+    ["the history alone", undefined],
+    ["a variable of the site in its place", [{ href: "/about" }]],
+    ["an element of the site in its place", new EventTarget()],
+  ])("learns an address that is gone again, with %s", (_name, navigation) => {
+    openPage(navigation);
+    const { redactor, watch } = createPageRedactor();
+    watch();
+    expect(redactor()).toBeNull();
+
+    visitForAMoment(window);
+
+    expect(redactor()?.(SECRET)).toBe("[redacted]");
+  });
+
+  it("learns a fragment the site takes off through its history", () => {
+    openPage(undefined);
+    const { redactor, watch } = createPageRedactor();
+    watch();
+
+    window.location.href = `${HOME}#access_token=${SECRET}`;
+    window.history.replaceState(null, "", HOME);
+
+    expect(redactor()?.(SECRET)).toBe("[redacted]");
+  });
+
+  it.each([
+    ["the Navigation API", new Navigation()],
+    ["the history alone", undefined],
+  ])("learns nothing more once it is stopped, with %s", (_name, navigation) => {
+    openPage(navigation);
+    const { redactor, stop, watch } = createPageRedactor();
+    watch();
+    stop();
+    visitForAMoment(window);
+    expect(redactor()).toBeNull();
+
+    watch();
+    visitForAMoment(window);
+    expect(redactor()?.(SECRET)).toBe("[redacted]");
+  });
+
+  it("wraps the history once, however often it starts", () => {
+    openPage(undefined);
+    const { stop, watch } = createPageRedactor();
+    watch();
+    const { pushState } = window.history;
+    watch();
+    stop();
+    watch();
+    expect(window.history.pushState).toBe(pushState);
+  });
+
+  it("never stands in the way of the site's own navigation", () => {
+    openPage(undefined);
+    const { history, location } = window;
+    const { pushState } = history;
+    createPageRedactor().watch();
+    Object.defineProperty(location, "href", {
+      get() {
+        throw new Error("No address");
+      },
+      set: () => undefined,
+    });
+
+    history.pushState({ step: 2 }, "", "/checkout");
+
+    expect(pushState).toHaveBeenCalledOnce();
+    expect(pushState).toHaveBeenCalledWith({ step: 2 }, "", "/checkout");
+    expect(vi.mocked(pushState).mock.contexts).toEqual([history]);
+  });
+
+  it("goes on without a history it may not change", () => {
+    openPage(undefined);
+    Object.freeze(window.history);
+    const { redactor, watch } = createPageRedactor();
+    expect(() => watch()).not.toThrow();
+    window.location.href = CALLBACK;
+    expect(redactor()?.(SECRET)).toBe("[redacted]");
   });
 });
 
@@ -154,6 +298,16 @@ describe("createAddressRedactor", () => {
     expect(addresses.redactor()?.("4f1a9c0be27d, c81e728d9d4c")).toBe(
       "[redacted], [redacted]",
     );
+  });
+
+  it("tells what it knows, so another page can hide the same", () => {
+    const addresses = createAddressRedactor();
+    addresses.learn(`/invite?token=${SECRET}`);
+    const elsewhere = redactorOf(addresses.known());
+    expect(elsewhere?.(`${SECRET} at /invite?token=${SECRET}`)).toBe(
+      "[redacted] at /invite?token=%5Bredacted%5D",
+    );
+    expect(redactorOf([])).toBeNull();
   });
 
   it("has nothing to do for addresses without a secret", () => {
@@ -205,6 +359,14 @@ describe("withoutPageSecrets", () => {
     const event = snapshot(`https://shop.example/cart?page=2`);
     expect(withoutPageSecrets(event, redact)).toBe(event);
     expect(withoutPageSecrets(event, null)).toBe(event);
+  });
+
+  it("leaves the choice of what changes in a text to the caller", () => {
+    const image = { alt: "/?token=abc", src: "/?token=abc" };
+    const safe = withoutPageSecrets(image, redact, (text, name) =>
+      name === "src" ? text : redact(text),
+    );
+    expect(safe).toEqual({ alt: "/?token=hidden", src: "/?token=abc" });
   });
 
   it("passes a value that is not there through", () => {

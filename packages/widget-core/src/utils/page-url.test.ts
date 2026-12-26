@@ -52,6 +52,17 @@ describe("isSamePage", () => {
     ).toBe(false);
   });
 
+  it("finds the page of a saved address whose path had a secret", () => {
+    const page = "https://app.example/invite/4f1a9c0be27d/accept";
+    expect(isSamePage(redactPageUrl(page), page)).toBe(true);
+    expect(isSamePage(redactPageUrl(page), "https://app.example/invite")).toBe(
+      false,
+    );
+    expect(isSamePage(page, "https://app.example/invite/other-9c0be27d")).toBe(
+      false,
+    );
+  });
+
   it("tells apart two pages a parameter named like a secret stands for", () => {
     const saved = redactPageUrl("https://shop.example/product?code=A1");
     expect(isSamePage(saved, "https://shop.example/product?code=B2")).toBe(

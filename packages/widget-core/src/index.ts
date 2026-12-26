@@ -1,5 +1,6 @@
 export { SpecifyClient, ApiError } from "./client.js";
 export type { ClientOptions } from "./client.js";
+export { fetchApi, REFERRER_POLICY } from "./fetch-api.js";
 
 export type {
   WidgetConfig,
@@ -61,19 +62,23 @@ export type {
   DiagnosticsRecorderOptions,
 } from "./diagnostics/recorder.js";
 export {
+  hideEscaped,
+  isSecretInWords,
   isSensitiveParam,
   redactAddresses,
   redactUrl,
 } from "./diagnostics/redact.js";
 export {
+  createAddressRedactor,
   createPageRedactor,
+  joinRedactors,
+  redactorOf,
   withoutPageSecrets,
 } from "./diagnostics/page-redactor.js";
-export type { PageRedactor } from "./diagnostics/page-redactor.js";
+export type { KnownSecret, PageRedactor } from "./diagnostics/page-redactor.js";
 export {
   createServerRedactor,
   holdsSecret,
-  isSecretInWords,
   mapTexts,
   withoutSecretsInLog,
   withoutSecretsInWords,
@@ -96,14 +101,21 @@ export { isComposing } from "./utils/keyboard.js";
 export {
   generateSelector,
   generateSelectors,
-  isGeneratedId,
   isUniqueIn,
-  isUnstableClass,
   nthOfTypeStep,
+  readStableClasses,
+  readStableId,
   resolveElement,
 } from "./utils/selector.js";
 export type { SelectorStrategies } from "./utils/selector.js";
 export { captureElementContext } from "./utils/element-context.js";
+export {
+  hidePageSecrets,
+  readAttributeWithoutSecret,
+  readPageRedactor,
+  readPageSecrets,
+  watchPageAddress,
+} from "./utils/page-secrets.js";
 export {
   BLOCK_ATTRIBUTE,
   FIELDS,

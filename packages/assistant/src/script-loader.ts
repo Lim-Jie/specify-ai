@@ -1,3 +1,5 @@
+import { REFERRER_POLICY } from "@workspace/widget-core";
+
 /**
  * Inserts a classic script once, carrying the inserting script's nonce so a
  * nonce-only policy lets it run, and reads what it left on the window.
@@ -11,6 +13,7 @@ export function createScriptLoader<Module>(
   return () => {
     pending ??= new Promise<Module>((resolve, reject) => {
       const script = document.createElement("script");
+      script.referrerPolicy = REFERRER_POLICY;
       script.src = src;
       script.async = true;
       if (nonce) script.nonce = nonce;

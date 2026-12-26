@@ -1,4 +1,8 @@
-import { DEFAULT_LABELS, STORAGE_KEY_TOKEN } from "@workspace/widget-core";
+import {
+  DEFAULT_LABELS,
+  readPageSecrets,
+  STORAGE_KEY_TOKEN,
+} from "@workspace/widget-core";
 import type { HostedWidget } from "@workspace/widget/internal";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -196,7 +200,7 @@ describe("startSpecify", () => {
 
     await vi.waitFor(() =>
       expect(createAssistant).toHaveBeenCalledWith(
-        expect.objectContaining({ readDiagnosticTrail }),
+        expect.objectContaining({ readDiagnosticTrail, readPageSecrets }),
       ),
     );
   });

@@ -56,6 +56,7 @@ describe("createScriptRecorderLoader", () => {
       src: SRC,
       async: true,
       nonce: "n0nce",
+      referrerPolicy: "strict-origin",
     });
   });
 

@@ -1,11 +1,20 @@
 import { IDBFactory } from "fake-indexeddb";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { readHeldNarrated } from "./narrated-held.js";
 import { openNarratedStore } from "./narrated-store.js";
 import type { NarratedStore } from "./narrated-store.js";
+import { stubPage } from "../test-page.js";
 
 const STARTED_AT = 1_800_000_000_000;
+
+beforeEach(() => {
+  stubPage();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 // The tab's own storage, as it survives a page load.
 function tabStorage(): Storage {

@@ -206,6 +206,21 @@ test.describe("script embed style and labels", () => {
     });
   });
 
+  test("mounts on a site that has a `navigation` of its own", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "navigation", {
+        value: [{ href: "/about" }],
+      });
+    });
+    await stubWidgetApi(page);
+    await page.goto(FIXTURE_PATH);
+    await expect(
+      page.getByRole("button", { name: "Start feedback" }),
+    ).toBeVisible();
+  });
+
   test("destroy removes the host, restores patched globals and stops every callback", async ({
     page,
   }) => {

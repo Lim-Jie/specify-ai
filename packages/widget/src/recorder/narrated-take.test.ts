@@ -1,10 +1,21 @@
 import { IDBFactory } from "fake-indexeddb";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { DiagnosticTrail, KnownSecret } from "@workspace/widget-core";
 
 import { openNarratedStore } from "./narrated-store.js";
 import { readNarratedTake } from "./narrated-take.js";
+import { stubPage } from "../test-page.js";
 
 const STARTED_AT = 1_800_000_000_000;
+
+beforeEach(() => {
+  stubPage();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 async function gunzipJson(blob: Blob) {
   const stream = blob.stream().pipeThrough(new DecompressionStream("gzip"));
@@ -15,9 +26,16 @@ async function gunzipJson(blob: Blob) {
 async function storeHolding({
   stop,
   audio = true,
+  events = [
+    { type: 4, timestamp: STARTED_AT },
+    { type: 2, timestamp: STARTED_AT + 1 },
+  ],
+  secrets = [],
 }: {
   stop: number | null;
   audio?: boolean;
+  events?: unknown[];
+  secrets?: KnownSecret[];
 }) {
   const indexedDB = new IDBFactory();
   const environment = {
@@ -35,8 +53,8 @@ async function storeHolding({
     startedAt: STARTED_AT,
     maxDurationSeconds: 300,
   });
-  await writer.appendEvents([{ type: 4, timestamp: STARTED_AT }]);
-  await writer.appendEvents([{ type: 2, timestamp: STARTED_AT + 1 }]);
+  for (const event of events) await writer.appendEvents([event]);
+  await writer.appendEvents([], secrets);
   if (audio) {
     // Segment 1 is written first: the take still lists segment 0 first.
     await writer.appendAudio({
@@ -98,6 +116,43 @@ describe("readNarratedTake", () => {
     expect(await gunzipJson(take.events)).toEqual([
       { type: 4, timestamp: STARTED_AT },
       { type: 2, timestamp: STARTED_AT + 1 },
+    ]);
+  });
+
+  it("hides a secret that an earlier page learned after it had shown it", async () => {
+    const shown = { type: 3, data: { text: "Code: 4f1a9c0be27d" } };
+    const store = await storeHolding({
+      stop: STARTED_AT + 40,
+      events: [shown, { type: 3, data: { text: "Copied" } }],
+      secrets: [["4f1a9c0be27d", "[redacted]"]],
+    });
+
+    const take = await readNarratedTake(store, { emptyContentType: "" });
+
+    if (!take) throw new Error("No take");
+    expect(await gunzipJson(take.events)).toEqual([
+      { type: 3, data: { text: "Code: [redacted]" } },
+      { type: 3, data: { text: "Copied" } },
+    ]);
+  });
+
+  it("hides it in the Diagnostic Trail too, as that stands when it is asked for", async () => {
+    const store = await storeHolding({
+      stop: STARTED_AT + 40,
+      secrets: [["4f1a9c0be27d", "[redacted]"]],
+    });
+    const network: DiagnosticTrail["network"] = [];
+    const console: DiagnosticTrail["console"] = [];
+    const take = await readNarratedTake(store, {
+      emptyContentType: "",
+      trail: () => ({ console, network }),
+    });
+
+    const entry = { level: "log", timestamp: STARTED_AT } as const;
+    console.push({ ...entry, message: "used 4f1a9c0be27d" });
+
+    expect(take?.trail()?.console).toEqual([
+      { ...entry, message: "used [redacted]" },
     ]);
   });
 

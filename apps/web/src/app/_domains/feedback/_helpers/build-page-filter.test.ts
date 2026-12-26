@@ -53,6 +53,22 @@ describe("buildPageFilter", () => {
     expect(isOnPage(HIDDEN, pageUrl)).toBe(false);
   });
 
+  it.each([
+    "https://client.test/invite/4f1a9c0be27d4f1a/accept?step=1",
+    "https://client.test/invite/%5Bredacted%5D/accept?step=1",
+    "https://client.test/invite/[redacted]/accept?step=1",
+  ])("matches the page %s, whose path has the secret", (url) => {
+    expect(buildPageFilter(url).where).toEqual({
+      pageUrl: { startsWith: "https://client.test/invite/" },
+    });
+    for (const secret of ["4f1a9c0be27d4f1a", "%5Bredacted%5D"]) {
+      const page = `https://client.test/invite/${secret}`;
+      expect(isOnPage(url, `${page}/accept?step=1`)).toBe(true);
+      expect(isOnPage(url, `${page}/accept?step=2`)).toBe(false);
+      expect(isOnPage(url, page)).toBe(false);
+    }
+  });
+
   it("matches a page whose secret is in the fragment", () => {
     const url = "https://client.test/app#/reset?token=reset-secret-1";
     expect(buildPageFilter(url).where).toEqual({

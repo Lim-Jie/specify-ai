@@ -5,7 +5,7 @@
 // without both. The events an aborted write carried, and the Diagnostic Trail
 // handed over as the page goes away, pass through `localStorage` instead, and
 // join the store at the next open.
-import type { DiagnosticTrail } from "@workspace/widget-core";
+import type { DiagnosticTrail, KnownSecret } from "@workspace/widget-core";
 
 import { markNarratedRecordingWaiting } from "../narrated-marker.js";
 import { narratedLiveness } from "./narrated-liveness.js";
@@ -51,7 +51,14 @@ type RecordingRow = NarratedStoreStart & {
   stoppedByItself?: boolean;
 };
 
-type EventsRow = { recordingId: string; events: unknown[] };
+/** Events, and the secrets learned with them, which later pages do not know. */
+export type NarratedEvents = { events: unknown[]; secrets: KnownSecret[] };
+
+/** `secrets` is absent on rows written before it. */
+type EventsRow = Partial<NarratedEvents> & {
+  recordingId: string;
+  events: unknown[];
+};
 
 /** A piece of an audio segment, as `MediaRecorder` hands it over. */
 export type NarratedAudioChunk = {
@@ -74,11 +81,11 @@ export type StoredAudioSegment = Omit<NarratedAudioChunk, "bytes"> & {
   bytes: Uint8Array<ArrayBuffer>;
 };
 
-export type StoredNarratedRecording = RecordingRow & {
-  events: unknown[];
-  /** In segment order. */
-  audio: StoredAudioSegment[];
-};
+export type StoredNarratedRecording = RecordingRow &
+  NarratedEvents & {
+    /** In segment order. */
+    audio: StoredAudioSegment[];
+  };
 
 /** `ok: false` when the store could not be read. */
 export type NarratedStoreReading =
@@ -92,7 +99,10 @@ export type NarratedStoreReading =
 export type NarratedStore = {
   /** Replaces whatever an earlier Recording left. */
   begin: (start: NarratedStoreStart) => Promise<boolean>;
-  appendEvents: (events: unknown[]) => Promise<boolean>;
+  appendEvents: (
+    events: unknown[],
+    secrets?: KnownSecret[],
+  ) => Promise<boolean>;
   appendAudio: (chunk: NarratedAudioChunk) => Promise<boolean>;
   writeTrail: (trail: DiagnosticTrail | null) => Promise<boolean>;
   writeNote: (note: string) => Promise<boolean>;
@@ -129,8 +139,6 @@ export type NarratedStoreEnvironment = {
   locks?: LockManager | null;
 };
 
-type Tail = { recordingId: string; events: unknown[] };
-
 type TrailTail = { recordingId: string; trail: DiagnosticTrail };
 
 function isTrail(value: unknown): value is DiagnosticTrail {
@@ -143,6 +151,18 @@ function isTrail(value: unknown): value is DiagnosticTrail {
     Array.isArray(value.network)
   );
 }
+
+// Each one is searched for in the whole Recording as it stops, and a page may
+// sign its links anew every second.
+const MAX_SECRETS = 1_000;
+
+/** Several batches as one, in their order, each secret once. */
+const joinEvents = (batches: Partial<NarratedEvents>[]): NarratedEvents => ({
+  events: batches.flatMap(({ events = [] }) => events),
+  secrets: [...new Map(batches.flatMap(({ secrets = [] }) => secrets))].slice(
+    -MAX_SECRETS,
+  ),
+});
 
 type Outcome<T> = { ok: true; value: T } | { ok: false };
 
@@ -223,8 +243,8 @@ export async function openNarratedStore(
   const liveness = narratedLiveness(environment.locks ?? null, page);
   const openTransactions = new Set<IDBTransaction>();
   // Events whose write has not completed, so an unload can save them.
-  const pendingEvents = new Map<object, unknown[]>();
-  const savedToTail = new WeakSet<object>();
+  const pendingEvents = new Set<NarratedEvents>();
+  const savedToTail = new WeakSet<NarratedEvents>();
   // The Trail whose write has not completed, so an unload can save it.
   let pendingTrail: DiagnosticTrail | null = null;
   let currentId: string | null = null;
@@ -233,7 +253,7 @@ export async function openNarratedStore(
   // A call, so a check after an `await` is not narrowed away by the one before.
   const isHidden = () => hidden;
 
-  function readTail(): Tail | null {
+  function readTail(): EventsRow | null {
     try {
       const raw = localStorage?.getItem(TAIL_KEY);
       if (raw === null || raw === undefined) return null;
@@ -246,7 +266,7 @@ export async function openNarratedStore(
         "events" in parsed &&
         Array.isArray(parsed.events)
       ) {
-        return { recordingId: parsed.recordingId, events: parsed.events };
+        return parsed as EventsRow;
       }
       return null;
     } catch {
@@ -254,7 +274,7 @@ export async function openNarratedStore(
     }
   }
 
-  function writeTail(tail: Tail | null) {
+  function writeTail(tail: EventsRow | null) {
     try {
       if (tail) localStorage?.setItem(TAIL_KEY, JSON.stringify(tail));
       else localStorage?.removeItem(TAIL_KEY);
@@ -321,11 +341,18 @@ export async function openNarratedStore(
     }
   }
 
-  function addToTail(events: unknown[]) {
-    if (!currentId || !localStorage) return false;
+  /** Nothing when the tail is that of another Recording. */
+  function tailOf(recordingId: string) {
     const tail = readTail();
-    const kept = tail?.recordingId === currentId ? tail.events : [];
-    return writeTail({ recordingId: currentId, events: [...kept, ...events] });
+    return tail?.recordingId === recordingId ? [tail] : [];
+  }
+
+  function addToTail(batches: NarratedEvents[]) {
+    if (!currentId || !localStorage) return false;
+    return writeTail({
+      recordingId: currentId,
+      ...joinEvents([...tailOf(currentId), ...batches]),
+    });
   }
 
   /**
@@ -421,9 +448,8 @@ export async function openNarratedStore(
 
   function onPageHide() {
     hidden = true;
-    const unsaved = [...pendingEvents.values()].flat();
-    if (unsaved.length > 0 && addToTail(unsaved)) {
-      pendingEvents.forEach((_, token) => savedToTail.add(token));
+    if (pendingEvents.size > 0 && addToTail([...pendingEvents])) {
+      pendingEvents.forEach((batch) => savedToTail.add(batch));
     }
     pendingEvents.clear();
     if (pendingTrail) writeTrailTail(pendingTrail);
@@ -441,25 +467,22 @@ export async function openNarratedStore(
   // hide put in `localStorage` is older than anything it writes now.
   function onPageShow() {
     hidden = false;
-    const tail = readTail();
     const id = currentId;
-    if (!id || tail?.recordingId !== id || tail.events.length === 0) return;
+    const [tail] = id ? tailOf(id) : [];
+    if (!id || !tail) return;
     writeTail(null);
     restoring = operateNow("readwrite", (transaction) => {
       const request = transaction.objectStore(RECORDING_STORE).get(CURRENT_KEY);
       request.onsuccess = () => {
         const current = request.result as RecordingRow | undefined;
         if (current?.recordingId !== id) return;
-        const row: EventsRow = { recordingId: id, events: tail.events };
-        transaction.objectStore(EVENTS_STORE).add(row);
+        transaction.objectStore(EVENTS_STORE).add(tail);
       };
       return () => true;
     }).then((outcome) => {
       if (outcome.ok) return;
       // Kept for the next open, ahead of what a later hide adds.
-      const later = readTail();
-      const added = later?.recordingId === id ? later.events : [];
-      writeTail({ recordingId: id, events: [...tail.events, ...added] });
+      writeTail({ recordingId: id, ...joinEvents([tail, ...tailOf(id)]) });
     });
   }
 
@@ -482,11 +505,8 @@ export async function openNarratedStore(
           .objectStore(RECORDING_STORE)
           .put({ ...row, trail }, CURRENT_KEY);
       }
-      const tail = readTail();
-      if (tail?.recordingId === id && tail.events.length > 0) {
-        const tailRow: EventsRow = { recordingId: id, events: tail.events };
-        transaction.objectStore(EVENTS_STORE).add(tailRow);
-      }
+      const [tail] = tailOf(id);
+      if (tail) transaction.objectStore(EVENTS_STORE).add(tail);
     };
     return () => id;
   });
@@ -529,18 +549,18 @@ export async function openNarratedStore(
       return true;
     },
 
-    async appendEvents(events) {
-      if (events.length === 0) return true;
+    async appendEvents(events, secrets = []) {
+      if (events.length + secrets.length === 0) return true;
+      const batch = { events, secrets };
       // The page is going away: only `localStorage` still takes a write.
-      if (isHidden()) return addToTail(events);
-      const token = {};
-      pendingEvents.set(token, events);
+      if (isHidden()) return addToTail([batch]);
+      pendingEvents.add(batch);
       const written = await append(EVENTS_STORE, (recordingId) => ({
         recordingId,
-        events,
+        ...batch,
       }));
-      pendingEvents.delete(token);
-      return written || savedToTail.has(token);
+      pendingEvents.delete(batch);
+      return written || savedToTail.has(batch);
     },
 
     appendAudio(chunk) {
@@ -598,21 +618,18 @@ export async function openNarratedStore(
           if (!row) return null;
           const eventRows = eventsRequest.result as EventsRow[];
           const audioRows = audioRequest.result as AudioRow[];
-          const tail = readTail();
-          const events = eventRows
-            .filter((eventRow) => eventRow.recordingId === row.recordingId)
-            .flatMap((eventRow) => eventRow.events);
-          if (tail?.recordingId === row.recordingId) {
-            events.push(...tail.events);
-          }
+          const { recordingId } = row;
           return {
             ...row,
-            trail: trailTailOf(row.recordingId) ?? row.trail,
-            events,
-            audio: toSegments(
-              audioRows.filter(
-                (audioRow) => audioRow.recordingId === row.recordingId,
+            trail: trailTailOf(recordingId) ?? row.trail,
+            ...joinEvents([
+              ...eventRows.filter(
+                (events) => events.recordingId === recordingId,
               ),
+              ...tailOf(recordingId),
+            ]),
+            audio: toSegments(
+              audioRows.filter((audio) => audio.recordingId === recordingId),
             ),
           };
         };

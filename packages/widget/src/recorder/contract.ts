@@ -4,6 +4,7 @@ import type {
   DiagnosticTrail,
   DiagnosticsRecorder,
   FeedbackClient,
+  KnownSecret,
   NarratedRecordingData,
   NarratedRecordingUploadResult,
 } from "@workspace/widget-core";
@@ -177,7 +178,7 @@ export type NarratedFeedbackDetails = Omit<
 export type NarratedSendOptions = {
   client: FeedbackClient;
   reviewerToken: string;
-  onProgress?: (fraction: number) => void;
+  onProgress?: (fraction: number | null) => void;
 };
 
 /**
@@ -214,7 +215,11 @@ export type NarratedHeld =
     };
 
 export type RecorderModule = {
-  startRecording: () => PageRecording;
+  /**
+   * `readPageSecrets` is the Widget's: it knows the addresses the page had
+   * before this file came.
+   */
+  startRecording: (readPageSecrets?: () => KnownSecret[]) => PageRecording;
   /** Requests the microphone, then records the page through `page`. */
   startNarratedRecording: (
     page: PageRecording,
