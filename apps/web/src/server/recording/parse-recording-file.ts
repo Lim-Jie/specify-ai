@@ -24,6 +24,22 @@ const PAGE_NAMES = new Set(["href", "action", "formaction"]);
 // file cannot keep the server busy.
 const MAX_ADDRESSES_LENGTH = 5_000_000;
 
+// Objects and lists of one file together. A page's elements take over 20 bytes
+// for each, so a real file at its size limit stays below.
+const MAX_CONTAINERS = 4_000_000;
+const OPENING_BRACE = "{".charCodeAt(0);
+const OPENING_BRACKET = "[".charCodeAt(0);
+
+function hasTooManyContainers(json: Buffer) {
+  let count = 0;
+  // By index: the iterator of a Buffer is several times slower.
+  for (let at = 0; at < json.length; at += 1) {
+    const byte = json[at];
+    if (byte === OPENING_BRACE || byte === OPENING_BRACKET) count += 1;
+  }
+  return count > MAX_CONTAINERS;
+}
+
 const readSite = (address: string) => /^\w+:\/\/[^/?#]*/.exec(address)?.[0];
 // Of the same site too: `/reset?token=…`, but neither `//other.site` nor `data:`.
 const isRelative = (address: string) => /^(?!\/\/)[^:?#]*[?#]/.test(address);
@@ -89,6 +105,9 @@ export async function parseRecordingFile(file: Buffer, pageUrl?: string) {
     const inflated = await gunzipAsync(file, {
       maxOutputLength: RECORDING_MAX_DECOMPRESSED_BYTES,
     });
+    if (hasTooManyContainers(inflated)) {
+      return { parsed: false as const, reason: "too-large" as const };
+    }
     json = inflated.toString("utf8");
   } catch (error) {
     return {

@@ -94,10 +94,22 @@ describe("getRecordingEvents", () => {
     });
   });
 
+  it("reports a file of more objects than a page can hold as unreadable", async () => {
+    // A few kilobytes of gzip, far below the decompressed cap.
+    const file = gzipSync(`[${"{},".repeat(4_000_000)}{}]`);
+
+    expect(await getRecordingEvents(RECORDING, storedFile(file))).toEqual({
+      readable: false,
+      reason: "too-large",
+    });
+  });
+
   it.each([
     ["not JSON", "<html>"],
     ["not a list", JSON.stringify({ events: EVENTS })],
     ["a list of non-events", JSON.stringify([{ type: "click" }])],
+    ["an event without its time", JSON.stringify([...EVENTS, { type: 3 }])],
+    ["a gap between its events", JSON.stringify([...EVENTS, null])],
   ])("reports a file holding %s as unreadable", async (_case, content) => {
     const readStorageObject = storedFile(gzipSync(Buffer.from(content)));
 
