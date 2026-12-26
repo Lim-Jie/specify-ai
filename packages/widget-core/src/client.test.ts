@@ -13,6 +13,15 @@ function stubFetch(response: Response) {
   return fetchDouble;
 }
 
+function stubPage(href: string) {
+  const history = { pushState: vi.fn(), replaceState: vi.fn() };
+  vi.stubGlobal("window", { location: { href }, history, performance: {} });
+}
+
+beforeEach(() => {
+  stubPage("https://shop.example/cart?page=2");
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -228,14 +237,7 @@ function narratedUpload() {
   };
 }
 
-const stubPage = (href: string) =>
-  vi.stubGlobal("window", { location: { href } });
-
 describe("SpecifyClient.sendNarratedRecording", () => {
-  beforeEach(() => {
-    stubPage("https://shop.example/cart?page=2");
-  });
-
   it("names the site alone where the address of the page has a secret", async () => {
     stubPage("https://shop.example/reset?token=4f1a9c0be27d");
     const sent = stubXhr({ status: 201, body: { id: "feedback_1" } });
@@ -389,6 +391,44 @@ describe("SpecifyClient.sendNarratedRecording", () => {
 });
 
 describe("SpecifyClient and the address of the page", () => {
+  const SECRET = "4f1a9c0be27d";
+
+  it.each([
+    [
+      "a comment",
+      () =>
+        client.createFeedback(
+          {
+            pageUrl: "https://app.example/invite",
+            comment: `See ${SECRET}`,
+            metadata: { nearbyText: SECRET },
+          },
+          "tok_1",
+        ),
+    ],
+    [
+      "a changed comment",
+      () => client.updateFeedback("f", { comment: `See ${SECRET}` }, "tok_1"),
+    ],
+    ["a reply", () => client.addComment("f", `See ${SECRET}`, "tok_1")],
+    [
+      "a narrated Recording",
+      () => {
+        const upload = narratedUpload();
+        const data = { ...upload.data, comment: `See ${SECRET}` };
+        return client.sendNarratedRecording({ ...upload, data }, "tok_1");
+      },
+    ],
+  ])("hides its secret in %s that repeats it", async (_name, send) => {
+    stubPage(`https://app.example/invite?token=${SECRET}`);
+    const fetchDouble = stubFetch(Response.json({}));
+    await send();
+    const body = fetchDouble.mock.calls[0]?.[1]?.body;
+    const json = body instanceof FormData ? body.get("data") : body;
+    expect(json).toContain("See [redacted]");
+    expect(json).not.toContain(SECRET);
+  });
+
   it.each([
     ["the config", () => client.getConfig("tok_1")],
     ["the PIN", () => client.openAccess("K7M2")],

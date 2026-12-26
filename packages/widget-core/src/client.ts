@@ -1,5 +1,7 @@
+import { withoutPageSecrets } from "./diagnostics/page-redactor.js";
 import { redactUrl } from "./diagnostics/redact.js";
 import { fetchApi } from "./fetch-api.js";
+import { hidePageSecrets } from "./utils/page-words.js";
 import type {
   AccessResult,
   CreateFeedbackData,
@@ -20,6 +22,11 @@ import type {
 const RESOURCE_LIMIT_EXCEEDED = "RESOURCE_LIMIT_EXCEEDED";
 // And when nobody active in the Project has the PIN.
 const INVALID_PIN = "INVALID_PIN";
+
+// What a Reviewer writes and what is read on the page may repeat the secret of
+// the page's address. That leaves without it, so only here is it known.
+const toJson = (data: object) =>
+  JSON.stringify(withoutPageSecrets(data, (text) => hidePageSecrets(text)));
 
 export type ClientOptions = {
   apiKey: string;
@@ -102,7 +109,7 @@ export class SpecifyClient implements FeedbackClient {
     screenshotAfter?: Blob,
   ): Promise<CreateFeedbackResponse> {
     const formData = new FormData();
-    formData.append("data", JSON.stringify(data));
+    formData.append("data", toJson(data));
     if (screenshot) {
       formData.append("screenshot", screenshot, "screenshot.png");
     }
@@ -132,7 +139,7 @@ export class SpecifyClient implements FeedbackClient {
         ...this.headers(reviewerToken),
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(data),
+      body: toJson(data),
     });
   }
 
@@ -165,7 +172,7 @@ export class SpecifyClient implements FeedbackClient {
         ...this.headers(reviewerToken),
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ body }),
+      body: toJson({ body }),
     });
   }
 
@@ -225,7 +232,7 @@ export class SpecifyClient implements FeedbackClient {
     { onProgress }: NarratedRecordingUploadOptions = {},
   ): Promise<NarratedRecordingUploadResult> {
     const formData = new FormData();
-    formData.append("data", JSON.stringify(data));
+    formData.append("data", toJson(data));
     formData.append("events", events, "events.gz");
     audio.forEach((segment, position) => {
       formData.append("audio", segment, `audio-${position}`);

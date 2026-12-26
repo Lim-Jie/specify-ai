@@ -2,9 +2,7 @@ import {
   captureElementContext,
   SpecifyClient,
   getBrowserInfo,
-  hidePageSecrets,
   isSamePage,
-  mapTexts,
   redactPageUrl,
 } from "@workspace/widget-core";
 import type {
@@ -169,8 +167,7 @@ export function createCommentSender({
       }),
     };
     const created = await client.createFeedback(
-      // What was read on the page may repeat the secret of its address.
-      mapTexts(payload, (text) => hidePageSecrets(text)),
+      payload,
       reviewerToken,
       (await screenshot) ?? undefined,
       (await suggestion?.after) ?? undefined,
