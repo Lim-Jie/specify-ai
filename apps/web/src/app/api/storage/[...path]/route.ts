@@ -9,6 +9,7 @@ import {
   getStorageObjectUrl,
 } from "@/server/storage/objects";
 import { isRecordingKey } from "@/server/storage/recording-key";
+import { isStorageKeyUnder } from "@/server/storage/storage-key";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 
 type Context = { params: Promise<{ path: string[] }> };
@@ -74,7 +75,10 @@ const REDIRECT_MAX_AGE = 600;
 // Avatar and logo keys are the only ones readable without a token. Everything
 // else (screenshots, Recordings) is reached through a signed URL only.
 function isPublicImageKey(key: string) {
-  return /^(user-avatars|organization-logos)\//.test(key);
+  return (
+    isStorageKeyUnder(key, "user-avatars/") ||
+    isStorageKeyUnder(key, "organization-logos/")
+  );
 }
 
 /** Only the app hands a Recording out, so no link reaches the stored file. */
