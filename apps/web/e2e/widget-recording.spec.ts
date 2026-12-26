@@ -179,6 +179,7 @@ for (const embed of EMBEDS) {
         fixture.innerHTML = `
           <a href="#top">Back to the top</a>
           <a href="/register?invited_by=${secret}">Register</a>
+          <p data-specify-mask title="Private name">Private name</p>
           <input type="hidden" name="reset_token" value="${secret}" />`;
         document.body.appendChild(fixture);
         console.warn(`No route matched "${window.location.href}"`);
@@ -198,6 +199,9 @@ for (const embed of EMBEDS) {
       );
       expect(recording.json).toContain("reset_token=%5Bredacted%5D#top");
       expect(recording.json).not.toContain(secret);
+      // The event that holds the links holds masked content too.
+      expect(recording.json).toContain('"title":"******* ****"');
+      expect(recording.json).not.toContain("Private name");
 
       const [created] = api.createdFeedback();
       expect(created?.pageUrl).toContain("reset_token=%5Bredacted%5D");
