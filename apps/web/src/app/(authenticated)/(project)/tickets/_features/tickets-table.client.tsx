@@ -201,7 +201,9 @@ function TicketRow({ ticket, isOpen, href, onOpen }: TicketRowProps) {
           source={ticket.titleSource}
         />
       </TableCell>
-      <TableCell onClick={stopPropagation}>
+      {/* Status and Updated have room for their longest text, so a change in a
+          row never moves the columns. */}
+      <TableCell className="min-w-44" onClick={stopPropagation}>
         <StatusSelect feedbackId={ticket.id} value={ticket.status} />
       </TableCell>
       <TableCell onClick={stopPropagation}>
@@ -220,7 +222,7 @@ function TicketRow({ ticket, isOpen, href, onOpen }: TicketRowProps) {
       <TableCell className="text-xs text-muted-foreground">
         <RelativeTime date={ticket.createdAt} />
       </TableCell>
-      <TableCell className="text-xs text-muted-foreground">
+      <TableCell className="min-w-34 text-xs text-muted-foreground">
         <RelativeTime date={ticket.updatedAt} />
       </TableCell>
     </TableRow>

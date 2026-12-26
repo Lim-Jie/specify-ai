@@ -106,6 +106,8 @@ export function TicketsList({ projectId }: TicketsListProps) {
               <EmptyTitle>No matching tickets</EmptyTitle>
               <EmptyDescription>
                 No ticket fits this search and these filters.
+                {view.status.length === 0 &&
+                  " To look among archived ones, choose Archived under Status."}
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
