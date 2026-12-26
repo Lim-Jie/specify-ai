@@ -7,6 +7,7 @@
 import { UpdateVideoFeedbackSchema } from "@/app/_domains/feedback/_services/create-video-feedback.schema";
 import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
 import { isMissingRowError } from "@/utils/error/is-missing-row-error";
+import { readJsonWithin } from "@/server/http/read-body-within";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import {
@@ -15,6 +16,7 @@ import {
   reviewInvalidRequest,
   reviewLinkNotFound,
   reviewRateLimitResponse,
+  reviewRequestTooLarge,
   reviewReviewerRequired,
 } from "../../../_helpers/review-error";
 import { deleteVideoFeedback } from "../../../_services/delete-video-feedback";
@@ -76,9 +78,10 @@ export async function PATCH(req: NextRequest, params: RouteParams) {
   const { refusal, feedback } = await resolveOwnNewFeedback(req, params);
   if (refusal) return refusal;
 
-  const parsed = UpdateVideoFeedbackSchema.safeParse(
-    await req.json().catch(() => null),
-  );
+  const body = await readJsonWithin(req);
+  if (body.failure === "too-large") return reviewRequestTooLarge();
+
+  const parsed = UpdateVideoFeedbackSchema.safeParse(body.value);
   if (!parsed.success) return reviewInvalidRequest(parsed.error);
 
   return updateVideoFeedbackComment({

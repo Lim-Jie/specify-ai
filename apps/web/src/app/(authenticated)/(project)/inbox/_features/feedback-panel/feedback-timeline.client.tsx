@@ -1,8 +1,6 @@
 "use client";
 
-import { FeedbackCommentComposer } from "@/app/_domains/feedback/_components/feedback-comment-composer.client";
 import { FeedbackTimelineEntries } from "@/app/_domains/feedback/_components/feedback-timeline-entries.client";
-import { TEAM_COMMENT_NOTICE } from "@/app/_domains/feedback/_helpers/feedback-comment-limits";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
@@ -14,7 +12,7 @@ type FeedbackTimelineProps = {
   feedbackId: string;
 };
 
-/** The Activity section of the detail panel: the timeline and the comment box. */
+/** The Activity of the detail panel: what happened to a Feedback, oldest first. */
 export function FeedbackTimeline({ feedbackId }: FeedbackTimelineProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -23,22 +21,15 @@ export function FeedbackTimeline({ feedbackId }: FeedbackTimelineProps) {
       feedbackId,
     });
   const timelineQuery = useQuery(timelineQueryOptions);
-  const refresh = () =>
-    queryClient.invalidateQueries({
-      queryKey: timelineQueryOptions.queryKey,
-    });
-
-  const addComment = useMutation(
-    trpc.authenticated.projects.feedback.addComment.mutationOptions({
-      onSettled: refresh,
-    }),
-  );
   const deleteComment = useMutation(
     trpc.authenticated.projects.feedback.deleteComment.mutationOptions({
       onError: (error) => {
         toast.error(error.message || "The comment could not be deleted.");
       },
-      onSettled: refresh,
+      onSettled: () =>
+        queryClient.invalidateQueries({
+          queryKey: timelineQueryOptions.queryKey,
+        }),
     }),
   );
 
@@ -61,6 +52,7 @@ export function FeedbackTimeline({ feedbackId }: FeedbackTimelineProps) {
           data ? (
             <FeedbackTimelineEntries
               entries={data.entries}
+              isConnected
               deletingId={
                 deleteComment.isPending
                   ? deleteComment.variables.commentId
@@ -74,12 +66,6 @@ export function FeedbackTimeline({ feedbackId }: FeedbackTimelineProps) {
             <></>
           ),
       })}
-      <FeedbackCommentComposer
-        notice={TEAM_COMMENT_NOTICE}
-        onSubmit={async (body) => {
-          await addComment.mutateAsync({ feedbackId, body });
-        }}
-      />
     </section>
   );
 }

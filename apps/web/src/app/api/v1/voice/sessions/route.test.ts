@@ -1,4 +1,5 @@
 import { roomNameFor } from "@workspace/voice-protocol";
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockRateLimit,
@@ -274,4 +275,14 @@ describe("POST sessions/[id]/end", () => {
     expect((await end()).status).toBe(404);
     expect(livekit.deleteRoom).not.toHaveBeenCalled();
   });
+});
+
+describe("the size of POST sessions", () => {
+  it.each(oversizedBodies(64 * 1024))(
+    "refuses a body above 64 KiB that %s",
+    async (_case, oversized) => {
+      expect((await start(oversized())).status).toBe(413);
+      expect(voiceDb.voiceConversation.create).not.toHaveBeenCalled();
+    },
+  );
 });

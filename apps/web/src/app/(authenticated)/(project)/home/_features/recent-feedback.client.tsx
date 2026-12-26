@@ -5,6 +5,7 @@ import { VisibleFeedbackStatusEnum } from "@/app/_domains/feedback";
 import { FeedbackLinkCard } from "@/app/_domains/feedback/_components/feedback-link-card";
 import { countByStatus } from "@/app/_domains/feedback/_helpers/count-by-status";
 import { matchesFeedbackSearch } from "@/app/_domains/feedback/_helpers/matches-feedback-search";
+import { FeedbackLinkIcons } from "@/app/_domains/feedback/feedback-links/feedback-link-icons.client";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
@@ -141,6 +142,7 @@ function FeedbackList({ feedback, onOpen }: FeedbackListProps) {
                   imageUrl: item.screenshotAfterUrl ?? item.screenshotUrl,
                 }}
                 onOpen={() => onOpen(item.id)}
+                controls={<FeedbackLinkIcons feedback={item} />}
               >
                 <span>
                   {item.reviewer.name} · <RelativeTime date={item.createdAt} />

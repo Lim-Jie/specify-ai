@@ -55,7 +55,7 @@ export function ViewDiagnosticsDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="w-full">
+        <Button variant="outline" size="sm">
           <Terminal className="size-3.5" />
           View diagnostics
         </Button>

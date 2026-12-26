@@ -57,6 +57,10 @@ export const inboxFeedbackInclude = {
       archived: true,
     },
   },
+  links: {
+    select: { id: true, provider: true, url: true },
+    orderBy: { createdAt: "asc" },
+  },
   rank: { select: { key: true } },
   // The stored first sentence only: a listing never loads the sentences.
   transcript: { select: { firstSentence: true } },
@@ -152,6 +156,7 @@ export async function toInboxFeedbackItem(f: InboxFeedbackRow) {
     linearIssueLink: f.linearIssueLink,
     jiraIssueLink: f.jiraIssueLink,
     trelloIssueLink: f.trelloIssueLink,
+    links: f.links,
     rank: f.rank?.key ?? null,
   };
 }

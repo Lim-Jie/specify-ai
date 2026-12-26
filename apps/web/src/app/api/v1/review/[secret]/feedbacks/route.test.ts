@@ -6,6 +6,7 @@
  */
 
 import { PLAN_LIMITS, SubscriptionPlanName } from "@/app/_domains/subscription";
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockRateLimit,
@@ -400,5 +401,54 @@ describe("POST /api/v1/review/:secret/feedbacks", () => {
     });
     expect(response.headers.get("Retry-After")).not.toBeNull();
     expect(reviewApiTables.feedbacks).toHaveLength(0);
+  });
+});
+
+describe("the size of POST /api/v1/review/:secret/feedbacks", () => {
+  beforeEach(() => {
+    resetReviewApiDoubles();
+  });
+
+  it.each(oversizedBodies(5 * 1024 * 1024 + 128 * 1024))(
+    "refuses a body above the largest Screenshot and its comment that %s",
+    async (_case, oversized) => {
+      const response = await POST(
+        reviewRequest(reviewUrl("/feedbacks"), {
+          method: "POST",
+          ...oversized(),
+        }),
+        reviewRouteParams(),
+      );
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "The request is too large.",
+        code: "request_too_large",
+      });
+      expect(reviewApiTables.feedbacks).toHaveLength(0);
+    },
+  );
+
+  it("refuses a data field above 64 KiB, whatever its file weighs", async () => {
+    const response = await postFeedback(
+      feedbackFormData({ ...pointPayload, os: "x".repeat(64 * 1024) }),
+    );
+
+    expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toEqual({
+      error: "The request is too large.",
+      code: "request_too_large",
+    });
+  });
+
+  it("takes the longest comment with the largest Screenshot", async () => {
+    const response = await postFeedback(
+      feedbackFormData(
+        { ...pointPayload, comment: "你".repeat(5000) },
+        screenshotFile("image/jpeg", 5 * 1024 * 1024),
+      ),
+    );
+
+    expect(response.status).toBe(201);
   });
 });

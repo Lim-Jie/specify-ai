@@ -17,11 +17,18 @@ type FeedbackLinkCardProps = {
     /** Only where the list shows pictures. */
     imageUrl?: string | null;
   };
-  /** Opens it in place. Without it, the card is a link to the Task board. */
-  onOpen?: () => void;
   /** Beside the badge, such as when it was given. */
   children?: React.ReactNode;
-};
+} & (
+  | {
+      /** Opens it in place. */
+      onOpen: () => void;
+      /** Buttons and links of their own, after the type tag. */
+      controls?: React.ReactNode;
+    }
+  // Without it, the card is a link to the Task board, which can hold no other.
+  | { onOpen?: undefined; controls?: undefined }
+);
 
 const CARD_CLASS_NAME =
   "flex w-full gap-3 rounded-lg border bg-card p-3 text-left transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm";
@@ -30,10 +37,16 @@ const CARD_CLASS_NAME =
 export function FeedbackLinkCard({
   feedback,
   onOpen,
+  controls,
   children,
 }: FeedbackLinkCardProps) {
   const appearance = getFeedbackStatusAppearance(feedback.status);
   const StatusIcon = appearance.icon;
+  const title = (
+    <span className="line-clamp-3 text-sm leading-snug">
+      <TextWithColors text={splitComment(feedback.title).title} />
+    </span>
+  );
   const content = (
     <>
       {feedback.imageUrl && (
@@ -50,14 +63,30 @@ export function FeedbackLinkCard({
           <StatusIcon
             className={cn("mt-0.5 size-4 shrink-0", appearance.iconClassName)}
           />
-          <span className="line-clamp-3 text-sm leading-snug">
-            <TextWithColors text={splitComment(feedback.title).title} />
-          </span>
+          {onOpen ? (
+            // Its click reaches the card, which opens the Feedback.
+            <button
+              type="button"
+              className="text-left outline-none after:pointer-events-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+            >
+              {title}
+            </button>
+          ) : (
+            title
+          )}
         </span>
         <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <TicketId ticketId={feedback.ticketId} />
           {feedback.requestType && (
             <RequestTypeChip requestType={feedback.requestType} />
+          )}
+          {controls && (
+            <span
+              className="inline-flex"
+              onClick={(event) => event.stopPropagation()}
+            >
+              {controls}
+            </span>
           )}
           {children}
         </span>
@@ -66,10 +95,14 @@ export function FeedbackLinkCard({
   );
 
   if (onOpen) {
+    // Not a button itself: the title is one, so the controls can sit beside it.
     return (
-      <button type="button" onClick={onOpen} className={CARD_CLASS_NAME}>
+      <div
+        onClick={onOpen}
+        className={cn(CARD_CLASS_NAME, "relative cursor-pointer")}
+      >
         {content}
-      </button>
+      </div>
     );
   }
 

@@ -23,6 +23,7 @@ export const ALL_AGENT_SCOPES = [
   "feedbacks:read",
   "feedbacks:create",
   "feedbacks:update_status",
+  "feedbacks:link",
 ];
 
 const TOKEN_HASH = crypto
@@ -57,6 +58,7 @@ export const agentApiPrisma = {
     updateManyAndReturn: vi.fn(),
   },
   feedbackStatusChange: { createManyAndReturn: vi.fn() },
+  feedbackLink: { count: vi.fn(), upsert: vi.fn() },
   reviewer: {
     findFirst: vi.fn(),
     findMany: vi.fn(),
@@ -180,13 +182,14 @@ type AgentRequestInit = {
   /** Omitted → no Authorization header at all. */
   token?: string | null;
   body?: unknown;
-  /** Passed through untouched, so a test can send invalid JSON. */
-  rawBody?: string;
+  /** Passed through untouched, so a test can send invalid JSON or a stream. */
+  rawBody?: BodyInit;
+  headers?: Record<string, string>;
 };
 
 export function agentRequest(url: string, init: AgentRequestInit = {}) {
   const { method = "GET", token = AGENT_TOKEN, body, rawBody } = init;
-  const headers = new Headers();
+  const headers = new Headers(init.headers);
   if (token) headers.set("authorization", `Bearer ${token}`);
   if (body !== undefined || rawBody !== undefined) {
     headers.set("content-type", "application/json");
