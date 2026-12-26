@@ -4,14 +4,14 @@ import {
   isSamePage,
   withoutAccessParam,
 } from "@workspace/widget-core";
-import { resolveTarget } from "@workspace/widget/internal";
+import { hasOpenPin, resolveTarget } from "@workspace/widget/internal";
 import type { HostedWidget } from "@workspace/widget/internal";
 
 import { SPECTATOR_BAR } from "../layout.js";
 import type { Launcher } from "../menu.js";
 import { createBrowse } from "./browse.js";
 import type { Browse } from "./browse.js";
-import { createCompiled } from "./compiled.js";
+import { createCompiled, isOnCopy } from "./compiled.js";
 import type { Compiled } from "./compiled.js";
 import { createElementRefs } from "./element-refs.js";
 import { createFlags } from "./flags.js";
@@ -50,7 +50,7 @@ type Listener = {
 /** A comment without a change of its own only has a flag. */
 function summaryOf({ titles, replaced }: Compiled, isTrying: boolean) {
   const count = titles.length + (isTrying ? 1 : 0);
-  if (count === 0) return "No changes yet";
+  if (count === 0) return "No new changes";
   const changes = count === 1 ? "1 change" : `${count} changes`;
   if (replaced === 0) return changes;
   const newer = replaced === 1 ? "a newer one" : "newer ones";
@@ -72,7 +72,7 @@ function distanceFrom(element: Element, height: number) {
 }
 
 /**
- * The assistant's copy of the site as the User can watch it: with every open
+ * The assistant's copy of the site as the User can watch it: with every New
  * comment of the page done at once, and what is being tried on top. It works
  * without a conversation, and one that starts takes it over as it is.
  */
@@ -419,7 +419,9 @@ export function createSpectator({
         return true;
       }
       comeBack();
-      if (trials.isTrying && !isHere) {
+      // One that was answered has its flag on the User's own page alone.
+      const isOnlyThere = hasOpenPin(item) && !isOnCopy(item);
+      if ((trials.isTrying && !isHere) || (isOnlyThere && !isDeveloperBusy)) {
         setOn(false);
         return false;
       }

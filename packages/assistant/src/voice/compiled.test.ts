@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { FEEDBACK_STATUSES } from "@workspace/widget-core";
 import type { FeedbackItem } from "@workspace/widget-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -40,15 +41,23 @@ describe("createCompiled", () => {
   let items: FeedbackItem[];
   let trials: ReturnType<typeof createTrials>;
   let compiled: ReturnType<typeof createCompiled>;
+  const reload = vi.fn();
   const title = () => pick("#title").textContent;
+  const html = () => document.body.innerHTML;
+  const flags = () => compiled.flagged.map(({ item }) => item.id);
+  const next = (list: FeedbackItem[]) => {
+    items = list;
+    vi.advanceTimersByTime(200);
+  };
 
   beforeEach(() => {
     vi.useFakeTimers();
     vi.restoreAllMocks();
+    reload.mockClear();
     showPage(PAGE);
     trials = createTrials();
     compiled = createCompiled({
-      view: { loaded: document } as View,
+      view: { loaded: document, reload } as unknown as View,
       trials,
       items: () => items,
     });
@@ -58,7 +67,7 @@ describe("createCompiled", () => {
     vi.useRealTimers();
   });
 
-  it("shows every open comment of the page at once, in the order they came", () => {
+  it("shows every New comment of the page at once, in the order they came", () => {
     items = [
       comment("b", 2, { metadata: { madeOn: ["a"] } }),
       comment("a", 1),
@@ -73,31 +82,114 @@ describe("createCompiled", () => {
     ]);
   });
 
-  it("takes out a comment that is done on the board, and then all", () => {
+  it.each(FEEDBACK_STATUSES.filter((status) => status !== "new"))(
+    "takes the flag and the change of a comment out once it is %s, and back in when it is New again",
+    (status) => {
+      next([comment("a", 1)]);
+      const original = html();
+      compiled.setShown(true);
+      expect(title()).toBe("Bowls a");
+
+      next([comment("a", 1, { status })]);
+      expect(html()).toBe(original);
+      expect(flags()).toEqual([]);
+      expect(compiled.titles).toEqual([]);
+
+      next([comment("a", 1)]);
+      expect(title()).toBe("Bowls a");
+      expect(flags()).toEqual(["a"]);
+      expect(compiled.titles).toEqual(["Change a"]);
+      expect(reload).not.toHaveBeenCalled();
+    },
+  );
+
+  it("shows an older comment again when the one that replaced it leaves New", () => {
     items = [comment("a", 1), comment("b", 2)];
     compiled.setShown(true);
     expect(compiled.replaced).toBe(1);
     expect(compiled.titles).toEqual(["Change b"]);
-    items = [comment("a", 1), comment("b", 2, { status: "resolved" })];
-    vi.advanceTimersByTime(200);
+    next([comment("a", 1), comment("b", 2, { status: "approved" })]);
     expect(title()).toBe("Bowls a");
+    expect(compiled.replaced).toBe(0);
+    expect(compiled.titles).toEqual(["Change a"]);
     compiled.setShown(false);
     expect(title()).toBe("Bowls");
   });
 
-  it("takes the change of a rejected comment out and keeps its flag", () => {
-    items = [comment("a", 1, { status: "approved" }), comment("b", 2)];
+  it("does not count an answered comment as one that replaces another", () => {
+    items = [comment("a", 1), comment("b", 2, { status: "rejected" })];
     compiled.setShown(true);
-    expect(title()).toBe("Bowls b");
-    items = [
-      comment("a", 1, { status: "approved" }),
-      comment("b", 2, { status: "rejected" }),
-    ];
-    vi.advanceTimersByTime(200);
     expect(title()).toBe("Bowls a");
     expect(compiled.replaced).toBe(0);
-    expect(compiled.titles).toEqual(["Change a"]);
-    expect(compiled.flagged.map(({ item }) => item.id)).toEqual(["a", "b"]);
+  });
+
+  it("numbers the flags as the pins on the User's own page", () => {
+    items = [comment("a", 1, { status: "approved" }), comment("b", 2)];
+    compiled.setShown(true);
+    expect(compiled.flagged).toMatchObject([{ number: 2, item: { id: "b" } }]);
+  });
+
+  it("takes an answered comment out from beneath what is being tried, which stays", () => {
+    const original = html();
+    items = [comment("a", 1), comment("b", 2, { status: "rejected" })];
+    compiled.setShown(true);
+    trials.try(
+      [{ kind: "style", ref: "intro", styles: { color: "red" } }],
+      document,
+      () => pick("#intro"),
+    );
+    next([comment("a", 1, { status: "resolved" })]);
+    expect(title()).toBe("Bowls");
+    expect(flags()).toEqual([]);
+    expect(pick("#intro").getAttribute("style")).toContain("color: red");
+    trials.undo("all");
+    expect(html()).toBe(original);
+  });
+
+  it("waits with a newer comment, and keeps the one it replaces, while something is tried", () => {
+    items = [comment("a", 1)];
+    compiled.setShown(true);
+    trials.try(
+      [{ kind: "style", ref: "intro", styles: { color: "red" } }],
+      document,
+      () => pick("#intro"),
+    );
+    next([comment("a", 1), comment("b", 2)]);
+    expect(title()).toBe("Bowls a");
+    trials.undo("all");
+    vi.advanceTimersByTime(200);
+    expect(title()).toBe("Bowls b");
+  });
+
+  it("loads the page anew when a change cannot be put back, once nothing is tried", () => {
+    const moved = comment("a", 1, {
+      suggestedChanges: [
+        {
+          kind: "move",
+          selector: "#intro",
+          label: "text",
+          property: null,
+          before: "",
+          after: "",
+          place: { selector: "main", side: "first_in" },
+        },
+      ],
+    });
+    showPage(`<main></main><section><p id="intro">Every day</p></section>`);
+    items = [moved];
+    compiled.setShown(true);
+    expect(pick("main").textContent).toBe("Every day");
+    trials.try(
+      [{ kind: "style", ref: "main", styles: { color: "red" } }],
+      document,
+      () => pick("main"),
+    );
+    pick("section").replaceChildren();
+    next([{ ...moved, status: "approved" }]);
+    expect(reload).not.toHaveBeenCalled();
+    trials.undo("all");
+    vi.advanceTimersByTime(1000);
+    expect(reload).toHaveBeenCalledOnce();
   });
 
   it("goes on showing what was just sent while the list is read again", () => {
