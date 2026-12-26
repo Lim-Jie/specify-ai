@@ -1,7 +1,7 @@
 import { hideRecordingSecrets } from "@/server/recording/hide-recording-secrets";
 import { createAsset } from "@/server/storage/create-asset";
 import { putStorageObject } from "@/server/storage/objects";
-import crypto from "crypto";
+import { createRecordingKey } from "@/server/storage/recording-key";
 
 const RECORDING_CONTENT_TYPE = "application/gzip";
 
@@ -14,14 +14,14 @@ type CreateFeedbackRecordingInput = {
 /**
  * Stores a Recording in the bucket, under a folder per Project parallel to the
  * Screenshots', and records the Asset that points at it. The secrets of its
- * pages' addresses are hidden first: an older Widget sends them.
+ * site's addresses are hidden first: an older Widget sends them.
  */
 export async function createFeedbackRecording({
   projectId,
   file,
 }: CreateFeedbackRecordingInput) {
   const body = await hideRecordingSecrets(file);
-  const key = `feedback-recordings/${projectId}/${crypto.randomUUID()}.gz`;
+  const key = createRecordingKey(projectId);
 
   await putStorageObject({ key, body, contentType: RECORDING_CONTENT_TYPE });
 

@@ -4,6 +4,7 @@ import {
   deleteStorageObjects,
   putStorageObject,
 } from "@/server/storage/objects";
+import { createRecordingKey } from "@/server/storage/recording-key";
 import { prisma } from "@workspace/db";
 import crypto from "crypto";
 import { AUDIO_CONTAINER_EXTENSIONS } from "./create-narrated-recording-feedback.schema";
@@ -17,7 +18,7 @@ type ObjectToStore = {
 
 type CreateNarratedRecordingAssetsInput = {
   projectId: string;
-  /** The page the Recording stopped on. */
+  /** The page the Recording started on. */
   pageUrl: string;
   /** The gzipped events file, as the Widget sent it. */
   events: Buffer<ArrayBuffer>;
@@ -31,9 +32,9 @@ type CreateNarratedRecordingAssetsInput = {
 /**
  * Stores a narrated Recording's events in the Project's Recordings folder and
  * every audio segment in a folder of its own, each with the Asset that points
- * at it. The secrets of its pages' addresses are hidden from the events first:
- * an older Widget sends them. All or nothing: if one object or Asset fails, what was already stored
- * is deleted best-effort and the error is rethrown.
+ * at it. The secrets of its site's addresses are hidden from the events first:
+ * an older Widget sends them. All or nothing: if one object or Asset fails, what
+ * was already stored is deleted best-effort and the error is rethrown.
  */
 export async function createNarratedRecordingAssets({
   projectId,
@@ -60,7 +61,7 @@ export async function createNarratedRecordingAssets({
 
   const objects: ObjectToStore[] = [
     {
-      key: `feedback-recordings/${projectId}/${crypto.randomUUID()}.gz`,
+      key: createRecordingKey(projectId),
       filename: "recording.gz",
       contentType: "application/gzip",
       body: await hideRecordingSecrets(events, pageUrl),

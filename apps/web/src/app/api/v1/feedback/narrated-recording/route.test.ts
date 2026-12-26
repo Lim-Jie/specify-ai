@@ -109,7 +109,7 @@ function audioFile(type = "audio/webm", bytes = 32) {
 
 function uploadForm({
   data = validPayload,
-  events = new File([new Uint8Array(16)], "events.gz", {
+  events = new File([gzipSync("[]")], "events.gz", {
     type: "application/gzip",
   }),
   audio = [audioFile()],
@@ -280,7 +280,7 @@ describe("POST /api/v1/feedback/narrated-recording", () => {
     await POST(
       uploadRequest(
         uploadForm({
-          // The address it ended on, which no event says.
+          // The address it started on, which no event says.
           data: {
             ...validPayload,
             pageUrl: "https://client.test/reset?token=stop-secret-2",

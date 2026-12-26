@@ -46,10 +46,10 @@ const RECORDING_ASSET_ID = "asset_recording_1";
 
 const routeParams = { params: Promise.resolve({ id: FEEDBACK_ID }) };
 
-function recordingFile(bytes = 16) {
-  return new File([new Uint8Array(bytes)], "recording.gz", {
-    type: "application/gzip",
-  });
+const EVENTS_FILE = gzipSync("[]");
+
+function recordingFile(bytes: BlobPart = EVENTS_FILE) {
+  return new File([bytes], "recording.gz", { type: "application/gzip" });
 }
 
 type RecordingFormInit = {
@@ -105,7 +105,7 @@ describe("PUT /api/v1/feedback/:id/recording", () => {
       expect.objectContaining({
         filename: "recording.gz",
         mimeType: "application/gzip",
-        size: 16n,
+        size: BigInt(EVENTS_FILE.length),
       }),
     );
     expect(widgetApiPrisma.feedback.update).toHaveBeenCalledWith(
@@ -156,7 +156,7 @@ describe("PUT /api/v1/feedback/:id/recording", () => {
       { type: 3, timestamp: 2, data: { attributes: { href: `${page}#top` } } },
       { type: 3, timestamp: 3, data: { text: "Accept the invite" } },
     ];
-    const file = new File([gzipSync(JSON.stringify(events))], "recording.gz");
+    const file = recordingFile(gzipSync(JSON.stringify(events)));
 
     const response = await PUT(
       attachRequest(recordingForm({ file })),
@@ -184,7 +184,7 @@ describe("PUT /api/v1/feedback/:id/recording", () => {
     const bytes = gzipSync(JSON.stringify(events), { level: 1 });
 
     await PUT(
-      attachRequest(recordingForm({ file: new File([bytes], "recording.gz") })),
+      attachRequest(recordingForm({ file: recordingFile(bytes) })),
       routeParams,
     );
 
@@ -195,9 +195,8 @@ describe("PUT /api/v1/feedback/:id/recording", () => {
     expect([...body]).toEqual([...bytes]);
   });
 
-  it("stores a file it cannot read as received", async () => {
-    const bytes = new Uint8Array([0x1f, 0x8b, 8, 0, 1, 2, 3]);
-    const file = new File([bytes], "recording.gz");
+  it("keeps nothing of a file it cannot read", async () => {
+    const file = recordingFile(new Uint8Array([0x1f, 0x8b, 8, 0, 1, 2, 3]));
 
     await PUT(attachRequest(recordingForm({ file })), routeParams);
 
@@ -205,7 +204,7 @@ describe("PUT /api/v1/feedback/:id/recording", () => {
       unknown,
       { body: Buffer },
     ];
-    expect([...body]).toEqual([...bytes]);
+    expect(body).toHaveLength(0);
   });
 
   it("accepts a recording that lasts no time at all", async () => {
@@ -342,7 +341,9 @@ describe("PUT /api/v1/feedback/:id/recording", () => {
   it("rejects a recording above the 4MB limit", async () => {
     const response = await PUT(
       attachRequest(
-        recordingForm({ file: recordingFile(4 * 1024 * 1024 + 1) }),
+        recordingForm({
+          file: recordingFile(new Uint8Array(4 * 1024 * 1024 + 1)),
+        }),
       ),
       routeParams,
     );

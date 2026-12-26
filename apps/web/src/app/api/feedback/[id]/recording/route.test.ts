@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const FEEDBACK_ID = "feedback_1";
 const RECORDING_KEY = "feedback-recordings/project_1/recording.gz";
-const GZIP_BYTES = Buffer.from([0x1f, 0x8b, 0x08, 0x00, 0x01, 0x02, 0x03]);
+// A level of its own, which compressing the file again would not keep.
+const GZIP_BYTES = gzipSync('[{"type":3,"timestamp":1}]', { level: 1 });
 
 const recordingPrisma = {
   feedback: { findUnique: vi.fn() },

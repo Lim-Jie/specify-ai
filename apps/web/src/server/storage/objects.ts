@@ -3,6 +3,7 @@ import "server-only";
 import { createStorage } from "@/server/storage";
 import { getStorageBucket } from "./config";
 import { createLocalStorageUrl } from "./local-url";
+import { isRecordingKey } from "./recording-key";
 
 export async function putStorageObject({
   key,
@@ -49,10 +50,6 @@ export async function getStorageObject({ key }: { key: string }) {
 
 export async function deleteStorageObjects(keys: string[]) {
   return createStorage().deleteMany(getStorageBucket(), keys);
-}
-
-export function isRecordingKey(key: string) {
-  return key.startsWith("feedback-recordings/");
 }
 
 export async function getStorageObjectUrl(

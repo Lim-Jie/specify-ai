@@ -6,7 +6,8 @@
  * assert on responses only, never on how the handler reaches them.
  *
  * The S3 cases pin the contract the other providers add: avatar and logo keys
- * redirect to a short-lived signed URL, everything else stays unreachable.
+ * redirect to a short-lived signed URL, a Recording is served with a signed
+ * token, everything else stays unreachable.
  */
 
 import {
@@ -189,7 +190,7 @@ describe("GET /api/storage with the local provider", () => {
   // decompress it on the way, past the reader's cap on the decompressed size.
   it("serves a Recording with a signed token as gzip, without Content-Encoding", async () => {
     const key = "feedback-recordings/project_1/recording.gz";
-    const gzipBytes = Buffer.from([0x1f, 0x8b, 0x08, 0x00, 0x01, 0x02]);
+    const gzipBytes = gzipSync('[{"type":3,"timestamp":1}]', { level: 1 });
     await writeObject(key, gzipBytes);
     const signedUrl = createLocalStorageUrl(
       { bucket: BUCKET, key, method: "GET" },

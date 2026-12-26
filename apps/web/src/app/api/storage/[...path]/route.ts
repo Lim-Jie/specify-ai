@@ -7,8 +7,8 @@ import { verifyLocalStorageAccess } from "@/server/storage/local-url";
 import {
   getStorageObject,
   getStorageObjectUrl,
-  isRecordingKey,
 } from "@/server/storage/objects";
+import { isRecordingKey } from "@/server/storage/recording-key";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 
 type Context = { params: Promise<{ path: string[] }> };

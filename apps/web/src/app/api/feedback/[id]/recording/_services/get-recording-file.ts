@@ -5,9 +5,9 @@ import { prisma } from "@workspace/db";
 
 /**
  * The file of a Feedback's Recording, for a Member of its Organization, with
- * the secrets of its pages' addresses hidden: one stored before may still hold
- * them. Membership is checked before the Recording, so a non-Member
- * learns nothing about the Feedback from the answer.
+ * the secrets of its site's addresses hidden: one stored before may still hold
+ * them. Membership is checked before the Recording, so a non-Member learns
+ * nothing about the Feedback from the answer.
  */
 export async function getRecordingFile(
   { feedbackId, userId }: { feedbackId: string; userId: string },
