@@ -4,6 +4,8 @@ import {
   createIconButton,
   setIcon,
 } from "../dom.js";
+import { createConnectionBars } from "./connection-bars.js";
+import type { ConnectionReading } from "./connection-status.js";
 import { createCrew } from "./crew.js";
 import type { CrewMember } from "./crew.js";
 import { createPanelTranscript } from "./panel-transcript.js";
@@ -24,7 +26,13 @@ type Notice = {
 };
 
 /** The one that matters most is shown. */
-const NOTICE_ORDER = ["connection", "sound", "microphone", "view"] as const;
+const NOTICE_ORDER = [
+  "network",
+  "connection",
+  "sound",
+  "microphone",
+  "view",
+] as const;
 export type NoticeKey = (typeof NOTICE_ORDER)[number];
 
 const STATE_WORDS: Record<VoiceState, string> = {
@@ -68,6 +76,7 @@ export function createPanel(
   });
   const notices = new Map<NoticeKey, Notice>();
 
+  const bars = createConnectionBars();
   const mute = createIconButton("microphone", "Mute", actions.onMute);
   const expand = createWindowDot("expand", "Open the chat", actions.onLog);
 
@@ -78,6 +87,7 @@ export function createPanel(
 
   const talk = createElement("div", { className: "talk" }, [
     createElement("div", { className: "who" }, [name, state]),
+    bars.element,
     mute,
     createIconButton("hangUp", "End the conversation", actions.onEnd, "end"),
   ]);
@@ -108,9 +118,14 @@ export function createPanel(
   let current: VoiceState = "connecting";
   let microphone: MicrophoneState | null = null;
   let isAudible = false;
+  let isCut = false;
   let atWork: CrewMember | null = null;
-  // The assistant's own state changes before its last words have been heard.
-  const heardState = () => (isAudible ? "speaking" : current);
+  function heardState() {
+    // Known here before the room notices, which goes on "listening" until then.
+    if (isCut && current !== "offline") return "reconnecting";
+    // The assistant's own state changes before its last words have been heard.
+    return isAudible ? "speaking" : current;
+  }
 
   element.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
@@ -120,7 +135,8 @@ export function createPanel(
 
   function showState() {
     const shown = heardState();
-    const word = atWork ? WORK_WORDS[atWork] : stateWord(shown, microphone);
+    const word =
+      atWork && !isCut ? WORK_WORDS[atWork] : stateWord(shown, microphone);
     if (state.textContent !== word) state.textContent = word;
     const canStop = shown === "speaking";
     if (face.disabled !== canStop) return;
@@ -169,21 +185,23 @@ export function createPanel(
       mute.classList.toggle("danger", next !== "on");
       showState();
     },
+    setConnection(reading: ConnectionReading) {
+      isCut = reading.level === "lost";
+      bars.show(reading);
+      showState();
+    },
     setNotice(key: NoticeKey, notice: Notice | null) {
       if (notice) notices.set(key, notice);
       else if (!notices.delete(key)) return;
       const first = NOTICE_ORDER.find((one) => notices.has(one));
       const shown = first && notices.get(first);
+      // It says why, for the one under it that can try again.
+      const action =
+        first === "network" ? notices.get("connection")?.action : shown?.action;
       noticeLine.replaceChildren(
         ...(shown ? [createElement("span", { text: shown.text })] : []),
-        ...(shown?.action
-          ? [
-              createIconButton(
-                shown.action.icon,
-                shown.action.label,
-                shown.action.run,
-              ),
-            ]
+        ...(action
+          ? [createIconButton(action.icon, action.label, action.run)]
           : []),
       );
       showState();
