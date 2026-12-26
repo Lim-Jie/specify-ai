@@ -149,7 +149,7 @@ export function ClaudeSubscriptionConnection({
           <ApiKeyDialog
             organizationId={organizationId}
             organizationName={organizationName}
-            replacesKeyEnding={null}
+            replaces="subscription"
             trigger={
               <Button variant="link" size="sm" className="w-fit px-0">
                 Use an API key instead

@@ -19,11 +19,14 @@ import { toast } from "sonner";
 type RemoveApiKeyButtonProps = {
   organizationId: string;
   organizationName: string;
+  /** Whether this computer's Claude subscription takes over from the key. */
+  fallsBackToSubscription: boolean;
 };
 
 export function RemoveApiKeyButton({
   organizationId,
   organizationName,
+  fallsBackToSubscription,
 }: RemoveApiKeyButtonProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -55,8 +58,9 @@ export function RemoveApiKeyButton({
         <AlertDialogHeader>
           <AlertDialogTitle>Remove Claude API key?</AlertDialogTitle>
           <AlertDialogDescription>
-            Projects in {organizationName} stop using this key. It stays valid
-            until you revoke it in the Claude Console.
+            {fallsBackToSubscription
+              ? `Projects in ${organizationName} switch to this computer's Claude subscription. The key stays valid until you revoke it in the Claude Console.`
+              : `Projects in ${organizationName} stop using this key. It stays valid until you revoke it in the Claude Console.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

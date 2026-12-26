@@ -75,6 +75,19 @@ export function describeClaudeStatus({
       needsAction: true,
     };
   }
+  // Removed on a local instance, where it can be used again.
+  if (claudeSubscription) {
+    return {
+      icon: "noKey",
+      title: "No Claude connection",
+      description: canUpdate
+        ? "Use this computer's Claude subscription or add an API key."
+        : "An owner or admin can set it up.",
+      action: canUpdate ? "Set up" : "View",
+      // The voice server may carry a key the dashboard cannot see.
+      needsAction: false,
+    };
+  }
   return {
     icon: "noKey",
     title: "No Claude API key",

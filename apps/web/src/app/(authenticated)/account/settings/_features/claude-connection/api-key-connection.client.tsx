@@ -29,7 +29,7 @@ type ApiKeyConnectionProps = {
 export function ApiKeyConnection({
   organizationId,
   organizationName,
-  connection: { canUpdate, canStore },
+  connection: { canUpdate, canStore, claudeSubscription },
   apiKey,
 }: ApiKeyConnectionProps) {
   return (
@@ -55,7 +55,7 @@ export function ApiKeyConnection({
               <ApiKeyDialog
                 organizationId={organizationId}
                 organizationName={organizationName}
-                replacesKeyEnding={apiKey.lastFour}
+                replaces={{ keyEnding: apiKey.lastFour }}
                 trigger={
                   <Button variant="outline" size="sm">
                     Replace
@@ -66,6 +66,7 @@ export function ApiKeyConnection({
             <RemoveApiKeyButton
               organizationId={organizationId}
               organizationName={organizationName}
+              fallsBackToSubscription={claudeSubscription?.isRemoved === false}
             />
           </ItemActions>
         )}
@@ -78,6 +79,14 @@ export function ApiKeyConnection({
             off. {describeUnreadableKeyFix({ canUpdate, canStore })}
           </AlertDescription>
         </Alert>
+      )}
+      {/* The key always comes first, so the way back is to remove it. */}
+      {canUpdate && claudeSubscription && (
+        <p className="text-sm text-muted-foreground">
+          {claudeSubscription.isRemoved
+            ? "To use your Claude subscription, remove this key, then select Use subscription."
+            : "Remove this key to use your Claude subscription."}
+        </p>
       )}
     </div>
   );

@@ -16,19 +16,19 @@ import { ApiKeyForm } from "./api-key-form.client";
 type ApiKeyDialogProps = {
   organizationId: string;
   organizationName: string;
-  /** The last four of the key it replaces, or null over a Claude subscription. */
-  replacesKeyEnding: string | null;
+  /** What the new key takes over from, or null with nothing connected. */
+  replaces: { keyEnding: string } | "subscription" | null;
   trigger: ReactNode;
 };
 
 export function ApiKeyDialog({
   organizationId,
   organizationName,
-  replacesKeyEnding,
+  replaces,
   trigger,
 }: ApiKeyDialogProps) {
   const [open, setOpen] = useState(false);
-  const replaces = replacesKeyEnding !== null;
+  const replacesKey = replaces !== null && replaces !== "subscription";
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -36,25 +36,27 @@ export function ApiKeyDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {replaces ? "Replace Claude API key" : "Add Claude API key"}
+            {replacesKey ? "Replace Claude API key" : "Add Claude API key"}
           </DialogTitle>
           <DialogDescription>
-            {replaces ? (
+            {replacesKey && (
               <>
                 It replaces the key ending in{" "}
-                <span className="font-mono">{replacesKeyEnding}</span> for every
-                project in {organizationName}.
+                <span className="font-mono">{replaces.keyEnding}</span> for
+                every project in {organizationName}.
               </>
-            ) : (
-              `It replaces your Claude subscription for every project in ${organizationName}.`
             )}
+            {replaces === "subscription" &&
+              `It replaces your Claude subscription for every project in ${organizationName}.`}
+            {replaces === null &&
+              `Every project in ${organizationName} will use it.`}
           </DialogDescription>
         </DialogHeader>
         <ApiKeyForm
           // A reopened dialog starts empty.
           key={String(open)}
           organizationId={organizationId}
-          replaces={replaces}
+          replaces={replacesKey}
           cancel={
             <DialogClose asChild>
               <Button type="button" variant="outline">
