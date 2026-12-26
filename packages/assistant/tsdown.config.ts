@@ -58,9 +58,10 @@ export default defineConfig([
       // widget's own growth, then from 160,000 at 164,927 bytes for the box where
       // a Reviewer types their PIN, then from 170,000 at 170,139 bytes for the
       // widget keeping pins on the right element, then from 180,000 at 180,533
-      // bytes for hiding the secrets of page addresses in what the widget sends.
-      // No conversation code got in.
-      report(config.outDir, "specify.iife.js", 182_000);
+      // bytes: hiding the secrets of page addresses in what the widget sends adds
+      // 3,216, and the list of models in its settings lands beside it with some
+      // 2,100 more. No conversation code got in.
+      report(config.outDir, "specify.iife.js", 186_000);
       // Served as `/specify-recorder.js`: the Specify recorder, unchanged.
       copyFileSync(
         join(dirname(require.resolve("@workspace/widget")), "recorder.iife.js"),
