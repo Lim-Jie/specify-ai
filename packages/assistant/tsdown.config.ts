@@ -57,7 +57,7 @@ export default defineConfig([
       // Raised from 150,000 at 153,208 bytes for the menu, its settings and the
       // widget's own growth, then from 160,000 at 164,927 bytes for the box where
       // a Reviewer types their PIN, then from 170,000 at 170,139 bytes for the
-      // widget keeping pins on the right element, then from 180,000 at 180,389
+      // widget keeping pins on the right element, then from 180,000 at 180,533
       // bytes for hiding the secrets of page addresses in what the widget sends.
       // No conversation code got in.
       report(config.outDir, "specify.iife.js", 182_000);
