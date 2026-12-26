@@ -1,4 +1,5 @@
 import {
+  buildPageFilter,
   FEEDBACK_TITLE_TRANSCRIPT_SELECT,
   type FeedbackStatus,
   type RequestType,
@@ -58,12 +59,13 @@ export async function listFeedbacks(
     throw new NotFoundError("Video not found");
   }
 
-  const feedbacks = await db.feedback.findMany({
+  const page = pageUrl ? buildPageFilter(pageUrl) : null;
+  const rows = await db.feedback.findMany({
     where: {
       projectId,
       ...(status ? { status } : {}),
       ...(requestType ? { requestType } : {}),
-      ...(pageUrl ? { pageUrl } : {}),
+      ...page?.where,
       ...(videoId ? { videoId } : {}),
     },
     orderBy: { createdAt: "desc" },
@@ -76,6 +78,8 @@ export async function listFeedbacks(
       transcript: { select: FEEDBACK_TITLE_TRANSCRIPT_SELECT },
     },
   });
+
+  const feedbacks = page ? rows.filter(page.isOnPage) : rows;
 
   const items = await Promise.all(
     feedbacks.map(async (f) => {

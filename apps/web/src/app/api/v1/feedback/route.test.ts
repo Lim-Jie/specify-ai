@@ -1076,7 +1076,72 @@ describe("GET /api/v1/feedback", () => {
       }),
     );
   });
+
+  // The Widget that asks with `?url=` is an old one, which sends its page's
+  // address whole.
+  it("gives an older Widget the pins of a page whose address holds a secret", async () => {
+    const page = `${ALLOWED_ORIGIN}/invite?token=invite-secret-1`;
+    const hidden = `${ALLOWED_ORIGIN}/invite?token=%5Bredacted%5D`;
+    storeFeedbackOn({
+      saved_hidden: hidden,
+      saved_whole: page,
+      other_page: `${ALLOWED_ORIGIN}/invite/sent?token=%5Bredacted%5D`,
+      no_secret: `${ALLOWED_ORIGIN}/invite`,
+      video: null,
+    });
+
+    for (const url of [page, hidden]) {
+      await expect(listIdsOn(url)).resolves.toEqual([
+        "saved_hidden",
+        "saved_whole",
+      ]);
+    }
+  });
+
+  it("keeps two pages with a secret apart when a harmless parameter differs", async () => {
+    const page = (step: number, token: string) =>
+      `${ALLOWED_ORIGIN}/invite?step=${step}&token=${token}`;
+    storeFeedbackOn({
+      step_1: page(1, "%5Bredacted%5D"),
+      step_2: page(2, "%5Bredacted%5D"),
+    });
+
+    await expect(listIdsOn(page(1, "invite-secret-1"))).resolves.toEqual([
+      "step_1",
+    ]);
+    await expect(listIdsOn(page(2, "invite-secret-1"))).resolves.toEqual([
+      "step_2",
+    ]);
+  });
 });
+
+/** Stores one Feedback for each page, and answers a read as Postgres would. */
+function storeFeedbackOn(pages: Record<string, string | null>) {
+  widgetApiPrisma.feedback.findMany.mockImplementation(
+    async ({
+      where,
+    }: {
+      where: { pageUrl?: string | { startsWith: string } };
+    }) =>
+      Object.entries(pages)
+        .filter(([, pageUrl]) =>
+          typeof where.pageUrl === "object"
+            ? pageUrl?.startsWith(where.pageUrl.startsWith)
+            : pageUrl === where.pageUrl,
+        )
+        .map(([id, pageUrl]) => ({ ...listedFeedbackRow, id, pageUrl })),
+  );
+}
+
+async function listIdsOn(pageUrl: string) {
+  const response = await GET(
+    widgetRequest(`${ROUTE_URL}?url=${encodeURIComponent(pageUrl)}`),
+  );
+  const { feedback } = (await response.json()) as {
+    feedback: { id: string }[];
+  };
+  return feedback.map(({ id }) => id);
+}
 
 describe("POST /api/v1/feedback from the voice assistant", () => {
   const voicePayload = {

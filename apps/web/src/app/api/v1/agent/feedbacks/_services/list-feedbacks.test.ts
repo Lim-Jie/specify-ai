@@ -62,6 +62,27 @@ function fakeDb(rows: unknown[] = [feedbackRow], video: unknown = videoRow) {
   } as unknown as FakeDb;
 }
 
+/** One Feedback on each page, read as Postgres would filter them. */
+function fakeDbOfPages(pages: string[]) {
+  const findMany = vi.fn(
+    async ({
+      where,
+    }: {
+      where: { pageUrl: string | { startsWith: string } };
+    }) => {
+      const { pageUrl } = where;
+      return pages
+        .filter((page) =>
+          typeof pageUrl === "string"
+            ? page === pageUrl
+            : page.startsWith(pageUrl.startsWith),
+        )
+        .map((page) => ({ ...feedbackRow, pageUrl: page }));
+    },
+  );
+  return { feedback: { findMany } } as unknown as FakeDb;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   getSignedAssetUrlDouble.mockResolvedValue(SIGNED_ASSET_URL);
@@ -204,6 +225,25 @@ describe("listFeedbacks", () => {
         },
       }),
     );
+  });
+
+  it("finds a page whose address holds a secret, however it was asked and saved", async () => {
+    const page = "https://client.test/invite?step=1&token=invite-secret-1";
+    const hidden = "https://client.test/invite?step=1&token=%5Bredacted%5D";
+    const otherStep = hidden.replace("step=1", "step=2");
+
+    for (const pageUrl of [page, hidden]) {
+      const { items } = await listFeedbacks(
+        {
+          project: "proj_public_1",
+          organizationProjects: ORGANIZATION_PROJECTS,
+          pageUrl,
+        },
+        fakeDbOfPages([page, hidden, otherStep]),
+      );
+
+      expect(items.map((item) => item.pageUrl)).toEqual([page, hidden]);
+    }
   });
 
   it("opens a listing filtered on a Video with its block", async () => {
