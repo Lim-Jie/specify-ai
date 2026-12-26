@@ -30,6 +30,8 @@ import { UpdateWebhookEndpointSchema } from "@/app/_domains/webhooks/_services/u
 import { headers } from "next/headers";
 import { createAgentToken } from "./_services/create-agent-token";
 import { CreateAgentTokenSchema } from "./_services/create-agent-token.schema";
+import { createGitHubAppManifest } from "./_services/create-github-app-manifest";
+import { CreateGitHubAppManifestSchema } from "./_services/create-github-app-manifest.schema";
 import { deleteAgentToken } from "./_services/delete-agent-token";
 import { DeleteAgentTokenSchema } from "./_services/delete-agent-token.schema";
 import { disconnectGitHub } from "./_services/disconnect-github";
@@ -37,6 +39,7 @@ import { disconnectJira } from "./_services/disconnect-jira";
 import { disconnectLinear } from "./_services/disconnect-linear";
 import { disconnectSlack } from "./_services/disconnect-slack";
 import { disconnectTrello } from "./_services/disconnect-trello";
+import { getGitHubAppStatus } from "./_services/get-github-app-status";
 import { getGitHubInstallation } from "./_services/get-github-installation";
 import { getJiraInstallation } from "./_services/get-jira-installation";
 import { getLinearInstallation } from "./_services/get-linear-installation";
@@ -216,6 +219,22 @@ export const integrationsRouter = router({
         userId: ctx.session.user.id,
       }),
     ),
+    getAppStatus: protectedProcedure.query(async ({ ctx }) =>
+      getGitHubAppStatus({
+        headers: await headers(),
+        userId: ctx.session.user.id,
+      }),
+    ),
+    // The service holds the role check: the return from GitHub needs it too.
+    createAppManifest: protectedProcedure
+      .input(CreateGitHubAppManifestSchema)
+      .mutation(async ({ input, ctx }) =>
+        createGitHubAppManifest({
+          gitHubOrganization: input.gitHubOrganization,
+          headers: await headers(),
+          userId: ctx.session.user.id,
+        }),
+      ),
     disconnect: protectedProcedure.mutation(async ({ ctx }) =>
       disconnectGitHub({
         headers: await headers(),

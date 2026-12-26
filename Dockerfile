@@ -28,7 +28,6 @@ ARG BASE_URL
 ARG NEXT_PUBLIC_IS_CLOUD=false
 ARG NEXT_PUBLIC_SPECIFY_API_ORIGIN
 ARG NEXT_PUBLIC_STORAGE_BASE_URL
-ARG NEXT_PUBLIC_GITHUB_APP_NAME
 ARG STORAGE_BUCKET_NAME
 # `web...` also builds the workspace packages and the Prisma client, in dependency
 # order. The app directory is moved out so the runtime stage copies it once, with

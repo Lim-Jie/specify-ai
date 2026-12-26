@@ -1,37 +1,65 @@
 "use client";
 
+import type { GetGitHubAppStatusOutput } from "../../_services/get-github-app-status";
 import { Button } from "@workspace/ui/components/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@workspace/ui/components/collapsible";
 import { GithubIcon } from "@workspace/ui/components/icons/github-icon";
+import { GitHubAccountPicker } from "./github-account-picker";
+import { GitHubAppMissing } from "./github-app-missing.client";
+import { GitHubAppSetUpForm } from "./github-app-set-up-form.client";
 
 type GitHubNotConnectedProps = {
-  setupUnverified: boolean;
+  status: GetGitHubAppStatusOutput;
 };
 
-export function GitHubNotConnected({
-  setupUnverified,
-}: GitHubNotConnectedProps) {
+export function GitHubNotConnected({ status }: GitHubNotConnectedProps) {
+  const { isReady, canConnect, choices, setUp } = status;
+
+  if (!isReady) return <GitHubAppMissing setUp={setUp} />;
+
   return (
     <div className="flex flex-col gap-4">
-      {setupUnverified ? (
-        <p className="rounded-md border p-3 text-sm text-muted-foreground">
-          GitHub did not confirm that your account can access this installation.
-          Nothing was connected.
+      {choices.length > 0 ? (
+        <GitHubAccountPicker choices={choices} />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          No GitHub account connected. Install the Specify GitHub App to enable
+          automatic issue creation from feedback.
         </p>
-      ) : null}
-      <p className="text-sm text-muted-foreground">
-        No GitHub account connected. Install the Specify GitHub App to enable
-        automatic issue creation from feedback.
-      </p>
-      <Button asChild>
-        <a
-          href={`https://github.com/apps/${process.env.NEXT_PUBLIC_GITHUB_APP_NAME}/installations/new`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <GithubIcon className="size-4" />
-          Connect to GitHub
-        </a>
-      </Button>
+      )}
+
+      {canConnect && choices.length === 0 && (
+        <Button asChild>
+          <a href="/api/github/install">
+            <GithubIcon className="size-4" />
+            Connect to GitHub
+          </a>
+        </Button>
+      )}
+      {!canConnect && (
+        <p className="text-sm text-muted-foreground">
+          An owner or admin of this organization can connect one.
+        </p>
+      )}
+
+      {setUp?.from === "dashboard" && setUp.canStore && (
+        <Collapsible className="flex flex-col gap-4">
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" size="sm" className="self-start">
+              Replace the GitHub App
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <GitHubAppSetUpForm
+              connectedOrganizations={setUp.connectedOrganizations}
+            />
+          </CollapsibleContent>
+        </Collapsible>
+      )}
     </div>
   );
 }

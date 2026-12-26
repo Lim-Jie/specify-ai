@@ -35,7 +35,7 @@ export async function listAccessibleRepos(
     return [];
   }
 
-  const octokit = getInstallationOctokit(installation.installationId);
+  const octokit = await getInstallationOctokit(installation.installationId);
 
   const repos: {
     id: number;

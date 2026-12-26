@@ -9,6 +9,8 @@
  * hooks read these bodies to tell the User why an upload was refused.
  */
 
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
+import { routeRequest } from "@/server/http/route-request-test-double";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
@@ -152,7 +154,7 @@ type UploadBody = {
 };
 
 function uploadRequest(body: UploadBody) {
-  return new Request("https://app.test/api/upload", {
+  return routeRequest("https://app.test/api/upload", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
@@ -776,4 +778,26 @@ describe("POST /api/upload, video poster", () => {
     expect(png.status).toBe(400);
     expect(large.status).toBe(400);
   });
+});
+
+describe("the size of POST /api/upload", () => {
+  it.each(oversizedBodies(64 * 1024))(
+    "refuses a body above 64 KiB that %s",
+    async (_case, oversized) => {
+      const init = { method: "POST", ...oversized() };
+
+      const response = await POST(
+        routeRequest("https://app.test/api/upload", init),
+      );
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: {
+          type: "invalid_request",
+          message: "The request is too large.",
+        },
+      });
+      expect(getSessionDouble).not.toHaveBeenCalled();
+    },
+  );
 });

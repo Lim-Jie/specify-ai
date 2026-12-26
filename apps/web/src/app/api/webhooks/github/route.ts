@@ -1,18 +1,24 @@
+import { findGitHubApp } from "@/app/_domains/integration/_services/github/find-github-app";
 import { handleGitHubWebhook } from "@/app/_domains/integration/_services/github/handle-github-webhook";
 import { verifyWebhookSignature } from "@/app/_domains/integration/_helpers/github/verify-webhook-signature";
-import { requireEnv } from "@/utils/environment/require-env";
+import { readTextWithin } from "@/server/http/read-body-within";
+import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { DELIVERY_MAX_BYTES } from "../_helpers/delivery-max-bytes";
 
 export async function POST(req: NextRequest) {
-  const rawBody = await req.text();
+  const body = await readTextWithin(req, DELIVERY_MAX_BYTES);
+  if (body.failure === "too-large") return requestTooLargeResponse();
+  const rawBody = body.value ?? "";
   const signature = req.headers.get("x-hub-signature-256") ?? "";
-  const secret = requireEnv(
-    "GITHUB_WEBHOOK_SECRET",
-    process.env.GITHUB_WEBHOOK_SECRET,
-  );
+  const app = await findGitHubApp();
 
-  if (!verifyWebhookSignature(rawBody, signature, secret)) {
+  // Without a secret no delivery can be told from a forged one.
+  if (
+    !app?.webhookSecret ||
+    !verifyWebhookSignature(rawBody, signature, app.webhookSecret)
+  ) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 

@@ -8,8 +8,10 @@
  * newly rejected delivery starts a retry storm on GitHub's side.
  */
 
+import { encryptGitHubAppSecrets } from "@/app/_domains/integration/_services/github/github-app-crypto";
 import { createHmac } from "crypto";
 import { NextRequest } from "next/server";
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const WEBHOOK_SECRET = "webhook_secret_characterization";
@@ -20,6 +22,7 @@ const ROUTE_URL = "https://app.test/api/webhooks/github";
 const githubWebhookPrisma = {
   rateLimit: { create: vi.fn() },
   gitHubInstallation: { deleteMany: vi.fn(), findUnique: vi.fn() },
+  gitHubApp: { findUnique: vi.fn() },
 };
 
 const inngestSendDouble = vi.fn();
@@ -93,6 +96,8 @@ beforeEach(() => {
   });
   githubWebhookPrisma.gitHubInstallation.findUnique.mockResolvedValue(null);
   inngestSendDouble.mockResolvedValue(undefined);
+  vi.stubEnv("GITHUB_APP_ID", "7");
+  vi.stubEnv("GITHUB_PRIVATE_KEY", "key");
   vi.stubEnv("GITHUB_WEBHOOK_SECRET", WEBHOOK_SECRET);
 });
 
@@ -121,6 +126,41 @@ describe("POST /api/webhooks/github", () => {
     await expect(response.json()).resolves.toEqual({
       error: "Invalid signature",
     });
+  });
+
+  it("refuses every delivery on a server with no GitHub App", async () => {
+    vi.stubEnv("GITHUB_WEBHOOK_SECRET", "");
+    vi.stubEnv("GITHUB_APP_ID", "");
+    vi.stubEnv("GITHUB_PRIVATE_KEY", "");
+    githubWebhookPrisma.gitHubApp.findUnique.mockResolvedValue(null);
+
+    const response = await POST(webhookRequest());
+
+    expect(response.status).toBe(401);
+    expect(githubWebhookPrisma.rateLimit.create).not.toHaveBeenCalled();
+  });
+
+  it("checks the signature with the secret of the App created from the dashboard", async () => {
+    vi.stubEnv("GITHUB_WEBHOOK_SECRET", "");
+    vi.stubEnv("GITHUB_APP_ID", "");
+    vi.stubEnv("GITHUB_PRIVATE_KEY", "");
+    vi.stubEnv("VOICE_TOKEN_ENCRYPTION_KEY", "a".repeat(64));
+    const store = (webhookSecret: string) =>
+      githubWebhookPrisma.gitHubApp.findUnique.mockResolvedValue({
+        appId: 7,
+        clientId: "Iv1.client",
+        secretsCiphertext: encryptGitHubAppSecrets({
+          privateKey: "key",
+          clientSecret: "secret",
+          webhookSecret,
+        }),
+      });
+
+    store(WEBHOOK_SECRET);
+    expect((await POST(webhookRequest())).status).toBe(200);
+
+    store("the secret of another App");
+    expect((await POST(webhookRequest())).status).toBe(401);
   });
 
   it("rejects a body it cannot read as JSON", async () => {
@@ -308,4 +348,21 @@ describe("POST /api/webhooks/github", () => {
       githubWebhookPrisma.gitHubInstallation.findUnique,
     ).not.toHaveBeenCalled();
   });
+});
+
+describe("the size of a delivery", () => {
+  it.each(oversizedBodies(25 * 1024 * 1024))(
+    "refuses one above 25 MiB that %s, before its signature",
+    async (_case, oversized) => {
+      const response = await POST(
+        new NextRequest(ROUTE_URL, { method: "POST", ...oversized() }),
+      );
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "The request is too large.",
+      });
+      expect(githubWebhookPrisma.rateLimit.create).not.toHaveBeenCalled();
+    },
+  );
 });

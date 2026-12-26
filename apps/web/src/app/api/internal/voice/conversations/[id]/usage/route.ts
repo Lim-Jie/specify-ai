@@ -1,4 +1,6 @@
 import { NotFoundError } from "@/server/errors/domain-errors";
+import { readJsonWithin } from "@/server/http/read-body-within";
+import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
 import { RecordUsageSchema } from "@workspace/voice-protocol";
 import { z } from "zod";
 import { refuseVoiceService } from "../../../_helpers/refuse-voice-service";
@@ -15,9 +17,10 @@ export async function POST(
   );
   if (refusal) return refusal;
 
-  const parsed = RecordUsageSchema.safeParse(
-    await req.json().catch(() => null),
-  );
+  const body = await readJsonWithin(req);
+  if (body.failure === "too-large") return requestTooLargeResponse();
+
+  const parsed = RecordUsageSchema.safeParse(body.value);
   if (!parsed.success) {
     return Response.json(
       { error: "Validation failed", details: z.flattenError(parsed.error) },

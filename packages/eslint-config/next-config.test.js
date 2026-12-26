@@ -53,6 +53,7 @@ const CONVENTION_RULES = {
   "local/services-no-bare-error": SERVICE,
   "local/no-relative-test-mock": SERVICE_TEST,
   "local/no-restricted-patterns": FEATURE,
+  "local/no-unbounded-body-read": "src/app/api/v1/feedback/route.ts",
   "local/no-em-dash-in-copy": FEATURE,
   "local/kebab-case-path": FEATURE,
   "local/no-form-state-prop": FEATURE,
@@ -1202,6 +1203,33 @@ describe("no-raw-tailwind-colors", () => {
       "Avoid raw Tailwind color class `bg-emerald-500`. Use `bg-success` instead.",
       "Avoid raw Tailwind color class `text-slate-500`. Use one of the `muted`, `border` or `foreground` token classes instead.",
     ]);
+  });
+});
+
+describe("no-unbounded-body-read", () => {
+  const RULE = "local/no-unbounded-body-read";
+
+  it("runs on the API routes, their tests excepted", async () => {
+    expect(onlyEntryFor(RULE).rules[RULE]).toBe("error");
+
+    const severityFor = severityResolver(RULE);
+
+    expect(await severityFor("src/app/api/v1/feedback/[id]/route.ts")).toBe(2);
+    expect(await severityFor("src/app/api/v1/feedback/route.test.ts")).toBe(
+      undefined,
+    );
+    expect(await severityFor(SERVICE)).toBeUndefined();
+  });
+
+  it("names the readers that hold a limit", async () => {
+    const messages = await messagesFor(
+      "src/app/api/v1/feedback/route.ts",
+      `export async function POST(req: Request) {\n  return Response.json(await req.json());\n}\n`,
+      RULE,
+    );
+
+    expect(messages.map((message) => message.severity)).toEqual([2]);
+    expect(messages[0].message).toContain("readJsonWithin");
   });
 });
 

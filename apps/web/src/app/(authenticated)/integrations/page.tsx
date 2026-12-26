@@ -18,8 +18,7 @@ export default async function IntegrationsPage({
   searchParams,
 }: PageProps<"/integrations">) {
   // The Trello callback lands here with `?trello=cancelled` when the User
-  // declined the consent screen, and the GitHub setup with
-  // `?github=unverified` when GitHub did not confirm the User's access.
+  // declined the consent screen, and the GitHub round trip with how it ended.
   const { trello, github } = await searchParams;
 
   return (
@@ -36,7 +35,9 @@ export default async function IntegrationsPage({
           cardTitle="GitHub integration"
           cardClassName="lg:max-w-lg"
         >
-          <GitHubIntegrationSection setupUnverified={github === "unverified"} />
+          <GitHubIntegrationSection
+            outcome={typeof github === "string" ? github : undefined}
+          />
         </DashboardSection>
 
         <DashboardSection

@@ -1,9 +1,14 @@
 import { handleLinearWebhook } from "@/app/_domains/integration/_services/linear/handle-linear-webhook";
 import { verifyLinearWebhookSignature } from "@/app/_domains/integration/_helpers/linear/verify-webhook-signature";
+import { readTextWithin } from "@/server/http/read-body-within";
+import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
 import { type NextRequest, NextResponse } from "next/server";
+import { DELIVERY_MAX_BYTES } from "../_helpers/delivery-max-bytes";
 
 export async function POST(req: NextRequest) {
-  const rawBody = await req.text();
+  const body = await readTextWithin(req, DELIVERY_MAX_BYTES);
+  if (body.failure === "too-large") return requestTooLargeResponse();
+  const rawBody = body.value ?? "";
   const signature = req.headers.get("linear-signature");
 
   let signatureValid: boolean;
