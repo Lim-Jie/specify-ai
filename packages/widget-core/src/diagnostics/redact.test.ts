@@ -135,6 +135,11 @@ describe("redactAddresses", () => {
       '<a href="https://a.example/?id=1&amp;token=abc">',
       '<a href="https://a.example/?id=1&amp;token=%5Bredacted%5D">',
     ],
+    [
+      "a relative address",
+      "No route matched /reset?token=abc, nor #/new?code=reset-Secret-2",
+      "No route matched /reset?token=%5Bredacted%5D nor #/new?code=%5Bredacted%5D",
+    ],
   ])("hides the secret of an address in %s", (_name, text, safe) => {
     expect(redactAddresses(text)).toBe(safe);
     expect(redactAddresses(safe)).toBe(safe);

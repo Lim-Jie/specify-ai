@@ -107,11 +107,16 @@ export function redactUrl(rawUrl: string): string {
   return hideSecrets(rawUrl);
 }
 
-// It ends at a space, a quote or a bracket, and at the backslash that escapes
-// one inside JSON.
-const ADDRESS_IN_TEXT = /\bhttps?:\/\/[^\s"'`<>\\]+/gi;
+// An address ends at a space, a quote or a bracket, and at the backslash that
+// escapes one inside JSON.
+const RUN_OF_TEXT = /[^\s"'`<>\\]+/g;
 
-/** The text with the secrets of each web address in it hidden. */
+/**
+ * The text with the secrets of each address in it hidden, whole or relative, as
+ * in `/reset?token=…`.
+ */
 export function redactAddresses(text: string): string {
-  return text.replace(ADDRESS_IN_TEXT, redactUrl);
+  return text.replace(RUN_OF_TEXT, (run) =>
+    /[?#]/.test(run) ? redactUrl(run) : run,
+  );
 }
