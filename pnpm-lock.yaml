@@ -546,6 +546,9 @@ importers:
       "@prisma/client":
         specifier: ^7.2.0
         version: 7.2.0(prisma@7.2.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3)
+      "@workspace/widget-core":
+        specifier: workspace:*
+        version: link:../widget-core
       dotenv:
         specifier: ^17.2.3
         version: 17.2.3

@@ -1,9 +1,7 @@
 import "dotenv/config";
 import { createDatabaseAdapter } from "./adapter";
-import { PrismaClient } from "./generated/prisma/client";
+import { createPrismaClient } from "./client";
 
-const adapter = createDatabaseAdapter();
-
-const prisma = new PrismaClient({ adapter });
+const prisma = createPrismaClient(createDatabaseAdapter());
 
 export { prisma };
