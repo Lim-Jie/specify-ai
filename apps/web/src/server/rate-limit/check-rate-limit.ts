@@ -40,6 +40,19 @@ const RATE_LIMITS = {
     max: 30,
     windowMs: 3_600_000,
   } satisfies RateLimitConfig,
+  // The account forms of someone who is not signed in, per client IP. Each one
+  // hashes a password or looks an account up; an office shares one IP.
+  account: { max: 30, windowMs: 60_000 } satisfies RateLimitConfig,
+  // The account emails, which may go to a stranger: a few for each address, and
+  // a ceiling for each client IP.
+  "account-email-address": {
+    max: 5,
+    windowMs: 3_600_000,
+  } satisfies RateLimitConfig,
+  "account-email-ip": {
+    max: 60,
+    windowMs: 3_600_000,
+  } satisfies RateLimitConfig,
   // Confirmation emails for a status email address. The address may be a
   // stranger's, so each one gets few, and a Project and a client IP a ceiling
   // that stops someone mailing a list of strangers through it.

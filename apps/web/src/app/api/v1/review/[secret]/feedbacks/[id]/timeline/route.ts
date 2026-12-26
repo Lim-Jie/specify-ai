@@ -4,7 +4,7 @@
  * caller's own comments as deletable.
  */
 
-import { readClientIp } from "@/app/_domains/status-email/_helpers/read-client-ip";
+import { readClientIp } from "@/server/http/read-client-ip";
 import { listFeedbackTimeline } from "@/app/_domains/feedback/_services/list-feedback-timeline";
 import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
 import type { NextRequest } from "next/server";

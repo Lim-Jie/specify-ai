@@ -5,11 +5,11 @@
  * it is confirmed.
  */
 
-import { readClientIp } from "@/app/_domains/status-email";
 import { updateReviewerEmail } from "@/app/_domains/status-email/_services/update-reviewer-email";
 import { PreconditionFailedError } from "@/server/errors/domain-errors";
 import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
 import { readJsonWithin } from "@/server/http/read-body-within";
+import { readClientIp } from "@/server/http/read-client-ip";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import {
