@@ -118,12 +118,11 @@ export async function joinRoom({
   // It reports each ordinary hang-up as errors, which the site's own error
   // tools would pick up. The failures that matter are warned of here.
   setLogLevel("silent");
-  const room = new Room({
-    // Muted, the browser lets go of the microphone, not only of its sound.
-    publishDefaults: { stopMicTrackOnMute: true },
-  });
+  const room = new Room();
   let leaving = false;
-  let publishing: Promise<void> | null = null;
+  /** What was asked last, which `switching` catches up with. */
+  let wantsMuted = true;
+  let switching = Promise.resolve();
   let reconnecting = false;
   const settled = new Set<string>();
   let absenceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -199,10 +198,37 @@ export async function joinRoom({
     if (!track) return;
     try {
       if (leaving) throw new Error("The conversation was left meanwhile.");
+      // Muted while the browser was still asking.
+      if (wantsMuted) await track.mute();
       await room.localParticipant.publishTrack(track);
     } catch (error) {
       track.stop();
       throw error;
+    }
+  }
+
+  const findMicrophone = () =>
+    room.localParticipant.getTrackPublication(Track.Source.Microphone);
+
+  /**
+   * Muted, the microphone sends nothing but stays open. Opening and closing it
+   * starts and stops the echo canceller, for which Chrome restarts all sound of
+   * the page, and a headset changes its mode: both cut into the assistant's
+   * voice.
+   */
+  async function switchMicrophone() {
+    const muted = wantsMuted;
+    try {
+      // Muted from the start: the browser is not asked until it is needed.
+      if (!muted && !findMicrophone()) await publishMicrophone();
+      await room.localParticipant.setMicrophoneEnabled(!muted);
+      const microphone = findMicrophone();
+      if (muted) await microphone?.pauseUpstream();
+      else await microphone?.resumeUpstream();
+      if (muted === wantsMuted) onMicrophone(muted ? "muted" : "on");
+    } catch (error) {
+      console.warn("[specify] the microphone is not available:", error);
+      onMicrophone("refused");
     }
   }
 
@@ -286,30 +312,14 @@ export async function joinRoom({
   refreshState();
 
   return {
-    async setMuted(muted) {
-      const hasTrack = room.localParticipant.getTrackPublication(
-        Track.Source.Microphone,
-      );
-      // Muted from the start: the browser is not asked until it is needed.
-      if (muted && !hasTrack) {
-        onMicrophone("muted");
-        return;
-      }
-      try {
-        if (hasTrack) {
-          await room.localParticipant.setMicrophoneEnabled(!muted);
-        } else {
-          // Pressed twice while the browser asks, it is still one microphone.
-          publishing ??= publishMicrophone().finally(() => {
-            publishing = null;
-          });
-          await publishing;
-        }
-        onMicrophone(muted ? "muted" : "on");
-      } catch (error) {
-        console.warn("[specify] the microphone is not available:", error);
-        onMicrophone("refused");
-      }
+    setMuted(muted) {
+      wantsMuted = muted;
+      // Shown at once, so that the next press is the opposite of this one.
+      if (muted) onMicrophone("muted");
+      // One after the other: pressed twice while the browser asks, it is still
+      // one microphone.
+      switching = switching.then(switchMicrophone);
+      return switching;
     },
     sendText(text) {
       const isListening =
