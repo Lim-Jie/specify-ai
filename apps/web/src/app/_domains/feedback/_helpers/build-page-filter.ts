@@ -16,8 +16,8 @@ export function buildPageFilter(url: string) {
       page === url ? { pageUrl: url } : { pageUrl: { in: [url, page] } };
     return { where, isOnPage: () => true };
   }
-  // What was stored before has the secret here.
-  const [start = page] = page.split(/[?#]|%(?:25)*5Bredacted/);
+  // Up to the first hidden part: a stored address may differ from there on.
+  const [start = page] = page.split(/[?#]|%5Bredacted/);
   return {
     where: { pageUrl: { startsWith: start } },
     isOnPage: ({ pageUrl }: { pageUrl: string | null }) =>

@@ -3,24 +3,28 @@ import {
   DIAGNOSTICS_REDACT_BY_VALUE_PARAMS,
   DIAGNOSTICS_REDACT_ENDINGS,
   DIAGNOSTICS_REDACT_PARAMS,
-  REDACT_PATH_ENDINGS,
-  REDACT_PATH_NAMES,
+  REDACT_PATH_NAME,
+  REDACT_PATH_NAME_BEFORE,
 } from "../constants.js";
 
 export const REDACTED = "[redacted]";
 
 export const LEAST_SECRET_LENGTH = 8;
-// A number, an id such as `SKU-10234`, or words such as `about-us` and
-// `createdAt`: what a site calls one of its pages. A longer word is no word.
-const PLAIN_VALUE =
-  /^(?:\d{1,15}|[A-Za-z]{1,6}-\d{1,8}|[a-z]{1,15}(?:[-_ A-Z][a-z]{1,15})*)$/;
-// The name of a page in a path, such as `iphone-15-pro`, `2026-12-27` or
-// `UserGuide_v2.1.html`: between the marks a word, a number, or one after the
-// other. A secret changes between letters and digits more often.
-const SLUG_PART =
-  "(?:[A-Z]?[a-z]{0,20}(?:[A-Z][a-z]{2,20})*\\d{0,4}|[A-Z]{1,7}|\\d{1,15}|\\d{1,4}[a-z]{1,10})";
-const SLUG = new RegExp(`^${SLUG_PART}(?:-${SLUG_PART})*$`);
-// It says who may come in, whatever it is called.
+// Words such as `about-us` and `createdAt`. A longer word is no word.
+const WORDS = "[a-z]{1,15}(?:[-_ A-Z][a-z]{1,15})*";
+// A number, an id such as `SKU-10234`, or words: what a site calls one of its
+// pages.
+const PLAIN_VALUE = new RegExp(
+  `^(?:\\d{1,15}|[A-Za-z]{1,6}-\\d{1,8}|${WORDS})$`,
+);
+const PLAIN_WORDS = new RegExp(`^[A-Z]?${WORDS}$`);
+// One word of the name of a page in a path, such as `iphone-15-pro`,
+// `2026-12-27` or `UserGuide_v2.1.html`: letters, a number, or one after the
+// other. A secret changes between them more often. The last form is a public
+// address on a blockchain.
+const SLUG_WORD =
+  /^(?:[A-Z]?[a-z]{0,20}(?:[A-Z][a-z]{2,20})*\d{0,4}|\d{1,15}|\d{1,4}[a-z]{1,10}|0x[\dA-Fa-f]{40})$/;
+// A signed token (JWT) is a credential under any name.
 const JWT = /^eyJ[\w-]+\.eyJ[\w-]+\.[\w-]*$/;
 // Addresses in one another. Past any a site writes, and long before a crafted
 // one runs out of stack.
@@ -44,12 +48,6 @@ const BY_VALUE: NameList = {
   endings: DIAGNOSTICS_REDACT_BY_VALUE_ENDINGS,
 };
 
-const IN_PATH: NameList = {
-  names: REDACT_PATH_NAMES,
-  endings: REDACT_PATH_ENDINGS,
-};
-
-const WORDS = /^[A-Z]?[a-z]{1,15}(?:[-_ A-Z][a-z]{1,15})*$/;
 const LONGEST_EMAIL = 254;
 
 /**
@@ -59,7 +57,7 @@ const LONGEST_EMAIL = 254;
 export function isSecretInWords(value: string) {
   const isEmail =
     value.length <= LONGEST_EMAIL && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-  return !isEmail && !WORDS.test(value);
+  return !isEmail && !PLAIN_WORDS.test(value);
 }
 
 const isListed = (key: string, { names, endings }: NameList) =>
@@ -72,7 +70,8 @@ function looksLikeSecret(value: string) {
 
 /**
  * Whether a parameter holds a secret: by its name, or for a name that sites
- * also give to something harmless, by its name and its value.
+ * also give to something harmless, by its name and its value. A signed token is
+ * one by its value alone.
  */
 export function isSensitiveParam(name: string, value: string): boolean {
   const key = normalizeParam(name);
@@ -83,18 +82,25 @@ export function isSensitiveParam(name: string, value: string): boolean {
   );
 }
 
+// Each word alone: one expression for all of them tries a crafted part in more
+// ways than it could finish.
+const isSlug = (part: string) =>
+  part.split(/[^A-Za-z0-9]+/).every((word) => SLUG_WORD.test(word));
+
 /**
  * Whether a part of a path is a secret. A path names the page, and most of what
  * looks random in one is an id. So one of the two parts before it has to say so,
  * as in `/reset/<user>/<secret>`.
  */
-function isSensitivePart(part: string, before: string[]) {
-  return (
-    JWT.test(part) ||
-    (looksLikeSecret(part) &&
-      !SLUG.test(part.replace(/[^A-Za-z0-9]+/g, "-")) &&
-      before.some((name) => isListed(normalizeParam(name), IN_PATH)))
-  );
+function isSensitivePart(part: string, before = "", twoBefore = "") {
+  if (JWT.test(part)) return true;
+  if (!looksLikeSecret(part)) return false;
+  const name = normalizeParam(before);
+  const isNamed =
+    REDACT_PATH_NAME.test(name) ||
+    REDACT_PATH_NAME_BEFORE.test(name) ||
+    REDACT_PATH_NAME.test(normalizeParam(twoBefore));
+  return isNamed && !isSlug(part);
 }
 
 /** The text as it reads without its percent-encoding, if it has a valid one. */
@@ -114,15 +120,29 @@ const SITE = /^(?:\w+:)?\/\/[^/]*/;
 function hideInPath(path: string, onSecret: OnSecret | undefined) {
   const [site = ""] = SITE.exec(path) ?? [];
   // With the marks between them, which JSON may write as `\/`.
-  const parts = path.slice(site.length).split(/(\\?\/)/);
+  const parts = path.slice(site.length).split(/(\\?\/|%2F)/i);
+  const hide = (raw: string, value: string) => {
+    onSecret?.(raw, value);
+    return HIDDEN;
+  };
   const safe = parts.map((raw, at) => {
     if (raw.length < LEAST_SECRET_LENGTH) return raw;
     const part = decode(raw);
-    const before = parts.slice(Math.max(0, at - 4), at);
-    // Hidden already, and decoded since.
-    if (part !== REDACTED && !isSensitivePart(part, before)) return raw;
-    onSecret?.(raw, part);
-    return HIDDEN;
+    // Or hidden already, and decoded since.
+    if (
+      part === REDACTED ||
+      isSensitivePart(part, parts[at - 2], parts[at - 4])
+    ) {
+      return hide(raw, part);
+    }
+    // A part may have parameters of its own, as in `/orders;jsessionid=…`.
+    return raw.replace(
+      /(;([^;=]+)=)([^;]+)/g,
+      (pair, start: string, name: string, value: string) =>
+        isSensitiveParam(name, decode(value))
+          ? start + hide(value, decode(value))
+          : pair,
+    );
   });
   return site + safe.join("");
 }
@@ -138,8 +158,9 @@ function hideInParam(
   const [param] = new URLSearchParams(pair);
   if (!param) return pair;
   const [name, value] = param;
-  // An address in the parameter, as in `?next=/invite?token=…`.
-  const nests = value.includes("=");
+  // An address in the parameter, as in `?next=/invite?token=…`, but not the rest
+  // of a path with parameters of its own.
+  const nests = value.includes("=") && !/\/.*;/.test(name);
   if (isSensitiveParam(name, value) || (nests && depth === MAX_NESTED)) {
     onSecret?.(raw, value);
     return pair.slice(0, at) + HIDDEN;

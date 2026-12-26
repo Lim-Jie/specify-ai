@@ -285,6 +285,7 @@ export const DIAGNOSTICS_REDACT_PARAMS = [
   "authorization",
   "bearer",
   "sessionid",
+  "jsessionid",
   "sid",
   "signature",
   "sig",
@@ -309,33 +310,15 @@ export const DIAGNOSTICS_REDACT_BY_VALUE_PARAMS = [
   "invitation",
 ];
 export const DIAGNOSTICS_REDACT_BY_VALUE_ENDINGS = ["key", "ticket"];
-// What the path of a one-time link calls it, as in `/invite/<secret>`. The value
-// decides here too: `/reset/done` is a page of its own.
-export const REDACT_PATH_NAMES = [
-  "join",
-  "magic",
-  "recover",
-  "confirmemail",
-  "verifyemail",
-  "emaillogin",
-];
-export const REDACT_PATH_ENDINGS = [
-  ...DIAGNOSTICS_REDACT_ENDINGS,
-  "reset",
-  "recovery",
-  "verify",
-  "verification",
-  "confirm",
-  "confirmation",
-  "activate",
-  "activation",
-  "invite",
-  "invites",
-  "invitation",
-  "invitations",
-  "magiclink",
-  "unsubscribe",
-];
+// What the path of a one-time link calls it, as in `/invite/<secret>` or
+// `/reset/<user>/<secret>`. Compared like the names above, and the value decides
+// here too: `/reset/done` is a page of its own.
+export const REDACT_PATH_NAME =
+  /(?:token|password|recovery|verify|verification|confirm|confirmation|activate|activation|invites?|invitations?|magiclink|unsubscribe)$|^(?:(?:password|account)?reset|recover|(?:confirm|verify|activate)(?:email|account)|invitelink)$/;
+// These only right before the secret: further on they name a part of the site,
+// as in `/auth/users/<id>`.
+export const REDACT_PATH_NAME_BEFORE =
+  /^(?:accept|auth|join|(?:email|magic)?login|magic|otp|secret|signin)$/;
 
 /** Custom metadata keeps at most 50 keys; later keys are dropped in declared order. */
 export const CUSTOM_METADATA_MAX_KEYS = 50;

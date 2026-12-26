@@ -134,6 +134,16 @@ describe("redactUrl", () => {
     );
   });
 
+  // Each word of these can be read in two ways, and the end fits none.
+  it.each(["1-", "Abc-", "12."])(
+    "reads a part of a path made of %s in time",
+    (word) => {
+      const part = `${word.repeat(100_000)}a1b2c3d4`;
+      expect(redactUrl(`/results/${part}`)).toBe(`/results/${part}`);
+      expect(redactUrl(`/reset/${part}`)).toBe("/reset/%5Bredacted%5D");
+    },
+  );
+
   it("leaves an anchor alone, even one named like a secret", () => {
     const href = "https://docs.example/account#password-reset";
     expect(redactUrl(href)).toBe(href);
@@ -154,7 +164,12 @@ describe("redactUrl", () => {
     "/invite/4f1a9c0be27d4f1a",
     "/reset-password/Zk3bQ9xLwRt7",
     "/accounts/reset/MQ/set-4f1a9c0be27d",
-    "/users/activate/MTI/c81e728d9d4c2f636f06",
+    "/account/activate/MTI/c81e728d9d4c2f636f06",
+    "/activate-account/c81e728d9d4c2f636f06",
+    "/login/4f1a9c0be27d4f1a",
+    "/auth/4f1a9c0be27d4f1a?team=7",
+    "/reset-token/4f1a9c0be27d4f1a",
+    "/invite/ABCD-1234-EFGH",
     "/email/verify/42/c81e728d9d4c2f636f067f89cc14862c",
     "/verify_email/X7K2M9QPLD",
     "/join/Ab3dEf7hIj9k",
@@ -164,10 +179,14 @@ describe("redactUrl", () => {
     "https://app.example/invites/4f1a9c0be27d4f1a/accept?team=7#top",
     "#/invite/4f1a9c0be27d4f1a",
     `/s/${JWT}`,
+    "/invite%2F4f1a9c0be27d4f1a",
+    "/orders;v=2;jsessionid=4F1A9C0B/items?page=2",
+    "https://shop.example/orders;jsessionid=4F1A9C0B",
   ])("hides the secret in the path of %s", (address) => {
     const safe = redactUrl(address);
-    const parts = address.split(/([/?#])/);
-    const kept = safe.split(/([/?#])/);
+    const marks = /([/?#;=]|%2F)/;
+    const parts = address.split(marks);
+    const kept = safe.split(marks);
     // That part alone, so the address still says which page it is.
     const changed = kept.filter((part, at) => part !== parts[at]);
     expect(changed).toEqual(["%5Bredacted%5D"]);
@@ -190,6 +209,11 @@ describe("redactUrl", () => {
     "https://id.example/join/Straßenbahn-Köln",
     "https://id.example/invite/%E6%8B%9B%E5%BE%85%E7%8A%B6%E3%81%AE%E6%9B%B8%E3%81%8D%E6%96%B9",
     "/_next/static/chunks/4f1a9c0be27d.js",
+    "https://app.example/preset/Zk3bQ9xLwRt7",
+    "https://app.example/auth/users/9f8b7c6d-1a2b-4c3d-8e4f-5a6b7c8d9e0f",
+    "https://shop.example/brands/victorias-secret/bras/B07XJ8C8F5",
+    "https://scan.example/token/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "https://shop.example/orders;v=2;sort=asc/items",
   ])("leaves the path of %s alone", (address) => {
     expect(redactUrl(address)).toBe(address);
   });
