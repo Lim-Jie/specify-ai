@@ -92,6 +92,13 @@ describe("redactUrl", () => {
     expect(redactUrl(hidden)).toBe(hidden);
   });
 
+  it("reads an address of millions of parts", () => {
+    const crafted = `https://a.example/${"?#".repeat(2_000_000)}`;
+    expect(redactUrl(`${crafted}token=abc`)).toBe(
+      `${crafted}token=%5Bredacted%5D`,
+    );
+  });
+
   it("leaves an anchor alone, even one named like a secret", () => {
     const href = "https://docs.example/account#password-reset";
     expect(redactUrl(href)).toBe(href);
@@ -155,12 +162,22 @@ describe("redactAddresses", () => {
     expect(redactAddresses(safe)).toBe(safe);
   });
 
-  it("hides them in the addresses that are meant only", () => {
-    expect(
-      redactAddresses("/a?token=abc or (/b?token=abc).", (address) =>
-        address.startsWith("(/b"),
-      ),
-    ).toBe("/a?token=abc or (/b?token=%5Bredacted%5D).");
+  it("leaves how an address is hidden to the caller, without what ends its sentence", () => {
+    const addresses: string[] = [];
+    redactAddresses("At /a?id=1, not (/b#top).", (address) => {
+      addresses.push(address);
+      return address;
+    });
+    expect(addresses).toEqual(["/a?id=1", "(/b#top"]);
+  });
+
+  it.each([
+    ["one word", "a".repeat(10_000_000)],
+    ["escaped parameters", "\\u0026a=1".repeat(500_000)],
+    ["words", "a ".repeat(500_000)],
+  ])("reads a text of millions of characters in %s", (_, long) => {
+    const safe = redactAddresses(`${long} /reset?token=abc`);
+    expect(safe.endsWith(" /reset?token=%5Bredacted%5D")).toBe(true);
   });
 
   it("leaves a text without a secret as it is", () => {

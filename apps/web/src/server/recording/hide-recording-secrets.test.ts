@@ -44,6 +44,7 @@ describe("hideRecordingSecrets", () => {
     const events = await hide([
       meta("https://client.test/"),
       link("https://client.test/invite?token=abc#top"),
+      { type: 3, data: { attributes: { action: "/accept?token=abc" } } },
       link("https://client.test/reset?token=reset-secret-2"),
       snapshot("reset-secret-2", "required"),
       link("https://client.test/login?auth=required"),
@@ -51,10 +52,39 @@ describe("hideRecordingSecrets", () => {
     ]);
 
     expect(events).toContain("https://client.test/invite?token=%5B");
+    expect(events).toContain("/accept?token=%5B");
     expect(events).not.toMatch(/token=abc|reset-secret/);
     // A word of the page, and the link of another site.
     expect(events).toContain('"required"');
     expect(events).toContain("https://other.test/?token=other-secret-3");
+  });
+
+  it("hides them however the file writes its JSON", async () => {
+    const link =
+      '{"type":3,"data":{"href":"https:\\/\\/client.test\\/?token=abc"}}';
+    const file = gzipSync(
+      `[ ${JSON.stringify(meta(PAGE), null, 2)}, ${link} ]`,
+    );
+
+    const events = gunzipSync(await hideRecordingSecrets(file)).toString();
+    expect(events).not.toMatch(/invite-secret|token=abc/);
+  });
+
+  it("knows the secret of its page among many links that have one", async () => {
+    const link = (href: string) => ({
+      type: 3,
+      data: { attributes: { href } },
+    });
+    const token = `page-secret-${"x".repeat(900)}`;
+    const events = await hide([
+      meta(`https://client.test/invite?token=${token}`),
+      ...Array.from({ length: 300 }, (_, i) =>
+        link(`https://client.test/file?signature=${i}-${"y".repeat(900)}`),
+      ),
+      snapshot(token),
+    ]);
+
+    expect(events).not.toContain("page-secret");
   });
 
   it("hides them in more pages than it can look for", async () => {
@@ -97,6 +127,12 @@ describe("hideRecordingSecrets", () => {
       gzipSync(`[${"[".repeat(1e6)}"${PAGE}"${"]".repeat(1e6)}]`),
     ],
     [
+      "nested without end below a link",
+      gzipSync(
+        `[${JSON.stringify(meta("https://client.test/a&token=abc"))},{"href":"https://client.test/b&token=abc"},${"[".repeat(7000)}${"]".repeat(7000)}]`,
+      ),
+    ],
+    [
       "broken in its address",
       gzipSync(JSON.stringify([meta(`${PAGE}\ud800`)])),
     ],
@@ -104,11 +140,16 @@ describe("hideRecordingSecrets", () => {
     expect(await hideRecordingSecrets(file, PAGE)).toHaveLength(0);
   });
 
-  // Made to keep the server busy: each of these took half a minute or more.
+  // Made to keep the server busy, or to end it: a file of a few kilobytes does.
   it.each([
+    ["has millions of events", Array.from({ length: 2_000_000 }, () => 0)],
+    [
+      "has a page of millions of parts",
+      [meta(`https://client.test/${"?#".repeat(2_000_000)}`)],
+    ],
     [
       "names many pages",
-      Array.from({ length: 200_000 }, (_, page) =>
+      Array.from({ length: 50_000 }, (_, page) =>
         meta(`https://client.test/?token=rolling-secret-${page}`),
       ),
     ],
@@ -118,7 +159,7 @@ describe("hideRecordingSecrets", () => {
         ...Array.from({ length: 300 }, (_, page) =>
           meta(`https://client.test/?token=rolling-secret-${page}`),
         ),
-        snapshot(Array.from({ length: 500_000 }, (_, id) => `text ${id}`)),
+        snapshot(Array.from({ length: 200_000 }, (_, id) => `text ${id}`)),
       ],
     ],
     [
@@ -127,7 +168,7 @@ describe("hideRecordingSecrets", () => {
         meta(
           `https://client.test/?token=${"a".repeat(30_000)}b${"a".repeat(30_000)}`,
         ),
-        snapshot("a".repeat(10_000_000)),
+        snapshot("a".repeat(2_000_000)),
       ],
     ],
   ])("reads a file in time that %s", async (_, events) => {

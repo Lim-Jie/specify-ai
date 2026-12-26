@@ -74,6 +74,7 @@ export {
   createServerRedactor,
   holdsSecret,
   isSecretInWords,
+  mapTexts,
   withoutSecretsInLog,
   withoutSecretsInWords,
 } from "./diagnostics/server-redactor.js";

@@ -16,6 +16,9 @@ type Hit = { start: number; end: number; to: string };
 // writes in its addresses.
 const MAX_KNOWN_LENGTH = 100_000;
 
+// Dropped together: dropping each one alone moves all that follow.
+const MAX_WRITTEN = 10_000;
+
 const createNode = (depth: number): Node => ({
   depth,
   next: new Map(),
@@ -26,9 +29,10 @@ const createNode = (depth: number): Node => ({
 function buildSearch(known: [from: string, to: string][]) {
   const root = createNode(0);
   let left = MAX_KNOWN_LENGTH;
-  for (const [from, to] of known.sort(([a], [b]) => a.length - b.length)) {
+  // The latest first: they matter most when there are too many.
+  for (const [from, to] of [...known].reverse()) {
+    if (from.length > left) continue;
     left -= from.length;
-    if (left < 0) break;
     let node = root;
     for (let at = 0; at < from.length; at += 1) {
       const char = from.charAt(at);
@@ -53,7 +57,8 @@ function buildSearch(known: [from: string, to: string][]) {
 }
 
 /**
- * Replaces each known text by another, the longest where they overlap. It reads
+ * Replaces each known text by another, the longest where they overlap. `known`
+ * has the latest last, which are the ones it keeps when they are too many. It reads
  * a text once whatever it holds (the Aho-Corasick search), so nobody can keep a
  * server busy with an address and a page made to fit each other. In a browser
  * `replaceAll` does, which is smaller.
@@ -65,8 +70,10 @@ export function replaceTexts(known: [from: string, to: string][]) {
     let node = root;
     let safe = "";
     let kept = 0;
-    // Found and not written yet: a longer one may still take their place.
+    // Found: those before `written` are written, and a longer one may still take
+    // the place of the others.
     const hits: Hit[] = [];
+    let written = 0;
 
     const write = ({ start, end, to }: Hit) => {
       safe += text.slice(kept, start) + to;
@@ -80,11 +87,15 @@ export function replaceTexts(known: [from: string, to: string][]) {
 
       // What is found from here on starts at `open` or later.
       const open = at + 1 - node.depth;
-      let [first] = hits;
-      while (first && first.end <= open) {
-        write(first);
-        hits.shift();
-        [first] = hits;
+      let next = hits[written];
+      while (next && next.end <= open) {
+        write(next);
+        written += 1;
+        next = hits[written];
+      }
+      if (written > MAX_WRITTEN) {
+        hits.splice(0, written);
+        written = 0;
       }
 
       if (!node.found) continue;
@@ -105,7 +116,7 @@ export function replaceTexts(known: [from: string, to: string][]) {
         hits.push(hit);
       }
     }
-    hits.forEach(write);
+    hits.slice(written).forEach(write);
     return safe + text.slice(kept);
   };
 }

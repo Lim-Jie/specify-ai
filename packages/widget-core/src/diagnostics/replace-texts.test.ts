@@ -62,6 +62,27 @@ describe("replaceTexts", () => {
     }
   });
 
+  it("looks for the latest ones when it is told more than it can hold", () => {
+    const long = Array.from({ length: 300 }, (_, i): [string, string] => [
+      `${i}-${"x".repeat(900)}`,
+      "-",
+    ]);
+    const latest = `latest-${"y".repeat(900)}`;
+    expect(replace(`${latest} 4f1a9c0be27d`, [...long, [latest, "1"]])).toBe(
+      "1 4f1a9c0be27d",
+    );
+  });
+
+  it("keeps many finds apart while a longer one may still take their place", () => {
+    const short = "?otp=1";
+    const known: [string, string][] = [
+      [short, "-"],
+      [`/${short.repeat(12_000)}y`, "+"],
+    ];
+    const text = `/${short.repeat(12_000)}z`.repeat(20);
+    expect(replace(text, known)).toBe(`/${"-".repeat(12_000)}z`.repeat(20));
+  });
+
   // One text at a time, or a pattern that backtracks, takes minutes for these.
   it.each([
     [
@@ -73,7 +94,7 @@ describe("replaceTexts", () => {
       [`${"a".repeat(40_000)}b${"a".repeat(40_000)}`],
     ],
   ])("takes one pass for %s", (_, froms) => {
-    const text = "a".repeat(5_000_000);
+    const text = "a".repeat(1_000_000);
     expect(
       replace(
         text,

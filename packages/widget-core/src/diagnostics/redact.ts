@@ -62,8 +62,9 @@ function hideInPair(
 ) {
   const at = pair.indexOf("=") + 1;
   const raw = pair.slice(at);
+  if (at === 0 || raw === "") return pair;
   const [param] = new URLSearchParams(pair);
-  if (at === 0 || raw === "" || !param) return pair;
+  if (!param) return pair;
   const [name, value] = param;
   // An address in the parameter, as in `?next=/invite?token=…`.
   const nests = value.includes("=");
@@ -88,15 +89,22 @@ export function hideSecrets(
   onSecret?: OnSecret,
   depth = 0,
 ): string {
-  return address
-    .split(/([?#])/)
-    .map((part) =>
-      part
-        .split("&")
-        .map((pair) => hideInPair(pair, onSecret, depth))
-        .join("&"),
-    )
-    .join("");
+  // Kept whole until a pair changes: a crafted address has millions of them.
+  let safe = "";
+  let kept = 0;
+  let start = 0;
+  for (let at = 0; at <= address.length; at += 1) {
+    // Past the end stands the empty text, which ends the last pair.
+    if (!"?#&".includes(address.charAt(at))) continue;
+    const pair = address.slice(start, at);
+    const hidden = hideInPair(pair, onSecret, depth);
+    if (hidden !== pair) {
+      safe += address.slice(kept, start) + hidden;
+      kept = at;
+    }
+    start = at + 1;
+  }
+  return safe + address.slice(kept);
 }
 
 /**
@@ -108,27 +116,33 @@ export function redactUrl(rawUrl: string): string {
 }
 
 // An address ends at a space, a quote or an angle bracket, and at the backslash
-// that escapes one inside JSON. There, `\u0026` is its `&`.
-const RUN_OF_TEXT = /(?:\\u0026|[^\s"'`<>\\])+/g;
+// that escapes one inside JSON. There, `\u0026` is its `&`. The bound keeps a
+// long text within the stack of the expression.
+const RUN_OF_TEXT = /[^\s"'`<>\\]+(?:\\u0026[^\s"'`<>\\]*){0,1000}/g;
 const ESCAPED_AND = /(\\u0026|&amp;)/;
 // What a sentence puts after an address, and an address seldom ends with.
-const AFTER_ADDRESS = ".,;:!)";
+const AFTER_ADDRESS = ".,;:!)*|";
+
+function hideInAddress(address: string) {
+  return address.split(ESCAPED_AND).map(redactUrl).join("");
+}
 
 /**
  * The text with the secrets of each address in it hidden, whole or relative, as
- * in `/reset?token=…`. `isMeant` picks the addresses, each of them by default.
+ * in `/reset?token=…`. `hide` says how, for a caller that knows better.
  */
 export function redactAddresses(
   text: string,
-  isMeant: (address: string) => boolean = () => true,
+  hide: (address: string) => string = hideInAddress,
 ): string {
-  return text.replace(RUN_OF_TEXT, (run) => {
-    if (!/[?#]/.test(run)) return run;
+  let safe = "";
+  let kept = 0;
+  for (const { 0: run, index } of text.matchAll(RUN_OF_TEXT)) {
+    if (!/[?#]/.test(run)) continue;
     let end = run.length;
     while (AFTER_ADDRESS.includes(run.charAt(end - 1))) end -= 1;
-    const address = run.slice(0, end);
-    if (!isMeant(address)) return run;
-    const safe = address.split(ESCAPED_AND).map(redactUrl).join("");
-    return safe + run.slice(end);
-  });
+    safe += text.slice(kept, index) + hide(run.slice(0, end));
+    kept = index + end;
+  }
+  return safe + text.slice(kept);
 }

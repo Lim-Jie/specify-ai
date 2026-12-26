@@ -16,5 +16,10 @@ export async function hideRecordingSecrets<T extends Buffer>(
   // Nobody can tell what a file holds that cannot be read, nor can it be played.
   if (!recording.parsed) return Buffer.alloc(0);
   if (!recording.hadSecrets) return file;
-  return gzipAsync(JSON.stringify(recording.content));
+  try {
+    return await gzipAsync(JSON.stringify(recording.content));
+  } catch {
+    // It nests until the stack ends, which no player gets through either.
+    return Buffer.alloc(0);
+  }
 }
