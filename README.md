@@ -40,6 +40,17 @@ git pull
 docker compose up -d --build
 ```
 
+Specify hides the secret in a page address, such as a reset or an invite token, before it saves, shows or sends the address. What an earlier version saved keeps its secret in the database until you hide it there. The first command reports what it finds, the second hides it, which cannot be undone.
+
+```bash
+docker compose exec -w /app/packages/database app ./node_modules/.bin/tsx scripts/clean-page-secrets.ts
+docker compose exec -w /app/packages/database app ./node_modules/.bin/tsx scripts/clean-page-secrets.ts --apply
+```
+
+From a checkout, run `pnpm --filter @workspace/db clean:page-secrets`.
+
+It cannot reach the copies outside the database. A line that ends in "also in" names those of that feedback: a recording file in your storage, or an issue or a message in another service. Specify hides the secret when it serves the file, but your storage and your backups keep it whole. Emails and webhooks that were sent keep theirs too. The sure way to end a secret is to revoke it in the app it belongs to.
+
 ## Layout
 
 | Path                      | What it is                                                                  |
