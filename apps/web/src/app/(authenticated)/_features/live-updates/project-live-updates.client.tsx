@@ -42,6 +42,7 @@ function LiveUpdates({ projectId }: LiveUpdatesProps) {
       projects.feedback.countNew.queryKey({ projectId }),
       projects.feedback.listSources.queryKey({ projectId }),
       projects.feedback.listArchived.queryKey({ projectId }),
+      projects.feedback.listTickets.queryKey({ projectId }),
       // A conversation shows the Feedback it produced.
       projects.conversation.pathKey(),
       projects.reviewer.pathKey(),

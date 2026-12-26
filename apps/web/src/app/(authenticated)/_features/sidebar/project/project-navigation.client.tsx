@@ -20,6 +20,7 @@ import {
   MessagesSquare,
   Settings2,
   SquarePlay,
+  Ticket,
   Users,
 } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
@@ -42,6 +43,7 @@ export function ProjectNavigation() {
 
   const items = [
     { label: "Home", href: "/home" as const, icon: House },
+    { label: "Tickets", href: "/tickets" as const, icon: Ticket },
     { label: "Users", href: "/users" as const, icon: Users },
     { label: "Videos", href: "/videos" as const, icon: SquarePlay },
     {

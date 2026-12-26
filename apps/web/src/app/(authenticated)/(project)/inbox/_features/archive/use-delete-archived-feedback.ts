@@ -15,12 +15,20 @@ export function useDeleteArchivedFeedback({
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
+  // The Tickets page lists archived Feedback too, when asked to.
   const invalidateArchive = () =>
-    queryClient.invalidateQueries({
-      queryKey: trpc.authenticated.projects.feedback.listArchived.queryKey({
-        projectId,
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: trpc.authenticated.projects.feedback.listArchived.queryKey({
+          projectId,
+        }),
       }),
-    });
+      queryClient.invalidateQueries({
+        queryKey: trpc.authenticated.projects.feedback.listTickets.queryKey({
+          projectId,
+        }),
+      }),
+    ]);
 
   const deleteOne = useMutation(
     trpc.authenticated.projects.feedback.delete.mutationOptions({
