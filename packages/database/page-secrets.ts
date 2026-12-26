@@ -44,7 +44,11 @@ function onEach(entries: unknown, key: string, hide: (text: string) => string) {
   );
 }
 
-/** What the page logged and requested, which names other addresses too. */
+/** What a machine wrote down of a page, which names other addresses too. */
+const hideInText: HideValue = (value, redact) =>
+  withoutPageSecrets(withoutPageSecrets(value, redactAddresses), redact);
+
+/** What the page logged and requested. */
 const hideInTrail: HideValue = (trail, redact) => {
   if (!isRow(trail)) return trail;
   const safe = { ...trail };
@@ -67,7 +71,7 @@ const feedback: PageTable = {
     metadata: withoutPageSecrets,
     customMetadata: withoutPageSecrets,
     suggestedChanges: withoutPageSecrets,
-    recordingSteps: withoutPageSecrets,
+    recordingSteps: hideInText,
     diagnosticTrail: hideInTrail,
     pageUrl: onText(redactPageUrl),
   },
@@ -92,14 +96,13 @@ export const PAGE_TABLES = {
   voiceMessage: {
     page: "pageUrl",
     columns: {
-      text: (text, redact) =>
-        withoutPageSecrets(onText(redactAddresses)(text, redact), redact),
+      text: hideInText,
       pageUrl: onText(redactPageUrl),
     },
   },
   webhookEvent: { columns: { payload: hideInPayload } },
   // An endpoint may answer with what it was sent.
-  webhookAttempt: { columns: { responseBody: onText(redactAddresses) } },
+  webhookAttempt: { columns: { responseBody: hideInText } },
 } satisfies Record<string, PageTable>;
 
 function readRedact({ page }: PageTable, row: Row): Redact {

@@ -20,7 +20,12 @@ const FEEDBACK = {
   metadata: { nearbyText: `Code: ${SECRET}`, selection: { x: 1 } },
   customMetadata: { page: PAGE, plan: "pro" },
   suggestedChanges: [{ kind: "text", from: SECRET, to: "Hello" }],
-  recordingSteps: { steps: [{ label: `a "${PAGE}"` }] },
+  recordingSteps: {
+    steps: [
+      { label: `a "${PAGE}"` },
+      { label: 'a "https://app.example/me?jwt=abc"' },
+    ],
+  },
   diagnosticTrail: {
     console: [
       { level: "error", message: `No route matched /reset?token=${SECRET}` },
