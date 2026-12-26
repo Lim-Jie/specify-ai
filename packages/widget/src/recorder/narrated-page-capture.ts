@@ -1,7 +1,7 @@
 // The page side of a narrated Recording: the events, the Diagnostic Trail and
 // the limits, written to the origin's local store as they are produced. It
 // needs no microphone: the voice is attached to it, one segment at a time.
-import type { DiagnosticsRecorder } from "@workspace/widget-core";
+import type { DiagnosticsRecorder, KnownSecret } from "@workspace/widget-core";
 
 import type { NarratedKept, NarratedTake, PageRecording } from "./contract.js";
 import {
@@ -30,6 +30,16 @@ const EVENTS_FLUSH_MS = 1_000;
 const LIMITS_CHECK_MS = 250;
 // The Trail is rewritten whole, so less often than the events.
 const TRAIL_FLUSH_MS = 5_000;
+
+/** Answers with those of a list that no list before had. */
+function onlyNew() {
+  const seen = new Set<string>();
+  return (known: KnownSecret[]) => {
+    const added = known.filter(([text]) => !seen.has(text));
+    added.forEach(([text]) => seen.add(text));
+    return added;
+  };
+}
 
 // Uncompressed when gzip fails: heavier still.
 function weigh(events: unknown[]) {
@@ -172,23 +182,27 @@ export function captureNarratedPage({
     return writes;
   }
 
-  // The store has these already.
-  const keptSecrets = new Set<string>();
+  // Gives what the store does not have yet.
+  const newSecrets = onlyNew();
+  // Of its own: a page may open the link that had its secret.
+  const newLinkSecrets = onlyNew();
 
   /** What was recorded and learned since the last call. */
   function takeEvents() {
     const events = pendingEvents;
     pendingEvents = [];
-    const secrets = knownSecrets().filter(([text]) => !keptSecrets.has(text));
-    secrets.forEach(([text]) => keptSecrets.add(text));
-    return { events, secrets };
+    const { secrets, linkSecrets } = knownSecrets();
+    const known = {
+      secrets: newSecrets(secrets),
+      linkSecrets: newLinkSecrets(linkSecrets),
+    };
+    return { events, known };
   }
 
   function flushEvents() {
-    const { events, secrets } = takeEvents();
-    if (events.length + secrets.length === 0) return;
-    void write(() => store.appendEvents(events, secrets));
-    weighEvents(events);
+    const { events, known } = takeEvents();
+    void write(() => store.appendEvents(events, known));
+    if (events.length > 0) weighEvents(events);
   }
 
   // Each batch gzipped on its own weighs more than it will in the file: the
@@ -224,8 +238,8 @@ export function captureNarratedPage({
       trailChanged = false;
       void store.writeTrail(trail.trail());
     }
-    const { events, secrets } = takeEvents();
-    void store.appendEvents(events, secrets);
+    const { events, known } = takeEvents();
+    void store.appendEvents(events, known);
   }
 
   const releasePage = page.narrate((event) => pendingEvents.push(event));

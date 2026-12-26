@@ -32,11 +32,19 @@ export function watchPage(earlier?: () => KnownSecret[]) {
 export const watchFrame = (view: Window) => pages.watch(view);
 
 /** Every secret known by now, for a page that sends the Recording later. */
-export const knownSecrets = () => [
-  ...(readEarlier?.() ?? []),
-  ...pages.known(),
-  ...links.known(),
-];
+export const knownSecrets = () => ({
+  secrets: [...(readEarlier?.() ?? []), ...pages.known()],
+  linkSecrets: links.known(),
+});
+
+/** The Diagnostic Trail without them. A replay loads nothing of it. */
+export function hideInTrail<T>(trail: T, earlier: KnownSecret[]) {
+  const { secrets, linkSecrets } = knownSecrets();
+  return withoutPageSecrets(
+    trail,
+    redactorOf([...earlier, ...secrets, ...linkSecrets]),
+  );
+}
 
 const learnLink = hideEscaped((address) =>
   // A parameter of a link may hold an email address or a plain word, which the

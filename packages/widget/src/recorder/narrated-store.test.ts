@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   NARRATED_STORE_LIFETIME_MS,
   openNarratedStore,
+  type NarratedSecrets,
   type NarratedStoreEnvironment,
 } from "./narrated-store.js";
 
@@ -80,6 +81,11 @@ async function readOrFail(store: Awaited<ReturnType<typeof openOrFail>>) {
   return reading.recording;
 }
 
+const pageSecrets = (...texts: string[]): NarratedSecrets => ({
+  secrets: texts.map((text) => [text, "[redacted]"]),
+  linkSecrets: [],
+});
+
 describe("openNarratedStore", () => {
   it("holds nothing before a Recording begins", async () => {
     const { environment } = setup();
@@ -95,10 +101,10 @@ describe("openNarratedStore", () => {
     const { environment } = clock;
     const store = await openOrFail(environment);
     await store.begin(start("rec-1", clock.time));
-    await store.appendEvents([{ type: 2 }], [["first", "[redacted]"]]);
-    expect(await store.appendEvents([], [["second", "[redacted]"]])).toBe(true);
+    await store.appendEvents([{ type: 2 }], pageSecrets("first"));
+    expect(await store.appendEvents([], pageSecrets("second"))).toBe(true);
     environment.page.dispatchEvent(new Event("pagehide"));
-    await store.appendEvents([{ type: 3 }], [["third", "[redacted]"]]);
+    await store.appendEvents([{ type: 3 }], pageSecrets("third"));
     store.close();
 
     const next = await readOrFail(await openOrFail(environment));
@@ -114,18 +120,31 @@ describe("openNarratedStore", () => {
     const clock = setup();
     const store = await openOrFail(clock.environment);
     await store.begin(start("rec-1", clock.time));
-    for (const from of [0, 0, 600]) {
-      const secrets = Array.from({ length: 600 }, (_, at): [string, string] => [
-        `secret-${from + at}`,
-        "[redacted]",
-      ]);
-      await store.appendEvents([], secrets);
+    // The first page's come back on the last one.
+    for (const from of [0, 600, 0]) {
+      const texts = Array.from({ length: 600 }, (_, at) => `s-${from + at}`);
+      await store.appendEvents([], pageSecrets(...texts));
     }
 
     const secrets = (await readOrFail(store))?.secrets ?? [];
     expect(secrets).toHaveLength(1_000);
-    expect(secrets.at(0)?.[0]).toBe("secret-200");
-    expect(secrets.at(-1)?.[0]).toBe("secret-1199");
+    expect(secrets.at(0)?.[0]).toBe("s-800");
+    expect(secrets.at(-1)?.[0]).toBe("s-599");
+  });
+
+  it("keeps the secrets of the pages, whatever number their links have", async () => {
+    const clock = setup();
+    const store = await openOrFail(clock.environment);
+    await store.begin(start("rec-1", clock.time));
+    await store.appendEvents([], pageSecrets("page"));
+    const { secrets: linkSecrets } = pageSecrets(
+      ...Array.from({ length: 1_500 }, (_, at) => `link-${at}`),
+    );
+    await store.appendEvents([], { secrets: [], linkSecrets });
+
+    const recording = await readOrFail(store);
+    expect(recording?.secrets).toEqual([["page", "[redacted]"]]);
+    expect(recording?.linkSecrets).toHaveLength(1_000);
   });
 
   it("reads back what was written as soon as it is written", async () => {
@@ -155,6 +174,7 @@ describe("openNarratedStore", () => {
       recordingId: "rec-1",
       pageUrl: "https://customer.example/checkout",
       secrets: [],
+      linkSecrets: [],
       startedAt: clock.time,
       maxDurationSeconds: 300,
       state: "recording",

@@ -31,11 +31,13 @@ async function storeHolding({
     { type: 2, timestamp: STARTED_AT + 1 },
   ],
   secrets = [],
+  linkSecrets = [],
 }: {
   stop: number | null;
   audio?: boolean;
   events?: unknown[];
   secrets?: KnownSecret[];
+  linkSecrets?: KnownSecret[];
 }) {
   const indexedDB = new IDBFactory();
   const environment = {
@@ -54,7 +56,7 @@ async function storeHolding({
     maxDurationSeconds: 300,
   });
   for (const event of events) await writer.appendEvents([event]);
-  await writer.appendEvents([], secrets);
+  await writer.appendEvents([], { secrets, linkSecrets });
   if (audio) {
     // Segment 1 is written first: the take still lists segment 0 first.
     await writer.appendAudio({
@@ -120,18 +122,19 @@ describe("readNarratedTake", () => {
   });
 
   it("hides a secret that an earlier page learned after it had shown it", async () => {
-    const shown = { type: 3, data: { text: "Code: 4f1a9c0be27d" } };
+    const shown = { type: 3, data: { text: "4f1a9c0be27d c81e728d9d4c" } };
     const store = await storeHolding({
       stop: STARTED_AT + 40,
       events: [shown, { type: 3, data: { text: "Copied" } }],
       secrets: [["4f1a9c0be27d", "[redacted]"]],
+      linkSecrets: [["c81e728d9d4c", "[redacted]"]],
     });
 
     const take = await readNarratedTake(store, { emptyContentType: "" });
 
     if (!take) throw new Error("No take");
     expect(await gunzipJson(take.events)).toEqual([
-      { type: 3, data: { text: "Code: [redacted]" } },
+      { type: 3, data: { text: "[redacted] [redacted]" } },
       { type: 3, data: { text: "Copied" } },
     ]);
   });
@@ -140,6 +143,7 @@ describe("readNarratedTake", () => {
     const store = await storeHolding({
       stop: STARTED_AT + 40,
       secrets: [["4f1a9c0be27d", "[redacted]"]],
+      linkSecrets: [["c81e728d9d4c", "[redacted]"]],
     });
     const network: DiagnosticTrail["network"] = [];
     const console: DiagnosticTrail["console"] = [];
@@ -149,10 +153,14 @@ describe("readNarratedTake", () => {
     });
 
     const entry = { level: "log", timestamp: STARTED_AT } as const;
-    console.push({ ...entry, message: "used 4f1a9c0be27d" });
+    console.push(
+      { ...entry, message: "used 4f1a9c0be27d" },
+      { ...entry, message: "no image at url(/me.png?token=c81e728d9d4c)" },
+    );
 
     expect(take?.trail()?.console).toEqual([
       { ...entry, message: "used [redacted]" },
+      { ...entry, message: "no image at url(/me.png?token=[redacted])" },
     ]);
   });
 

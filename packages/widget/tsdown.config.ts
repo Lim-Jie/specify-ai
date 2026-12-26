@@ -49,8 +49,8 @@ const IIFE_MAX_BYTES = 155_000;
 // small fixes.
 // Raised to 107,000 at 105,293 bytes for the rules that keep masked attributes,
 // web components and frames out of a Recording, with room for small fixes.
-// Raised to 109,500 at 108,819 bytes for the secrets hidden in paths, in links
-// and in the addresses of frames, with room for small fixes.
+// Raised to 109,500 at 109,336 bytes for the secrets hidden in paths, in links
+// and in the addresses of frames. The next addition needs room.
 const RECORDER_MAX_BYTES = 109_500;
 
 function checkCeiling(outDir: string, fileName: string, maxBytes: number) {

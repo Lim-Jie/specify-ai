@@ -51,14 +51,17 @@ type RecordingRow = NarratedStoreStart & {
   stoppedByItself?: boolean;
 };
 
-/** Events, and the secrets learned with them, which later pages do not know. */
-export type NarratedEvents = { events: unknown[]; secrets: KnownSecret[] };
-
-/** `secrets` is absent on rows written before it. */
-type EventsRow = Partial<NarratedEvents> & {
-  recordingId: string;
-  events: unknown[];
+/** What the pages of a Recording knew, which later ones do not. */
+export type NarratedSecrets = {
+  secrets: KnownSecret[];
+  /** Apart: any number of links must not push out the page's own. */
+  linkSecrets: KnownSecret[];
 };
+
+/** Events, and the secrets learned with them: absent on rows written before. */
+type EventsBatch = Partial<NarratedSecrets> & { events: unknown[] };
+
+type EventsRow = EventsBatch & { recordingId: string };
 
 /** A piece of an audio segment, as `MediaRecorder` hands it over. */
 export type NarratedAudioChunk = {
@@ -82,7 +85,7 @@ export type StoredAudioSegment = Omit<NarratedAudioChunk, "bytes"> & {
 };
 
 export type StoredNarratedRecording = RecordingRow &
-  NarratedEvents & {
+  Required<EventsBatch> & {
     /** In segment order. */
     audio: StoredAudioSegment[];
   };
@@ -101,7 +104,7 @@ export type NarratedStore = {
   begin: (start: NarratedStoreStart) => Promise<boolean>;
   appendEvents: (
     events: unknown[],
-    secrets?: KnownSecret[],
+    known?: NarratedSecrets,
   ) => Promise<boolean>;
   appendAudio: (chunk: NarratedAudioChunk) => Promise<boolean>;
   writeTrail: (trail: DiagnosticTrail | null) => Promise<boolean>;
@@ -156,12 +159,15 @@ function isTrail(value: unknown): value is DiagnosticTrail {
 // sign its links anew every second.
 const MAX_SECRETS = 1_000;
 
-/** Several batches as one, in their order, each secret once. */
-const joinEvents = (batches: Partial<NarratedEvents>[]): NarratedEvents => ({
-  events: batches.flatMap(({ events = [] }) => events),
-  secrets: [...new Map(batches.flatMap(({ secrets = [] }) => secrets))].slice(
-    -MAX_SECRETS,
-  ),
+/** Each once, where it was learned last, and the latest ones. */
+const latest = (known: KnownSecret[]) =>
+  [...new Map(known.reverse())].slice(0, MAX_SECRETS).reverse();
+
+/** Several batches as one, in their order. */
+const joinEvents = (batches: EventsBatch[]) => ({
+  events: batches.flatMap(({ events }) => events),
+  secrets: latest(batches.flatMap(({ secrets = [] }) => secrets)),
+  linkSecrets: latest(batches.flatMap(({ linkSecrets = [] }) => linkSecrets)),
 });
 
 type Outcome<T> = { ok: true; value: T } | { ok: false };
@@ -243,8 +249,8 @@ export async function openNarratedStore(
   const liveness = narratedLiveness(environment.locks ?? null, page);
   const openTransactions = new Set<IDBTransaction>();
   // Events whose write has not completed, so an unload can save them.
-  const pendingEvents = new Set<NarratedEvents>();
-  const savedToTail = new WeakSet<NarratedEvents>();
+  const pendingEvents = new Set<EventsBatch>();
+  const savedToTail = new WeakSet<EventsBatch>();
   // The Trail whose write has not completed, so an unload can save it.
   let pendingTrail: DiagnosticTrail | null = null;
   let currentId: string | null = null;
@@ -347,7 +353,7 @@ export async function openNarratedStore(
     return tail?.recordingId === recordingId ? [tail] : [];
   }
 
-  function addToTail(batches: NarratedEvents[]) {
+  function addToTail(batches: EventsBatch[]) {
     if (!currentId || !localStorage) return false;
     return writeTail({
       recordingId: currentId,
@@ -549,9 +555,9 @@ export async function openNarratedStore(
       return true;
     },
 
-    async appendEvents(events, secrets = []) {
-      if (events.length + secrets.length === 0) return true;
-      const batch = { events, secrets };
+    async appendEvents(events, known) {
+      const batch = { events, ...known };
+      if (Object.values(batch).every(({ length }) => length === 0)) return true;
       // The page is going away: only `localStorage` still takes a write.
       if (isHidden()) return addToTail([batch]);
       pendingEvents.add(batch);

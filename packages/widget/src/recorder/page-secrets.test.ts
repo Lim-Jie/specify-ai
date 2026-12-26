@@ -104,7 +104,7 @@ it("hides what the Widget knew before the recorder came", async () => {
   watchPage(() => [[SECRET, "[redacted]"]]);
   expect(hide(`Code ${SECRET}`)).toBe("Code [redacted]");
   // For the next page too, which nobody else tells.
-  expect(knownSecrets()).toEqual([[SECRET, "[redacted]"]]);
+  expect(knownSecrets().secrets).toEqual([[SECRET, "[redacted]"]]);
 });
 
 it("hides what an earlier page of the same Recording knew", async () => {
@@ -112,13 +112,15 @@ it("hides what an earlier page of the same Recording knew", async () => {
   const first = await load();
   first.watchPage();
   first.learnLink(`/invite?token=link-${SECRET}`);
-  const secrets = first.knownSecrets();
+  const { secrets, linkSecrets } = first.knownSecrets();
+  expect(secrets).toContainEqual([`page-${SECRET}`, "[redacted]"]);
+  expect(linkSecrets).toEqual([[`link-${SECRET}`, "[redacted]"]]);
 
   stubPage("https://app.example/second");
   const { hideKnownSecrets } = await load();
   const events = [{ text: `page-${SECRET} link-${SECRET}` }, { text: "Next" }];
   expect(hideKnownSecrets(events)).toBe(events);
-  expect(hideKnownSecrets(events, secrets)).toEqual([
+  expect(hideKnownSecrets(events, [...secrets, ...linkSecrets])).toEqual([
     { text: "[redacted] [redacted]" },
     { text: "Next" },
   ]);

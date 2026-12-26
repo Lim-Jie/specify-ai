@@ -219,7 +219,7 @@ export type RecorderModule = {
    * `readPageSecrets` is the Widget's: it knows the addresses the page had
    * before this file came.
    */
-  startRecording: (readPageSecrets?: () => KnownSecret[]) => PageRecording;
+  startRecording: (readPageSecrets: () => KnownSecret[]) => PageRecording;
   /** Requests the microphone, then records the page through `page`. */
   startNarratedRecording: (
     page: PageRecording,
