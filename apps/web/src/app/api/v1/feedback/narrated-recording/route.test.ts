@@ -299,6 +299,22 @@ describe("POST /api/v1/feedback/narrated-recording", () => {
     expect(text).not.toContain("stop-secret-2");
   });
 
+  it("keeps the voice of a Recording whose events cannot be read", async () => {
+    const events = new File(["not gzip"], "events.gz");
+
+    const response = await POST(uploadRequest(uploadForm({ events })));
+
+    expect(response.status).toBe(201);
+    const sizes = putObjectDouble.mock.calls.map(([, object]) => {
+      const { key, body } = object as { key: string; body: Buffer };
+      return [key.split("/")[0], body.length];
+    });
+    expect(sizes).toEqual([
+      ["feedback-recordings", 0],
+      ["feedback-audio", 32],
+    ]);
+  });
+
   it.each([
     ["audio/webm;codecs=opus", "webm", "audio/webm"],
     ["audio/ogg;codecs=opus", "ogg", "audio/ogg"],

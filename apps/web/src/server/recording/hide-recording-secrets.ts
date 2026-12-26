@@ -6,7 +6,8 @@ const gzipAsync = promisify(gzip);
 
 /**
  * A Recording file as it may be stored or handed out: the secrets of its site's
- * addresses are hidden. The file itself, byte for byte, when it holds none.
+ * addresses are hidden. The file itself, byte for byte, when it holds none, and
+ * empty when it cannot be read.
  */
 export async function hideRecordingSecrets<T extends Buffer>(
   file: T,

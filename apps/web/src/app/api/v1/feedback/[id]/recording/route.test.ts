@@ -195,16 +195,22 @@ describe("PUT /api/v1/feedback/:id/recording", () => {
     expect([...body]).toEqual([...bytes]);
   });
 
-  it("keeps nothing of a file it cannot read", async () => {
+  it("refuses a file it cannot read, and keeps nothing of it", async () => {
     const file = recordingFile(new Uint8Array([0x1f, 0x8b, 8, 0, 1, 2, 3]));
 
-    await PUT(attachRequest(recordingForm({ file })), routeParams);
+    const response = await PUT(
+      attachRequest(recordingForm({ file })),
+      routeParams,
+    );
 
-    const [, { body }] = putObjectDouble.mock.calls[0] as [
-      unknown,
-      { body: Buffer },
-    ];
-    expect(body).toHaveLength(0);
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: "Recording file cannot be read",
+    });
+    expect(putObjectDouble).not.toHaveBeenCalled();
+    expect(createAssetDouble).not.toHaveBeenCalled();
+    expect(widgetApiPrisma.feedback.update).not.toHaveBeenCalled();
+    expect(inngestSendDouble).not.toHaveBeenCalled();
   });
 
   it("accepts a recording that lasts no time at all", async () => {

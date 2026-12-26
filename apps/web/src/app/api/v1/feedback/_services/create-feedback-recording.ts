@@ -1,3 +1,4 @@
+import { BadRequestError } from "@/server/errors/domain-errors";
 import { hideRecordingSecrets } from "@/server/recording/hide-recording-secrets";
 import { createAsset } from "@/server/storage/create-asset";
 import { putStorageObject } from "@/server/storage/objects";
@@ -21,6 +22,11 @@ export async function createFeedbackRecording({
   file,
 }: CreateFeedbackRecordingInput) {
   const body = await hideRecordingSecrets(file);
+  // The comment is saved already, so it only goes without a Recording.
+  if (body.length === 0) {
+    throw new BadRequestError("Recording file cannot be read");
+  }
+
   const key = createRecordingKey(projectId);
 
   await putStorageObject({ key, body, contentType: RECORDING_CONTENT_TYPE });

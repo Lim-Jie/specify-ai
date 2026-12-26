@@ -64,6 +64,7 @@ export async function createNarratedRecordingAssets({
       key: createRecordingKey(projectId),
       filename: "recording.gz",
       contentType: "application/gzip",
+      // Kept empty when it cannot be read: a refusal would lose the voice too.
       body: await hideRecordingSecrets(events, pageUrl),
     },
     ...audio.map(({ container, body }) => {
