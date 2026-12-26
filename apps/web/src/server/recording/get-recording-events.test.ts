@@ -27,6 +27,27 @@ describe("getRecordingEvents", () => {
     expect(readStorageObject).toHaveBeenCalledWith(RECORDING);
   });
 
+  it("hides the secrets of the pages it recorded", async () => {
+    const page = "https://a.test/invite?token=invite-secret-1";
+    const file = gzipSync(
+      JSON.stringify([
+        { type: 4, timestamp: 1, data: { href: page } },
+        { type: 3, timestamp: 2, data: { text: `Shared: ${page}` } },
+      ]),
+    );
+
+    const result = await getRecordingEvents(RECORDING, storedFile(file));
+
+    const hidden = "https://a.test/invite?token=%5Bredacted%5D";
+    expect(result).toEqual({
+      readable: true,
+      events: [
+        { type: 4, timestamp: 1, data: { href: hidden } },
+        { type: 3, timestamp: 2, data: { text: `Shared: ${hidden}` } },
+      ],
+    });
+  });
+
   it("reports a missing object as unreadable", async () => {
     expect(await getRecordingEvents(RECORDING, storedFile(null))).toEqual({
       readable: false,

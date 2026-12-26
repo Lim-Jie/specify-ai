@@ -1,3 +1,4 @@
+import { gunzipSync, gzipSync } from "node:zlib";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const FEEDBACK_ID = "feedback_1";
@@ -53,6 +54,27 @@ describe("GET /api/feedback/:id/recording", () => {
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(Buffer.from(await response.arrayBuffer())).toEqual(GZIP_BYTES);
     expect(getStorageObjectDouble).toHaveBeenCalledWith({ key: RECORDING_KEY });
+  });
+
+  it("hides the secrets of a page's address in a Recording stored before", async () => {
+    const page = "https://client.test/invite?token=invite-secret-1";
+    getStorageObjectDouble.mockResolvedValue(
+      gzipSync(
+        JSON.stringify([{ type: 4, timestamp: 1, data: { href: page } }]),
+      ),
+    );
+
+    const response = await getRecording();
+
+    const body = Buffer.from(await response.arrayBuffer());
+    expect(response.headers.get("content-length")).toBe(String(body.length));
+    expect(JSON.parse(gunzipSync(body).toString())).toEqual([
+      {
+        type: 4,
+        timestamp: 1,
+        data: { href: "https://client.test/invite?token=%5Bredacted%5D" },
+      },
+    ]);
   });
 
   it("answers with a private policy no shared cache stores", async () => {

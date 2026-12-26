@@ -263,6 +263,42 @@ describe("POST /api/v1/feedback/narrated-recording", () => {
     );
   });
 
+  it("hides the secrets of every page in the events it stores", async () => {
+    const events = [
+      {
+        type: 4,
+        timestamp: 1,
+        data: { href: "https://client.test/invite?token=invite-secret-1" },
+      },
+      {
+        type: 3,
+        timestamp: 2,
+        data: { texts: ["invite-secret-1", "stop-secret-2"] },
+      },
+    ];
+
+    await POST(
+      uploadRequest(
+        uploadForm({
+          // The address it ended on, which no event says.
+          data: {
+            ...validPayload,
+            pageUrl: "https://client.test/reset?token=stop-secret-2",
+          },
+          events: new File([gzipSync(JSON.stringify(events))], "events.gz"),
+        }),
+      ),
+    );
+
+    const stored = putObjectDouble.mock.calls
+      .map(([, object]) => object as { key: string; body: Buffer })
+      .find(({ key }) => key.startsWith("feedback-recordings/"));
+    const text = gunzipSync(stored?.body ?? Buffer.alloc(0)).toString();
+    expect(text).toContain("texts");
+    expect(text).not.toContain("invite-secret-1");
+    expect(text).not.toContain("stop-secret-2");
+  });
+
   it.each([
     ["audio/webm;codecs=opus", "webm", "audio/webm"],
     ["audio/ogg;codecs=opus", "ogg", "audio/ogg"],

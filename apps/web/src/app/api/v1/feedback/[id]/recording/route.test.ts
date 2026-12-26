@@ -1,3 +1,4 @@
+import { gunzipSync, gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createAssetDouble,
@@ -148,7 +149,53 @@ describe("PUT /api/v1/feedback/:id/recording", () => {
     expect(inngestSendDouble).not.toHaveBeenCalled();
   });
 
-  it("stores the bytes as received, without decompressing them", async () => {
+  it("hides the secrets of the page's address in what it stores", async () => {
+    const page = "https://client.test/invite?token=invite-secret-1";
+    const events = [
+      { type: 4, timestamp: 1, data: { href: page, width: 1, height: 1 } },
+      { type: 3, timestamp: 2, data: { attributes: { href: `${page}#top` } } },
+      { type: 3, timestamp: 3, data: { text: "Accept the invite" } },
+    ];
+    const file = new File([gzipSync(JSON.stringify(events))], "recording.gz");
+
+    const response = await PUT(
+      attachRequest(recordingForm({ file })),
+      routeParams,
+    );
+
+    expect(response.status).toBe(204);
+    const [, { body }] = putObjectDouble.mock.calls[0] as [
+      unknown,
+      { body: Buffer },
+    ];
+    const stored = gunzipSync(body).toString();
+    expect(stored).not.toContain("invite-secret-1");
+    expect(stored).toContain("Accept the invite");
+    expect(createAssetDouble).toHaveBeenCalledWith(
+      expect.objectContaining({ size: BigInt(body.length) }),
+    );
+  });
+
+  it("stores the bytes as received when they hold no secret", async () => {
+    const events = [
+      { type: 4, timestamp: 1, data: { href: "https://client.test/?page=2" } },
+    ];
+    // A level of its own, which compressing the file again would not keep.
+    const bytes = gzipSync(JSON.stringify(events), { level: 1 });
+
+    await PUT(
+      attachRequest(recordingForm({ file: new File([bytes], "recording.gz") })),
+      routeParams,
+    );
+
+    const [, { body }] = putObjectDouble.mock.calls[0] as [
+      unknown,
+      { body: Buffer },
+    ];
+    expect([...body]).toEqual([...bytes]);
+  });
+
+  it("stores a file it cannot read as received", async () => {
     const bytes = new Uint8Array([0x1f, 0x8b, 8, 0, 1, 2, 3]);
     const file = new File([bytes], "recording.gz");
 

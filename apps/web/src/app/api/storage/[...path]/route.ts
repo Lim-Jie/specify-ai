@@ -1,9 +1,14 @@
 import { BadRequestError } from "@/server/errors/domain-errors";
+import { hideRecordingSecrets } from "@/server/recording/hide-recording-secrets";
 import { parseByteRange } from "@/server/storage/byte-range";
 import { getStorageBucket, getStorageProvider } from "@/server/storage/config";
 import { LocalStorage } from "@/server/storage/local";
 import { verifyLocalStorageAccess } from "@/server/storage/local-url";
-import { getStorageObjectUrl } from "@/server/storage/objects";
+import {
+  getStorageObject,
+  getStorageObjectUrl,
+  isRecordingKey,
+} from "@/server/storage/objects";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 
 type Context = { params: Promise<{ path: string[] }> };
@@ -72,14 +77,34 @@ function isPublicImageKey(key: string) {
   return /^(user-avatars|organization-logos)\//.test(key);
 }
 
+/** Only the app hands a Recording out, so no link reaches the stored file. */
+async function serveRecording(file: Buffer | null) {
+  if (!file) return new Response(null, { status: 404 });
+  return new Response(new Uint8Array(await hideRecordingSecrets(file)), {
+    headers: { ...servedHeaders, "Content-Type": "application/gzip" },
+  });
+}
+
 async function storageRequest(req: Request, { params }: Context) {
   const [bucket = "", ...parts] = (await params).path;
   const key = parts.join("/");
   const publicImage = req.method === "GET" && isPublicImageKey(key);
   const contentType = contentTypes[key.split(".").at(-1) ?? ""];
 
+  const access = verifyLocalStorageAccess(
+    new URL(req.url).searchParams.get("token"),
+    {
+      method: req.method,
+      bucket,
+      key,
+    },
+  );
+
   if (getStorageProvider() !== "local") {
-    // Uploads go straight to the bucket. Only avatar and logo reads pass
+    if (access?.method === "GET" && isRecordingKey(key)) {
+      return serveRecording(await getStorageObject({ key }));
+    }
+    // Uploads go straight to the bucket. Only avatar and logo reads also pass
     // through here, so a private bucket needs no public base URL.
     if (!publicImage || !contentType || bucket !== getStorageBucket()) {
       return new Response(null, { status: 404 });
@@ -93,14 +118,6 @@ async function storageRequest(req: Request, { params }: Context) {
     });
   }
 
-  const access = verifyLocalStorageAccess(
-    new URL(req.url).searchParams.get("token"),
-    {
-      method: req.method,
-      bucket,
-      key,
-    },
-  );
   if (!access && !publicImage) return new Response(null, { status: 403 });
   const storage = new LocalStorage();
   try {
@@ -123,6 +140,9 @@ async function storageRequest(req: Request, { params }: Context) {
     if (!contentType) return new Response(null, { status: 404 });
     if (contentType.startsWith("video/")) {
       return await serveVideo(req, storage, { bucket, key, contentType });
+    }
+    if (isRecordingKey(key)) {
+      return await serveRecording(await storage.read(bucket, key));
     }
     return new Response(await storage.read(bucket, key), {
       headers: { ...servedHeaders, "Content-Type": contentType },

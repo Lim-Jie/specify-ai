@@ -89,7 +89,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
 
     const recordingId = await createFeedbackRecording({
       projectId: project.id,
-      body: Buffer.from(await recordingField.arrayBuffer()),
+      file: Buffer.from(await recordingField.arrayBuffer()),
     });
 
     await updateFeedbackRecording({

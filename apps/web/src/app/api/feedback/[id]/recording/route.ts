@@ -1,7 +1,7 @@
 /**
  * The dashboard's own route for a Recording file: the player fetches it from
  * the dashboard's origin, so the bucket needs no cross-origin rule and local
- * disk storage works the same. The gzip bytes are sent as they are stored,
+ * disk storage works the same. The gzip bytes are sent as an opaque file,
  * without `Content-Encoding`, so the browser never inflates them past the
  * reader's bound on decompressed size.
  */
