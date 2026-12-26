@@ -189,6 +189,18 @@ describe("a page secret saved before", () => {
     ];
     assert.doesNotMatch(JSON.stringify(rows), VISIBLE);
   });
+
+  test("is hidden in a message that repeats it without the address", async () => {
+    const stored = { pageUrl: PAGE, text: `Typed ${SECRET} there` };
+    const db = createPrismaClient(createFakeAdapter(stored).adapter);
+    const row = await db.voiceMessage.findFirst({
+      select: { pageUrl: true, text: true },
+    });
+    assert.deepEqual(toJson(row), {
+      pageUrl: HIDDEN_PAGE,
+      text: "Typed [redacted] there",
+    });
+  });
 });
 
 test("a row without a secret is written and read as it is", async () => {
