@@ -91,7 +91,7 @@ export function FeedbackMoreInfo({
             </InfoBlock>
           )}
 
-          <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
             <InfoBlock label="Reported">
               <FullTime date={feedback.createdAt} />
             </InfoBlock>
