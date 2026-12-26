@@ -10,12 +10,14 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY apps/voice-agent/package.json apps/voice-agent/
 COPY packages/voice-protocol/package.json packages/voice-protocol/
+COPY packages/widget-core/package.json packages/widget-core/
 
 FROM base AS build
 COPY packages/eslint-config packages/eslint-config
 COPY packages/typescript-config packages/typescript-config
 RUN pnpm install --frozen-lockfile --ignore-scripts --filter "voice-agent..."
 COPY packages/voice-protocol packages/voice-protocol
+COPY packages/widget-core packages/widget-core
 COPY apps/voice-agent apps/voice-agent
 RUN pnpm --filter "voice-agent..." build
 
@@ -40,6 +42,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=dependencies /app ./
 COPY --from=build /app/packages/voice-protocol/dist packages/voice-protocol/dist
+COPY --from=build /app/packages/widget-core/dist packages/widget-core/dist
 COPY --from=build /app/apps/voice-agent/dist apps/voice-agent/dist
 # Holds the speech models and the Claude sessions. The models are downloaded on
 # the first start, not at build, because a volume mounted here can hide what the

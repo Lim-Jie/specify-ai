@@ -77,6 +77,9 @@ importers:
       "@workspace/voice-protocol":
         specifier: workspace:*
         version: link:../../packages/voice-protocol
+      "@workspace/widget-core":
+        specifier: workspace:*
+        version: link:../../packages/widget-core
       kokoro-js:
         specifier: ^1.2.1
         version: 1.2.1

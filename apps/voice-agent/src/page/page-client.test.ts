@@ -38,6 +38,75 @@ describe("PageClient", () => {
     expect(reply).toEqual({ ok: false, code: "failed", message: "Timed out" });
   });
 
+  // An assistant from before it hid them itself.
+  it("hides the secrets of the pages an older assistant tells of", async () => {
+    const page = "https://client.test/invite?token=invite-secret-1";
+    const { page: client, send } = setUp(() =>
+      Promise.resolve(
+        JSON.stringify({
+          ok: true,
+          data: {
+            mode: "own_view",
+            userUrl: page,
+            userTitle: "Join with invite-secret-1",
+            aiUrl: "https://client.test/reset#/new?code=reset-Secret-2",
+            aiTitle: "Reset",
+            samePage: false,
+            viewportWidth: 1280,
+            viewportHeight: 800,
+          },
+        }),
+      ),
+    );
+
+    expect(await client.request(PAGE_RPC.context, {})).toMatchObject({
+      ok: true,
+      data: {
+        userUrl: "https://client.test/invite?token=%5Bredacted%5D",
+        userTitle: "Join with [redacted]",
+        aiUrl: "https://client.test/reset#/new?code=%5Bredacted%5D",
+      },
+    });
+
+    // What a later answer repeats of a page it does not name.
+    send.mockResolvedValue(
+      JSON.stringify({
+        ok: true,
+        data: {
+          description:
+            '<input value="reset-Secret-2"><a href="/other?token=abc">',
+          truncated: false,
+        },
+      }),
+    );
+    expect(await client.request(PAGE_RPC.inspect, { ref: "e1" })).toEqual({
+      ok: true,
+      data: {
+        description:
+          '<input value="[redacted]"><a href="/other?token=%5Bredacted%5D">',
+        truncated: false,
+      },
+    });
+  });
+
+  it("hides the secret of a page that could not be read", async () => {
+    const { page } = setUp(() =>
+      Promise.resolve(
+        JSON.stringify({
+          ok: false,
+          code: "failed",
+          message: "https://client.test/invite?token=abc did not load",
+        }),
+      ),
+    );
+
+    expect(await page.request(PAGE_RPC.goToUser, {})).toEqual({
+      ok: false,
+      code: "failed",
+      message: "https://client.test/invite?token=%5Bredacted%5D did not load",
+    });
+  });
+
   it("does not send more than LiveKit carries", async () => {
     const { page, send } = setUp(() => Promise.resolve(""));
     const long = "語".repeat(4000);
