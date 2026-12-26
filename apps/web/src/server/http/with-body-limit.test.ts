@@ -55,7 +55,7 @@ describe("withBodyLimit", () => {
     "refuses a body above the limit that %s",
     async (_case, oversized) => {
       seen.mockClear();
-      const init = { method: "POST", ...oversized(), duplex: "half" };
+      const init = { method: "POST", ...oversized() };
 
       const response = await withBodyLimit(
         echo,
@@ -82,5 +82,23 @@ describe("withBodyLimit", () => {
     );
 
     expect(response.status).toBe(413);
+  });
+
+  it("answers 400 to an upload that stops halfway", async () => {
+    seen.mockClear();
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array(10));
+        controller.error(new Error("The client went away."));
+      },
+    });
+
+    const response = await withBodyLimit(
+      echo,
+      MAX_BYTES,
+    )(routeRequest(URL_WITH_QUERY, { method: "POST", body }));
+
+    expect(response.status).toBe(400);
+    expect(seen).not.toHaveBeenCalled();
   });
 });

@@ -6,8 +6,8 @@ import { toTooLargeRequest } from "@/server/trpc/to-too-large-request";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 
 // The dashboard sends form values and lists of ids, and its files go to
-// storage. The longest list is a bulk action's: this holds some 4,500 ids.
-const TRPC_BODY_MAX_BYTES = 128 * 1024;
+// storage. The longest list is a bulk action's: this holds some 13,000 ids.
+const TRPC_BODY_MAX_BYTES = 512 * 1024;
 
 const respond = (req: Request) =>
   fetchRequestHandler({

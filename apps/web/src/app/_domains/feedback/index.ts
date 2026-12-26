@@ -83,3 +83,7 @@ export {
   readTicketId,
   readTicketQuery,
 } from "./_helpers/ticket-id";
+export {
+  isRecordingEvents,
+  type RecordingEvent,
+} from "./_helpers/recording-events";

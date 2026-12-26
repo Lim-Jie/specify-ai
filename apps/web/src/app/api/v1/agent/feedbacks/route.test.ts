@@ -933,17 +933,44 @@ describe("the size of POST /api/v1/agent/feedbacks", () => {
     expect(response.status).toBe(201);
   });
 
-  it("refuses an item with more than 64 KiB of metadata", async () => {
+  it("names the item with more than 64 KiB of metadata", async () => {
     const response = await POST(
       agentRequest(CREATE_URL, {
         method: "POST",
         body: {
           project: PROJECT_PUBLIC_ID,
-          feedbacks: [item({ note: "x".repeat(64 * 1024) })],
+          feedbacks: [item({}), item({ note: "x".repeat(64 * 1024) })],
         },
       }),
     );
 
     expect(response.status).toBe(422);
+    await expect(response.json()).resolves.toEqual({
+      error: "feedbacks[1].metadata: The metadata exceeds its limit of 64 KB.",
+      code: "VALIDATION_ERROR",
+    });
   });
+
+  it.each([101, 25_000])(
+    "names the item with metadata of %i levels",
+    async (levels) => {
+      const depth = levels - 1;
+      const response = await POST(
+        agentRequest(CREATE_URL, {
+          method: "POST",
+          rawBody: JSON.stringify({
+            project: PROJECT_PUBLIC_ID,
+            feedbacks: [item({ note: "nested" })],
+          }).replace('"nested"', "[".repeat(depth) + "]".repeat(depth)),
+        }),
+      );
+
+      expect(response.status).toBe(422);
+      await expect(response.json()).resolves.toEqual({
+        error:
+          "feedbacks[0].metadata: The metadata is nested more than 100 levels deep.",
+        code: "VALIDATION_ERROR",
+      });
+    },
+  );
 });

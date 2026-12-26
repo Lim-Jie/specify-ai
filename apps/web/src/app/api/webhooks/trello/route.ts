@@ -7,16 +7,13 @@ import { getTrelloWebhookCallbackUrl } from "@/app/_domains/integration/_helpers
 import { readTextWithin } from "@/server/http/read-body-within";
 import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
 import { type NextRequest, NextResponse } from "next/server";
+import { DELIVERY_MAX_BYTES } from "../_helpers/delivery-max-bytes";
 
 // Trello sends an unsigned HEAD to the callback URL before it accepts a new
 // webhook, and refuses the registration unless it gets a 200.
 export function HEAD() {
   return new Response(null, { status: 200 });
 }
-
-// Trello documents no maximum. A delivery describes one change, so this leaves
-// it plenty of room.
-const DELIVERY_MAX_BYTES = 5 * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
   const body = await readTextWithin(req, DELIVERY_MAX_BYTES);

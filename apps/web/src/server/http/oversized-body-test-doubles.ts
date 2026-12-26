@@ -29,7 +29,7 @@ export function streamOf(bytes: number, chunkBytes = 64 * 1024) {
   let left = bytes;
   return new ReadableStream<Uint8Array>({
     pull(controller) {
-      if (left === 0) {
+      if (!(left > 0)) {
         controller.close();
         return;
       }

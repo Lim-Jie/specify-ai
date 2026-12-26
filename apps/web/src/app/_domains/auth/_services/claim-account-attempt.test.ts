@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Counts per key, as the upsert behind `checkRateLimit` does.
+// Counts per key and gives back, as the table behind `checkRateLimit` does.
 const counts = new Map<string, number>();
 vi.mock("@workspace/db", () => ({
   prisma: {
@@ -8,6 +8,12 @@ vi.mock("@workspace/db", () => ({
       const count = (counts.get(key) ?? 0) + 1;
       counts.set(key, count);
       return Promise.resolve([{ count, lastRequest: BigInt(Date.now()) }]);
+    },
+    rateLimit: {
+      updateMany: ({ where }: { where: { key: string } }) => {
+        counts.set(where.key, (counts.get(where.key) ?? 0) - 1);
+        return Promise.resolve();
+      },
     },
   },
 }));
@@ -39,23 +45,34 @@ describe("claimAccountAttempt", () => {
     expect(await claim(1, () => ({ ip: OTHER_IP }))).toBe(1);
   });
 
-  it("counts the clients no proxy names together", async () => {
-    expect(await claim(40, () => ({ ip: null }))).toBe(30);
-  });
-
-  it("gives one address five emails an hour, from any client and however it is typed", async () => {
-    const allowed = await claim(8, (index) => ({
-      ip: `203.0.113.${index}`,
-      email: index % 2 === 0 ? EMAIL : ` ${EMAIL.toUpperCase()}`,
+  it("gives one client ten emails an hour to one address, however it is typed", async () => {
+    const allowed = await claim(15, (index) => ({
+      ip: IP,
+      email: index % 2 === 0 ? EMAIL : EMAIL.toUpperCase(),
     }));
 
-    expect(allowed).toBe(5);
+    expect(allowed).toBe(10);
+  });
+
+  it("leaves an address emails that one client cannot use up", async () => {
+    await claim(25, () => ({ ip: IP, email: EMAIL }));
+
+    expect(await claim(1, () => ({ ip: OTHER_IP, email: EMAIL }))).toBe(1);
+  });
+
+  it("gives one address 30 emails an hour, from any client", async () => {
+    const allowed = await claim(40, (index) => ({
+      ip: `203.0.113.${index}`,
+      email: EMAIL,
+    }));
+
+    expect(allowed).toBe(30);
     expect(
       await claim(1, () => ({ ip: IP, email: "other@example.test" })),
     ).toBe(1);
   });
 
-  it("gives one client 60 emails an hour, and leaves the address its own", async () => {
+  it("gives one client 60 emails an hour, to any address", async () => {
     let allowed = 0;
     for (let index = 0; index < 70; index += 1) {
       // A new minute: the double never starts one by itself.
@@ -65,10 +82,8 @@ describe("claimAccountAttempt", () => {
         email: `${index}@example.test`,
       }));
     }
-    expect(allowed).toBe(60);
 
-    const refused = "65@example.test";
-    expect(await claim(6, () => ({ ip: OTHER_IP, email: refused }))).toBe(5);
+    expect(allowed).toBe(60);
   });
 
   it("stores no address in a key", async () => {

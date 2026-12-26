@@ -34,12 +34,13 @@ const LeftOutSchema = z.object({
  */
 export const DIAGNOSTIC_TRAIL_MAX_BYTES = 768 * 1024;
 
-// More than fit in that ceiling. Counted before the entries are read, so a list
-// that is far too long is refused as one issue rather than one per entry.
+// More than fit in that ceiling.
 const DIAGNOSTIC_TRAIL_MAX_ENTRIES = 20_000;
 
 export const DiagnosticTrailSchema = z
   .object({
+    // Both counted before their items are read, so a list that is too long is
+    // refused as a whole.
     console: z
       .array(z.unknown())
       .max(DIAGNOSTIC_TRAIL_MAX_ENTRIES)
@@ -59,8 +60,8 @@ export const DiagnosticTrailSchema = z
 
 /**
  * The most the `data` of a new Feedback may take: its suggested changes, some
- * 2.5 MB at their own ceilings, its Trail and its metadata at theirs, and room
- * for the comment.
+ * 2.5 MB of plain HTML at their own ceilings, its Trail and its metadata at
+ * theirs, and room for the comment.
  */
 export const FEEDBACK_DATA_MAX_BYTES = 4 * 1024 * 1024;
 

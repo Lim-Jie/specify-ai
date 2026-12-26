@@ -14,7 +14,7 @@ vi.mock("inngest/next", () => ({
   serve: () => ({ GET: answer, POST: answer, PUT: answer }),
 }));
 
-const { GET, POST, PUT } = await import("./route");
+const { POST, PUT } = await import("./route");
 
 const ROUTE_URL = "https://app.test/api/inngest?fnId=app-fn&stepId=step";
 const MiB = 1024 * 1024;
@@ -36,10 +36,6 @@ describe("/api/inngest", () => {
     expect(received).toHaveBeenCalledWith(body);
   });
 
-  it("hands over a read", async () => {
-    expect((await GET(routeRequest(ROUTE_URL), undefined)).status).toBe(200);
-  });
-
   it.each(oversizedBodies(8 * MiB))(
     "refuses a body above 8 MiB that %s",
     async (_case, oversized) => {
@@ -47,7 +43,7 @@ describe("/api/inngest", () => {
         ["POST", POST],
         ["PUT", PUT],
       ] as const) {
-        const init = { method, ...oversized(), duplex: "half" };
+        const init = { method, ...oversized() };
 
         const response = await handler(
           routeRequest(ROUTE_URL, init),

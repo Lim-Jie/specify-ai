@@ -224,4 +224,11 @@ function signUpload(req: Request) {
 }
 
 // The request only describes the files: their bytes go to the signed address.
-export const POST = withBodyLimit(signUpload, JSON_BODY_MAX_BYTES);
+export const POST = withBodyLimit(signUpload, JSON_BODY_MAX_BYTES, () =>
+  Response.json(
+    {
+      error: { type: "invalid_request", message: "The request is too large." },
+    },
+    { status: 413 },
+  ),
+);

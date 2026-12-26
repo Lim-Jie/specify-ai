@@ -6,8 +6,7 @@ import { z } from "zod";
 import { refuseVoiceService } from "../../../_helpers/refuse-voice-service";
 import { createVoiceMessages } from "../../../_services/create-voice-messages";
 
-// What was said has no length limit of its own, and a request may carry several
-// messages.
+// Far above what several messages of a conversation take.
 const MESSAGES_MAX_BYTES = 1024 * 1024;
 
 // POST /api/internal/voice/conversations/[id]/messages

@@ -29,7 +29,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
 
   // Per viewer, so one holder of the link cannot use up everyone's reads.
   const rateLimit = await checkRateLimit(
-    `${video.id}:${readClientIp(req.headers) ?? "unknown"}`,
+    `${video.id}:${readClientIp(req.headers)}`,
     "read",
   );
   if (!rateLimit.allowed) return reviewRateLimitResponse(rateLimit);

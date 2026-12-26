@@ -49,13 +49,14 @@ describe("/api/auth/[...all]", () => {
     "refuses a body above 1 MiB that %s",
     async (_case, oversized) => {
       handler.mockClear();
-      const init = { method: "POST", ...oversized(), duplex: "half" };
+      const init = { method: "POST", ...oversized() };
 
       const response = await POST(routeRequest(ROUTE_URL, init));
 
       expect(response.status).toBe(413);
       await expect(response.json()).resolves.toEqual({
-        error: "The request is too large.",
+        code: "PAYLOAD_TOO_LARGE",
+        message: "The request is too large.",
       });
       expect(handler).not.toHaveBeenCalled();
     },

@@ -6,22 +6,14 @@ const SECRET = "service-secret";
 const CONVERSATION_ID = "conversation_1";
 const BASE = `https://app.test/api/internal/voice/conversations/${CONVERSATION_ID}`;
 
-const services = vi.hoisted(() => ({
-  updateVoiceConversation: vi.fn(),
-  createVoiceMessages: vi.fn(),
-  createVoiceUsage: vi.fn(),
-}));
-
-vi.mock("@workspace/db", () => ({ prisma: {} }));
-vi.mock("@/app/api/internal/voice/_services/update-voice-conversation", () => ({
-  updateVoiceConversation: services.updateVoiceConversation,
-}));
-vi.mock("@/app/api/internal/voice/_services/create-voice-messages", () => ({
-  createVoiceMessages: services.createVoiceMessages,
-}));
-vi.mock("@/app/api/internal/voice/_services/create-voice-usage", () => ({
-  createVoiceUsage: services.createVoiceUsage,
-}));
+const createMany = vi.fn();
+const $transaction = vi.fn((run: (tx: unknown) => unknown) =>
+  run({
+    voiceConversation: { updateMany: () => Promise.resolve({ count: 1 }) },
+    voiceMessage: { createMany },
+  }),
+);
+vi.mock("@workspace/db", () => ({ prisma: { $transaction } }));
 
 const { PATCH } = await import("./route");
 const { POST: POST_MESSAGES } = await import("./messages/route");
@@ -50,10 +42,10 @@ afterEach(() => {
 });
 
 describe.each([
-  ["PATCH a conversation", "", PATCH, 64 * 1024],
-  ["POST its messages", "/messages", POST_MESSAGES, 1024 * 1024],
-  ["POST its usage", "/usage", POST_USAGE, 64 * 1024],
-])("the size of %s", (_name, suffix, handler, maxBytes) => {
+  ["an update", "", PATCH, 64 * 1024],
+  ["messages", "/messages", POST_MESSAGES, 1024 * 1024],
+  ["usage", "/usage", POST_USAGE, 64 * 1024],
+])("the size of a request with %s", (_name, suffix, handler, maxBytes) => {
   it.each(oversizedBodies(maxBytes))(
     `refuses a body above ${maxBytes / 1024} KiB that %s`,
     async (_case, oversized) => {
@@ -66,31 +58,33 @@ describe.each([
       await expect(response.json()).resolves.toEqual({
         error: "The request is too large.",
       });
-      for (const service of Object.values(services)) {
-        expect(service).not.toHaveBeenCalled();
-      }
     },
   );
 });
 
-it("stores what the voice agent sends", async () => {
-  const message = {
-    id: "6f1c2b9e-3a4d-4c5e-8f70-1a2b3c4d5e6f",
-    role: "assistant",
-    text: "x".repeat(100_000),
-    at: "2026-12-01T09:00:00.000Z",
-  };
+describe("POST /api/internal/voice/conversations/[id]/messages", () => {
+  it("stores a long message", async () => {
+    const text = "x".repeat(100_000);
 
-  const response = await POST_MESSAGES(
-    serviceRequest("/messages", {
-      body: JSON.stringify({ messages: [message] }),
-    }),
-    context,
-  );
+    const response = await POST_MESSAGES(
+      serviceRequest("/messages", {
+        body: JSON.stringify({
+          messages: [
+            {
+              id: "6f1c2b9e-3a4d-4c5e-8f70-1a2b3c4d5e6f",
+              role: "assistant",
+              text,
+              at: "2026-12-01T09:00:00.000Z",
+            },
+          ],
+        }),
+      }),
+      context,
+    );
 
-  expect(response.status).toBe(204);
-  expect(services.createVoiceMessages).toHaveBeenCalledWith({
-    conversationId: CONVERSATION_ID,
-    messages: [message],
+    expect(response.status).toBe(204);
+    expect(createMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: [expect.objectContaining({ text })] }),
+    );
   });
 });

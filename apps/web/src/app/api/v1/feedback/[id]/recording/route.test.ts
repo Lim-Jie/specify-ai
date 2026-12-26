@@ -9,6 +9,7 @@ import {
   feedbackRow,
   inngestSendDouble,
   PROJECT_ID,
+  REVIEWER_ID,
   putObjectDouble,
   resetWidgetApiDoubles,
   STORAGE_BUCKET,
@@ -418,7 +419,7 @@ describe("the limits of PUT /api/v1/feedback/:id/recording", () => {
   });
 
   it("refuses past the attach limit, before it reads the file", async () => {
-    blockRateLimitFor(`attach:${PROJECT_ID}`);
+    blockRateLimitFor(`attach:${REVIEWER_ID}`);
     const request = attachRequest();
 
     const response = await PUT(request, routeParams);

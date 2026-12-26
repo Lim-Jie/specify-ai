@@ -52,7 +52,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     );
   }
 
-  const { allowed } = await checkRateLimit(project.id, "attach");
+  const { allowed } = await checkRateLimit(reviewer.id, "attach");
   if (!allowed) {
     return NextResponse.json(
       { error: "Rate limit exceeded. Try again later." },

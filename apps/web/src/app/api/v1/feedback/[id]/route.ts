@@ -21,7 +21,7 @@ import { updateFeedbackComment } from "../_services/update-feedback-comment";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
-// A comment has no length limit of its own; this is far above what one takes.
+// Far above what the text of a comment takes.
 const COMMENT_BODY_MAX_BYTES = 1024 * 1024;
 
 // A narrated Recording is the subject of its Feedback, so its note may be

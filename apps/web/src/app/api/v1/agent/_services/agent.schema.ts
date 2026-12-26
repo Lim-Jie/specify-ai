@@ -70,7 +70,8 @@ export const CreateFeedbacksSchema = z.object({
   // Free-form tag (e.g. "bugherd", "marker.io") stamped into each feedback's
   // metadata so migrated items remain traceable to their origin tool.
   source: z.string().trim().min(1).max(50).optional(),
-  // Counted before the items are read.
+  // Counted before the items are read, so a list that is too long is refused as
+  // a whole.
   feedbacks: z
     .array(z.unknown())
     .min(1)

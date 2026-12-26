@@ -6,6 +6,7 @@ import {
 } from "@/server/trpc/trpc";
 import { TRPCError } from "@trpc/server";
 import { headers } from "next/headers";
+import { AccountEmailSchema } from "./_services/account-email.schema";
 import { claimAccountAttempt } from "./_services/claim-account-attempt";
 import { registerUser } from "./_services/register-user";
 import { RegisterUserSchema } from "./_services/register-user.schema";
@@ -26,21 +27,22 @@ const TOO_MANY_ATTEMPTS = {
 
 // Nobody is signed in here, so these count by client rather than by User.
 const accountProcedure = publicProcedure.use(async ({ ctx, next }) => {
-  const ip = readClientIp(ctx.headers);
-  if (!(await claimAccountAttempt({ ip }))) {
-    throw new TRPCError(TOO_MANY_ATTEMPTS);
-  }
+  const isAllowed = await claimAccountAttempt({
+    ip: readClientIp(ctx.headers),
+  });
+  if (!isAllowed) throw new TRPCError(TOO_MANY_ATTEMPTS);
   return next();
 });
 
 /** An account procedure that sends an email to the address it is given. */
 const accountEmailProcedure = publicProcedure
-  .input(RequestPasswordResetSchema)
+  .input(AccountEmailSchema)
   .use(async ({ ctx, input, next }) => {
-    const ip = readClientIp(ctx.headers);
-    if (!(await claimAccountAttempt({ ip, email: input.email }))) {
-      throw new TRPCError(TOO_MANY_ATTEMPTS);
-    }
+    const isAllowed = await claimAccountAttempt({
+      ip: readClientIp(ctx.headers),
+      email: input.email,
+    });
+    if (!isAllowed) throw new TRPCError(TOO_MANY_ATTEMPTS);
     return next();
   });
 
@@ -53,9 +55,11 @@ export const authRouter = router({
     .input(RegisterUserSchema)
     .mutation(({ input }) => registerUser(input)),
 
-  requestPasswordReset: accountEmailProcedure.mutation(async ({ input }) =>
-    requestPasswordReset({ email: input.email, headers: await headers() }),
-  ),
+  requestPasswordReset: accountEmailProcedure
+    .input(RequestPasswordResetSchema)
+    .mutation(async ({ input }) =>
+      requestPasswordReset({ email: input.email, headers: await headers() }),
+    ),
 
   resetPassword: accountProcedure
     .input(ResetPasswordSchema)

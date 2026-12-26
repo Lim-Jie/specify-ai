@@ -16,8 +16,9 @@ type Handler<Rest extends unknown[]> = (
 export function withBodyLimit<Rest extends unknown[]>(
   handler: Handler<Rest>,
   maxBytes: number,
-  onTooLarge: (request: Request) => Response | Promise<Response> = () =>
-    requestTooLargeResponse(),
+  onTooLarge: (
+    request: Request,
+  ) => Response | Promise<Response> = requestTooLargeResponse,
 ): (request: Request, ...rest: Rest) => Promise<Response> {
   return async (request, ...rest) => {
     if (!request.body) return handler(copyRequest(request), ...rest);

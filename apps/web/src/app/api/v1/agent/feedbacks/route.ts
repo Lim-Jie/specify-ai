@@ -9,6 +9,7 @@ import { domainErrorResponse } from "@/server/errors/http-response";
 import { readJsonWithin } from "@/server/http/read-body-within";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { agentError, agentRequestTooLarge } from "../_helpers/agent-error";
 import {
   CreateFeedbacksSchema,
@@ -116,7 +117,17 @@ export async function POST(req: NextRequest) {
 
   const parsed = CreateFeedbacksSchema.safeParse(body.value);
   if (!parsed.success) {
-    return agentError("Validation failed", "VALIDATION_ERROR", 422);
+    // Named, because one item's metadata refuses the whole batch.
+    const metadata = parsed.error.issues.find(
+      ({ code, path }) => code === "custom" && path.at(-1) === "metadata",
+    );
+    return agentError(
+      metadata
+        ? `${z.core.toDotPath(metadata.path)}: ${metadata.message}`
+        : "Validation failed",
+      "VALIDATION_ERROR",
+      422,
+    );
   }
 
   const { project, reviewer_name, source, feedbacks } = parsed.data;

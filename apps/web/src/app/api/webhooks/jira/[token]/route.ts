@@ -4,12 +4,9 @@ import { verifyJiraWebhookToken } from "@/app/_domains/integration/_helpers/jira
 import { readTextWithin } from "@/server/http/read-body-within";
 import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
 import { type NextRequest, NextResponse } from "next/server";
+import { DELIVERY_MAX_BYTES } from "../../_helpers/delivery-max-bytes";
 
 type RouteParams = { params: Promise<{ token: string }> };
-
-// Jira documents no maximum. A delivery describes one change, so this leaves
-// it plenty of room.
-const DELIVERY_MAX_BYTES = 5 * 1024 * 1024;
 
 /**
  * Inbound Jira Cloud webhooks.

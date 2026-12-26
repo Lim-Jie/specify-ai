@@ -23,6 +23,9 @@ vi.mock("@/server/trpc/routers/_app", async () => {
         .input(z.object({ text: z.string() }))
         .mutation(({ input }) => save(input.text)),
       read: publicProcedure.query(() => "read"),
+      archive: publicProcedure
+        .input(z.object({ ids: z.array(z.string()), at: z.date() }))
+        .mutation(({ input }) => input.ids.length),
     }),
   };
 });
@@ -51,17 +54,35 @@ beforeEach(() => {
 });
 
 describe("/api/trpc", () => {
-  it("answers a query and a mutation just below 128 KiB", async () => {
+  it("answers a query and a mutation just below 512 KiB", async () => {
     await expect(client.query("read")).resolves.toBe("read");
     await expect(
-      client.mutation("save", { text: "x".repeat(130_000) }),
-    ).resolves.toBe(130_000);
+      client.mutation("save", { text: "x".repeat(520_000) }),
+    ).resolves.toBe(520_000);
   });
 
-  it("gives every call of a batch above 128 KiB an error the client can read", async () => {
+  it("takes a bulk action on 10,000 items, with its date", async () => {
+    const ids = Array.from({ length: 10_000 }, () => crypto.randomUUID());
+
+    await expect(
+      client.mutation("archive", { ids, at: new Date() }),
+    ).resolves.toBe(10_000);
+  });
+
+  it("refuses an input with more values to convert than a form has", async () => {
+    const dates = Array.from({ length: 1000 }, () => new Date());
+
+    await expect(client.mutation("save", { dates })).rejects.toMatchObject({
+      message: "The request is too large.",
+      data: { code: "PAYLOAD_TOO_LARGE", httpStatus: 413 },
+    });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("gives every call of a batch above 512 KiB an error the client can read", async () => {
     const calls = await Promise.allSettled([
-      client.mutation("save", { text: "x".repeat(70_000) }),
-      client.mutation("save", { text: "x".repeat(70_000) }),
+      client.mutation("save", { text: "x".repeat(280_000) }),
+      client.mutation("save", { text: "x".repeat(280_000) }),
     ]);
 
     for (const call of calls) {
@@ -77,15 +98,14 @@ describe("/api/trpc", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it.each(oversizedBodies(128 * 1024))(
-    "answers 413 to a body above 128 KiB that %s",
+  it.each(oversizedBodies(512 * 1024))(
+    "answers 413 to a body above 512 KiB that %s",
     async (_case, oversized) => {
       const { body, headers } = oversized();
       const init = {
         method: "POST",
         body,
         headers: { ...headers, "content-type": "application/json" },
-        duplex: "half",
       };
 
       const response = await POST(routeRequest(`${ENDPOINT}/save`, init));

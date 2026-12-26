@@ -1,6 +1,6 @@
 import { unsubscribeReviewerEmail } from "@/app/_domains/status-email/_services/unsubscribe-reviewer-email";
 import {
-  FORM_ENVELOPE_MAX_BYTES,
+  URL_ENCODED_FORM_MAX_BYTES,
   readFormDataWithin,
 } from "@/server/http/read-body-within";
 import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
     return new NextResponse(null, { status: unsubscribed ? 200 : 404 });
   }
 
-  const form = await readFormDataWithin(req, FORM_ENVELOPE_MAX_BYTES);
+  const form = await readFormDataWithin(req, URL_ENCODED_FORM_MAX_BYTES);
   if (form.failure === "too-large") return requestTooLargeResponse();
 
   const token = form.value?.get("token");

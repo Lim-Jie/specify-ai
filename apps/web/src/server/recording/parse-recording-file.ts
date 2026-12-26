@@ -24,8 +24,9 @@ const PAGE_NAMES = new Set(["href", "action", "formaction"]);
 // file cannot keep the server busy.
 const MAX_ADDRESSES_LENGTH = 5_000_000;
 
-// Objects and lists of one file together. A page's elements take over 20 bytes
-// for each, so a real file at its size limit stays below.
+// Objects and lists of one file together, counted by their opening character, so
+// one inside a text counts too. A page's elements take over 20 bytes for each, so
+// a real file at its size limit stays below.
 const MAX_CONTAINERS = 4_000_000;
 const OPENING_BRACE = "{".charCodeAt(0);
 const OPENING_BRACKET = "[".charCodeAt(0);

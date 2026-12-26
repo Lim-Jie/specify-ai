@@ -55,6 +55,25 @@ describe("reading a body within a limit", () => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
+  it("stops reading a refused body that goes on and on", async () => {
+    const cancel = vi.fn();
+    const chunk = new Uint8Array(8 * 1024 * 1024);
+    const body = new ReadableStream({
+      pull(controller) {
+        controller.enqueue(chunk);
+      },
+      cancel,
+    });
+
+    await expect(
+      readTextWithin(request(body), MAX_BYTES),
+    ).resolves.toMatchObject({ failure: "too-large" });
+
+    await vi.waitFor(() => {
+      expect(cancel).toHaveBeenCalledOnce();
+    });
+  });
+
   it("calls an upload that stops halfway malformed", async () => {
     const body = new ReadableStream({
       start(controller) {
@@ -85,6 +104,15 @@ describe("readJsonWithin", () => {
       failure: null,
       value: { comment: "café" },
     });
+  });
+
+  it("goes by its own limit whatever the body calls itself", async () => {
+    const text = JSON.stringify("x".repeat(100_000));
+    const type = { "content-type": "application/x-www-form-urlencoded" };
+
+    await expect(
+      readJsonWithin(request(text, type), MAX_BYTES),
+    ).resolves.toMatchObject({ failure: null });
   });
 
   it.each([

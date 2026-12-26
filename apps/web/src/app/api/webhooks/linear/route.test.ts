@@ -289,8 +289,8 @@ describe("POST /api/webhooks/linear", () => {
 });
 
 describe("the size of a delivery", () => {
-  it.each(oversizedBodies(5 * 1024 * 1024))(
-    "refuses one above 5 MiB that %s, before its signature",
+  it.each(oversizedBodies(25 * 1024 * 1024))(
+    "refuses one above 25 MiB that %s, before its signature",
     async (_case, oversized) => {
       const response = await POST(
         new NextRequest(ROUTE_URL, { method: "POST", ...oversized() }),

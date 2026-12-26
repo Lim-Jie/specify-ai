@@ -784,7 +784,7 @@ describe("the size of POST /api/upload", () => {
   it.each(oversizedBodies(64 * 1024))(
     "refuses a body above 64 KiB that %s",
     async (_case, oversized) => {
-      const init = { method: "POST", ...oversized(), duplex: "half" };
+      const init = { method: "POST", ...oversized() };
 
       const response = await POST(
         routeRequest("https://app.test/api/upload", init),
@@ -792,7 +792,10 @@ describe("the size of POST /api/upload", () => {
 
       expect(response.status).toBe(413);
       await expect(response.json()).resolves.toEqual({
-        error: "The request is too large.",
+        error: {
+          type: "invalid_request",
+          message: "The request is too large.",
+        },
       });
       expect(getSessionDouble).not.toHaveBeenCalled();
     },

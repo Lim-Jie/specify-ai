@@ -19,6 +19,7 @@ import {
   getSignedAssetUrlDouble,
   inngestSendDouble,
   PROJECT_ID,
+  REVIEWER_ID,
   putObjectDouble,
   resetWidgetApiDoubles,
   SCREENSHOT_ASSET_ID,
@@ -412,7 +413,7 @@ describe("the limits of PUT /api/v1/feedback/:id/screenshot", () => {
   });
 
   it("refuses past the attach limit, before it reads the file", async () => {
-    blockRateLimitFor(`attach:${PROJECT_ID}`);
+    blockRateLimitFor(`attach:${REVIEWER_ID}`);
     const request = attachRequest();
 
     const response = await PUT(request, routeParams);

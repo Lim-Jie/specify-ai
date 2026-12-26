@@ -1,7 +1,6 @@
 import { z } from "zod";
 
-// A list of many wrong entries has an issue for each: the first ones already
-// say what is wrong.
+// The first ones already say what is wrong with a list.
 const ISSUES_MAX = 100;
 
 /** The 422 of a new Feedback whose `data` its schema refused. */

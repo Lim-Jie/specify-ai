@@ -1269,7 +1269,7 @@ describe("the size of POST /api/v1/feedback", () => {
     },
   );
 
-  // Next.js hands over no more than this of a body, and says nothing.
+  // Next.js hands over no more than this of a body.
   it("still sees that a body is too large once Next.js has cut it", async () => {
     const kept = nextConfig.experimental?.proxyClientMaxBodySize;
 
@@ -1345,6 +1345,14 @@ describe("what POST /api/v1/feedback stores of the data", () => {
     expect(storedData().metadata).toEqual(metadata);
   });
 
+  it("keeps metadata of 100 levels", async () => {
+    let metadata: Record<string, unknown> = {};
+    for (let level = 1; level < 100; level += 1) metadata = { metadata };
+
+    expect((await submit({ metadata })).status).toBe(201);
+    expect(storedData().metadata).toEqual(metadata);
+  });
+
   it("keeps the comment and leaves out metadata above that", async () => {
     const response = await submit({
       metadata: { note: "x".repeat(64 * 1024 - 10) },
@@ -1356,6 +1364,29 @@ describe("what POST /api/v1/feedback stores of the data", () => {
       metadata: undefined,
     });
   });
+
+  it.each([101, 25_000])(
+    "keeps the comment and leaves out metadata of %i levels",
+    async (levels) => {
+      const depth = levels - 1;
+      const response = await POST(
+        submitRequest(
+          feedbackFormData({
+            rawData: JSON.stringify({
+              ...validFeedbackPayload,
+              metadata: { note: "nested" },
+            }).replace('"nested"', "[".repeat(depth) + "]".repeat(depth)),
+          }),
+        ),
+      );
+
+      expect(response.status).toBe(201);
+      expect(storedData()).toMatchObject({
+        comment: validFeedbackPayload.comment,
+        metadata: undefined,
+      });
+    },
+  );
 
   it.each([
     [

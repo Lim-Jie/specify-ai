@@ -6,6 +6,7 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { z, ZodError } from "zod";
 import type { Context } from "./context";
+import { inputTransformer } from "./input-transformer";
 
 // The one sentence a User reads for a failure nobody planned for. Every
 // expected failure travels as a `DomainError` and is remapped below, off
@@ -15,7 +16,8 @@ const UNEXPECTED_FAILURE_MESSAGE = "Something went wrong. Please try again.";
 
 // Initialize tRPC
 const t = initTRPC.context<Context>().create({
-  transformer: superjson, // allows for more complex data types (like Dates) to be serialized/deserialized properly between client and server.
+  // allows for more complex data types (like Dates) to be serialized/deserialized properly between client and server.
+  transformer: { input: inputTransformer, output: superjson },
   errorFormatter(opts) {
     const { shape, error } = opts;
     return {

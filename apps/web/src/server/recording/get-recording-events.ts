@@ -1,24 +1,10 @@
+import {
+  isRecordingEvents,
+  type RecordingEvent,
+} from "@/app/_domains/feedback";
 import { getStorageObject } from "@/server/storage/objects";
 
 import { parseRecordingFile } from "./parse-recording-file";
-
-// Only the fields every rrweb event carries; the rest is the derivation's to read.
-export type RecordingEvent = {
-  type: number;
-  timestamp: number;
-  [field: string]: unknown;
-};
-
-// By hand rather than with a schema: a file may hold millions of events, and
-// the first wrong one is enough to refuse it.
-function isRecordingEvents(content: unknown): content is RecordingEvent[] {
-  return Array.isArray(content) && content.every(isRecordingEvent);
-}
-
-function isRecordingEvent(item: unknown) {
-  const event = item as Partial<RecordingEvent> | null;
-  return Number.isFinite(event?.type) && Number.isFinite(event?.timestamp);
-}
 
 export type RecordingUnreadableReason =
   | "missing"

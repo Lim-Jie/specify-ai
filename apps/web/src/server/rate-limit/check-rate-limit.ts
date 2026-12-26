@@ -14,8 +14,8 @@ const RATE_LIMITS = {
   // An abuse backstop shared by every Reviewer of a Project; the plan's
   // Feedback limit is the real ceiling. Sized for a live review session.
   submit: { max: 500, windowMs: 3_600_000 } satisfies RateLimitConfig,
-  // The files that follow a submit: a Screenshot, a Recording and one retry of
-  // it, so a Project never meets this limit before the one above.
+  // The files that follow a submit, per Reviewer: room for a Screenshot, a
+  // Recording and one retry after every submit the limit above allows.
   attach: { max: 1500, windowMs: 3_600_000 } satisfies RateLimitConfig,
   // Per Reviewer, so one Reviewer's open tabs cannot hide the Widget from the
   // others. A widget config read without a Reviewer token counts per Project.
@@ -43,14 +43,19 @@ const RATE_LIMITS = {
   // The account forms of someone who is not signed in, per client IP. Each one
   // hashes a password or looks an account up; an office shares one IP.
   account: { max: 30, windowMs: 60_000 } satisfies RateLimitConfig,
-  // The account emails, which may go to a stranger: a few for each address, and
-  // a ceiling for each client IP.
-  "account-email-address": {
-    max: 5,
-    windowMs: 3_600_000,
-  } satisfies RateLimitConfig,
+  // The account emails, which may go to a stranger: a ceiling for each client
+  // IP, for that client and one address, and for the address. The last is above
+  // the second, so one client cannot use up what an address may get.
   "account-email-ip": {
     max: 60,
+    windowMs: 3_600_000,
+  } satisfies RateLimitConfig,
+  "account-email-repeat": {
+    max: 10,
+    windowMs: 3_600_000,
+  } satisfies RateLimitConfig,
+  "account-email-address": {
+    max: 30,
     windowMs: 3_600_000,
   } satisfies RateLimitConfig,
   // Confirmation emails for a status email address. The address may be a
@@ -68,6 +73,10 @@ const RATE_LIMITS = {
 } as const;
 
 export type RateLimitAction = keyof typeof RATE_LIMITS;
+
+export const LONGEST_RATE_LIMIT_WINDOW_MS = Math.max(
+  ...Object.values(RATE_LIMITS).map(({ windowMs }) => windowMs),
+);
 
 function getRateLimitKey(bucketKey: string, action: RateLimitAction) {
   return `v1:${action}:${bucketKey}`;

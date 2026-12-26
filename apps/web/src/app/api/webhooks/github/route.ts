@@ -5,9 +5,7 @@ import { requestTooLargeResponse } from "@/server/http/request-too-large-respons
 import { requireEnv } from "@/utils/environment/require-env";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-
-// GitHub caps the payload of a delivery at 25 MB.
-const DELIVERY_MAX_BYTES = 25 * 1024 * 1024;
+import { DELIVERY_MAX_BYTES } from "../_helpers/delivery-max-bytes";
 
 export async function POST(req: NextRequest) {
   const body = await readTextWithin(req, DELIVERY_MAX_BYTES);

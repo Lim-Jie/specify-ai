@@ -94,8 +94,7 @@ describe("getRecordingEvents", () => {
     });
   });
 
-  it("reports a file of more objects than a page can hold as unreadable", async () => {
-    // A few kilobytes of gzip, far below the decompressed cap.
+  it("reports a file with too many objects as unreadable", async () => {
     const file = gzipSync(`[${"{},".repeat(4_000_000)}{}]`);
 
     expect(await getRecordingEvents(RECORDING, storedFile(file))).toEqual({

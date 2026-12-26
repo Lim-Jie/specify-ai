@@ -289,8 +289,8 @@ describe("POST /api/webhooks/jira/[token]", () => {
 });
 
 describe("the size of a delivery", () => {
-  it.each(oversizedBodies(5 * 1024 * 1024))(
-    "refuses one above 5 MiB that %s",
+  it.each(oversizedBodies(25 * 1024 * 1024))(
+    "refuses one above 25 MiB that %s",
     async (_case, oversized) => {
       const { body, headers } = oversized();
 
