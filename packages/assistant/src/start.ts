@@ -2,6 +2,7 @@ import {
   DEFAULT_LABELS,
   DEFAULT_WIDGET_POSITION,
   fetchApi,
+  readPageRedactor,
   SpecifyClient,
   WIDGET_POSITIONS,
 } from "@workspace/widget-core";
@@ -9,6 +10,7 @@ import type {
   DiagnosticTrail,
   FeedbackItem,
   WidgetPosition,
+  PageRedactor,
 } from "@workspace/widget-core";
 import { hasOpenPin, openAccess } from "@workspace/widget/internal";
 import type {
@@ -45,6 +47,11 @@ export type AssistantInput = {
    * dashboard serves to every version of specify-ai.
    */
   readDiagnosticTrail?: () => DiagnosticTrail | undefined;
+  /**
+   * The Widget's: it knows the addresses the page had before the voice file
+   * came. Absent from an older first file too.
+   */
+  readPageRedactor?: () => PageRedactor | null;
 };
 
 export type Assistant = {
@@ -188,6 +195,7 @@ function offerAssistant({
           settings,
           widget: onPage,
           readDiagnosticTrail: onPage.readDiagnosticTrail,
+          readPageRedactor,
         });
         press(assistant);
       } catch (error) {

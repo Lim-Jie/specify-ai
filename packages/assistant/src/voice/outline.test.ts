@@ -78,6 +78,15 @@ describe("readOutline", () => {
     expect(outline).toContain("to /register?invited_by=[redacted]");
   });
 
+  it("hides the secret of the page in the options of a select", () => {
+    window.history.replaceState(null, "", "/invite?token=4f1a9c0be27d");
+    const { outline } = read(
+      `<select><option>Seat of 4f1a9c0be27d</option></select>`,
+    );
+    window.history.replaceState(null, "", "/");
+    expect(outline).toContain("options: Seat of [redacted]");
+  });
+
   it("keeps only what matches a query, with what it sits in", () => {
     const { outline } = read(
       `<nav aria-label="Main"><a href="/a">About</a><a href="/s">Shop</a></nav>`,

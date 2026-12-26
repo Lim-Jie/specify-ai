@@ -2,7 +2,7 @@ import {
   hasPrivateName,
   isUniqueIn,
   nthOfTypeStep,
-  readStableAttribute,
+  readAttributeWithoutSecret,
   readStableClasses,
   readStableId,
 } from "@workspace/widget-core";
@@ -37,7 +37,7 @@ export function generateSelectors(element: Element): {
 } {
   const tag = element.tagName.toLowerCase();
   const attribute = (name: string) => {
-    const value = readStableAttribute(element, name);
+    const value = readAttributeWithoutSecret(element, name);
     return value ? `[${name}="${CSS.escape(value)}"]` : null;
   };
   const ifUnique = (selector: string | null) =>
