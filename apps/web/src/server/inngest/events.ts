@@ -122,8 +122,8 @@ export const linearWebhookIssueEvent = eventType("linear/webhook.issue", {
     action: z.string(),
     organizationId: z.string(),
     installationId: z.string(),
-    // Linear's raw issue payload: its types are not installed.
-    issue: z.record(z.string(), z.unknown()).optional(),
+    // Only the id: the issue's text repeats the address of the client's page.
+    issue: z.object({ id: z.string() }).optional(),
   }),
 });
 

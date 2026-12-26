@@ -65,7 +65,7 @@ export async function handleLinearWebhook({
         action,
         organizationId,
         installationId: installation.id,
-        issue: data,
+        issue: typeof data?.id === "string" ? { id: data.id } : undefined,
       }),
     );
     return { status: "accepted" };
