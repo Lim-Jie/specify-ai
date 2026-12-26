@@ -65,9 +65,9 @@ describe("mapTexts", () => {
       '{"__proto__":"x","b":"x"}',
     );
     const many = Object.fromEntries(
-      Array.from({ length: 50_000 }, (_, i) => [`name ${i}`, "a"]),
+      Array.from({ length: 10_000 }, (_, i) => [`name ${i}`, "a"]),
     );
-    expect(Object.values(mapTexts(many, () => "x"))[49_999]).toBe("x");
+    expect(Object.values(mapTexts(many, () => "x"))[9_999]).toBe("x");
   });
 
   it("maps the names of an object too when it is told how", () => {

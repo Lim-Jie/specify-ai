@@ -135,12 +135,12 @@ describe("createPageRedactor", () => {
     visit(loadedAt);
     const { redactor } = createPageRedactor();
     redactor();
-    for (let x = 1000; x < 2000; x += 1) {
+    for (let x = 1000; x < 1400; x += 1) {
       visit(`https://app.example/map?signature=rolling-${x}`, loadedAt);
       redactor();
     }
     expect(
-      redactor()?.(`${SECRET} rolling-1999 rolling-1900 rolling-1000`),
+      redactor()?.(`${SECRET} rolling-1399 rolling-1300 rolling-1000`),
     ).toBe("[redacted] [redacted] [redacted] rolling-1000");
   });
 

@@ -124,9 +124,9 @@ it("hides what an earlier page of the same Recording knew", async () => {
   ]);
 });
 
-it("looks for the secrets an earlier page left in time, however many", async () => {
+it("looks in each text for those an earlier page left that are there, however many", async () => {
   const { hideKnownSecrets } = await load();
-  const events = Array.from({ length: 50_000 }, (_, id) => ({
+  const events = Array.from({ length: 100 }, (_, id) => ({
     text: `row ${id} says "${SECRET}"`,
   }));
   const texts = [
@@ -136,9 +136,12 @@ it("looks for the secrets an earlier page left in time, however many", async () 
     ...Array.from({ length: 1_000 }, (_, at) => `${at}-c81e728d9d4c`),
   ];
   const secrets = texts.map((text): [string, string] => [text, "[redacted]"]);
-  expect(hideKnownSecrets(events, secrets).at(-1)).toEqual({
-    text: "row 49999 says [redacted]",
-  });
+  const search = vi.spyOn(String.prototype, "replaceAll");
+  const safe = hideKnownSecrets(events, secrets);
+  const searches = search.mock.calls.length;
+  search.mockRestore();
+  expect(safe.at(-1)).toEqual({ text: "row 99 says [redacted]" });
+  expect(searches).toBeLessThan(3 * events.length);
 });
 
 it("still knows the secret of the page among many links that have one", async () => {

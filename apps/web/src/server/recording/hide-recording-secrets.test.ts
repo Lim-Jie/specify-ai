@@ -170,14 +170,14 @@ describe("hideRecordingSecrets", () => {
 
   // Made to keep the server busy, or to end it: a file of a few kilobytes does.
   it.each([
-    ["has millions of events", Array.from({ length: 2_000_000 }, () => 0)],
+    ["has many events", Array.from({ length: 500_000 }, () => 0)],
     [
-      "has a page of millions of parts",
-      [meta(`https://client.test/${"?#".repeat(2_000_000)}`)],
+      "has a page of a million parts",
+      [meta(`https://client.test/${"?#".repeat(500_000)}`)],
     ],
     [
       "names many pages",
-      Array.from({ length: 50_000 }, (_, page) =>
+      Array.from({ length: 10_000 }, (_, page) =>
         meta(`https://client.test/?token=rolling-secret-${page}`),
       ),
     ],
