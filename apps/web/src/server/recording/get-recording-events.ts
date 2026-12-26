@@ -19,7 +19,7 @@ export type RecordingUnreadableReason =
 type ReadStorageObject = (object: { key: string }) => Promise<Buffer | null>;
 
 /**
- * The events of a stored Recording file, with the secrets of its pages'
+ * The events of a stored Recording file, with the secrets of its site's
  * addresses hidden. Never throws: every failure is an `unreadable` result, so a
  * damaged file never fails the Feedback it belongs to.
  */

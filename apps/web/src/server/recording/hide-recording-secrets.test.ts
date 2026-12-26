@@ -9,7 +9,7 @@ function meta(href: string) {
   return { type: 4, timestamp: 1, data: { href, width: 1, height: 1 } };
 }
 
-function snapshot(...texts: string[]) {
+function snapshot(...texts: unknown[]) {
   return { type: 2, timestamp: 2, data: { node: { texts } } };
 }
 
@@ -35,7 +35,37 @@ describe("hideRecordingSecrets", () => {
     expect(JSON.parse(events)).toHaveLength(4);
   });
 
-  it("hides the secret of the page the Feedback was sent from", async () => {
+  it("hides them in the links to other pages of the site", async () => {
+    // As a site leaves them that shows another page without a load.
+    const link = (href: string) => ({
+      type: 3,
+      data: { attributes: { href } },
+    });
+    const events = await hide([
+      meta("https://client.test/"),
+      link("https://client.test/invite?token=abc#top"),
+      link("https://client.test/reset?token=reset-secret-2"),
+      snapshot("reset-secret-2", "required"),
+      link("https://client.test/login?auth=required"),
+      link("https://other.test/?token=other-secret-3"),
+    ]);
+
+    expect(events).toContain("https://client.test/invite?token=%5B");
+    expect(events).not.toMatch(/token=abc|reset-secret/);
+    // A word of the page, and the link of another site.
+    expect(events).toContain('"required"');
+    expect(events).toContain("https://other.test/?token=other-secret-3");
+  });
+
+  it("hides them in more pages than it can look for", async () => {
+    const pages = Array.from({ length: 300 }, (_, page) =>
+      meta(`https://client.test/?token=rolling-secret-${page}`),
+    );
+
+    expect(await hide(pages)).not.toContain("rolling-secret");
+  });
+
+  it("hides the secret of the page the Recording was started on", async () => {
     const events = [meta("https://client.test/"), snapshot("invite-secret-1")];
 
     expect(await hide(events)).toContain("invite-secret-1");
@@ -51,17 +81,56 @@ describe("hideRecordingSecrets", () => {
   });
 
   it.each([
-    ["not gzip", Buffer.from("[]")],
-    ["not JSON", gzipSync("not json")],
-    ["not a list of events", gzipSync('{"type":4}')],
+    ["no list of events", gzipSync('{"type":4}')],
     ["a list of something else", gzipSync('[null,4,"text",{"type":4}]')],
   ])("gives a file that is %s back as it is", async (_, file) => {
     expect(await hideRecordingSecrets(file)).toBe(file);
   });
 
-  it("keeps nothing of a file too large to be read", async () => {
-    const file = gzipSync(Buffer.alloc(RECORDING_MAX_DECOMPRESSED_BYTES + 1));
+  it.each([
+    ["not gzip", Buffer.from(JSON.stringify([meta(PAGE)]))],
+    ["cut short", gzipSync(JSON.stringify([meta(PAGE)])).subarray(0, -9)],
+    ["not JSON", gzipSync(`[{"href":"${PAGE}"`)],
+    ["too large", gzipSync(Buffer.alloc(RECORDING_MAX_DECOMPRESSED_BYTES + 1))],
+    [
+      "nested without end",
+      gzipSync(`[${"[".repeat(1e6)}"${PAGE}"${"]".repeat(1e6)}]`),
+    ],
+    [
+      "broken in its address",
+      gzipSync(JSON.stringify([meta(`${PAGE}\ud800`)])),
+    ],
+  ])("keeps nothing of a file that is %s", async (_, file) => {
+    expect(await hideRecordingSecrets(file, PAGE)).toHaveLength(0);
+  });
 
-    expect(await hideRecordingSecrets(file)).toHaveLength(0);
+  // Made to keep the server busy: each of these took half a minute or more.
+  it.each([
+    [
+      "names many pages",
+      Array.from({ length: 200_000 }, (_, page) =>
+        meta(`https://client.test/?token=rolling-secret-${page}`),
+      ),
+    ],
+    [
+      "holds many short texts",
+      [
+        ...Array.from({ length: 300 }, (_, page) =>
+          meta(`https://client.test/?token=rolling-secret-${page}`),
+        ),
+        snapshot(Array.from({ length: 500_000 }, (_, id) => `text ${id}`)),
+      ],
+    ],
+    [
+      "repeats most of its secret",
+      [
+        meta(
+          `https://client.test/?token=${"a".repeat(30_000)}b${"a".repeat(30_000)}`,
+        ),
+        snapshot("a".repeat(10_000_000)),
+      ],
+    ],
+  ])("reads a file in time that %s", async (_, events) => {
+    expect(await hide(events)).not.toContain("rolling-secret");
   });
 });

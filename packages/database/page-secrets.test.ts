@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { createPrismaClient } from "./client";
 import { createFakeAdapter } from "./fake-adapter";
+import { Prisma } from "./generated/prisma/client";
 import { PAGE_TABLES } from "./page-secrets";
 
 const SECRET = "4f1a9c0be27d";
@@ -147,6 +148,26 @@ describe("a page secret saved before", () => {
     });
   }
 
+  test("is hidden however the row is asked for", async () => {
+    const db = createPrismaClient(
+      createFakeAdapter({ id: "f", feedbackId: "f", ...FEEDBACK }).adapter,
+    );
+    const rows = [
+      await db.feedback.findFirst({ omit: { id: true } }),
+      await db.feedback.updateManyAndReturn({
+        data: { status: "resolved" },
+        select: { comment: true },
+      }),
+      await db.feedbackComment.findFirst({
+        select: { feedback: { select: select(FEEDBACK_COLUMNS) } },
+      }),
+    ];
+    for (const row of rows.map((read) => JSON.stringify(read))) {
+      assert.match(row, /token=%5Bredacted%5D/);
+      assert.doesNotMatch(row, VISIBLE);
+    }
+  });
+
   test("is hidden in a conversation, its messages and a webhook", async () => {
     const stored = {
       startPageUrl: PAGE,
@@ -172,7 +193,7 @@ describe("a page secret saved before", () => {
 
 test("a row without a secret is written and read as it is", async () => {
   const plain = {
-    pageUrl: "https://shop.example/search?q=a%20b&code=A1#reviews",
+    pageUrl: "https://shop.example/search?q=a%20b&code=A1&specify#reviews",
     comment: "The token= field is empty",
     metadata: { nearbyText: "Total", n: 1.5, none: null },
     diagnosticTrail: { console: [], network: [{ url: "/a?id=1" }] },
@@ -187,10 +208,63 @@ test("a row without a secret is written and read as it is", async () => {
   assert.ok(written.includes(plain.comment));
   assert.ok(written.includes(JSON.stringify(plain.diagnosticTrail)));
 
+  const cleared = createFakeAdapter();
+  await createPrismaClient(cleared.adapter).feedback.updateMany({
+    data: { diagnosticTrail: Prisma.DbNull },
+  });
+  assert.equal(cleared.written[0], null);
+
   const row = await db.feedback.findFirst({
     select: select(Object.keys(plain)),
   });
   assert.deepEqual(toJson(row), plain);
+});
+
+test("what a person wrote keeps its words and its other links", async () => {
+  const words = {
+    pageUrl:
+      "https://app.example/login?auth=required&email=ana@shop.example&token=abc",
+    comment:
+      "A name is required, ask ana@shop.example or see https://docs.example/?token=abc",
+    metadata: { nearbyText: "required" },
+  };
+  const event = {
+    reviewer: { email: "ana@shop.example" },
+    data: { feedback: words },
+  };
+  const { adapter, written } = createFakeAdapter({ ...words, payload: event });
+  const db = createPrismaClient(adapter);
+  await db.feedback.create({
+    data: { ...words, projectId: "p", reviewerId: "r" },
+    select: { id: true },
+  });
+  assert.ok(written.includes(words.comment));
+
+  const row = await db.feedback.findFirst({
+    select: { comment: true, metadata: true },
+  });
+  assert.equal(row?.comment, words.comment);
+  assert.deepEqual(toJson(row?.metadata), words.metadata);
+  const saved = await db.webhookEvent.findFirst({ select: { payload: true } });
+  assert.deepEqual(toJson(saved?.payload), {
+    ...event,
+    data: {
+      feedback: {
+        ...words,
+        pageUrl:
+          "https://app.example/login?auth=%5Bredacted%5D&email=%5Bredacted%5D&token=%5Bredacted%5D",
+      },
+    },
+  });
+});
+
+test("the address of a page in an edited comment is hidden once the page's own is", async () => {
+  const db = createPrismaClient(
+    createFakeAdapter({ pageUrl: HIDDEN_PAGE, comment: `Fixed at ${PAGE}` })
+      .adapter,
+  );
+  const row = await db.feedback.findFirst({ select: { comment: true } });
+  assert.equal(row?.comment, `Fixed at ${HIDDEN_PAGE}`);
 });
 
 test("a value that is no address, or no text, is left alone", async () => {

@@ -4,9 +4,8 @@ import {
   rpcReplySchema,
 } from "@workspace/voice-protocol";
 import {
-  createAddressRedactor,
-  redactAddresses,
-  withoutPageSecrets,
+  createServerRedactor,
+  withoutSecretsInLog,
 } from "@workspace/widget-core";
 import { z } from "zod";
 
@@ -57,7 +56,7 @@ type PageClientInput = {
 
 export class PageClient {
   readonly #input: PageClientInput;
-  readonly #secrets = createAddressRedactor();
+  readonly #secrets = createServerRedactor();
 
   constructor(input: PageClientInput) {
     this.#input = input;
@@ -98,10 +97,7 @@ export class PageClient {
     for (const address of Object.values(pages.data?.data ?? {})) {
       this.#secrets.learn(address);
     }
-    return withoutPageSecrets(
-      withoutPageSecrets(answer, redactAddresses),
-      this.#secrets.redactor(),
-    );
+    return withoutSecretsInLog(answer, this.#secrets.redactor());
   }
 }
 

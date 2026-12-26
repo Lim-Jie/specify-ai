@@ -64,7 +64,9 @@ async function main() {
     return hidden < found ? 1 : 0;
   } catch (error) {
     console.error(
-      `\nStopped: ${describeError(error)}. What is listed as hidden stays hidden, and it is safe to run again.`,
+      `\nStopped: ${describeError(error)}. ` +
+        (apply ? "What is hidden stays hidden. " : "") +
+        "It is safe to run again.",
     );
     return 1;
   } finally {

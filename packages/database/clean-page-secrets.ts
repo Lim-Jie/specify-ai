@@ -1,11 +1,10 @@
-import { hideRow, PAGE_TABLES } from "./page-secrets";
+import { hideRow, PAGE_TABLES, type PageModel } from "./page-secrets";
 
 type Row = Record<string, unknown> & { id: string };
-type Model = keyof typeof PAGE_TABLES;
 
 /** What this uses of a client. */
 export type PageRows = Record<
-  Model,
+  PageModel,
   {
     findMany(args: Record<string, unknown>): Promise<Row[]>;
     updateMany(args: {
@@ -25,15 +24,21 @@ const COPIES = {
   slackMessage: "Slack",
 };
 
-const MODELS = Object.keys(PAGE_TABLES) as Model[];
-const WITH_UPDATED_AT: readonly Model[] = ["feedback", "voiceConversation"];
+const MODELS = Object.keys(PAGE_TABLES) as PageModel[];
 // A Diagnostic Trail may hold hundreds of kilobytes.
 const BATCH_SIZE = 100;
 
-const select = (columns: string[]) =>
-  Object.fromEntries(columns.map((column) => [column, true]));
+function selectColumns(model: PageModel) {
+  const { columns, page = "", pageOf, isDated } = PAGE_TABLES[model];
+  return {
+    id: true,
+    ...(isDated && { updatedAt: true }),
+    ...(pageOf && { [pageOf]: { select: { [page]: true } } }),
+    ...Object.fromEntries(Object.keys(columns).map((column) => [column, true])),
+  };
+}
 
-function readChanges(model: Model, row: Row) {
+function readChanges(model: PageModel, row: Row) {
   const safe = hideRow(PAGE_TABLES[model], row);
   return Object.entries(safe).filter(
     ([column, value]) => JSON.stringify(value) !== JSON.stringify(row[column]),
@@ -42,7 +47,7 @@ function readChanges(model: Model, row: Row) {
 
 /** Whether it was hidden: not when the row was edited or deleted meanwhile. */
 async function hideInRow(
-  { updateMany }: PageRows[Model],
+  { updateMany }: PageRows[PageModel],
   row: Row,
   changes: [string, unknown][],
 ) {
@@ -100,17 +105,13 @@ export async function cleanPageSecrets(
 ) {
   const total = { checked: 0, found: 0, hidden: 0 };
   for (const model of MODELS) {
-    const columns = [
-      "id",
-      ...(WITH_UPDATED_AT.includes(model) ? ["updatedAt"] : []),
-      ...Object.keys(PAGE_TABLES[model].columns),
-    ];
+    const select = selectColumns(model);
     const count = { checked: 0, found: 0, hidden: 0 };
     let after: string | undefined;
     report(`${model}:`);
     for (;;) {
       const batch = await rows[model].findMany({
-        select: select(columns),
+        select,
         orderBy: { id: "asc" },
         take: batchSize,
         ...(after !== undefined && { where: { id: { gt: after } } }),

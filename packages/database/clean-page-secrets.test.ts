@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { cleanPageSecrets, type PageRows } from "./clean-page-secrets";
-import { PAGE_TABLES } from "./page-secrets";
+import { PAGE_TABLES, type PageModel } from "./page-secrets";
 
 type Row = Record<string, unknown> & { id: string };
-type Tables = Partial<Record<keyof typeof PAGE_TABLES, Row[]>>;
+type Tables = Partial<Record<PageModel, Row[]>>;
 
 const SECRET = "4f1a9c0be27d";
 const PAGE = `https://app.example/reset?token=${SECRET}`;
 const HIDDEN_PAGE = "https://app.example/reset?token=%5Bredacted%5D";
+// Of another page: its author wrote it, and it stays.
+const LINK = "See https://docs.example/start?token=abc";
 const SAVED_AT = new Date("2026-03-01T10:00:00.000Z");
 
 function feedback(id: string, values: Record<string, unknown> = {}): Row {
@@ -96,6 +98,14 @@ function oldTables(): Required<Tables> {
       }),
       feedback("f5", { pageUrl: HIDDEN_PAGE }),
     ],
+    feedbackComment: [
+      {
+        id: "r1",
+        body: `Still at ${PAGE}`,
+        feedback: { pageUrl: HIDDEN_PAGE },
+      },
+      { id: "r2", body: LINK, feedback: { pageUrl: null } },
+    ],
     voiceConversation: [{ id: "c1", updatedAt: SAVED_AT, startPageUrl: PAGE }],
     voiceMessage: [{ id: "m1", text: `Opened ${PAGE}`, pageUrl: null }],
     webhookEvent: [
@@ -113,7 +123,7 @@ describe("cleanPageSecrets", () => {
 
     const { total, output } = await run(rows, false);
 
-    assert.deepEqual(total, { checked: 10, found: 6, hidden: 0 });
+    assert.deepEqual(total, { checked: 12, found: 7, hidden: 0 });
     assert.equal(calls.writes, 0);
     assert.deepEqual(tables, oldTables());
     assert.match(
@@ -121,6 +131,8 @@ describe("cleanPageSecrets", () => {
       /^ {2}f2 {2}comment, pageUrl {2}\(also in: Recording, GitHub\)$/m,
     );
     assert.match(output, /^ {2}f4 {2}diagnosticTrail$/m);
+    // A reply may repeat the secret of a page that is hidden after it.
+    assert.match(output, /feedbackComment:.*\nfeedback:/s);
     assert.match(output, /^ {2}5 checked, 2 with a secret$/m);
     assert.doesNotMatch(output, /https?:|app\.example|4f1a9c0be27d|abc/);
   });
@@ -131,8 +143,12 @@ describe("cleanPageSecrets", () => {
 
     const { total, output } = await run(rows, true);
 
-    assert.deepEqual(total, { checked: 10, found: 6, hidden: 6 });
+    assert.deepEqual(total, { checked: 12, found: 7, hidden: 7 });
     assert.doesNotMatch(JSON.stringify(tables), /4f1a9c0be27d|jwt=abc/);
+    assert.deepEqual(
+      tables.feedbackComment.map(({ body }) => body),
+      [`Still at ${HIDDEN_PAGE}`, LINK],
+    );
     assert.equal(tables.feedback[1]!.comment, `See ${HIDDEN_PAGE}`);
     assert.equal(tables.feedback[1]!.updatedAt, SAVED_AT);
     assert.match(output, /^ {2}5 checked, 2 with a secret, 2 hidden$/m);
@@ -140,7 +156,7 @@ describe("cleanPageSecrets", () => {
 
     const writes = calls.writes;
     const again = await run(rows, true);
-    assert.deepEqual(again.total, { checked: 10, found: 0, hidden: 0 });
+    assert.deepEqual(again.total, { checked: 12, found: 0, hidden: 0 });
     assert.equal(calls.writes, writes);
   });
 
@@ -156,21 +172,29 @@ describe("cleanPageSecrets", () => {
     }
   });
 
-  test("leaves a row alone that was edited after it was read", async () => {
-    const tables = {
-      feedback: [feedback("f1", { pageUrl: PAGE, comment: `See ${PAGE}` })],
-    };
-    const { rows } = createRows(tables);
-    const { updateMany } = rows.feedback;
-    rows.feedback.updateMany = (args) => {
-      tables.feedback[0]!.comment = `Fixed, see ${PAGE}`;
-      return updateMany(args);
-    };
+  for (const [name, change] of Object.entries({
+    "in what it hides": { comment: `Fixed, see ${PAGE}` },
+    // As a Member's change of the status, which the hidden columns do not show.
+    elsewhere: { updatedAt: new Date("2026-03-02T10:00:00.000Z") },
+  })) {
+    test(`leaves a row alone that was changed ${name} meanwhile`, async () => {
+      const tables = {
+        feedback: [feedback("f1", { pageUrl: PAGE, comment: `See ${PAGE}` })],
+      };
+      const { rows } = createRows(tables);
+      const { updateMany } = rows.feedback;
+      rows.feedback.updateMany = (args) => {
+        Object.assign(tables.feedback[0]!, change);
+        return updateMany(args);
+      };
 
-    const { total, output } = await run(rows, true);
+      const { total, output } = await run(rows, true);
 
-    assert.deepEqual(total, { checked: 1, found: 1, hidden: 0 });
-    assert.equal(tables.feedback[0]!.comment, `Fixed, see ${PAGE}`);
-    assert.match(output, /f1 {2}comment, pageUrl {2}changed meanwhile/);
-  });
+      assert.deepEqual(total, { checked: 1, found: 1, hidden: 0 });
+      assert.deepEqual(tables.feedback, [
+        feedback("f1", { pageUrl: PAGE, comment: `See ${PAGE}`, ...change }),
+      ]);
+      assert.match(output, /f1 {2}comment, pageUrl {2}changed meanwhile/);
+    });
+  }
 });

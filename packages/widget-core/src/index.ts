@@ -62,16 +62,21 @@ export type {
 } from "./diagnostics/recorder.js";
 export {
   isSensitiveParam,
-  REDACTED,
   redactAddresses,
   redactUrl,
 } from "./diagnostics/redact.js";
 export {
-  createAddressRedactor,
   createPageRedactor,
   withoutPageSecrets,
 } from "./diagnostics/page-redactor.js";
 export type { PageRedactor } from "./diagnostics/page-redactor.js";
+export {
+  createServerRedactor,
+  holdsSecret,
+  isSecretInWords,
+  withoutSecretsInLog,
+  withoutSecretsInWords,
+} from "./diagnostics/server-redactor.js";
 
 export { normalizeCustomMetadata } from "./custom-metadata.js";
 export type {

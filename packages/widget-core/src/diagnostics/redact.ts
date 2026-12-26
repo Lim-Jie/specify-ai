@@ -107,16 +107,28 @@ export function redactUrl(rawUrl: string): string {
   return hideSecrets(rawUrl);
 }
 
-// An address ends at a space, a quote or a bracket, and at the backslash that
-// escapes one inside JSON.
-const RUN_OF_TEXT = /[^\s"'`<>\\]+/g;
+// An address ends at a space, a quote or an angle bracket, and at the backslash
+// that escapes one inside JSON. There, `\u0026` is its `&`.
+const RUN_OF_TEXT = /(?:\\u0026|[^\s"'`<>\\])+/g;
+const ESCAPED_AND = /(\\u0026|&amp;)/;
+// What a sentence puts after an address, and an address seldom ends with.
+const AFTER_ADDRESS = ".,;:!)";
 
 /**
  * The text with the secrets of each address in it hidden, whole or relative, as
- * in `/reset?token=…`.
+ * in `/reset?token=…`. `isMeant` picks the addresses, each of them by default.
  */
-export function redactAddresses(text: string): string {
-  return text.replace(RUN_OF_TEXT, (run) =>
-    /[?#]/.test(run) ? redactUrl(run) : run,
-  );
+export function redactAddresses(
+  text: string,
+  isMeant: (address: string) => boolean = () => true,
+): string {
+  return text.replace(RUN_OF_TEXT, (run) => {
+    if (!/[?#]/.test(run)) return run;
+    let end = run.length;
+    while (AFTER_ADDRESS.includes(run.charAt(end - 1))) end -= 1;
+    const address = run.slice(0, end);
+    if (!isMeant(address)) return run;
+    const safe = address.split(ESCAPED_AND).map(redactUrl).join("");
+    return safe + run.slice(end);
+  });
 }
