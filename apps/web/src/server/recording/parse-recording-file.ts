@@ -26,7 +26,7 @@ const MAX_ADDRESSES_LENGTH = 5_000_000;
 
 const readSite = (address: string) => /^\w+:\/\/[^/?#]*/.exec(address)?.[0];
 // Of the same site too: `/reset?token=…`, but neither `//other.site` nor `data:`.
-const isRelative = (address: string) => /^(?!\/\/)[^:?#]*[?#]/.test(address);
+const isRelative = (address: string) => /^(?!\/\/)[^:?#]*[/?#]/.test(address);
 
 function readPages(events: unknown, pageUrl?: string) {
   const pages = new Set<string>();

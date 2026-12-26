@@ -30,32 +30,41 @@ const replaceEach: Replacer = (known) => {
   };
 };
 
+/** Says which values are the secret wherever they stand. */
+type IsAlone = (value: string) => boolean;
+
 /**
  * Hides the secrets of the addresses it was told of, in whatever repeats them.
  * It remembers the latest ones.
  */
 export function createAddressRedactor(replacer = replaceEach) {
-  // A query or a fragment as a whole. A short secret is found there only: alone
-  // it could be any word of the page.
+  // A path, a query or a fragment as a whole. A short secret is found there
+  // only: alone it could be any word of the page.
   const parts = new Map<string, string>();
   const values = new Map<string, string>();
   // Built when it is asked for: a caller may learn many addresses in a row.
   let redact: PageRedactor | null = null;
 
+  /** The address with its secrets hidden, each of which is remembered. */
+  function hide(address: string, isAlone: IsAlone = () => true) {
+    return hideSecrets(address, (raw, value) => {
+      if (value.length < LEAST_SECRET_LENGTH || value === REDACTED) return;
+      if (!isAlone(value)) return;
+      for (const form of [raw, value]) {
+        remember(values, form, REDACTED);
+        remember(values, insideJson(form), REDACTED);
+        remember(values, encodeURIComponent(form), REDACTED);
+      }
+      redact = null;
+    });
+  }
+
   return {
-    /** `isAlone` says which values are the secret wherever they stand. */
-    learn(address: string, isAlone: (value: string) => boolean = () => true) {
-      for (const part of [/\?[^#]*/, /#.*/s]) {
+    hide,
+    learn(address: string, isAlone?: IsAlone) {
+      for (const part of [/^[^?#]*/, /\?[^#]*/, /#.*/s]) {
         const [text = ""] = part.exec(address) ?? [];
-        const safe = hideSecrets(text, (raw, value) => {
-          if (value.length < LEAST_SECRET_LENGTH || value === REDACTED) return;
-          if (!isAlone(value)) return;
-          for (const form of [raw, value]) {
-            remember(values, form, REDACTED);
-            remember(values, insideJson(form), REDACTED);
-            remember(values, encodeURIComponent(form), REDACTED);
-          }
-        });
+        const safe = hide(text, isAlone);
         if (safe === text) continue;
         remember(parts, text, safe);
         remember(parts, insideJson(text), insideJson(safe));
@@ -64,8 +73,33 @@ export function createAddressRedactor(replacer = replaceEach) {
     },
     /** Null while no address had a secret. */
     redactor: () =>
-      parts.size > 0 ? (redact ??= replacer([...parts, ...values])) : null,
+      parts.size + values.size > 0
+        ? (redact ??= replacer([...parts, ...values]))
+        : null,
   };
+}
+
+/**
+ * Calls `onChange` at each address a window has without a page load, so one that
+ * is there for a moment only is not missed.
+ */
+function watchAddress(view: Window, onChange: () => void) {
+  // Not in every browser yet.
+  const { navigation } = view as Window & { navigation?: EventTarget };
+  if (navigation) {
+    navigation.addEventListener("currententrychange", onChange);
+    return;
+  }
+  const { history } = view;
+  for (const name of ["pushState", "replaceState"] as const) {
+    const original = history[name];
+    history[name] = (...args) => {
+      // Before it too: a sign-in sets its fragment without the history.
+      onChange();
+      original.apply(history, args);
+      onChange();
+    };
+  }
 }
 
 /**
@@ -74,20 +108,38 @@ export function createAddressRedactor(replacer = replaceEach) {
  * request that reports the visit, an error that names the page. The function
  * it returns reads the address of a window anew, remembers its latest secrets
  * and those it was loaded with, and answers null while there has been none.
+ * From its first call on it also learns the addresses between two calls.
  */
-export function createPageRedactor() {
+export function createPageRedactor(isAlone?: IsAlone) {
   const { learn, redactor } = createAddressRedactor();
-  let knownHref: string | undefined;
+  const knownHrefs = new WeakMap<Window, string>();
+  const watched = new WeakSet<History>();
+
+  function read(view: Window) {
+    const { href } = view.location;
+    if (href === knownHrefs.get(view)) return;
+    knownHrefs.set(view, href);
+    // The site may have taken the secret off its address before we started. And
+    // it may have put a `performance` of its own in place, which must not stop us.
+    const performance: Partial<Performance> = view.performance;
+    const [load] = performance.getEntriesByType?.("navigation") ?? [];
+    if (load) learn(load.name, isAlone);
+    learn(href, isAlone);
+  }
 
   return (view: Window = window) => {
-    const { href } = view.location;
-    if (href !== knownHref) {
-      knownHref = href;
-      // The site may have taken the secret off its address before we started.
-      const [load] = view.performance.getEntriesByType("navigation");
-      if (load) learn(load.name);
-      learn(href);
+    // A frame has the same window for each page, and another history.
+    if (!watched.has(view.history)) {
+      watched.add(view.history);
+      watchAddress(view, () => {
+        try {
+          read(view);
+        } catch {
+          // Never in the way of the site's own navigation.
+        }
+      });
     }
+    read(view);
     return redactor();
   };
 }

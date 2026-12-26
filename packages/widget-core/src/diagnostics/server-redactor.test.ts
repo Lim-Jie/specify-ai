@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { isSecretInWords } from "./redact.js";
 import {
   createServerRedactor,
   holdsSecret,
-  isSecretInWords,
   mapTexts,
   withoutSecretsInLog,
   withoutSecretsInWords,
@@ -29,28 +29,6 @@ describe("holdsSecret", () => {
     expect(holdsSecret("https://app.example/reset?step=1#redacted")).toBe(
       false,
     );
-  });
-});
-
-describe("isSecretInWords", () => {
-  it.each([
-    "4f1a9c0be27d",
-    "48210573",
-    "SKU-10234",
-    "p@ssw0rd!",
-    "aGVsbG9Xb3JsZA",
-  ])("takes %s for the secret", (value) => {
-    expect(isSecretInWords(value)).toBe(true);
-  });
-
-  it.each([
-    "required",
-    "Required",
-    "password",
-    "resetPassword",
-    "ana@shop.example",
-  ])("leaves %s to the person who wrote it", (value) => {
-    expect(isSecretInWords(value)).toBe(false);
   });
 });
 
@@ -90,6 +68,17 @@ describe("mapTexts", () => {
       Array.from({ length: 50_000 }, (_, i) => [`name ${i}`, "a"]),
     );
     expect(Object.values(mapTexts(many, () => "x"))[49_999]).toBe("x");
+  });
+
+  it("maps the names of an object too when it is told how", () => {
+    const value = { a: [{ b: "c" }], d: 1 };
+    const map = {
+      text: (text: string) => `${text}!`,
+      name: (name: string) => name.toUpperCase(),
+    };
+    expect(mapTexts(value, map)).toEqual({ A: [{ B: "c!" }], D: 1 });
+    const name = (text: string) => text;
+    expect(mapTexts(value, { text: name, name })).toBe(value);
   });
 
   it("gives the value itself back when no text changes", () => {
@@ -205,6 +194,27 @@ describe("withoutSecretsInWords", () => {
         page,
       ),
     ).toBe("Try /reset?password=%5Bredacted%5D and [redacted]");
+  });
+
+  it("hides the secret in the names of a value", () => {
+    const value = { "4f1a9c0be27d": { step: 2 }, "/reset?token=abc": true };
+    expect(withoutSecretsInWords(value, PAGE)).toEqual({
+      "[redacted]": { step: 2 },
+      "/reset?token=%5Bredacted%5D": true,
+    });
+  });
+
+  it.each([
+    "https://app.example/invite/4f1a9c0be27d",
+    "https://app.example/invite/%5Bredacted%5D",
+  ])("hides the path of the page %s, whole or hidden", (page) => {
+    const text =
+      "See https://app.example/invite/4f1a9c0be27d, or /invite/4f1a9c0be27d#top";
+    expect(decodeURIComponent(withoutSecretsInWords(text, page))).toBe(
+      "See https://app.example/invite/[redacted], or /invite/[redacted]#top",
+    );
+    const other = "See https://other.example/invite/c81e728d9d4c";
+    expect(withoutSecretsInWords(other, page)).toBe(other);
   });
 
   it.each([

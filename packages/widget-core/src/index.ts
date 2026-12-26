@@ -62,6 +62,7 @@ export type {
   DiagnosticsRecorderOptions,
 } from "./diagnostics/recorder.js";
 export {
+  isSecretInWords,
   isSensitiveParam,
   redactAddresses,
   redactUrl,
@@ -74,7 +75,6 @@ export type { PageRedactor } from "./diagnostics/page-redactor.js";
 export {
   createServerRedactor,
   holdsSecret,
-  isSecretInWords,
   mapTexts,
   withoutSecretsInLog,
   withoutSecretsInWords,

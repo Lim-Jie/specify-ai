@@ -309,6 +309,33 @@ export const DIAGNOSTICS_REDACT_BY_VALUE_PARAMS = [
   "invitation",
 ];
 export const DIAGNOSTICS_REDACT_BY_VALUE_ENDINGS = ["key", "ticket"];
+// What the path of a one-time link calls it, as in `/invite/<secret>`. The value
+// decides here too: `/reset/done` is a page of its own.
+export const REDACT_PATH_NAMES = [
+  "join",
+  "magic",
+  "recover",
+  "confirmemail",
+  "verifyemail",
+  "emaillogin",
+];
+export const REDACT_PATH_ENDINGS = [
+  ...DIAGNOSTICS_REDACT_ENDINGS,
+  "reset",
+  "recovery",
+  "verify",
+  "verification",
+  "confirm",
+  "confirmation",
+  "activate",
+  "activation",
+  "invite",
+  "invites",
+  "invitation",
+  "invitations",
+  "magiclink",
+  "unsubscribe",
+];
 
 /** Custom metadata keeps at most 50 keys; later keys are dropped in declared order. */
 export const CUSTOM_METADATA_MAX_KEYS = 50;

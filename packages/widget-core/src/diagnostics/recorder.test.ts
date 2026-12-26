@@ -14,6 +14,7 @@ function stubWindow(href = "https://shop.example/cart") {
     "window",
     Object.assign(Object.create(globalThis) as object, {
       location: { href },
+      history: { pushState: vi.fn(), replaceState: vi.fn() },
       addEventListener: events.addEventListener.bind(events),
       removeEventListener: events.removeEventListener.bind(events),
     }),

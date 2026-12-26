@@ -166,6 +166,8 @@ export function createDiagnosticsRecorder(
   function start() {
     if (started || typeof window === "undefined") return;
     started = true;
+    // From here on it knows each address the page has.
+    pageRedactor();
 
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);

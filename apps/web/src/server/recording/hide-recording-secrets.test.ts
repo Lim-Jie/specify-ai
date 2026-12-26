@@ -59,6 +59,24 @@ describe("hideRecordingSecrets", () => {
     expect(events).toContain("https://other.test/?token=other-secret-3");
   });
 
+  it("hides them in the path of a page and of its links", async () => {
+    const link = (href: string) => ({
+      type: 3,
+      data: { attributes: { href } },
+    });
+    const events = await hide([
+      meta("https://client.test/invite/c4ca4238a0b923820dcc"),
+      link("https://client.test/reset/eccbc87e4b5ce2fe2830"),
+      link("/activate/a87ff679a2f3e71d9181"),
+      snapshot("c4ca4238a0b923820dcc", "eccbc87e4b5ce2fe2830"),
+      link("https://client.test/orders/8f14e45fceea167a5a36"),
+    ]);
+
+    expect(events).toContain("https://client.test/invite/%5Bredacted%5D");
+    expect(events).not.toMatch(/c4ca4238|eccbc87e|a87ff679/);
+    expect(events).toContain("/orders/8f14e45fceea167a5a36");
+  });
+
   it("hides them however the file writes its JSON", async () => {
     const link =
       '{"type":3,"data":{"href":"https:\\/\\/client.test\\/?token=abc"}}';
