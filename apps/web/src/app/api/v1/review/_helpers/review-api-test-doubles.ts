@@ -247,6 +247,7 @@ export const reviewApiPrisma = {
   },
   feedback: {
     findFirst: findFirstIn(() => reviewApiTables.feedbacks),
+    findUnique: findFirstIn(() => reviewApiTables.feedbacks),
     findMany: findManyIn(() => reviewApiTables.feedbacks),
     count: vi.fn(),
     create: createFeedback,

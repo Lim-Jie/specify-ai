@@ -1,10 +1,13 @@
 import { FeedbackStatusEnum } from "@/app/_domains/feedback";
 import { prisma } from "@workspace/db";
+import { withoutSecretsInWords } from "@workspace/widget-core";
 import { rethrowAsDecided } from "../_helpers/feedback-decided-error";
 
 type UpdateFeedbackCommentInput = {
   feedbackId: string;
   comment: string;
+  /** The page of the Feedback, whose secret the comment may repeat. */
+  pageUrl: string | null;
 };
 
 /**
@@ -15,11 +18,12 @@ type UpdateFeedbackCommentInput = {
 export async function updateFeedbackComment({
   feedbackId,
   comment,
+  pageUrl,
 }: UpdateFeedbackCommentInput) {
   const updated = await prisma.feedback
     .update({
       where: { id: feedbackId, status: FeedbackStatusEnum.enum.new },
-      data: { comment },
+      data: { comment: withoutSecretsInWords(comment, pageUrl) },
     })
     .catch(rethrowAsDecided);
 

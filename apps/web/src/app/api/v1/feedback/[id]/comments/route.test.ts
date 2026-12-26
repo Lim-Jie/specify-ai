@@ -143,6 +143,22 @@ describe("POST /api/v1/feedback/:id/comments", () => {
     });
   });
 
+  it("hides the secret of the Feedback's page in the comment", async () => {
+    widgetApiPrisma.feedback.findUnique.mockResolvedValue({
+      pageUrl: "https://client.test/invite?token=%5Bredacted%5D",
+    });
+
+    await post({ body: "Still at https://client.test/invite?token=abc." });
+
+    expect(widgetApiPrisma.feedbackComment.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          body: "Still at https://client.test/invite?token=%5Bredacted%5D.",
+        }),
+      }),
+    );
+  });
+
   it("takes a comment once the team has decided, unlike an edit", async () => {
     widgetApiPrisma.feedback.findFirst.mockResolvedValue(
       feedbackRow({ status: "rejected" }),

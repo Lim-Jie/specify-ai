@@ -277,6 +277,25 @@ describe("PUT /api/v1/feedback/:id", () => {
     });
   });
 
+  it("hides the secret of the Feedback's page in the edited comment", async () => {
+    widgetApiPrisma.feedback.findFirst.mockResolvedValue(
+      feedbackRow({
+        pageUrl: "https://client.test/invite?token=%5Bredacted%5D",
+      }),
+    );
+    const comment = "Fixed at https://client.test/invite?token=abc";
+
+    await PUT(editRequest(JSON.stringify({ comment })), routeParams);
+
+    expect(widgetApiPrisma.feedback.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          comment: "Fixed at https://client.test/invite?token=%5Bredacted%5D",
+        },
+      }),
+    );
+  });
+
   it("ignores Custom metadata sent alongside the comment", async () => {
     const response = await PUT(
       editRequest(
