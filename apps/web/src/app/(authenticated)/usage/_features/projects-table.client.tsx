@@ -43,10 +43,10 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
               <Button
                 variant="link"
                 className="h-auto p-0 font-medium"
-                // The voice assistant's usage comes from its conversations.
+                // Users shows what each one cost, and the latest conversations.
                 onClick={() => {
                   setActiveProject(project.id);
-                  router.push("/conversations");
+                  router.push("/users");
                 }}
               >
                 {project.name}

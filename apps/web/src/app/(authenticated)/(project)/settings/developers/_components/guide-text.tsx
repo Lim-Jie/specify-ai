@@ -2,16 +2,26 @@
 export const GUIDE_LINK =
   "text-foreground underline decoration-foreground/40 underline-offset-4 hover:decoration-foreground";
 
+/** Puts what is not a step in the column beside the names of a guide. */
+export const GUIDE_COLUMN = "max-w-3xl lg:ml-[calc((100%+2rem)/3)]";
+
 type GuideSectionProps = {
   title: string;
   children: React.ReactNode;
 };
 
-/** One part of a guide, such as setting up a server or adding Specify to a site. */
+/**
+ * One part of a guide, such as setting up a server or adding Specify to a site.
+ * Its name stays at the top of the window until the next one takes its place,
+ * so nothing around it may set `overflow`.
+ */
 export function GuideSection({ title, children }: GuideSectionProps) {
   return (
-    <section className="flex flex-col gap-6">
-      <h2 className="text-lg font-semibold">{title}</h2>
+    // Beside the name comes what is not a step: the names of steps need its column.
+    <section className="flex flex-col gap-6 lg:[&>h2+:not(ol)]:-mt-17">
+      <h2 className="sticky top-0 z-20 bg-background py-2 text-xl font-bold lg:w-1/3 lg:pt-4 lg:pb-3">
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -35,16 +45,22 @@ type GuideStepProps = {
   children?: React.ReactNode;
 };
 
+/** One step, whose name stays under that of its section while it is on screen. */
 export function GuideStep({ title, sentence, children }: GuideStepProps) {
   return (
-    <li className="[counter-increment:step]">
-      <h3 className="flex items-center gap-3 text-base font-medium before:flex before:size-7 before:shrink-0 before:items-center before:justify-center before:rounded-full before:border before:text-xs before:tabular-nums before:content-[counter(step)]">
-        {title}
-      </h3>
-      <div className="mt-2 flex flex-col gap-3 sm:pl-10">
+    <li className="[counter-increment:step] lg:grid lg:grid-cols-3 lg:gap-8">
+      {/* Below lg this box is not there, so the name can stick for the whole step. */}
+      <div className="contents lg:sticky lg:top-14 lg:block lg:self-start">
+        <h3 className="sticky top-11 z-10 flex items-center gap-3 bg-background py-2 text-base font-medium before:flex before:size-7 before:shrink-0 before:items-center before:justify-center before:rounded-full before:border before:text-xs before:tabular-nums before:content-[counter(step)] lg:static lg:py-0">
+          {title}
+        </h3>
         {sentence && (
-          <p className="text-sm text-muted-foreground">{sentence}</p>
+          <p className="text-sm text-muted-foreground sm:pl-10 lg:mt-1">
+            {sentence}
+          </p>
         )}
+      </div>
+      <div className="mt-3 flex max-w-3xl flex-col gap-3 sm:pl-10 lg:col-span-2 lg:mt-0 lg:pl-0">
         {children}
       </div>
     </li>

@@ -90,6 +90,16 @@ describe("listFeedback", () => {
     ).rejects.toThrow(new ForbiddenError("Access denied."));
   });
 
+  it("narrows the list to one Feedback, still inside the project", async () => {
+    const db = fakeDb({ organizationId: "org_1" }, { id: "member_1" });
+    await listFeedback({ ...input, feedbackId: "page_feedback" }, db);
+    expect(db.feedback.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { projectId: "project_1", id: "page_feedback" },
+      }),
+    );
+  });
+
   it("carries the Video, its points and the frame selection on a video Feedback", async () => {
     const [video] = await listFeedback(
       input,

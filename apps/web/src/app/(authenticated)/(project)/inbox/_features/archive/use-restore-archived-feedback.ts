@@ -16,7 +16,8 @@ export function useRestoreArchivedFeedback({
   const queryClient = useQueryClient();
 
   // A restored Feedback leaves the Archive and lands in the board as New, so
-  // the board list and the sidebar badge refresh along with the archive table.
+  // the board list, the Tickets page and the sidebar badge refresh along with
+  // the archive table.
   const invalidateAfterRestore = () =>
     Promise.all([
       queryClient.invalidateQueries({
@@ -26,6 +27,11 @@ export function useRestoreArchivedFeedback({
       }),
       queryClient.invalidateQueries({
         queryKey: trpc.authenticated.projects.feedback.list.queryKey({
+          projectId,
+        }),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: trpc.authenticated.projects.feedback.listTickets.queryKey({
           projectId,
         }),
       }),

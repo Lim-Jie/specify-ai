@@ -5,7 +5,7 @@ import {
 } from "../_helpers/request-type";
 import { FeedbackChip } from "./feedback-chip";
 
-const REQUEST_TYPE_ICONS = {
+export const REQUEST_TYPE_ICONS = {
   frontend: Monitor,
   backend: Server,
   both: Layers,

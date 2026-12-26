@@ -21,7 +21,7 @@ It opens on a tab with the dashboard address, a login, the address of a demo sho
 
 ## Set it up
 
-Specify runs three ways, and the dashboard has a guide for each under **Developer docs**.
+Specify runs three ways, and the dashboard has a guide for each under **Settings > Developer docs**.
 
 - **Cloud.** Use the hosted dashboard. Each organization saves its own Anthropic API key in **Account settings**.
 - **Self-hosted.** Copy `.env.docker.example` to `.env`, fill it in and run `docker compose up -d --build`. Serve ports 3000 and 7880 over HTTPS through a reverse proxy, answer 404 for `/api/internal` there, and open 7881/tcp and 7882/udp for the audio. Keep 8288 closed: it has no login. Each organization saves its own API key in Account settings, or `ANTHROPIC_API_KEY` in `.env` serves every organization without one, billed to you.
