@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function Page() {
-  redirect("/developers/cloud");
+  redirect("/settings/developers/cloud");
 }

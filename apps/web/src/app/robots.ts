@@ -25,6 +25,7 @@ const PRIVATE_ROUTES = [
   "/onboarding",
   "/home",
   "/inbox",
+  "/tickets",
   "/users",
   "/conversations",
   "/console",

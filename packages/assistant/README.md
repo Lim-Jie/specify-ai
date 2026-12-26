@@ -127,7 +127,7 @@ The value of a field is never recorded, and the assistant never reads it. A scre
 
 ## Content security policy
 
-If your site sets one, allow your dashboard in `script-src`, `connect-src` and `img-src`, your voice server in `connect-src`, and `'self'` in `frame-src` and `frame-ancestors`: the assistant opens its own copy of the page in a frame. The guide in your dashboard, under **Developer docs**, writes the full list for you.
+If your site sets one, allow your dashboard in `script-src`, `connect-src` and `img-src`, your voice server in `connect-src`, and `'self'` in `frame-src` and `frame-ancestors`: the assistant opens its own copy of the page in a frame. The guide in your dashboard, under **Settings > Developer docs**, writes the full list for you.
 
 ## Options
 
