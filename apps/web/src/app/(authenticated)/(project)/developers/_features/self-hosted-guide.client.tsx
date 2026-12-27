@@ -82,7 +82,9 @@ export function SelfHostedGuide({
                   description: (
                     <>
                       Serve ports <Code>3000</Code> and <Code>7880</Code> over
-                      HTTPS, and answer 404 for <Code>/api/internal</Code>.
+                      HTTPS, and answer 404 for <Code>/api/internal</Code>. Set{" "}
+                      <Code>X-Real-IP</Code> and <Code>X-Forwarded-For</Code> to
+                      the visitor&apos;s address: rate limits count by it.
                     </>
                   ),
                 },

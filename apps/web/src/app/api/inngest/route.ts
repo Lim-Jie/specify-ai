@@ -38,12 +38,16 @@ import { notifyWebhookEndpointDisabled } from "@/app/_domains/webhooks/_services
 import { requestStatusChangeEmail } from "@/app/_domains/status-email/_services/request-status-change-email.inngest";
 import { requestPendingStatusEmails } from "@/app/_domains/status-email/_services/request-pending-status-emails.inngest";
 import { notifyStatusChange } from "@/app/_domains/status-email/_services/notify-status-change.inngest";
+import { withBodyLimit } from "@/server/http/with-body-limit";
 import { serve } from "inngest/next";
 
 // Required by v4 checkpointing: client maxRuntime ("50s") must sit below this.
 export const maxDuration = 60;
 
-export const { GET, POST, PUT } = serve({
+// Twice the 4 MiB that Inngest itself puts in one request to an app.
+const INNGEST_BODY_MAX_BYTES = 8 * 1024 * 1024;
+
+const handlers = serve({
   client: inngest,
   functions: [
     createGitHubIssue,
@@ -87,3 +91,7 @@ export const { GET, POST, PUT } = serve({
     requestPendingStatusEmails,
   ],
 });
+
+export const GET = handlers.GET;
+export const POST = withBodyLimit(handlers.POST, INNGEST_BODY_MAX_BYTES);
+export const PUT = withBodyLimit(handlers.PUT, INNGEST_BODY_MAX_BYTES);

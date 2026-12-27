@@ -9,6 +9,7 @@
 
 import { createHash, createHmac } from "crypto";
 import { NextRequest } from "next/server";
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const CLIENT_SECRET = "trello_client_secret_contract";
@@ -344,4 +345,21 @@ describe("POST /api/webhooks/trello", () => {
       ignored: "action:updateList",
     });
   });
+});
+
+describe("the size of a delivery", () => {
+  it.each(oversizedBodies(25 * 1024 * 1024))(
+    "refuses one above 25 MiB that %s, before its signature",
+    async (_case, oversized) => {
+      const response = await POST(
+        new NextRequest(CALLBACK_URL, { method: "POST", ...oversized() }),
+      );
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "The request is too large.",
+      });
+      expect(trelloWebhookPrisma.rateLimit.create).not.toHaveBeenCalled();
+    },
+  );
 });

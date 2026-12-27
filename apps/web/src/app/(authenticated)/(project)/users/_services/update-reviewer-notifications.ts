@@ -21,7 +21,7 @@ export async function updateReviewerNotifications(
     resendConfirmation,
     userId,
     ip,
-  }: UpdateReviewerNotificationsInput & { userId: string; ip: string | null },
+  }: UpdateReviewerNotificationsInput & { userId: string; ip: string },
   db: typeof prisma = prisma,
   { updateEmail }: Dependencies = { updateEmail: updateReviewerEmail },
 ) {

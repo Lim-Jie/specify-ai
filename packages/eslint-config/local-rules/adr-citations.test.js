@@ -70,6 +70,9 @@ const EXPECTED_CITATIONS = {
   // the empty list standing in for a failed read. No ADR to cite, so the
   // messages name the alternative instead.
   "no-restricted-patterns.js": [],
+  // A limit on what a stranger can send, not an architecture decision: the
+  // message names the readers that hold one.
+  "no-unbounded-body-read.js": [],
   "require-schema-conventions.js": ["0011"],
   // ADR-0011 governs the `_services/` layer and the server folder, and says
   // nothing about server actions: the `*.server.action.ts` convention is a

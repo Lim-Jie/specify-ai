@@ -2,15 +2,30 @@ import { isAllowedOrigin } from "@/app/_domains/project/_helpers/is-allowed-orig
 import { findProjectByPublicId } from "@/app/_domains/project/_services/find-project-by-public-id";
 import { findReviewerByToken } from "@/app/_domains/project/_services/find-reviewer-by-token";
 import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
+import {
+  FORM_ENVELOPE_MAX_BYTES,
+  readFormDataWithin,
+} from "@/server/http/read-body-within";
+import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { z } from "zod";
-import { readScreenshotField } from "./_helpers/read-screenshot-field";
+import { feedbackValidationErrorResponse } from "./_helpers/feedback-validation-error-response";
+import {
+  MAX_SCREENSHOT_BYTES,
+  readScreenshotField,
+} from "./_helpers/read-screenshot-field";
 import { createFeedback } from "./_services/create-feedback";
-import { CreateFeedbackSchema } from "./_services/create-feedback.schema";
+import {
+  CreateFeedbackSchema,
+  FEEDBACK_DATA_MAX_BYTES,
+} from "./_services/create-feedback.schema";
 import { createFeedbackScreenshot } from "@/app/_domains/feedback/_services/create-feedback-screenshot";
 import { getFeedbackCapacity } from "@/app/_domains/feedback/_services/get-feedback-capacity";
 import { listFeedbacks } from "./_services/list-feedbacks";
+
+// The two pictures of a suggestion, and the data beside them.
+const BODY_MAX_BYTES =
+  2 * MAX_SCREENSHOT_BYTES + FEEDBACK_DATA_MAX_BYTES + FORM_ENVELOPE_MAX_BYTES;
 
 // POST /api/v1/feedback — submit new feedback (multipart)
 export async function POST(req: NextRequest) {
@@ -56,16 +71,19 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let formData: FormData;
-  try {
-    formData = await req.formData();
-  } catch {
+  const body = await readFormDataWithin(req, BODY_MAX_BYTES);
+  if (body.failure === "too-large") return requestTooLargeResponse();
+  if (body.failure) {
     return NextResponse.json({ error: "Invalid form data" }, { status: 400 });
   }
+  const formData = body.value;
 
   const rawData = formData.get("data");
   if (typeof rawData !== "string") {
     return NextResponse.json({ error: "Missing data field" }, { status: 400 });
+  }
+  if (Buffer.byteLength(rawData) > FEEDBACK_DATA_MAX_BYTES) {
+    return requestTooLargeResponse();
   }
 
   let parsedJson: unknown;
@@ -80,10 +98,7 @@ export async function POST(req: NextRequest) {
 
   const parsed = CreateFeedbackSchema.safeParse(parsedJson);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", details: z.flattenError(parsed.error) },
-      { status: 422 },
-    );
+    return feedbackValidationErrorResponse(parsed.error);
   }
 
   const data = parsed.data;

@@ -10,6 +10,7 @@
  */
 
 import { FeedbackStatusEnum } from "@/app/_domains/feedback";
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockRateLimit,
@@ -557,5 +558,34 @@ describe("DELETE /api/v1/feedback/:id", () => {
 
     expect(response.status).toBe(204);
     expect(widgetApiPrisma.feedback.delete).toHaveBeenCalled();
+  });
+});
+
+describe("the size of PUT /api/v1/feedback/:id", () => {
+  it.each(oversizedBodies(1024 * 1024))(
+    "refuses a body above 1 MiB that %s",
+    async (_case, oversized) => {
+      const response = await PUT(
+        widgetRequest(ROUTE_URL, { method: "PUT", ...oversized() }),
+        routeParams,
+      );
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "The request is too large.",
+      });
+      expect(widgetApiPrisma.feedback.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it("edits a very long comment", async () => {
+    const comment = "a".repeat(1024 * 1024 - 100);
+
+    const response = await PUT(
+      editRequest(JSON.stringify({ comment })),
+      routeParams,
+    );
+
+    expect(response.status).toBe(200);
   });
 });

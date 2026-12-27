@@ -9,6 +9,11 @@ import { CreateVideoFeedbackSchema } from "@/app/_domains/feedback/_services/cre
 import { createFeedbackScreenshot } from "@/app/_domains/feedback/_services/create-feedback-screenshot";
 import { getFeedbackCapacity } from "@/app/_domains/feedback/_services/get-feedback-capacity";
 import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
+import {
+  FORM_ENVELOPE_MAX_BYTES,
+  JSON_BODY_MAX_BYTES,
+  readFormDataWithin,
+} from "@/server/http/read-body-within";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import {
@@ -18,6 +23,7 @@ import {
   reviewInvalidRequest,
   reviewLinkNotFound,
   reviewRateLimitResponse,
+  reviewRequestTooLarge,
   reviewReviewerRequired,
 } from "../../_helpers/review-error";
 import { createVideoFeedback } from "../../_services/create-video-feedback";
@@ -28,6 +34,9 @@ type RouteParams = { params: Promise<{ secret: string }> };
 
 const ALLOWED_SCREENSHOT_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_SCREENSHOT_BYTES = 5 * 1024 * 1024;
+// The Screenshot, and a `data` field that holds a comment and its anchor.
+const BODY_MAX_BYTES =
+  MAX_SCREENSHOT_BYTES + JSON_BODY_MAX_BYTES + FORM_ENVELOPE_MAX_BYTES;
 
 function invalidRequest(message: string) {
   return reviewError(message, "invalid_request", 400);
@@ -56,12 +65,17 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   const capacity = await getFeedbackCapacity(video.project.organizationId);
   if (!capacity.allowed) return reviewFeedbackLimitReached(capacity);
 
-  const formData = await req.formData().catch(() => null);
-  if (!formData) return invalidRequest("The form data is invalid.");
+  const body = await readFormDataWithin(req, BODY_MAX_BYTES);
+  if (body.failure === "too-large") return reviewRequestTooLarge();
+  if (body.failure) return invalidRequest("The form data is invalid.");
+  const formData = body.value;
 
   const rawData = formData.get("data");
   if (typeof rawData !== "string") {
     return invalidRequest("The data field is missing.");
+  }
+  if (Buffer.byteLength(rawData) > JSON_BODY_MAX_BYTES) {
+    return reviewRequestTooLarge();
   }
 
   let json: unknown;

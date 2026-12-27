@@ -10,6 +10,7 @@
 
 import { createHash, createHmac } from "crypto";
 import { NextRequest } from "next/server";
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const SIGNING_SECRET = "linear_signing_secret_characterization";
@@ -285,4 +286,21 @@ describe("POST /api/webhooks/linear", () => {
     await expect(response.json()).resolves.toEqual({ ok: true });
     expect(inngestSendDouble).not.toHaveBeenCalled();
   });
+});
+
+describe("the size of a delivery", () => {
+  it.each(oversizedBodies(25 * 1024 * 1024))(
+    "refuses one above 25 MiB that %s, before its signature",
+    async (_case, oversized) => {
+      const response = await POST(
+        new NextRequest(ROUTE_URL, { method: "POST", ...oversized() }),
+      );
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "The request is too large.",
+      });
+      expect(linearWebhookPrisma.rateLimit.create).not.toHaveBeenCalled();
+    },
+  );
 });

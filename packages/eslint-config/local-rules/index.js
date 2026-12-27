@@ -15,6 +15,7 @@ import { noQueryStatusBranchRule } from "./no-query-status-branch.js";
 import { noRawTailwindColorsRule } from "./no-raw-tailwind-colors.js";
 import { noRelativeTestMockRule } from "./no-relative-test-mock.js";
 import { noRestrictedPatternsRule } from "./no-restricted-patterns.js";
+import { noUnboundedBodyReadRule } from "./no-unbounded-body-read.js";
 import { requireInngestFunctionPlacementRule } from "./require-inngest-function-placement.js";
 import { requireNamedPropsTypeRule } from "./require-named-props-type.js";
 import { requireSchemaConventionsRule } from "./require-schema-conventions.js";
@@ -49,6 +50,7 @@ export const localRulesPlugin = {
     "no-raw-tailwind-colors": noRawTailwindColorsRule,
     "no-relative-test-mock": noRelativeTestMockRule,
     "no-restricted-patterns": noRestrictedPatternsRule,
+    "no-unbounded-body-read": noUnboundedBodyReadRule,
     "require-inngest-function-placement": requireInngestFunctionPlacementRule,
     "require-named-props-type": requireNamedPropsTypeRule,
     "require-schema-conventions": requireSchemaConventionsRule,

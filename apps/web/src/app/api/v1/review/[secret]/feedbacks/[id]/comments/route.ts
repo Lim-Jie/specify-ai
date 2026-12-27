@@ -2,10 +2,14 @@
 
 import { createFeedbackComment } from "@/app/_domains/feedback/_services/create-feedback-comment";
 import { CreateFeedbackCommentBodySchema } from "@/app/_domains/feedback/_services/create-feedback-comment.schema";
+import { readJsonWithin } from "@/server/http/read-body-within";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { resolveCommentWriter } from "../../../../_helpers/resolve-comment-writer";
-import { reviewInvalidRequest } from "../../../../_helpers/review-error";
+import {
+  reviewInvalidRequest,
+  reviewRequestTooLarge,
+} from "../../../../_helpers/review-error";
 
 type RouteParams = { params: Promise<{ secret: string; id: string }> };
 
@@ -20,9 +24,10 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   });
   if (writer.refusal) return writer.refusal;
 
-  const parsed = CreateFeedbackCommentBodySchema.safeParse(
-    await req.json().catch(() => null),
-  );
+  const body = await readJsonWithin(req);
+  if (body.failure === "too-large") return reviewRequestTooLarge();
+
+  const parsed = CreateFeedbackCommentBodySchema.safeParse(body.value);
   if (!parsed.success) return reviewInvalidRequest(parsed.error);
 
   const comment = await createFeedbackComment({

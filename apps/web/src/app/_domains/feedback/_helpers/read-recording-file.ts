@@ -1,5 +1,4 @@
-import { z } from "zod";
-
+import { isRecordingEvents } from "./recording-events";
 import {
   PAGE_SESSION_TAG,
   RECORDING_FORMAT_VERSIONS,
@@ -9,11 +8,6 @@ import type { RecordingPlayerEvent } from "./recording-player-protocol";
 
 // The dashboard's reader of a Recording file, run in the Member's browser
 // (ADR-0023): bytes in, the events to hand the player document out.
-
-// Only the fields every rrweb event carries; the replayer reads the rest.
-const RecordingEventsSchema = z.array(
-  z.looseObject({ type: z.number(), timestamp: z.number() }),
-);
 
 // rrweb's EventType value for a custom event.
 const CUSTOM = 5;
@@ -53,12 +47,13 @@ export async function readRecordingFile({
   } catch {
     return { readable: false, reason: "invalid-events" };
   }
-  const events = RecordingEventsSchema.safeParse(parsed);
-  if (!events.success) return { readable: false, reason: "invalid-events" };
+  if (!isRecordingEvents(parsed)) {
+    return { readable: false, reason: "invalid-events" };
+  }
 
   return {
     readable: true,
-    events: events.data.filter((event) => !isPageSessionMarker(event)),
+    events: parsed.filter((event) => !isPageSessionMarker(event)),
   };
 }
 
