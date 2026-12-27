@@ -27,10 +27,23 @@ export function getTimelineActorSide(actor: TimelineEntryActor) {
   return actor.kind === "reviewer" ? "Client" : "Team";
 }
 
-/** What a Status change entry says after its actor's name. */
-export function describeStatusChange(
-  previousStatus: FeedbackStatus,
-  newStatus: FeedbackStatus,
-) {
-  return `changed the status from ${getFeedbackStatusLabel(previousStatus)} to ${getFeedbackStatusLabel(newStatus)}.`;
+type TimelineEvent =
+  | { kind: "created" }
+  | { kind: "edited" }
+  | {
+      kind: "status";
+      previousStatus: FeedbackStatus;
+      newStatus: FeedbackStatus;
+    };
+
+/** What an entry that is no comment says after its actor's name. */
+export function describeTimelineEvent(event: TimelineEvent) {
+  switch (event.kind) {
+    case "created":
+      return "left this feedback.";
+    case "edited":
+      return "edited this item.";
+    case "status":
+      return `changed the status from ${getFeedbackStatusLabel(event.previousStatus)} to ${getFeedbackStatusLabel(event.newStatus)}.`;
+  }
 }

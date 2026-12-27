@@ -154,6 +154,8 @@ import { updateFeedbackStatus } from "./inbox/_services/update-feedback-status";
 import { UpdateFeedbackStatusSchema } from "./inbox/_services/update-feedback-status.schema";
 import { updateFeedbacksStatus } from "./inbox/_services/update-feedbacks-status";
 import { UpdateFeedbacksStatusSchema } from "./inbox/_services/update-feedbacks-status.schema";
+import { updateFeedbackText } from "./inbox/_services/update-feedback-text";
+import { UpdateFeedbackTextSchema } from "./inbox/_services/update-feedback-text.schema";
 import { getVoiceConversation } from "./conversations/[conversationId]/_services/get-voice-conversation";
 import { GetVoiceConversationSchema } from "./conversations/[conversationId]/_services/get-voice-conversation.schema";
 import { listVoiceConversations } from "./conversations/_services/list-voice-conversations";
@@ -528,6 +530,17 @@ export const projectsRouter = router({
         updateFeedbackRequestType({
           feedbackId: input.feedbackId,
           requestType: input.requestType,
+          userId: ctx.session.user.id,
+        }),
+      ),
+    updateText: protectedProcedure
+      .input(UpdateFeedbackTextSchema)
+      .mutation(({ input, ctx }) =>
+        updateFeedbackText({
+          feedbackId: input.feedbackId,
+          previousText: input.previousText,
+          title: input.title,
+          description: input.description,
           userId: ctx.session.user.id,
         }),
       ),

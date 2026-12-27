@@ -265,6 +265,7 @@ model Feedback {
   webhookEvents   WebhookEvent[]
   comments        FeedbackComment[]
   statusChanges   FeedbackStatusChange[]
+  edits           FeedbackEdit[]
 
   // Set when the Feedback is recorded, cleared once its `feedback/created`
   // event has reached the job queue. A scheduled job sends the event again for
@@ -314,6 +315,24 @@ model FeedbackStatusChange {
   @@index([actorUserId])
   @@index([emailHandledAt, createdAt])
   @@map("feedback_status_change")
+}
+
+/// One edit a Member made of a Feedback's text. Who and when, never what the
+/// text said before: an edit may be there to remove a secret.
+model FeedbackEdit {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  feedbackId String
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  // Null once the account is deleted.
+  editorUserId String?
+  editorUser   User?   @relation(fields: [editorUserId], references: [id], onDelete: SetNull)
+
+  @@index([feedbackId, createdAt])
+  @@index([editorUserId])
+  @@map("feedback_edit")
 }
 
 /// One audio part of a narrated Recording, in the container the browser wrote,

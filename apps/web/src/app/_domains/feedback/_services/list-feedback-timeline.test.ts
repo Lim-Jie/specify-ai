@@ -41,6 +41,10 @@ const row = {
       actorUser: null,
     },
   ],
+  edits: [
+    { id: "edit_1", createdAt: at, editorUser: { name: "Dana" } },
+    { id: "edit_2", createdAt: at, editorUser: null },
+  ],
   comments: [
     comment("own", "reviewer_1"),
     comment("other", "reviewer_2"),
@@ -88,6 +92,31 @@ describe("listFeedbackTimeline", () => {
     );
 
     expect(entries.some((entry) => entry.kind === "status")).toBe(false);
+  });
+
+  it("tells a Reviewer who edited the text and when, and nothing more", async () => {
+    const { entries } = await listFeedbackTimeline(
+      {
+        feedbackId: "feedback_1",
+        viewer: { kind: "reviewer", reviewerId: "reviewer_1" },
+      },
+      fakeDb(row),
+    );
+
+    expect(entries.filter((entry) => entry.kind === "edited")).toEqual([
+      {
+        kind: "edited",
+        id: "edit_1",
+        createdAt: at,
+        actor: { kind: "member", name: "Dana" },
+      },
+      {
+        kind: "edited",
+        id: "edit_2",
+        createdAt: at,
+        actor: { kind: "member", name: null },
+      },
+    ]);
   });
 
   it("reports an unknown Feedback as not found", async () => {

@@ -55,6 +55,12 @@ beforeEach(() => {
         canDelete: false,
       },
       {
+        kind: "edited",
+        id: "edit_team",
+        createdAt: at,
+        actor: { kind: "member", name: "Dana" },
+      },
+      {
         kind: "comment",
         id: "comment_mine",
         createdAt: at,
@@ -68,7 +74,7 @@ beforeEach(() => {
 });
 
 describe("GET /api/v1/feedback/:id/comments", () => {
-  it("answers the comments alone, named, the team's marked", async () => {
+  it("answers the comments and edits alone, named, the team's marked", async () => {
     const response = await GET(widgetRequest(ROUTE_URL), routeParams);
 
     expect(response.status).toBe(200);
@@ -79,6 +85,14 @@ describe("GET /api/v1/feedback/:id/comments", () => {
           author: "Dana · Team",
           side: "team",
           body: "On it.",
+          mine: false,
+          createdAt: at.toISOString(),
+        },
+        {
+          id: "edit_team",
+          author: "Dana · Team",
+          side: "team",
+          body: "Edited this item.",
           mine: false,
           createdAt: at.toISOString(),
         },

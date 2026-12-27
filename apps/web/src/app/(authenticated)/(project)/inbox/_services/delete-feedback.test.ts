@@ -1,8 +1,4 @@
-import {
-  BadRequestError,
-  ForbiddenError,
-  NotFoundError,
-} from "@/server/errors/domain-errors";
+import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
 import { deleteAsset } from "@/server/storage/delete-asset";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteFeedback } from "./delete-feedback";
@@ -18,6 +14,7 @@ const deleteSnapshots = vi.fn<
 >(async () => {});
 
 type FakeFeedback = {
+  id: string;
   status: string;
   screenshotId: string | null;
   screenshotAfterId: string | null;
@@ -46,8 +43,9 @@ function fakeDb(
   } as unknown as FakeDb;
 }
 
-const archived: FakeFeedback = {
-  status: "closed",
+const plain: FakeFeedback = {
+  id: "feedback_1",
+  status: "new",
   screenshotId: null,
   screenshotAfterId: null,
   recordingId: null,
@@ -70,22 +68,23 @@ describe("deleteFeedback", () => {
     ).rejects.toThrow(new NotFoundError("Feedback not found."));
   });
 
-  it("refuses a feedback that is not archived", async () => {
-    const db = fakeDb({ ...archived, status: "new" }, { id: "member_1" });
+  it("refuses a caller who is not a member of the project's organization, and touches nothing", async () => {
+    const db = fakeDb({ ...plain, screenshotId: "asset_1" }, null);
 
     await expect(deleteFeedback(input, db, deleteSnapshots)).rejects.toThrow(
-      new BadRequestError("Only archived feedback can be permanently deleted."),
+      new ForbiddenError("Access denied."),
     );
+    expect(db.member.findFirst).toHaveBeenCalledWith({
+      where: { organizationId: "org_1", userId: "user_1" },
+      select: { id: true },
+    });
+    expect(deleteAsset).not.toHaveBeenCalled();
+    expect(deleteSnapshots).not.toHaveBeenCalled();
+    expect(db.feedback.delete).not.toHaveBeenCalled();
   });
 
-  it("refuses a caller who is not a member of the project's organization", async () => {
-    await expect(
-      deleteFeedback(input, fakeDb(archived, null), deleteSnapshots),
-    ).rejects.toThrow(new ForbiddenError("Access denied."));
-  });
-
-  it("removes an archived feedback for a member caller", async () => {
-    const db = fakeDb(archived, { id: "member_1" });
+  it("removes a feedback for a member caller, though it is not archived", async () => {
+    const db = fakeDb(plain, { id: "member_1" });
 
     await expect(deleteFeedback(input, db, deleteSnapshots)).resolves.toEqual({
       id: "feedback_1",
@@ -96,7 +95,7 @@ describe("deleteFeedback", () => {
   });
 
   it("removes the snapshots of the feedback's Webhook events in the deletion's transaction, before the row goes", async () => {
-    const db = fakeDb(archived, { id: "member_1" });
+    const db = fakeDb(plain, { id: "member_1" });
     const order: string[] = [];
     deleteSnapshots.mockImplementationOnce(async () => {
       order.push("snapshots");
@@ -116,16 +115,9 @@ describe("deleteFeedback", () => {
     expect(order).toEqual(["snapshots", "feedback"]);
   });
 
-  it("removes no snapshot when the feedback is refused", async () => {
-    const db = fakeDb({ ...archived, status: "new" }, { id: "member_1" });
-
-    await expect(deleteFeedback(input, db, deleteSnapshots)).rejects.toThrow();
-    expect(deleteSnapshots).not.toHaveBeenCalled();
-  });
-
   it("frees the screenshot and the Recording of the feedback", async () => {
     const db = fakeDb(
-      { ...archived, screenshotId: "asset_1", recordingId: "recording_1" },
+      { ...plain, screenshotId: "asset_1", recordingId: "recording_1" },
       { id: "member_1" },
     );
 
@@ -137,7 +129,7 @@ describe("deleteFeedback", () => {
 
   it("frees both pictures of a Suggestion", async () => {
     const db = fakeDb(
-      { ...archived, screenshotId: "before_1", screenshotAfterId: "after_1" },
+      { ...plain, screenshotId: "before_1", screenshotAfterId: "after_1" },
       { id: "member_1" },
     );
 
@@ -152,7 +144,7 @@ describe("deleteFeedback", () => {
   it("frees the events and every audio segment of a narrated Recording", async () => {
     const db = fakeDb(
       {
-        ...archived,
+        ...plain,
         recordingId: "events_1",
         audioSegments: [{ assetId: "audio_1" }, { assetId: "audio_2" }],
       },
@@ -161,13 +153,6 @@ describe("deleteFeedback", () => {
 
     await deleteFeedback(input, db, deleteSnapshots);
 
-    expect(db.feedback.findUnique).toHaveBeenCalledWith({
-      where: { id: "feedback_1" },
-      include: {
-        project: { select: { organizationId: true } },
-        audioSegments: { select: { assetId: true } },
-      },
-    });
     expect(vi.mocked(deleteAsset).mock.calls).toEqual([
       ["events_1"],
       ["audio_1"],
@@ -177,7 +162,7 @@ describe("deleteFeedback", () => {
 
   it("frees the joined audio of a narrated Recording", async () => {
     const db = fakeDb(
-      { ...archived, recordingId: "events_1", joinedAudioId: "joined_1" },
+      { ...plain, recordingId: "events_1", joinedAudioId: "joined_1" },
       { id: "member_1" },
     );
 

@@ -30,6 +30,7 @@ const timelineRow = {
       actorUser: null,
     },
   ],
+  edits: [{ id: "edit_1", createdAt: at(35), editorUser: { name: "Dana" } }],
   comments: [
     {
       id: "comment_1",
@@ -91,7 +92,7 @@ describe("getFeedbackTimeline", () => {
     ).rejects.toThrow(new ForbiddenError("Access denied."));
   });
 
-  it("orders creation, Status changes and comments, keeping a deleted comment's place", async () => {
+  it("orders creation, Status changes, edits and comments, keeping a deleted comment's place", async () => {
     const { entries } = await getFeedbackTimeline(
       { feedbackId: "feedback_1", userId: "user_1" },
       fakeDb({ id: "member_1" }),
@@ -103,6 +104,7 @@ describe("getFeedbackTimeline", () => {
       "change_1",
       "comment_2",
       "change_2",
+      "edit_1",
       "comment_3",
     ]);
     expect(entries[0]).toEqual({
@@ -130,7 +132,13 @@ describe("getFeedbackTimeline", () => {
       isDeleted: true,
       canDelete: false,
     });
-    expect(entries[5]).toMatchObject({
+    expect(entries[5]).toEqual({
+      kind: "edited",
+      id: "edit_1",
+      createdAt: at(35),
+      actor: { kind: "member", name: "Dana" },
+    });
+    expect(entries[6]).toMatchObject({
       actor: { kind: "member", name: null },
       canDelete: true,
     });

@@ -9,9 +9,10 @@ import {
   CircleDot,
   MessageSquare,
   MessageSquareOff,
+  Pencil,
 } from "lucide-react";
 import {
-  describeStatusChange,
+  describeTimelineEvent,
   getTimelineActorName,
   getTimelineActorSide,
   type TimelineEntryActor,
@@ -22,6 +23,12 @@ import type { FeedbackStatus } from "../_types/feedback-status";
 export type TimelineEntryView =
   | {
       kind: "created";
+      id: string;
+      createdAt: Date | string;
+      actor: TimelineEntryActor;
+    }
+  | {
+      kind: "edited";
       id: string;
       createdAt: Date | string;
       actor: TimelineEntryActor;
@@ -65,7 +72,8 @@ function EntryTime({ at }: EntryTimeProps) {
 }
 
 /**
- * A Feedback's timeline, oldest first: created, Status changes and comments.
+ * A Feedback's timeline, oldest first: created, Status changes, edits and
+ * comments.
  * Everything a user wrote is rendered as text, never as markup.
  */
 export function FeedbackTimelineEntries({
@@ -104,13 +112,20 @@ type TimelineIconProps = { entry: TimelineEntryView };
 
 function TimelineIcon({ entry }: TimelineIconProps) {
   const className = "mt-0.5 size-4 shrink-0 text-muted-foreground";
-  if (entry.kind === "created") return <CircleDot className={className} />;
-  if (entry.kind === "status") return <ArrowRightLeft className={className} />;
-  return entry.isDeleted ? (
-    <MessageSquareOff className={className} />
-  ) : (
-    <MessageSquare className={className} />
-  );
+  switch (entry.kind) {
+    case "created":
+      return <CircleDot className={className} />;
+    case "edited":
+      return <Pencil className={className} />;
+    case "status":
+      return <ArrowRightLeft className={className} />;
+    case "comment":
+      return entry.isDeleted ? (
+        <MessageSquareOff className={className} />
+      ) : (
+        <MessageSquare className={className} />
+      );
+  }
 }
 
 type TimelineEntryBodyProps = {
@@ -131,9 +146,7 @@ function TimelineEntryBody({
       <div className="flex flex-wrap items-baseline gap-x-1.5">
         <span className="text-muted-foreground">
           <span className="font-medium text-foreground">{name}</span>{" "}
-          {entry.kind === "created"
-            ? "left this feedback."
-            : describeStatusChange(entry.previousStatus, entry.newStatus)}
+          {describeTimelineEvent(entry)}
         </span>
         <EntryTime at={entry.createdAt} />
       </div>
