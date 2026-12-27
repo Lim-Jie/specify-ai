@@ -92,11 +92,17 @@ const isSlug = (part: string) =>
  * looks random in one is an id. So one of the two parts before it has to say so,
  * as in `/reset/<user>/<secret>`.
  */
-function isSensitivePart(part: string, before = "", twoBefore = "") {
+function isSensitivePart(
+  part: string,
+  before = "",
+  twoBefore = "",
+  isRest = false,
+) {
   if (JWT.test(part)) return true;
   if (!looksLikeSecret(part) || isSlug(part)) return false;
   const name = normalizeParam(before);
   return (
+    isRest ||
     REDACT_PATH_NAME.test(name) ||
     REDACT_PATH_NAME_BEFORE.test(name) ||
     REDACT_PATH_NAME.test(normalizeParam(twoBefore))
@@ -116,6 +122,7 @@ type OnSecret = (raw: string, value: string) => void;
 
 const HIDDEN = encodeURIComponent(REDACTED);
 const SITE = /^(?:\w+:)?\/\/[^/;]*/;
+const AFTER_HIDDEN = new RegExp(`=${HIDDEN}\\\\?/$`);
 
 // A parameter of a part, as in `/orders;jsessionid=…`, or a part that is one. In
 // JSON a `/` is written `\/`. The `=` that ends a text in base64 starts no value.
@@ -157,7 +164,14 @@ function hideInParts(
       // Or hidden already, and decoded since.
       part === REDACTED ||
       isTooDeep ||
-      (isOnePart(part) && isSensitivePart(part, parts[at - 2], parts[at - 4]));
+      (isOnePart(part) &&
+        isSensitivePart(
+          part,
+          parts[at - 2],
+          parts[at - 4],
+          // Of a value with a `/` of its own, as in `;token=<half>/<half>`.
+          AFTER_HIDDEN.test(`${parts[at - 2]}${parts[at - 1]}`),
+        ));
     if (!isSecret) return raw;
     onSecret?.(raw, part);
     // Two secrets with an encoded `/` between them look like one in base64.

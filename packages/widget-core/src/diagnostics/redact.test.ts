@@ -238,6 +238,15 @@ describe("redactUrl", () => {
     expect(redactUrl(address)).toBe(address);
   });
 
+  it.each([";v=1;", ";v=1/"])(
+    "hides the rest of a secret in %stoken= that has a `/` of its own",
+    (before) => {
+      expect(
+        redactUrl(`/shop${before}token=Zk3bQ9/xLwRt7a9dE2/items?page=2`),
+      ).toBe(`/shop${before}token=%5Bredacted%5D/%5Bredacted%5D/items?page=2`);
+    },
+  );
+
   it("writes a hidden part of a path one way", () => {
     const hidden = "https://app.example/invite/%5Bredacted%5D/accept?team=7";
     expect(redactUrl(decodeURIComponent(hidden))).toBe(hidden);
