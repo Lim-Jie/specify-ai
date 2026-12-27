@@ -8,6 +8,8 @@
 import { isAllowedOrigin } from "@/app/_domains/project/_helpers/is-allowed-origin";
 import { findProjectByPublicId } from "@/app/_domains/project/_services/find-project-by-public-id";
 import { findReviewerByToken } from "@/app/_domains/project/_services/find-reviewer-by-token";
+import { readJsonWithin } from "@/server/http/read-body-within";
+import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
 import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -18,6 +20,9 @@ import { getEditableFeedback } from "../_services/get-editable-feedback";
 import { updateFeedbackComment } from "../_services/update-feedback-comment";
 
 type RouteParams = { params: Promise<{ id: string }> };
+
+// Far above what the text of a comment takes.
+const COMMENT_BODY_MAX_BYTES = 1024 * 1024;
 
 // A narrated Recording is the subject of its Feedback, so its note may be
 // cleared; every other Feedback keeps refusing an empty comment.
@@ -70,14 +75,13 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
       projectId: project.id,
     });
 
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
+    const body = await readJsonWithin(req, COMMENT_BODY_MAX_BYTES);
+    if (body.failure === "too-large") return requestTooLargeResponse();
+    if (body.failure) {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
 
-    const parsed = updateFeedbackSchema(feedback).safeParse(body);
+    const parsed = updateFeedbackSchema(feedback).safeParse(body.value);
     if (!parsed.success) {
       return NextResponse.json(
         { error: "Validation failed", details: z.flattenError(parsed.error) },

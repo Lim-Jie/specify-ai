@@ -18,3 +18,7 @@ export function agentError(
     { status, headers: options?.headers },
   );
 }
+
+export function agentRequestTooLarge(): NextResponse {
+  return agentError("The request is too large.", "PAYLOAD_TOO_LARGE", 413);
+}

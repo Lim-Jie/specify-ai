@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { RecordingEvent } from "@/server/recording/get-recording-events";
+import type { RecordingEvent } from "./recording-events";
 import type { PageSelection } from "./read-page-selection";
 import {
   createRecordingTree,

@@ -6,6 +6,7 @@ export type ClaudeStatusLine = {
   plan?: string | null;
   description: string;
   action: string;
+  /** Someone has to connect Claude, as far as the dashboard can see. */
   needsAction: boolean;
 };
 
@@ -51,7 +52,8 @@ export function describeClaudeStatus({
       title: "Claude subscription limit reached",
       description: "The voice assistant is off until the limit resets.",
       action: canUpdate ? "Use an API key" : "View",
-      needsAction: true,
+      // Claude is connected, and the limit resets on its own.
+      needsAction: false,
     };
   }
   if (subscription?.status?.isSignedIn) {
@@ -84,8 +86,7 @@ export function describeClaudeStatus({
         ? "Use this computer's Claude subscription or add an API key."
         : "An owner or admin can set it up.",
       action: canUpdate ? "Set up" : "View",
-      // The voice server may carry a key the dashboard cannot see.
-      needsAction: false,
+      needsAction: true,
     };
   }
   return {
@@ -93,8 +94,7 @@ export function describeClaudeStatus({
     title: "No Claude API key",
     description: describeMissingKey({ canUpdate, isCloud }),
     action: canUpdate ? "Add API key" : "View",
-    // A self-hosted voice server may carry a key the dashboard cannot see.
-    needsAction: isCloud,
+    needsAction: true,
   };
 }
 

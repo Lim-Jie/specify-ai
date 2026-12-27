@@ -2,6 +2,7 @@ import {
   NARRATED_RECORDING_MAX_DURATION_SECONDS,
   RECORDING_FORMAT_VERSION_BY_FORM,
 } from "@/app/_domains/feedback";
+import { FeedbackMetadataSchema } from "@/app/_domains/feedback/_services/feedback-metadata.schema";
 import { z } from "zod";
 import { DiagnosticTrailSchema } from "./create-feedback.schema";
 
@@ -52,6 +53,9 @@ const LanguageHintSchema = z.object({
   documentLang: z.string().max(35).optional(),
 });
 
+// One segment for each page of the Recording, so one a second at the very most.
+const AUDIO_SEGMENTS_MAX = NARRATED_RECORDING_MAX_DURATION_SECONDS;
+
 /** The `data` part of a narrated Recording upload. */
 export const CreateNarratedRecordingFeedbackSchema = z.object({
   // The written note is optional: empty when the Reviewer only spoke.
@@ -63,7 +67,8 @@ export const CreateNarratedRecordingFeedbackSchema = z.object({
   os: z.string().optional(),
   viewportWidth: z.number().int().optional(),
   viewportHeight: z.number().int().optional(),
-  metadata: z.record(z.string(), z.any()).optional(),
+  // Left out when it cannot be kept, as for a comment.
+  metadata: FeedbackMetadataSchema.optional().catch(undefined),
   diagnosticTrail: DiagnosticTrailSchema.optional(),
   customMetadata: z.record(z.string(), z.unknown()).optional(),
   durationMs: z
@@ -79,7 +84,11 @@ export const CreateNarratedRecordingFeedbackSchema = z.object({
   formatVersion: z.literal(RECORDING_FORMAT_VERSION_BY_FORM.narrated),
   languageHint: LanguageHintSchema.optional(),
   // In the order of the audio parts of the request.
-  audioSegments: z.array(AudioSegmentSchema).min(1),
+  audioSegments: z
+    .array(z.unknown())
+    .min(1)
+    .max(AUDIO_SEGMENTS_MAX)
+    .pipe(z.array(AudioSegmentSchema)),
 });
 
 export type CreateNarratedRecordingFeedbackInput = z.infer<

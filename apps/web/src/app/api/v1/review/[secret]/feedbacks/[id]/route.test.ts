@@ -4,6 +4,7 @@
  * responses and on the rows and stored objects the doubles hold afterwards.
  */
 
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockRateLimit,
@@ -367,5 +368,41 @@ describe("DELETE /api/v1/review/:secret/feedbacks/:id", () => {
     await check(await deleteFeedback(init));
 
     expect(reviewApiTables.feedbacks).toEqual(before);
+  });
+});
+
+describe("the size of PATCH /api/v1/review/:secret/feedbacks/:id", () => {
+  function patch(init: { body: BodyInit; headers?: Record<string, string> }) {
+    return PATCH(
+      reviewRequest(reviewUrl(`/feedbacks/${FEEDBACK_ID}`), {
+        method: "PATCH",
+        ...init,
+      }),
+      reviewRouteParams({ id: FEEDBACK_ID }),
+    );
+  }
+
+  beforeEach(() => {
+    resetReviewApiDoubles();
+    reviewApiTables.feedbacks = [feedbackRow()];
+  });
+
+  it.each(oversizedBodies(64 * 1024))(
+    "refuses a body above 64 KiB that %s",
+    async (_case, oversized) => {
+      const response = await patch(oversized());
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "The request is too large.",
+        code: "request_too_large",
+      });
+    },
+  );
+
+  it("takes the longest comment, every character escaped", async () => {
+    const body = `{"comment":"${"\\u4f60".repeat(5000)}"}`;
+
+    expect((await patch({ body })).status).toBe(200);
   });
 });

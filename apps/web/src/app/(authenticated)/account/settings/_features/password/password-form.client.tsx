@@ -57,6 +57,7 @@ export function PasswordForm() {
   return (
     <Form {...form}>
       <form
+        method="post"
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex flex-col gap-6"
       >

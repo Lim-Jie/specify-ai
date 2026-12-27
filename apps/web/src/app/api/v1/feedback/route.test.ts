@@ -10,6 +10,10 @@
  */
 
 import { PLAN_LIMITS, SubscriptionPlanName } from "@/app/_domains/subscription";
+import {
+  oversizedBodies,
+  streamOf,
+} from "@/server/http/oversized-body-test-doubles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ALLOWED_ORIGIN,
@@ -32,6 +36,7 @@ import {
   widgetApiPrisma,
   widgetRequest,
 } from "./_helpers/widget-api-test-doubles";
+import nextConfig from "../../../../../next.config.mjs";
 
 const FREE_PLAN_FEEDBACK_LIMIT =
   PLAN_LIMITS[SubscriptionPlanName.Free].feedbacks;
@@ -1242,5 +1247,170 @@ describe("POST /api/v1/feedback from the voice assistant", () => {
   it("refuses an unknown request type", async () => {
     const response = await submit({ ...voicePayload, requestType: "design" });
     expect(response.status).toBe(422);
+  });
+});
+
+describe("the size of POST /api/v1/feedback", () => {
+  const MiB = 1024 * 1024;
+
+  it.each(oversizedBodies(14 * MiB + 64 * 1024))(
+    "refuses a body above two Screenshots and their data that %s",
+    async (_case, oversized) => {
+      const { body, headers } = oversized();
+
+      const response = await POST(submitRequest(body, { headers }));
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "The request is too large.",
+      });
+      expect(widgetApiPrisma.feedback.create).not.toHaveBeenCalled();
+      expect(putObjectDouble).not.toHaveBeenCalled();
+    },
+  );
+
+  // Next.js hands over no more than this of a body.
+  it("still sees that a body is too large once Next.js has cut it", async () => {
+    const kept = nextConfig.experimental?.proxyClientMaxBodySize;
+
+    const response = await POST(submitRequest(streamOf(Number(kept))));
+
+    expect(response.status).toBe(413);
+  });
+
+  it("refuses data above 4 MiB, whatever its files weigh", async () => {
+    const response = await POST(
+      submitRequest(
+        feedbackFormData({
+          data: { ...validFeedbackPayload, comment: "x".repeat(4 * MiB) },
+        }),
+      ),
+    );
+
+    expect(response.status).toBe(413);
+    expect(widgetApiPrisma.feedback.create).not.toHaveBeenCalled();
+  });
+
+  it("takes two full Screenshots beside data at every one of its ceilings", async () => {
+    const response = await POST(
+      submitRequest(
+        feedbackFormData({
+          data: {
+            ...validFeedbackPayload,
+            metadata: { note: "x".repeat(63 * 1024) },
+            diagnosticTrail: {
+              console: [heavyConsoleEntry(767 * 1024)],
+              network: [],
+            },
+            suggestedChanges: Array(40).fill({
+              kind: "add",
+              selector: "#promo",
+              label: "Promo",
+              property: null,
+              before: "x".repeat(32_000),
+              after: "x".repeat(32_000),
+            }),
+          },
+          screenshot: screenshotFile("image/png", 5 * MiB),
+          screenshotAfter: screenshotFile("image/png", 5 * MiB),
+        }),
+      ),
+    );
+
+    expect(response.status).toBe(201);
+    expect(putObjectDouble).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("what POST /api/v1/feedback stores of the data", () => {
+  function storedData() {
+    const [args] = widgetApiPrisma.feedback.create.mock.calls[0] as [
+      { data: Record<string, unknown> },
+    ];
+    return args.data;
+  }
+
+  function submit(data: Record<string, unknown>) {
+    return POST(
+      submitRequest(
+        feedbackFormData({ data: { ...validFeedbackPayload, ...data } }),
+      ),
+    );
+  }
+
+  it("keeps metadata of up to 64 KiB", async () => {
+    const metadata = { note: "x".repeat(64 * 1024 - 11) };
+
+    expect((await submit({ metadata })).status).toBe(201);
+    expect(storedData().metadata).toEqual(metadata);
+  });
+
+  it("keeps metadata of 100 levels", async () => {
+    let metadata: Record<string, unknown> = {};
+    for (let level = 1; level < 100; level += 1) metadata = { metadata };
+
+    expect((await submit({ metadata })).status).toBe(201);
+    expect(storedData().metadata).toEqual(metadata);
+  });
+
+  it("keeps the comment and leaves out metadata above that", async () => {
+    const response = await submit({
+      metadata: { note: "x".repeat(64 * 1024 - 10) },
+    });
+
+    expect(response.status).toBe(201);
+    expect(storedData()).toMatchObject({
+      comment: validFeedbackPayload.comment,
+      metadata: undefined,
+    });
+  });
+
+  it.each([101, 25_000])(
+    "keeps the comment and leaves out metadata of %i levels",
+    async (levels) => {
+      const depth = levels - 1;
+      const response = await POST(
+        submitRequest(
+          feedbackFormData({
+            rawData: JSON.stringify({
+              ...validFeedbackPayload,
+              metadata: { note: "nested" },
+            }).replace('"nested"', "[".repeat(depth) + "]".repeat(depth)),
+          }),
+        ),
+      );
+
+      expect(response.status).toBe(201);
+      expect(storedData()).toMatchObject({
+        comment: validFeedbackPayload.comment,
+        metadata: undefined,
+      });
+    },
+  );
+
+  it.each([
+    [
+      "Trail",
+      { diagnosticTrail: { console: Array(30_000).fill({}), network: [] } },
+    ],
+    ["list of changes", { suggestedChanges: Array(30_000).fill({}) }],
+  ])("answers a %s far too long in a few words", async (_case, data) => {
+    const response = await submit(data);
+
+    expect(response.status).toBe(422);
+    expect((await response.text()).length).toBeLessThan(1000);
+    expect(widgetApiPrisma.feedback.create).not.toHaveBeenCalled();
+  });
+
+  it("names the first wrong entries of a list, not every one", async () => {
+    const response = await submit({
+      diagnosticTrail: { console: Array(10_000).fill({}), network: [] },
+    });
+
+    expect(response.status).toBe(422);
+    const { details } = (await response.json()) as {
+      details: { fieldErrors: { diagnosticTrail: string[] } };
+    };
+    expect(details.fieldErrors.diagnosticTrail).toHaveLength(100);
   });
 });

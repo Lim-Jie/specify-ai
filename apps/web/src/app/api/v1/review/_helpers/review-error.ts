@@ -29,6 +29,10 @@ export function reviewInvalidRequest(error: z.ZodError): NextResponse {
   );
 }
 
+export function reviewRequestTooLarge(): NextResponse {
+  return reviewError("The request is too large.", "request_too_large", 413);
+}
+
 export function reviewReviewerRequired(): NextResponse {
   return reviewError(
     "Pick a name before commenting on this video.",

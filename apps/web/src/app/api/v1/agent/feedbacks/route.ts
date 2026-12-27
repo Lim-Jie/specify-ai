@@ -6,9 +6,11 @@
 
 import { formatFeedbackListAsMarkdown } from "@/app/_domains/feedback/_helpers/format-feedback-markdown";
 import { domainErrorResponse } from "@/server/errors/http-response";
+import { readJsonWithin } from "@/server/http/read-body-within";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { agentError } from "../_helpers/agent-error";
+import { z } from "zod";
+import { agentError, agentRequestTooLarge } from "../_helpers/agent-error";
 import {
   CreateFeedbacksSchema,
   ListFeedbacksQuerySchema,
@@ -17,6 +19,10 @@ import { isAuthFailure } from "../_helpers/is-auth-failure";
 import { requireAgentAuth } from "../_services/require-agent-auth";
 import { createFeedbacks } from "./_services/create-feedbacks";
 import { listFeedbacks } from "./_services/list-feedbacks";
+
+// A batch of 100 items from another tool, metadata included, below the cloud
+// host's 4.5 MB request body limit.
+const BATCH_MAX_BYTES = 4 * 1024 * 1024;
 
 export async function GET(req: NextRequest) {
   const auth = await requireAgentAuth(
@@ -103,16 +109,25 @@ export async function POST(req: NextRequest) {
   if (isAuthFailure(auth)) return auth;
   const agentToken = auth;
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
+  const body = await readJsonWithin(req, BATCH_MAX_BYTES);
+  if (body.failure === "too-large") return agentRequestTooLarge();
+  if (body.failure) {
     return agentError("Invalid JSON body", "VALIDATION_ERROR", 422);
   }
 
-  const parsed = CreateFeedbacksSchema.safeParse(body);
+  const parsed = CreateFeedbacksSchema.safeParse(body.value);
   if (!parsed.success) {
-    return agentError("Validation failed", "VALIDATION_ERROR", 422);
+    // Named, because one item's metadata refuses the whole batch.
+    const metadata = parsed.error.issues.find(
+      ({ code, path }) => code === "custom" && path.at(-1) === "metadata",
+    );
+    return agentError(
+      metadata
+        ? `${z.core.toDotPath(metadata.path)}: ${metadata.message}`
+        : "Validation failed",
+      "VALIDATION_ERROR",
+      422,
+    );
   }
 
   const { project, reviewer_name, source, feedbacks } = parsed.data;
