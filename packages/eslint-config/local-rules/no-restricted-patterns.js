@@ -1,4 +1,4 @@
-// Three shapes the coding standards reject, in one rule because none of them
+// Four shapes the coding standards reject, in one rule because none of them
 // has a plugin rule to lean on and none is worth a file of its own.
 //
 //   1. A TypeScript `enum`. The standard prefers a union type: an enum emits a
@@ -10,6 +10,9 @@
 //   3. `query.data ?? []` as a list. The fallback turns a failed read into an
 //      empty list, and the child renders "No teams available": an empty state
 //      standing in for an error.
+//   4. A password field in a `<form>` without `method="post"`. Until the page's
+//      scripts have loaded, the browser submits the form itself, and the
+//      default method writes every field into the address.
 //
 // One rule rather than three blocks of the core restricted-syntax rule: flat
 // config replaces rather than merges two blocks of the same core rule matching
@@ -53,12 +56,30 @@ function isDoubleCast(node) {
   return widened === "TSUnknownKeyword" || widened === "TSAnyKeyword";
 }
 
+/** The value of a string attribute, `undefined` when absent or computed. */
+function stringAttribute(element, name) {
+  const attribute = element.attributes.find(
+    (candidate) =>
+      candidate.type === "JSXAttribute" && candidate.name.name === name,
+  );
+  return attribute?.value?.type === "Literal"
+    ? attribute.value.value
+    : undefined;
+}
+
+function isPasswordField(element) {
+  return (
+    element.name.name === "PasswordInput" ||
+    stringAttribute(element, "type") === "password"
+  );
+}
+
 export const noRestrictedPatternsRule = {
   meta: {
     type: "problem",
     docs: {
       description:
-        "Reject the three shapes with no plugin rule of their own: a TypeScript `enum`, an `as unknown as` double cast, and an empty-array fallback on a query result.",
+        "Reject the four shapes with no plugin rule of their own: a TypeScript `enum`, an `as unknown as` double cast, an empty-array fallback on a query result, and a password field in a form that is not sent by POST.",
     },
     schema: [
       {
@@ -79,6 +100,8 @@ export const noRestrictedPatternsRule = {
         "`as unknown as T` asserts twice and checks neither. Fix the underlying type instead: widen the parameter, narrow with a type guard, or give the value the type it really has.",
       noEmptyArrayFallback:
         "`query.data ?? []` renders a failed read as an empty list, so the child shows its empty state instead of the error. Nest `matchQueryStatus(query, { Loading, Errored, Success })` around the child and pass the success data, or read the length off `query.data?.length ?? 0` when all you need is a count.",
+      noPasswordInGetForm:
+        'Give the `<form>` around this password field `method="post"`. Before the scripts of the page have loaded, the browser submits the form itself, and without the attribute it writes the password into the address.',
     },
   },
   create(context) {
@@ -102,6 +125,19 @@ export const noRestrictedPatternsRule = {
         if (!isEmptyArray(node.right)) return;
         if (!isQueryData(node.left)) return;
         context.report({ node, messageId: "noEmptyArrayFallback" });
+      },
+      JSXOpeningElement(node) {
+        if (!isPasswordField(node)) return;
+        const form = context.sourceCode
+          .getAncestors(node)
+          .findLast(
+            (ancestor) =>
+              ancestor.type === "JSXElement" &&
+              ancestor.openingElement.name.name === "form",
+          );
+        if (!form) return;
+        if (stringAttribute(form.openingElement, "method") === "post") return;
+        context.report({ node, messageId: "noPasswordInGetForm" });
       },
     };
   },

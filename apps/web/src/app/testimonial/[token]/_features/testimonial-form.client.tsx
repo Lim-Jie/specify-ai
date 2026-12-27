@@ -51,6 +51,7 @@ export function TestimonialForm({
   return (
     <Form {...form}>
       <form
+        method="post"
         onSubmit={(event) => {
           if (isLastStep) return void onSubmit(event);
           // Enter in an earlier step advances instead of submitting.
