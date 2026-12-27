@@ -13,7 +13,7 @@ import { Button } from "@workspace/ui/components/button";
 import { Plus } from "lucide-react";
 import { ClaudeStatus } from "./claude-status.client";
 import { ConsoleError } from "./console-error";
-import { ConsoleSkeleton } from "./console-skeleton";
+import { ConsoleSkeleton, ProjectsSkeleton } from "./console-skeleton";
 import { NoProjects } from "./no-projects";
 import { ProjectCards } from "./project-cards.client";
 
@@ -66,7 +66,7 @@ function Console({ organizationId, settings }: ConsoleProps) {
     <div className="flex flex-col gap-6">
       <ClaudeStatus organizationId={organizationId} />
       {matchQueryStatus(projectsQuery, {
-        Loading: <ConsoleSkeleton />,
+        Loading: <ProjectsSkeleton />,
         Errored: (error) => <ConsoleError error={error} />,
         Empty: <NoProjects />,
         Success: ({ data: projects }) =>
