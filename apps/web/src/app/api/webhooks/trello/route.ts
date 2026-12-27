@@ -4,7 +4,10 @@ import {
 } from "@/app/_domains/integration/_services/trello/handle-trello-webhook";
 import { verifyTrelloWebhookSignature } from "@/app/_domains/integration/_helpers/trello/verify-webhook-signature";
 import { getTrelloWebhookCallbackUrl } from "@/app/_domains/integration/_helpers/trello/webhook-callback-url";
+import { readTextWithin } from "@/server/http/read-body-within";
+import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
 import { type NextRequest, NextResponse } from "next/server";
+import { DELIVERY_MAX_BYTES } from "../_helpers/delivery-max-bytes";
 
 // Trello sends an unsigned HEAD to the callback URL before it accepts a new
 // webhook, and refuses the registration unless it gets a 200.
@@ -13,7 +16,9 @@ export function HEAD() {
 }
 
 export async function POST(req: NextRequest) {
-  const rawBody = await req.text();
+  const body = await readTextWithin(req, DELIVERY_MAX_BYTES);
+  if (body.failure === "too-large") return requestTooLargeResponse();
+  const rawBody = body.value ?? "";
   const linkId = req.nextUrl.searchParams.get("link");
   const signature = req.headers.get("x-trello-webhook");
 

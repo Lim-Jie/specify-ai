@@ -12,6 +12,8 @@ import { isAllowedOrigin } from "@/app/_domains/project/_helpers/is-allowed-orig
 import { findProjectByPublicId } from "@/app/_domains/project/_services/find-project-by-public-id";
 import { findReviewerByToken } from "@/app/_domains/project/_services/find-reviewer-by-token";
 import { checkRateLimit } from "@/server/rate-limit/check-rate-limit";
+import { readJsonWithin } from "@/server/http/read-body-within";
+import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -100,9 +102,10 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       projectId: auth.project.id,
     });
 
-    const parsed = CreateFeedbackCommentBodySchema.safeParse(
-      await req.json().catch(() => null),
-    );
+    const body = await readJsonWithin(req);
+    if (body.failure === "too-large") return requestTooLargeResponse();
+
+    const parsed = CreateFeedbackCommentBodySchema.safeParse(body.value);
     if (!parsed.success) {
       return NextResponse.json(
         { error: "Validation failed", details: z.flattenError(parsed.error) },

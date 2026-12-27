@@ -1,4 +1,6 @@
 import { NotFoundError } from "@/server/errors/domain-errors";
+import { readJsonWithin } from "@/server/http/read-body-within";
+import { requestTooLargeResponse } from "@/server/http/request-too-large-response";
 import { StartSessionSchema } from "@workspace/voice-protocol";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -44,9 +46,10 @@ export async function POST(req: NextRequest) {
   }
   const { project, reviewer } = caller;
 
-  const parsed = StartSessionSchema.safeParse(
-    await req.json().catch(() => null),
-  );
+  const body = await readJsonWithin(req);
+  if (body.failure === "too-large") return requestTooLargeResponse();
+
+  const parsed = StartSessionSchema.safeParse(body.value);
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Validation failed", details: z.flattenError(parsed.error) },

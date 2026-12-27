@@ -70,6 +70,7 @@ export function ApiKeyForm({
   return (
     <Form {...form}>
       <form
+        method="post"
         onSubmit={form.handleSubmit((data) => updateKey.mutate(data))}
         className="flex flex-col gap-4"
       >

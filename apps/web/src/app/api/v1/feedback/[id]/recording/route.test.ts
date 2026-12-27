@@ -1,11 +1,15 @@
+import { randomBytes } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  blockRateLimitFor,
   createAssetDouble,
   FEEDBACK_ID,
   feedbackRow,
   inngestSendDouble,
   PROJECT_ID,
+  REVIEWER_ID,
   putObjectDouble,
   resetWidgetApiDoubles,
   STORAGE_BUCKET,
@@ -378,6 +382,53 @@ describe("PUT /api/v1/feedback/:id/recording", () => {
     await expect(response.json()).resolves.toEqual({
       error: "Invalid recording duration or format version",
     });
+    expect(putObjectDouble).not.toHaveBeenCalled();
+  });
+});
+
+describe("the limits of PUT /api/v1/feedback/:id/recording", () => {
+  it.each(oversizedBodies(4 * 1024 * 1024 + 64 * 1024))(
+    "refuses a body above the largest Recording and its envelope that %s",
+    async (_case, oversized) => {
+      const { body, headers } = oversized();
+
+      const response = await PUT(attachRequest(body, { headers }), routeParams);
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "The request is too large.",
+      });
+      expect(putObjectDouble).not.toHaveBeenCalled();
+    },
+  );
+
+  it("takes a Recording as large as the Widget sends", async () => {
+    // Noise barely shrinks, so the file ends up just below 4 MiB.
+    const noise = randomBytes(3.85 * 1024 * 1024).toString("base64");
+    const file = gzipSync(JSON.stringify([{ noise }]), { level: 1 });
+    expect(file.length).toBeGreaterThan(3.8 * 1024 * 1024);
+    expect(file.length).toBeLessThanOrEqual(4 * 1024 * 1024);
+
+    const response = await PUT(
+      attachRequest(recordingForm({ file: recordingFile(file) })),
+      routeParams,
+    );
+
+    expect(response.status).toBe(204);
+    expect(putObjectDouble).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses past the attach limit, before it reads the file", async () => {
+    blockRateLimitFor(`attach:${REVIEWER_ID}`);
+    const request = attachRequest();
+
+    const response = await PUT(request, routeParams);
+
+    expect(response.status).toBe(429);
+    await expect(response.json()).resolves.toEqual({
+      error: "Rate limit exceeded. Try again later.",
+    });
+    expect(request.bodyUsed).toBe(false);
     expect(putObjectDouble).not.toHaveBeenCalled();
   });
 });

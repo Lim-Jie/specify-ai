@@ -1,5 +1,6 @@
 import { gunzipSync, gzipSync } from "node:zlib";
 import { PLAN_LIMITS, SubscriptionPlanName } from "@/app/_domains/subscription";
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockRateLimit,
@@ -1229,5 +1230,67 @@ describe("POST /api/v1/feedback/narrated-recording", () => {
     });
     expect(widgetApiPrisma.asset.findMany).toHaveBeenCalled();
     expect(inngestSendDouble).not.toHaveBeenCalled();
+  });
+});
+
+describe("the limits of an upload", () => {
+  it.each(oversizedBodies(UPLOAD_MAX_BYTES))(
+    "refuses a body above 4 MiB that %s",
+    async (_case, oversized) => {
+      const { body, headers } = oversized();
+
+      const response = await POST(uploadRequest(body, { headers }));
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "Upload exceeds the 4 MiB limit",
+      });
+      expect(putObjectDouble).not.toHaveBeenCalled();
+    },
+  );
+
+  it("takes an upload as large as the Widget sends", async () => {
+    const response = await POST(
+      uploadRequest(
+        uploadForm({ audio: [audioFile("audio/webm", 3.5 * 1024 * 1024)] }),
+      ),
+    );
+
+    expect(response.status).toBe(201);
+  });
+
+  it("keeps the note and leaves out metadata above 64 KiB", async () => {
+    const response = await POST(
+      uploadRequest(
+        uploadForm({
+          data: {
+            ...validPayload,
+            comment: "Look here",
+            metadata: { note: "x".repeat(64 * 1024) },
+          },
+        }),
+      ),
+    );
+
+    expect(response.status).toBe(201);
+    expect(createdData()).toMatchObject({
+      comment: "Look here",
+      metadata: undefined,
+    });
+  });
+
+  it("refuses more audio segments than a Recording can hold", async () => {
+    const [segment] = validPayload.audioSegments;
+    const response = await POST(
+      uploadRequest(
+        uploadForm({
+          data: { ...validPayload, audioSegments: Array(301).fill(segment) },
+          audio: Array.from({ length: 301 }, () => audioFile()),
+        }),
+      ),
+    );
+
+    expect(response.status).toBe(422);
+    expect(putObjectDouble).not.toHaveBeenCalled();
   });
 });

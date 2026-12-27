@@ -15,6 +15,7 @@ export {
 } from "./_helpers/request-type";
 export {
   getSuggestedChangeName,
+  MAX_SUGGESTED_CHANGES,
   readSuggestedChanges,
   type SuggestedChange,
   SuggestedChangesSchema,
@@ -82,3 +83,7 @@ export {
   readTicketId,
   readTicketQuery,
 } from "./_helpers/ticket-id";
+export {
+  isRecordingEvents,
+  type RecordingEvent,
+} from "./_helpers/recording-events";

@@ -5,9 +5,13 @@
  */
 
 import { domainErrorResponse } from "@/server/errors/http-response";
+import { readJsonWithin } from "@/server/http/read-body-within";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { agentError } from "../../../_helpers/agent-error";
+import {
+  agentError,
+  agentRequestTooLarge,
+} from "../../../_helpers/agent-error";
 import {
   FeedbackIdSchema,
   UpdateFeedbackStatusSchema,
@@ -33,14 +37,13 @@ export async function POST(req: NextRequest, context: RouteContext) {
     return agentError("Invalid feedback ID", "VALIDATION_ERROR", 422);
   }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
+  const body = await readJsonWithin(req);
+  if (body.failure === "too-large") return agentRequestTooLarge();
+  if (body.failure) {
     return agentError("Invalid JSON body", "VALIDATION_ERROR", 422);
   }
 
-  const parsed = UpdateFeedbackStatusSchema.safeParse(body);
+  const parsed = UpdateFeedbackStatusSchema.safeParse(body.value);
   if (!parsed.success) {
     return agentError("Validation failed", "VALIDATION_ERROR", 422);
   }
