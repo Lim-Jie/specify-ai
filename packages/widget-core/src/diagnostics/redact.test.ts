@@ -234,6 +234,7 @@ describe("redactUrl", () => {
     "https://shop.example/brands/victorias-secret/bras/B07XJ8C8F5",
     "https://scan.example/token/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
     "https://shop.example/orders;v=2;sort=asc/items",
+    "https://shop.example/orders;v=2/state%3Dnew==",
   ])("leaves the path of %s alone", (address) => {
     expect(redactUrl(address)).toBe(address);
   });
@@ -244,6 +245,16 @@ describe("redactUrl", () => {
       expect(
         redactUrl(`/shop${before}token=Zk3bQ9/xLwRt7a9dE2/items?page=2`),
       ).toBe(`/shop${before}token=%5Bredacted%5D/%5Bredacted%5D/items?page=2`);
+    },
+  );
+
+  it.each(["jsessionid", "sid", "email"])(
+    "keeps the page after a hidden %s",
+    (name) => {
+      const page = "9f8b7c6d-1a2b-4c3d-8e4f-5a6b7c8d9e0f";
+      expect(redactUrl(`/orders;v=1;${name}=4F1A9C0B/${page}`)).toBe(
+        `/orders;v=1;${name}=%5Bredacted%5D/${page}`,
+      );
     },
   );
 
@@ -285,6 +296,12 @@ describe("redactUrl", () => {
       expect(redactUrl(safe)).toBe(safe);
     },
   );
+
+  it("hides an encoded parameter whose value ends as base64 does", () => {
+    expect(redactUrl("/shop;v=1/token%3DZk3bQ9xLwRt7==")).toBe(
+      "/shop;v=1/token%3D%255Bredacted%255D",
+    );
+  });
 
   it("returns an unparseable URL unchanged", () => {
     expect(redactUrl("http://[bad")).toBe("http://[bad");

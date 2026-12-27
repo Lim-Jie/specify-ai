@@ -49,7 +49,7 @@ const IIFE_MAX_BYTES = 155_000;
 // small fixes.
 // Raised to 107,000 at 105,293 bytes for the rules that keep masked attributes,
 // web components and frames out of a Recording, with room for small fixes.
-// Raised to 110,000 at 109,738 bytes for the secrets hidden in paths, in links
+// Raised to 110,000 at 109,798 bytes for the secrets hidden in paths, in links
 // and in the addresses of frames, with room for small fixes.
 const RECORDER_MAX_BYTES = 110_000;
 

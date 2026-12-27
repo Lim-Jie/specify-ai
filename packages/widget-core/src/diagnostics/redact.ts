@@ -122,7 +122,12 @@ type OnSecret = (raw: string, value: string) => void;
 
 const HIDDEN = encodeURIComponent(REDACTED);
 const SITE = /^(?:\w+:)?\/\/[^/;]*/;
-const AFTER_HIDDEN = new RegExp(`=${HIDDEN}\\\\?/$`);
+// A secret that may be in base64, so with a `/` of its own. After a session id
+// or an email address comes the page.
+const AFTER_HIDDEN = new RegExp(
+  `(?:token|secret|password|api[-_]?key|jwt)=${HIDDEN}\\\\?/$`,
+  "i",
+);
 
 // A parameter of a part, as in `/orders;jsessionid=…`, or a part that is one. In
 // JSON a `/` is written `\/`. The `=` that ends a text in base64 starts no value.
@@ -133,6 +138,8 @@ const PARAMS = new RegExp(`([;/]|%2F)(${PARAM})`, "gi");
 const MARK = String.raw`(?:;${PARAM})+(?:\\?\/)?|\\?\/`;
 const MARKS = new RegExp(`(${MARK})`);
 const ALL_MARKS = new RegExp(`(${MARK}|%2F)`, "i");
+// Not the `=` that ends a text in base64.
+const HAS_VALUE = /=[^=]/;
 const BASE64 = /^[\w+/-]+=*$/;
 
 /** Without a `/` of its own, unless that belongs to a secret in base64. */
@@ -152,7 +159,7 @@ function hideInParts(
     if (isMark || raw.length < LEAST_SECRET_LENGTH) return raw;
     const part = decode(raw);
     // An address in a part, as in `/go/https%3A%2F%2F…%3Ftoken%3D…`.
-    const nests = part.includes("=") && !raw.includes("=");
+    const nests = HAS_VALUE.test(part) && !HAS_VALUE.test(raw);
     const isTooDeep = nests && depth === MAX_NESTED;
     if (nests && !isTooDeep) {
       const nested = hideSecrets(part, onSecret, depth + 1);
