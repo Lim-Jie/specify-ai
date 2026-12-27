@@ -61,7 +61,8 @@ export function AssigneeSelect({ feedbackId, value }: AssigneeSelectProps) {
         <Button
           variant="link"
           size="sm"
-          className="h-auto px-0 py-0 text-xs"
+          // On a wide screen, at the right of the field's label.
+          className="h-auto px-0 py-0 text-xs lg:absolute lg:top-0 lg:right-0"
           onClick={() => updateAssignee(feedbackId, currentMemberId)}
         >
           Assign to me

@@ -1,96 +1,122 @@
 "use client";
 
-import { SelectionMarker } from "@/app/_domains/video/_components/selection-marker";
-import { formatFeedbackTime } from "@/app/_domains/video/_helpers/format-timecode";
-import { mapSelectionToBox } from "@/app/_domains/video/_helpers/map-selection-to-box";
-import { readVideoSelection } from "@/app/_domains/video/_helpers/read-video-selection";
+import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
+import { useIsLargeScreen } from "@/app/_hooks/use-is-large-screen";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetTitle,
 } from "@workspace/ui/components/sheet";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@workspace/ui/components/tabs";
 import { cn } from "@workspace/ui/lib/utils";
 import { parseAsBoolean, useQueryState } from "nuqs";
+import { useRef, useState } from "react";
 import { getFeedbackDetailSections } from "../../_helpers/feedback-detail";
-import { getSelectionFrame } from "../../_helpers/selection-frame";
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
-import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
-import { TicketId } from "@/app/_domains/feedback/_components/ticket-id";
 import { AddFeedbackComment } from "./add-feedback-comment.client";
+import { FeedbackActionsMenu } from "./feedback-actions-menu.client";
+import { FeedbackConversation } from "./feedback-conversation.client";
+import { FeedbackDetailsTab } from "./feedback-details-tab.client";
 import { FeedbackMoreInfo } from "./feedback-more-info.client";
+import { FeedbackOverview } from "./feedback-overview.client";
 import { FeedbackPropertiesRail } from "./feedback-properties-rail.client";
-import { FeedbackTitleText } from "../../_components/feedback-title-text";
-import { RecordingPlayer } from "./recording-player.client";
-import { RecordingRow } from "./recording-row.client";
-import { RecordingTranscript } from "./recording-transcript.client";
-import { ScreenshotDialog } from "./screenshot-dialog.client";
-import { SelectionFrameOverlay } from "./selection-frame-overlay";
-import { SuggestionPictures } from "./suggestion-pictures.client";
+import { useFeedbackTextForm } from "./use-feedback-text-form";
 
 type FeedbackItem = ListFeedbackOutput[number];
 
-// The captured frame is shown at its own aspect ratio, so the image box is the
-// frame and the normalized Selection maps onto it as is.
-const UNIT_BOX = { width: 1, height: 1 };
-
-// Null when the Feedback marks nothing, so the switch is not offered.
-function renderScreenshotOverlay(feedback: FeedbackItem) {
-  if (feedback.videoId === null) {
-    const frame = getSelectionFrame(feedback.metadata);
-    return frame ? <SelectionFrameOverlay frame={frame} /> : null;
-  }
-
-  const geometry = mapSelectionToBox(
-    readVideoSelection(feedback),
-    UNIT_BOX,
-    UNIT_BOX,
-  );
-  return geometry ? (
-    <div aria-hidden className="pointer-events-none absolute inset-0">
-      <SelectionMarker geometry={geometry} />
-    </div>
-  ) : null;
-}
-
-type FeedbackDetailPanelProps = {
-  feedback: FeedbackItem | null;
+type PanelProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   projectId: string;
 };
 
+type FeedbackDetailPanelProps = PanelProps & {
+  feedback: FeedbackItem | null;
+};
+
 export function FeedbackDetailPanel({
+  feedback,
+  ...panelProps
+}: FeedbackDetailPanelProps) {
+  if (!feedback) return null;
+
+  // By its id, so the next Feedback opens on its Overview, with no edit begun.
+  return (
+    <FeedbackSheet key={feedback.id} feedback={feedback} {...panelProps} />
+  );
+}
+
+const TAB_CLASS_NAME =
+  "flex min-w-0 flex-col gap-5 p-5 lg:col-start-1 lg:row-start-1 lg:pt-16";
+
+// The Overview is all a narrow screen has, so it is no tab there.
+const NOT_A_TAB = {
+  role: undefined,
+  tabIndex: undefined,
+  "aria-labelledby": undefined,
+};
+
+type FeedbackSheetProps = PanelProps & {
+  feedback: FeedbackItem;
+};
+
+function FeedbackSheet({
   feedback,
   open,
   onOpenChange,
   projectId,
-}: FeedbackDetailPanelProps) {
+}: FeedbackSheetProps) {
   // Beside `feedbackId` in the address, so a link can land on the player.
   const [isPlayerOpen, setIsPlayerOpen] = useQueryState(
     "player",
     parseAsBoolean.withDefault(false),
   );
-
-  if (!feedback) return null;
-
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const isLargeScreen = useIsLargeScreen();
+  const [chosenTab, setChosenTab] = useState("overview");
+  const tab = isLargeScreen ? chosenTab : "overview";
+  const textForm = useFeedbackTextForm(feedback);
   const sections = getFeedbackDetailSections(feedback);
+  const { voiceConversationId } = feedback;
+
+  function showTab(next: string) {
+    setChosenTab(next);
+    sheetRef.current?.scrollTo({ top: 0 });
+  }
+
+  function close() {
+    void setIsPlayerOpen(null);
+    onOpenChange(false);
+  }
 
   return (
     <Sheet
       open={open}
-      onOpenChange={(next) => {
-        if (!next) void setIsPlayerOpen(null);
-        onOpenChange(next);
+      onOpenChange={() => {
+        if (!textForm.hasUnsavedText) return close();
+        showTab("overview");
+        textForm.askToSave();
       }}
     >
       <SheetContent
+        ref={sheetRef}
         className="w-full gap-0 overflow-y-auto outline-none sm:w-3/4 sm:max-w-3xl lg:max-w-4xl"
         // Focus on the panel itself: its first control can sit below a long
         // text, which the focus would scroll past.
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           (event.currentTarget as HTMLElement).focus();
+        }}
+        onEscapeKeyDown={(event) => {
+          if (!textForm.isEditing) return;
+          event.preventDefault();
+          textForm.cancel();
         }}
       >
         <SheetTitle className="sr-only">
@@ -99,6 +125,17 @@ export function FeedbackDetailPanel({
         <SheetDescription className="sr-only">
           View and manage feedback details
         </SheetDescription>
+
+        <FeedbackActionsMenu
+          feedback={feedback}
+          textForm={textForm}
+          onEdit={() => {
+            showTab("overview");
+            textForm.start();
+          }}
+          onDeleted={close}
+          className="absolute top-2 right-9 text-muted-foreground"
+        />
 
         <div
           className={cn(
@@ -109,95 +146,76 @@ export function FeedbackDetailPanel({
 
         {/* On a wide screen the comment box sits under the Feedback, and the
             properties and Activity fill the column beside them. */}
-        <div className="grid grow content-start lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr_auto]">
-          <div className="flex min-w-0 flex-col gap-5 p-5">
-            <div className="flex flex-col gap-2 pr-8 lg:pr-0">
-              <TicketId ticketId={feedback.ticketId} />
-              <FeedbackTitleText
-                className="text-lg leading-snug font-semibold break-words whitespace-pre-wrap"
-                descriptionClassName="text-sm break-words whitespace-pre-wrap"
-                text={feedback.comment}
-                source={feedback.titleSource}
-              />
-            </div>
-
-            {feedback.suggestedChanges && (
-              <SuggestionPictures
-                key={feedback.id}
-                beforeUrl={feedback.screenshotUrl}
-                afterUrl={feedback.screenshotAfterUrl}
-              />
-            )}
-            {!feedback.suggestedChanges && feedback.screenshotUrl && (
-              <ScreenshotDialog
-                key={feedback.id}
-                src={feedback.screenshotUrl}
-                overlay={renderScreenshotOverlay(feedback)}
-                // These pictures mark the element themselves.
-                isOverlayShownAtFirst={
-                  feedback.voiceConversationId === null &&
-                  feedback.metadata?.screenshotFocused !== true
-                }
-                badge={
-                  feedback.videoId !== null && feedback.startMs !== null ? (
-                    <span className="absolute top-2 left-2 rounded border bg-background/90 px-1.5 py-0.5 font-mono text-xs text-foreground tabular-nums">
-                      {formatFeedbackTime(feedback.startMs, feedback.endMs)}
-                    </span>
-                  ) : undefined
-                }
-              />
-            )}
-
-            {feedback.recording && (
-              <>
-                <RecordingRow
-                  feedbackId={feedback.id}
-                  durationMs={feedback.recording.durationMs}
-                  form={feedback.recording.form}
-                  onPlay={() => void setIsPlayerOpen(true)}
-                />
-                {feedback.recording.form === "narrated" && (
-                  <RecordingTranscript
-                    key={feedback.id}
-                    feedbackId={feedback.id}
-                  />
+        <Tabs
+          value={tab}
+          onValueChange={showTab}
+          className="grid grow content-start gap-0 lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr]"
+        >
+          {isLargeScreen && (
+            // Over the whole column, so it stays in view as the tab scrolls.
+            <div className="sticky top-0 z-10 col-start-1 row-span-full row-start-1 self-start bg-background px-5 py-3">
+              <TabsList>
+                <TabsTrigger value="overview">Overview</TabsTrigger>
+                {voiceConversationId && (
+                  <TabsTrigger value="conversation">Conversation</TabsTrigger>
                 )}
-                <RecordingPlayer
-                  feedbackId={feedback.id}
-                  projectId={projectId}
-                  selectionFrame={getSelectionFrame(feedback.metadata)}
-                  open={isPlayerOpen}
-                  onOpenChange={(next) => void setIsPlayerOpen(next || null)}
-                />
-              </>
-            )}
+                <TabsTrigger value="details">Details</TabsTrigger>
+              </TabsList>
+            </div>
+          )}
 
-            {feedback.narratedRecordingRemoved && (
-              <p className="text-sm text-muted-foreground">
-                Narrated recording removed.
-              </p>
-            )}
-          </div>
+          <TabsContent
+            value="overview"
+            className={TAB_CLASS_NAME}
+            {...(isLargeScreen ? {} : NOT_A_TAB)}
+          >
+            <FeedbackOverview
+              feedback={feedback}
+              projectId={projectId}
+              textForm={textForm}
+              isPlayerOpen={isPlayerOpen}
+              onPlayerOpenChange={(next) => void setIsPlayerOpen(next || null)}
+            />
+          </TabsContent>
+          {voiceConversationId && (
+            <TabsContent value="conversation" className={TAB_CLASS_NAME}>
+              <FeedbackConversation conversationId={voiceConversationId} />
+            </TabsContent>
+          )}
+          <TabsContent value="details" className={TAB_CLASS_NAME}>
+            <FeedbackDetailsTab
+              feedback={feedback}
+              sections={sections}
+              projectId={projectId}
+            />
+          </TabsContent>
 
           <FeedbackPropertiesRail
             feedback={feedback}
             sections={sections}
-            className="flex min-w-0 flex-col gap-5 border-t bg-muted/30 p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-t-0 lg:border-l lg:pt-12"
+            projectId={projectId}
+            isLargeScreen={isLargeScreen}
+            onViewConversation={() => showTab("conversation")}
           />
 
-          <div className="min-w-0 border-t p-5 lg:border-t-0 lg:pt-0">
-            <AddFeedbackComment key={feedback.id} feedbackId={feedback.id} />
+          <div
+            className={cn(
+              "min-w-0 border-t p-5 lg:col-start-1 lg:row-start-2 lg:border-t-0 lg:pt-0",
+              // Out of sight, not gone: it keeps a comment half written.
+              tab !== "overview" && "hidden",
+            )}
+          >
+            <AddFeedbackComment feedbackId={feedback.id} />
           </div>
 
-          <FeedbackMoreInfo
-            // Closed again on the next Feedback.
-            key={feedback.id}
-            feedback={feedback}
-            sections={sections}
-            projectId={projectId}
-            className="min-w-0 border-t lg:col-span-2"
-          />
-        </div>
+          {!isLargeScreen && (
+            <FeedbackMoreInfo
+              feedback={feedback}
+              sections={sections}
+              projectId={projectId}
+            />
+          )}
+        </Tabs>
       </SheetContent>
     </Sheet>
   );

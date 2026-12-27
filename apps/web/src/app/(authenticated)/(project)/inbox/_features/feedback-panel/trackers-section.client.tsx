@@ -6,38 +6,21 @@ import { GitHubIssueBadge } from "./github-issue-badge.client";
 import { JiraIssueBadge } from "./jira-issue-badge.client";
 import { LinearIssueBadge } from "./linear-issue-badge.client";
 import { TrelloCardBadge } from "./trello-card-badge.client";
-
-type FeedbackItem = ListFeedbackOutput[number];
+import { useTrackerLinks } from "./use-tracker-links";
 
 type TrackersSectionProps = {
-  feedbackId: string;
+  feedback: ListFeedbackOutput[number];
   projectId: string;
-  hasGitHubLink: boolean;
-  hasLinearLink: boolean;
-  hasJiraLink: boolean;
-  hasTrelloLink: boolean;
-  githubIssueLink: FeedbackItem["issueLink"];
-  linearIssueLink: FeedbackItem["linearIssueLink"];
-  jiraIssueLink: FeedbackItem["jiraIssueLink"];
-  trelloIssueLink: FeedbackItem["trelloIssueLink"];
-  links: FeedbackItem["links"];
 };
 
-export function TrackersSection({
-  feedbackId,
-  projectId,
-  hasGitHubLink,
-  hasLinearLink,
-  hasJiraLink,
-  hasTrelloLink,
-  githubIssueLink,
-  linearIssueLink,
-  jiraIssueLink,
-  trelloIssueLink,
-  links,
-}: TrackersSectionProps) {
-  const showGitHub =
-    hasGitHubLink || githubIssueLink !== null || links.length > 0;
+/** The issues of a Feedback, and a button for each tracker it can go to. */
+export function TrackersSection({ feedback, projectId }: TrackersSectionProps) {
+  const { hasGitHubLink, hasLinearLink, hasJiraLink, hasTrelloLink } =
+    useTrackerLinks(projectId);
+  const { id: feedbackId, issueLink, linearIssueLink, links } = feedback;
+  const { jiraIssueLink, trelloIssueLink } = feedback;
+
+  const showGitHub = hasGitHubLink || issueLink !== null || links.length > 0;
   const showLinear = hasLinearLink || linearIssueLink !== null;
   const showJira = hasJiraLink || jiraIssueLink !== null;
   const showTrello = hasTrelloLink || trelloIssueLink !== null;
@@ -49,10 +32,10 @@ export function TrackersSection({
       <h4 className="text-xs font-medium text-muted-foreground uppercase">
         Trackers
       </h4>
-      <div className="flex flex-col items-start gap-2 *:max-w-full">
+      <div className="flex flex-col items-start gap-2 *:max-w-full lg:items-stretch">
         {showGitHub && (
           <GitHubIssueBadge
-            issueLink={githubIssueLink}
+            issueLink={issueLink}
             feedbackId={feedbackId}
             hasGitHubLink={hasGitHubLink}
             projectId={projectId}
@@ -60,7 +43,7 @@ export function TrackersSection({
         )}
         <AttachedGitHubLinks
           feedbackId={feedbackId}
-          issueLink={githubIssueLink}
+          issueLink={issueLink}
           links={links}
         />
         {showLinear && (
