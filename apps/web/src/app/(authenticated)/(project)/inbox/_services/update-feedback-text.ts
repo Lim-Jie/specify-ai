@@ -5,6 +5,9 @@ import { splitComment, withoutSecretsInWords } from "@workspace/widget-core";
 import { requireMemberFeedback } from "./_member-feedback-access";
 import type { UpdateFeedbackTextInput } from "./update-feedback-text.schema";
 
+const TEXT_CHANGED =
+  "The text has changed since you opened it. Cancel to read it, then edit again.";
+
 /**
  * Rewrites the title and description of a Feedback, for a Member of its
  * Organization. These are a client's words, so the timeline says who did it
@@ -26,7 +29,7 @@ export async function updateFeedbackText(
   await db.$transaction(async (tx) => {
     const feedback = await tx.feedback.findUnique({
       where: { id: feedbackId },
-      select: { comment: true, pageUrl: true },
+      select: { comment: true, pageUrl: true, updatedAt: true },
     });
 
     if (!feedback) {
@@ -47,15 +50,19 @@ export async function updateFeedbackText(
     }
 
     if (feedback.comment !== previousText) {
-      throw new ConflictError(
-        "The text has changed since you opened it. Cancel to read it, then edit again.",
-      );
+      throw new ConflictError(TEXT_CHANGED);
     }
 
-    await tx.feedback.update({
-      where: { id: feedbackId },
+    // Of two saves at once, the second finds a newer date. The text itself
+    // would not do: an older row may hold a secret that reading it hides.
+    const { count } = await tx.feedback.updateMany({
+      where: { id: feedbackId, updatedAt: feedback.updatedAt },
       data: { comment },
     });
+    if (count === 0) {
+      throw new ConflictError(TEXT_CHANGED);
+    }
+
     await tx.feedbackEdit.create({
       data: { feedbackId, editorUserId: userId },
     });

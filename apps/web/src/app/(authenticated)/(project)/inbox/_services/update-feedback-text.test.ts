@@ -12,17 +12,19 @@ const stored = {
   id: "feedback_1",
   comment: "Make the footer darker\n\nIt fades out.",
   pageUrl: "https://client.test/about",
+  updatedAt: new Date("2026-12-01T09:00:00.000Z"),
   project: { organizationId: "org_1" },
 };
 
 function fakeDb(
   feedback: typeof stored | null,
   membership: { id: string } | null,
+  { updated = 1 } = {},
 ) {
   const tables = {
     feedback: {
       findUnique: vi.fn().mockResolvedValue(feedback),
-      update: vi.fn().mockResolvedValue({ id: "feedback_1" }),
+      updateMany: vi.fn().mockResolvedValue({ count: updated }),
     },
     feedbackEdit: { create: vi.fn().mockResolvedValue({ id: "edit_1" }) },
   };
@@ -45,7 +47,7 @@ const input = {
 const member = { id: "member_1" };
 
 function expectNothingWritten(db: FakeDb) {
-  expect(db.feedback.update).not.toHaveBeenCalled();
+  expect(db.feedback.updateMany).not.toHaveBeenCalled();
   expect(db.feedbackEdit.create).not.toHaveBeenCalled();
 }
 
@@ -78,8 +80,8 @@ describe("updateFeedbackText", () => {
     await expect(updateFeedbackText(input, db)).resolves.toEqual({
       id: "feedback_1",
     });
-    expect(db.feedback.update).toHaveBeenCalledWith({
-      where: { id: "feedback_1" },
+    expect(db.feedback.updateMany).toHaveBeenCalledWith({
+      where: { id: "feedback_1", updatedAt: stored.updatedAt },
       data: { comment: "Make the footer lighter\nIt is hard to read." },
     });
     expect(db.feedbackEdit.create).toHaveBeenCalledWith({
@@ -111,6 +113,13 @@ describe("updateFeedbackText", () => {
     expectNothingWritten(db);
   });
 
+  it("lets only the first of two saves at the same moment through", async () => {
+    const db = fakeDb(stored, member, { updated: 0 });
+
+    await expect(updateFeedbackText(input, db)).rejects.toThrow(ConflictError);
+    expect(db.feedbackEdit.create).not.toHaveBeenCalled();
+  });
+
   it("hides the secrets of the page in what was typed", async () => {
     const db = fakeDb(
       { ...stored, pageUrl: "https://client.test/invite?token=%5Bredacted%5D" },
@@ -125,12 +134,13 @@ describe("updateFeedbackText", () => {
       db,
     );
 
-    expect(db.feedback.update).toHaveBeenCalledWith({
-      where: { id: "feedback_1" },
-      data: {
-        comment:
-          "Make the footer lighter\nSee https://client.test/invite?token=%5Bredacted%5D.",
-      },
-    });
+    expect(db.feedback.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          comment:
+            "Make the footer lighter\nSee https://client.test/invite?token=%5Bredacted%5D.",
+        },
+      }),
+    );
   });
 });

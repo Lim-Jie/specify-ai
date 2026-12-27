@@ -17,8 +17,14 @@ type TrackersSectionProps = {
 export function TrackersSection({ feedback, projectId }: TrackersSectionProps) {
   const { hasGitHubLink, hasLinearLink, hasJiraLink, hasTrelloLink } =
     useTrackerLinks(projectId);
-  const { id: feedbackId, issueLink, linearIssueLink, links } = feedback;
-  const { jiraIssueLink, trelloIssueLink } = feedback;
+  const {
+    id: feedbackId,
+    issueLink,
+    linearIssueLink,
+    jiraIssueLink,
+    trelloIssueLink,
+    links,
+  } = feedback;
 
   const showGitHub = hasGitHubLink || issueLink !== null || links.length > 0;
   const showLinear = hasLinearLink || linearIssueLink !== null;
