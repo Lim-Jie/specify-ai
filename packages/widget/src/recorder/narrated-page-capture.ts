@@ -31,16 +31,18 @@ const LIMITS_CHECK_MS = 250;
 // The Trail is rewritten whole, so less often than the events.
 const TRAIL_FLUSH_MS = 5_000;
 
-// The store keeps the latest ones. A page that still has an old one says so
-// again in time.
-const NEW_FOR = 500;
+// The store keeps the latest thousand. A page that still has an old one says so
+// again in time. No less than a page knows at once: 200 addresses and 200
+// secrets, here and in the Widget.
+const NEW_FOR = 800;
 
 /** Answers with those of a list that no list had lately. */
 function onlyNew() {
   const givenAt = new Map<string, number>();
   let given = 0;
   return (known: KnownSecret[]) => {
-    const added = known.filter(
+    // Both know most of them.
+    const added = [...new Map(known)].filter(
       ([text]) => given - (givenAt.get(text) ?? -Infinity) > NEW_FOR,
     );
     added.forEach(([text]) => givenAt.set(text, given));

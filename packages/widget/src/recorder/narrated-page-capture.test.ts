@@ -75,6 +75,21 @@ it("keeps each secret once, and that of a link again once the page opens it", as
   expect([times("linkSecrets"), times("secrets")]).toEqual([1, 1]);
 });
 
+it("gives nothing again while the page stays as it is", async () => {
+  const earlier = Array.from({ length: 300 }, (_, at): [string, string] => [
+    `earlier-${at}`,
+    "[redacted]",
+  ]);
+  // The Widget and the recorder know the same ones.
+  watchPage(() => [...earlier, ...earlier]);
+  const given = capture();
+  await vi.advanceTimersByTimeAsync(10_000);
+
+  const secrets = given("secrets");
+  expect(secrets).toContain("earlier-0");
+  expect(secrets).toHaveLength(new Set(secrets).size);
+});
+
 it("gives a secret again that stays in an address the page keeps changing", async () => {
   const given = capture();
   for (let at = 0; at < 600; at += 1) {
