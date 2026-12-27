@@ -2,8 +2,8 @@ import {
   Archive,
   Ban,
   CircleDashed,
+  CirclePlus,
   Contrast,
-  Square,
   ThumbsUp,
 } from "lucide-react";
 import { ResolvedIcon } from "./resolved-icon";
@@ -11,7 +11,7 @@ import { ResolvedIcon } from "./resolved-icon";
 // Colour is reserved for status, so the rest of the board stays neutral.
 const FEEDBACK_STATUS_APPEARANCE = {
   new: {
-    icon: Square,
+    icon: CirclePlus,
     iconClassName: "text-blue-500",
     swatchClassName: "bg-blue-500",
     pillClassName:
