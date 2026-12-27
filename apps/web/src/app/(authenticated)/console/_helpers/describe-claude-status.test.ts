@@ -66,7 +66,7 @@ describe("describeClaudeStatus", () => {
     });
   });
 
-  it("warns when the subscription limit is reached", () => {
+  it("warns when the subscription limit is reached, with nothing to connect", () => {
     const line = describeFor({
       claudeSubscription: subscription(
         { isSignedIn: true, plan: "Max" },
@@ -77,7 +77,7 @@ describe("describeClaudeStatus", () => {
     expect(line).toMatchObject({
       title: "Claude subscription limit reached",
       action: "Use an API key",
-      needsAction: true,
+      needsAction: false,
     });
   });
 
@@ -92,7 +92,7 @@ describe("describeClaudeStatus", () => {
     ).toMatchObject({ title: "Claude Code not found", needsAction: true });
   });
 
-  it("asks for a key on Cloud, and stays quiet where the server may have one", () => {
+  it("asks for a key, and says so where the voice server may have its own", () => {
     expect(describeFor({}, true)).toMatchObject({
       title: "No Claude API key",
       action: "Add API key",
@@ -100,11 +100,12 @@ describe("describeClaudeStatus", () => {
     });
     expect(describeFor({}, false)).toMatchObject({
       description: "Add one, unless the voice server has its own.",
-      needsAction: false,
+      needsAction: true,
     });
     expect(describeFor({ canUpdate: false }, true)).toMatchObject({
       description: "An owner or admin can add one.",
       action: "View",
+      needsAction: true,
     });
   });
 
@@ -116,7 +117,7 @@ describe("describeClaudeStatus", () => {
       title: "No Claude connection",
       description: "Use this computer's Claude subscription or add an API key.",
       action: "Set up",
-      needsAction: false,
+      needsAction: true,
     });
     expect(
       describeFor({
@@ -126,6 +127,7 @@ describe("describeClaudeStatus", () => {
     ).toMatchObject({
       description: "An owner or admin can set it up.",
       action: "View",
+      needsAction: true,
     });
   });
 });

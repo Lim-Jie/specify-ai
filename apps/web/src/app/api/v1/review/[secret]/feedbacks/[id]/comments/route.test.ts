@@ -4,6 +4,7 @@
  * their own comment.
  */
 
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockRateLimit,
@@ -174,4 +175,25 @@ describe("DELETE /api/v1/review/:secret/feedbacks/:id/comments/:commentId", () =
 
     expect(response.status).toBe(204);
   });
+});
+
+describe("the size of the body", () => {
+  it.each(oversizedBodies(64 * 1024))(
+    "refuses one above 64 KiB that %s",
+    async (_case, oversized) => {
+      const response = await POST(
+        reviewRequest(reviewUrl(`/feedbacks/${FEEDBACK_ID}/comments`), {
+          method: "POST",
+          ...oversized(),
+        }),
+        reviewRouteParams({ id: FEEDBACK_ID }),
+      );
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "The request is too large.",
+        code: "request_too_large",
+      });
+    },
+  );
 });

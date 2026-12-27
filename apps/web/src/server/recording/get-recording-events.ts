@@ -1,14 +1,10 @@
+import {
+  isRecordingEvents,
+  type RecordingEvent,
+} from "@/app/_domains/feedback";
 import { getStorageObject } from "@/server/storage/objects";
-import { z } from "zod";
 
 import { parseRecordingFile } from "./parse-recording-file";
-
-// Only the fields every rrweb event carries; the rest is the derivation's to read.
-const RecordingEventsSchema = z.array(
-  z.looseObject({ type: z.number(), timestamp: z.number() }),
-);
-
-export type RecordingEvent = z.infer<typeof RecordingEventsSchema>[number];
 
 export type RecordingUnreadableReason =
   | "missing"
@@ -42,7 +38,8 @@ export async function getRecordingEvents(
   const contents = await parseRecordingFile(file);
   if (!contents.parsed) return { readable: false, reason: contents.reason };
 
-  const events = RecordingEventsSchema.safeParse(contents.content);
-  if (!events.success) return { readable: false, reason: "invalid-events" };
-  return { readable: true, events: events.data };
+  if (!isRecordingEvents(contents.content)) {
+    return { readable: false, reason: "invalid-events" };
+  }
+  return { readable: true, events: contents.content };
 }

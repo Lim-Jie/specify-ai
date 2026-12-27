@@ -1,7 +1,9 @@
 import {
+  MAX_SUGGESTED_CHANGES,
   RequestTypeEnum,
   SuggestedChangesSchema,
 } from "@/app/_domains/feedback";
+import { FeedbackMetadataSchema } from "@/app/_domains/feedback/_services/feedback-metadata.schema";
 import { z } from "zod";
 
 const ConsoleEntrySchema = z.object({
@@ -32,10 +34,21 @@ const LeftOutSchema = z.object({
  */
 export const DIAGNOSTIC_TRAIL_MAX_BYTES = 768 * 1024;
 
+// More than fit in that ceiling.
+const DIAGNOSTIC_TRAIL_MAX_ENTRIES = 20_000;
+
 export const DiagnosticTrailSchema = z
   .object({
-    console: z.array(ConsoleEntrySchema),
-    network: z.array(NetworkEntrySchema),
+    // Both counted before their items are read, so a list that is too long is
+    // refused as a whole.
+    console: z
+      .array(z.unknown())
+      .max(DIAGNOSTIC_TRAIL_MAX_ENTRIES)
+      .pipe(z.array(ConsoleEntrySchema)),
+    network: z
+      .array(z.unknown())
+      .max(DIAGNOSTIC_TRAIL_MAX_ENTRIES)
+      .pipe(z.array(NetworkEntrySchema)),
     // Entries the Widget left out of each stream to stay within its budget.
     leftOut: LeftOutSchema.optional(),
   })
@@ -44,6 +57,13 @@ export const DiagnosticTrailSchema = z
       Buffer.byteLength(JSON.stringify(trail)) <= DIAGNOSTIC_TRAIL_MAX_BYTES,
     { message: "The Diagnostic Trail exceeds its size limit." },
   );
+
+/**
+ * The most the `data` of a new Feedback may take: its suggested changes, some
+ * 2.5 MB of plain HTML at their own ceilings, its Trail and its metadata at
+ * theirs, and room for the comment.
+ */
+export const FEEDBACK_DATA_MAX_BYTES = 4 * 1024 * 1024;
 
 export const CreateFeedbackSchema = z.object({
   comment: z.string().trim().min(1),
@@ -56,7 +76,9 @@ export const CreateFeedbackSchema = z.object({
   os: z.string().optional(),
   viewportWidth: z.number().int().optional(),
   viewportHeight: z.number().int().optional(),
-  metadata: z.record(z.string(), z.any()).optional(),
+  // Left out when it cannot be kept: the comment is worth more than what
+  // describes its element, and an installed Widget cannot be asked to try again.
+  metadata: FeedbackMetadataSchema.optional().catch(undefined),
   diagnosticTrail: DiagnosticTrailSchema.optional(),
   // Only the shape is checked: limits are applied by normalisation on ingest so
   // an over-limit payload from an outdated client is never rejected.
@@ -71,7 +93,11 @@ export const CreateFeedbackSchema = z.object({
   // How it is now, where `comment` says how it should be.
   currentState: z.string().trim().max(1000).optional(),
   // What the Reviewer liked when the assistant tried it on a copy of the page.
-  suggestedChanges: SuggestedChangesSchema.optional(),
+  suggestedChanges: z
+    .array(z.unknown())
+    .max(MAX_SUGGESTED_CHANGES)
+    .pipe(SuggestedChangesSchema)
+    .optional(),
   // Kept only when the conversation is this Reviewer's own.
   voiceConversationId: z.string().optional(),
 });

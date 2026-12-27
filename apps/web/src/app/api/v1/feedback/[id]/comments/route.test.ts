@@ -3,6 +3,7 @@
  * the Project reads and writes them, and deletes only their own.
  */
 
+import { oversizedBodies } from "@/server/http/oversized-body-test-doubles";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockRateLimit,
@@ -211,5 +212,33 @@ describe("DELETE /api/v1/feedback/:id/comments/:commentId", () => {
     widgetApiPrisma.feedbackComment.updateMany.mockResolvedValue({ count: 0 });
 
     expect((await remove()).status).toBe(404);
+  });
+});
+
+describe("the size of POST /api/v1/feedback/:id/comments", () => {
+  function post(init: { body: BodyInit; headers?: Record<string, string> }) {
+    return POST(
+      widgetRequest(ROUTE_URL, { method: "POST", ...init }),
+      routeParams,
+    );
+  }
+
+  it.each(oversizedBodies(64 * 1024))(
+    "refuses a body above 64 KiB that %s",
+    async (_case, oversized) => {
+      const response = await post(oversized());
+
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: "The request is too large.",
+      });
+      expect(widgetApiPrisma.feedbackComment.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it("takes the longest comment, every character escaped", async () => {
+    const body = `{"body":"${"\\u4f60".repeat(2000)}"}`;
+
+    expect((await post({ body })).status).toBe(201);
   });
 });
