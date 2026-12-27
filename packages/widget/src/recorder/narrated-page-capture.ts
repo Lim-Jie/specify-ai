@@ -36,18 +36,24 @@ const TRAIL_FLUSH_MS = 5_000;
 // secrets, here and in the Widget.
 const NEW_FOR = 800;
 
-/** Answers with those of a list that no list had lately. */
+/** What of a list to give the store, which may not have written it yet. */
 function onlyNew() {
   const givenAt = new Map<string, number>();
   let given = 0;
-  return (known: KnownSecret[]) => {
-    // Both know most of them.
-    const added = [...new Map(known)].filter(
-      ([text]) => given - (givenAt.get(text) ?? -Infinity) > NEW_FOR,
-    );
-    added.forEach(([text]) => givenAt.set(text, given));
-    given += added.length;
-    return added;
+  return {
+    /** Those that no list had lately. */
+    take(known: KnownSecret[]) {
+      // Both know most of them.
+      const added = [...new Map(known)].filter(
+        ([text]) => given - (givenAt.get(text) ?? -Infinity) > NEW_FOR,
+      );
+      added.forEach(([text]) => givenAt.set(text, given));
+      given += added.length;
+      return added;
+    },
+    /** They were not written, so the next list has them again. */
+    putBack: (added: KnownSecret[]) =>
+      added.forEach(([text]) => givenAt.delete(text)),
   };
 }
 
@@ -203,16 +209,25 @@ export function captureNarratedPage({
     pendingEvents = [];
     const { secrets, linkSecrets } = knownSecrets();
     const known = {
-      secrets: newSecrets(secrets),
-      linkSecrets: newLinkSecrets(linkSecrets),
+      secrets: newSecrets.take(secrets),
+      linkSecrets: newLinkSecrets.take(linkSecrets),
     };
     return { events, known };
   }
 
+  async function append({ events, known }: ReturnType<typeof takeEvents>) {
+    const written = await store.appendEvents(events, known);
+    if (!written) {
+      newSecrets.putBack(known.secrets);
+      newLinkSecrets.putBack(known.linkSecrets);
+    }
+    return written;
+  }
+
   function flushEvents() {
-    const { events, known } = takeEvents();
-    void write(() => store.appendEvents(events, known));
-    if (events.length > 0) weighEvents(events);
+    const taken = takeEvents();
+    void write(() => append(taken));
+    if (taken.events.length > 0) weighEvents(taken.events);
   }
 
   // Each batch gzipped on its own weighs more than it will in the file: the
@@ -248,8 +263,7 @@ export function captureNarratedPage({
       trailChanged = false;
       void store.writeTrail(trail.trail());
     }
-    const { events, known } = takeEvents();
-    void store.appendEvents(events, known);
+    void append(takeEvents());
   }
 
   const releasePage = page.narrate((event) => pendingEvents.push(event));

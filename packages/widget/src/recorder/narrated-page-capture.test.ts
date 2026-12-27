@@ -25,12 +25,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Records the page, and answers with every secret the store was given. */
-function capture() {
+/**
+ * Records the page, and answers with every secret the store was given. `write`
+ * says whether it could write them.
+ */
+function capture(write: () => boolean | Promise<boolean> = () => true) {
   const written: NarratedSecrets[] = [];
   const appendEvents: NarratedStore["appendEvents"] = async (_, known) => {
     if (known) written.push(known);
-    return true;
+    return write();
   };
   captureNarratedPage({
     store: { appendEvents } as Partial<NarratedStore> as NarratedStore,
@@ -53,6 +56,15 @@ function capture() {
   });
   return (list: keyof NarratedSecrets) =>
     written.flatMap((known) => known[list].map(([text]) => text));
+}
+
+/** Hides the page, or shows it again from the back/forward cache. */
+function tellPage(type: "pagehide" | "pageshow") {
+  for (const [name, listener] of vi.mocked(window.addEventListener).mock
+    .calls) {
+    if (name !== type || typeof listener !== "function") continue;
+    listener.call(window, Object.assign(new Event(type), { persisted: true }));
+  }
 }
 
 function visit(address: string) {
@@ -88,6 +100,34 @@ it("gives nothing again while the page stays as it is", async () => {
   const secrets = given("secrets");
   expect(secrets).toContain("earlier-0");
   expect(secrets).toHaveLength(new Set(secrets).size);
+});
+
+it("gives again what a write did not store, and only that", async () => {
+  const underWay: ((written: boolean) => void)[] = [];
+  const given = capture(() =>
+    underWay.length < 2
+      ? new Promise((resolve) => underWay.push(resolve))
+      : true,
+  );
+  const times = () =>
+    ["first", "second"].map(
+      (name) =>
+        given("secrets").filter((text) => text === name + SECRET).length,
+    );
+
+  visit(`/invite?token=first${SECRET}`);
+  await vi.advanceTimersByTimeAsync(1_000);
+  visit(`/invite?token=second${SECRET}`);
+  tellPage("pagehide");
+  expect(times()).toEqual([1, 1]);
+
+  underWay[0]?.(false);
+  underWay[1]?.(true);
+  tellPage("pageshow");
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(times()).toEqual([2, 1]);
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(times()).toEqual([2, 1]);
 });
 
 it("gives a secret again that stays in an address the page keeps changing", async () => {
