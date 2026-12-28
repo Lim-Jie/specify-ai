@@ -41,7 +41,8 @@ function toStatusActor(row: {
 
 /**
  * A Feedback's timeline, oldest first: its creation, each real Status change
- * with who made it, and its comments, deleted ones kept as a marker. A
+ * and each edit of its text with who made it, and its comments, deleted ones
+ * kept as a marker. A
  * Feedback older than the Status change record has no Status entries: the
  * timeline leaves out what was never recorded. The caller has already
  * checked that the viewer can see the Feedback.
@@ -66,6 +67,14 @@ export async function listFeedbackTimeline(
           actorKind: true,
           origin: true,
           actorUser: { select: { name: true } },
+        },
+      },
+      edits: {
+        orderBy: { createdAt: "asc" },
+        select: {
+          id: true,
+          createdAt: true,
+          editorUser: { select: { name: true } },
         },
       },
       comments: {
@@ -112,6 +121,13 @@ export async function listFeedbackTimeline(
     ];
   });
 
+  const editEntries = feedback.edits.map((row) => ({
+    kind: "edited" as const,
+    id: row.id,
+    createdAt: row.createdAt,
+    actor: { kind: "member" as const, name: row.editorUser?.name ?? null },
+  }));
+
   const commentEntries = feedback.comments.map((row) => {
     const isMember = row.authorKind === "member";
     const isOwn =
@@ -136,9 +152,9 @@ export async function listFeedbackTimeline(
     };
   });
 
-  // Creation always comes first; on a tie, a Status change comes before a
-  // comment, since the sort is stable.
-  const entries = [...statusEntries, ...commentEntries].sort(
+  // Creation always comes first; on a tie, a Status change or an edit comes
+  // before a comment, since the sort is stable.
+  const entries = [...statusEntries, ...editEntries, ...commentEntries].sort(
     (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
   );
 

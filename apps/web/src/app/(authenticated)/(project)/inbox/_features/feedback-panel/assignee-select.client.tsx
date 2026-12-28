@@ -10,7 +10,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
-import { UserPlus } from "lucide-react";
 
 type AssigneeSelectProps = {
   feedbackId: string;
@@ -22,36 +21,31 @@ export function AssigneeSelect({ feedbackId, value }: AssigneeSelectProps) {
   const { members, currentMemberId } = useOrgMembers();
 
   return (
-    <div>
-      <div className="mb-2 flex items-center justify-between">
-        <h4 className="text-xs font-medium text-muted-foreground uppercase">
-          Assignee
-        </h4>
-        {currentMemberId && value !== currentMemberId && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 text-xs"
-            onClick={() => updateAssignee(feedbackId, currentMemberId)}
-          >
-            <UserPlus className="mr-1 size-3" />
-            Assign to me
-          </Button>
-        )}
-      </div>
+    <div className="flex w-full flex-col items-start gap-1">
       <Select
         value={value ?? "unassigned"}
         onValueChange={(v) =>
           updateAssignee(feedbackId, v === "unassigned" ? null : v)
         }
       >
-        <SelectTrigger className="w-full">
+        <SelectTrigger size="sm" className="w-full" aria-label="Assignee">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           <AssigneeOptions members={members} />
         </SelectContent>
       </Select>
+      {currentMemberId && value !== currentMemberId && (
+        <Button
+          variant="link"
+          size="sm"
+          // On a wide screen, at the right of the field's label.
+          className="h-auto px-0 py-0 text-xs lg:absolute lg:top-0 lg:right-0"
+          onClick={() => updateAssignee(feedbackId, currentMemberId)}
+        >
+          Assign to me
+        </Button>
+      )}
     </div>
   );
 }

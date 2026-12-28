@@ -4,26 +4,25 @@ import type { FeedbackTimelineEntry } from "@/app/_domains/feedback/_services/li
 /**
  * The comments of a timeline as the Widget shows them: flat, with the name
  * already composed, so the Widget's bundle stays small. A name and which side
- * wrote it, never an email or an account id.
+ * wrote it, never an email or an account id. An edit of the Reviewer's words is
+ * a row of its own, as the Widget is the only place they would learn of it.
  */
 export function toWidgetComments(entries: FeedbackTimelineEntry[]) {
-  return entries.flatMap((entry) =>
-    entry.kind === "comment"
-      ? [
-          {
-            id: entry.id,
-            // Composed here so the Widget needs no label of its own for it.
-            author:
-              entry.actor.kind === "reviewer"
-                ? getTimelineActorName(entry.actor)
-                : `${getTimelineActorName(entry.actor)} · Team`,
-            side: entry.actor.kind === "reviewer" ? "client" : "team",
-            // Null once deleted: the Widget shows a marker in its place.
-            body: entry.body,
-            mine: entry.canDelete,
-            createdAt: entry.createdAt,
-          },
-        ]
-      : [],
-  );
+  return entries.flatMap((entry) => {
+    if (entry.kind !== "comment" && entry.kind !== "edited") return [];
+    const isClient = entry.actor.kind === "reviewer";
+    const name = getTimelineActorName(entry.actor);
+    return [
+      {
+        id: entry.id,
+        // Composed here so the Widget needs no label of its own for it.
+        author: isClient ? name : `${name} · Team`,
+        side: isClient ? "client" : "team",
+        // Null once deleted: the Widget shows a marker in its place.
+        body: entry.kind === "edited" ? "Edited this item." : entry.body,
+        mine: entry.kind === "comment" && entry.canDelete,
+        createdAt: entry.createdAt,
+      },
+    ];
+  });
 }

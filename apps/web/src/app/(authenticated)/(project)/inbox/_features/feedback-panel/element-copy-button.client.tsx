@@ -21,7 +21,6 @@ export function ElementCopyButton({ element }: ElementCopyButtonProps) {
       icon={element.area ? SquareDashed : Code2}
       variant="outline"
       size="sm"
-      className="h-7 text-xs"
       title={details}
     >
       {element.area ? "Copy area" : "Copy element"}

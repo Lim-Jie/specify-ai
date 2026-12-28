@@ -1,44 +1,35 @@
-import {
-  BadRequestError,
-  ForbiddenError,
-  NotFoundError,
-} from "@/server/errors/domain-errors";
+import { NotFoundError } from "@/server/errors/domain-errors";
 import { deleteWebhookEventSnapshots } from "@/app/_domains/webhooks/_services/delete-webhook-event-snapshots";
 import { deleteAsset } from "@/server/storage/delete-asset";
 import { prisma } from "@workspace/db";
+import { requireMemberFeedback } from "./_member-feedback-access";
 import type { DeleteFeedbackInput } from "./delete-feedback.schema";
 
+/**
+ * Deletes one Feedback for good, whatever its Status, for a Member of its
+ * Organization. Everything it owns goes with it. The issues it has in a Tracker
+ * and the conversation it came from stay.
+ */
 export async function deleteFeedback(
   { feedbackId, userId }: DeleteFeedbackInput & { userId: string },
   db: typeof prisma = prisma,
   deleteSnapshots: typeof deleteWebhookEventSnapshots = deleteWebhookEventSnapshots,
 ) {
+  await requireMemberFeedback({ feedbackId, userId }, db);
+
   const feedback = await db.feedback.findUnique({
     where: { id: feedbackId },
-    include: {
-      project: { select: { organizationId: true } },
+    select: {
+      screenshotId: true,
+      screenshotAfterId: true,
+      recordingId: true,
+      joinedAudioId: true,
       audioSegments: { select: { assetId: true } },
     },
   });
 
   if (!feedback) {
     throw new NotFoundError("Feedback not found.");
-  }
-
-  if (feedback.status !== "closed") {
-    throw new BadRequestError(
-      "Only archived feedback can be permanently deleted.",
-    );
-  }
-
-  // Membership in the Feedback's Organization needs the loaded row, so the
-  // denial lives here rather than at the transport edge.
-  const membership = await db.member.findFirst({
-    where: { organizationId: feedback.project.organizationId, userId },
-  });
-
-  if (!membership) {
-    throw new ForbiddenError("Access denied.");
   }
 
   const assetIds = [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  describeStatusChange,
+  describeTimelineEvent,
   getTimelineActorName,
   getTimelineActorSide,
 } from "./describe-timeline-entry";
@@ -34,13 +34,28 @@ describe("getTimelineActorSide", () => {
   });
 });
 
-describe("describeStatusChange", () => {
-  it("uses the dashboard labels, Archived for closed", () => {
-    expect(describeStatusChange("new", "approved")).toBe(
-      "changed the status from New to Approved.",
+describe("describeTimelineEvent", () => {
+  it("uses the dashboard labels of a Status, Archived for closed", () => {
+    expect(
+      describeTimelineEvent({
+        kind: "status",
+        previousStatus: "new",
+        newStatus: "approved",
+      }),
+    ).toBe("changed the status from New to Approved.");
+    expect(
+      describeTimelineEvent({
+        kind: "status",
+        previousStatus: "resolved",
+        newStatus: "closed",
+      }),
+    ).toBe("changed the status from Resolved to Archived.");
+  });
+
+  it("says that somebody left or edited the Feedback", () => {
+    expect(describeTimelineEvent({ kind: "created" })).toBe(
+      "left this feedback.",
     );
-    expect(describeStatusChange("resolved", "closed")).toBe(
-      "changed the status from Resolved to Archived.",
-    );
+    expect(describeTimelineEvent({ kind: "edited" })).toBe("edited this item.");
   });
 });
