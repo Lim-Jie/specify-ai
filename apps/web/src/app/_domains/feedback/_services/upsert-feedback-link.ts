@@ -1,31 +1,34 @@
 import { BadRequestError, ConflictError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 import {
-  GITHUB_ITEM_URL_NOTICE,
-  parseGitHubItemUrl,
-} from "../_helpers/github-item";
-import type { UpsertFeedbackLinkInput } from "./upsert-feedback-link.schema";
+  FEEDBACK_LINK_URL_NOTICE,
+  parseFeedbackLinkUrl,
+} from "../_helpers/feedback-link-item";
+import { isJiraSite } from "../_helpers/jira-issue";
 
-const PROVIDER = "github";
 // Every list of Feedback carries the links, so one comment cannot hold any number.
 // It bounds a list, not a quota: links added at the same moment may pass it.
 const MAX_LINKS = 20;
 
 /**
- * Attaches a GitHub issue or pull request to a Feedback. Attaching the same one
- * again keeps the one link, under the address given last. The caller has
- * already checked that it may change the Feedback.
+ * Attaches a GitHub issue or pull request, or a Jira issue, to a Feedback.
+ * Attaching the same one again keeps the one link, under the address given
+ * last. The caller has already checked that it may change the Feedback.
  */
 export async function upsertFeedbackLink(
-  { feedbackId, url }: UpsertFeedbackLinkInput & { feedbackId: string },
+  { feedbackId, url }: { feedbackId: string; url: string },
   db: typeof prisma = prisma,
 ) {
-  const item = parseGitHubItemUrl(url);
-  if (!item) {
-    throw new BadRequestError(GITHUB_ITEM_URL_NOTICE);
+  const item = parseFeedbackLinkUrl(url);
+  if (
+    !item ||
+    (item.provider === "jira" &&
+      !(await isJiraSiteOfFeedback({ feedbackId, site: item.site }, db)))
+  ) {
+    throw new BadRequestError(FEEDBACK_LINK_URL_NOTICE);
   }
 
-  const identity = { feedbackId, provider: PROVIDER, itemKey: item.key };
+  const identity = { feedbackId, provider: item.provider, itemKey: item.key };
   const otherLinks = await db.feedbackLink.count({
     where: { feedbackId, NOT: identity },
   });
@@ -39,4 +42,22 @@ export async function upsertFeedbackLink(
     update: { url: item.url },
     select: { provider: true, url: true },
   });
+}
+
+/** Reads the connected site only for a host that is not Atlassian's own. */
+async function isJiraSiteOfFeedback(
+  { feedbackId, site }: { feedbackId: string; site: string },
+  db: typeof prisma,
+) {
+  if (isJiraSite(site, null)) return true;
+
+  const installation = await db.jiraInstallation.findFirst({
+    where: {
+      organization: {
+        projects: { some: { feedback: { some: { id: feedbackId } } } },
+      },
+    },
+    select: { siteUrl: true },
+  });
+  return isJiraSite(site, installation?.siteUrl ?? null);
 }

@@ -1,4 +1,8 @@
-import { FeedbackStatusEnum, RequestTypeEnum } from "@/app/_domains/feedback";
+import {
+  FeedbackLinkUrlSchema,
+  FeedbackStatusEnum,
+  RequestTypeEnum,
+} from "@/app/_domains/feedback";
 import { FeedbackMetadataSchema } from "@/app/_domains/feedback/_services/feedback-metadata.schema";
 import { z } from "zod";
 
@@ -35,6 +39,16 @@ export const UpdateFeedbackStatusSchema = z.object({
 export type UpdateFeedbackStatusInput = z.infer<
   typeof UpdateFeedbackStatusSchema
 >;
+
+export const LinkFeedbackSchema = z.object({ url: FeedbackLinkUrlSchema });
+
+export type LinkFeedbackInput = z.infer<typeof LinkFeedbackSchema>;
+
+export const GetProjectQuerySchema = z.object({
+  project: z.string().min(1),
+});
+
+export type GetProjectQueryInput = z.infer<typeof GetProjectQuerySchema>;
 
 // A Feedback's id, or its ticket ID such as `ACM-12`.
 export const FeedbackIdSchema = z.union([

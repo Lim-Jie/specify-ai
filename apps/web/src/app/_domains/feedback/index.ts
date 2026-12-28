@@ -8,6 +8,7 @@ export {
 export type { FeedbackStatus } from "./_types/feedback-status";
 export { buildPageFilter } from "./_helpers/build-page-filter";
 export { isTitleKept, joinFeedbackText } from "./_helpers/feedback-text";
+export { FeedbackLinkUrlSchema } from "./_helpers/feedback-link-item";
 export { GitHubItemUrlSchema } from "./_helpers/github-item";
 export {
   readRequestType,

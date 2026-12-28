@@ -12,9 +12,9 @@ type AddFeedbackLinkInput = {
 };
 
 /**
- * Attaches a GitHub issue or pull request to a Feedback on behalf of an Agent
- * token. The dashboard has its own `addFeedbackLink`, which authorizes on
- * Membership of the Feedback's Organization.
+ * Attaches a GitHub issue or pull request, or a Jira issue, to a Feedback on
+ * behalf of an Agent token. The dashboard has its own `addFeedbackLink`, which
+ * authorizes on Membership of the Feedback's Organization.
  */
 export async function addFeedbackLink(
   { feedbackId, url, organizationProjects }: AddFeedbackLinkInput,

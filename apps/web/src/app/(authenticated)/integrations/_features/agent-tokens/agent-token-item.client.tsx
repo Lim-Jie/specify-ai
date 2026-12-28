@@ -44,7 +44,7 @@ function formatScopes(scopes: string[]): string {
         case "feedbacks:create":
           return "Create";
         case "feedbacks:link":
-          return "Link to GitHub";
+          return "Link to GitHub and Jira";
         default:
           return s;
       }

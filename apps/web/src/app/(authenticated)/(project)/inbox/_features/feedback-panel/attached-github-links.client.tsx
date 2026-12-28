@@ -6,7 +6,7 @@ import { LinkGitHubItemPopover } from "@/app/_domains/feedback/feedback-links/li
 import { useFeedbackLinkMutations } from "@/app/_domains/feedback/feedback-links/use-feedback-link-mutations";
 import { Button } from "@workspace/ui/components/button";
 import { GithubIcon } from "@workspace/ui/components/icons/github-icon";
-import { X } from "lucide-react";
+import { AttachedLinkRow } from "./attached-link-row.client";
 
 type AttachedGitHubLinksProps = Parameters<typeof readGitHubItems>[0] & {
   feedbackId: string;
@@ -28,27 +28,15 @@ export function AttachedGitHubLinks({
       {items.map(({ linkId, label, url }) =>
         // The mirrored Issue has its own badge above.
         linkId === null ? null : (
-          <div key={linkId} className="flex items-center justify-between gap-1">
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <GithubIcon className="size-3.5 shrink-0" />
-              <GitHubItemName label={label} />
-            </a>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-6 shrink-0 text-muted-foreground"
-              aria-label={`Remove the link to ${label}`}
-              disabled={deleteLink.isPending}
-              onClick={() => deleteLink.mutate({ feedbackId, linkId })}
-            >
-              <X className="size-3.5" />
-            </Button>
-          </div>
+          <AttachedLinkRow
+            key={linkId}
+            icon={<GithubIcon className="size-3.5 shrink-0" />}
+            name={<GitHubItemName label={label} />}
+            url={url}
+            label={label}
+            disabled={deleteLink.isPending}
+            onRemove={() => deleteLink.mutate({ feedbackId, linkId })}
+          />
         ),
       )}
       <LinkGitHubItemPopover
