@@ -8,6 +8,7 @@ import type { DraftGuard } from "./draft-guard.js";
 import type { PageClient } from "./page-client.js";
 import type { ToolUse } from "./tool-replies.js";
 import { PAGE_SERVER_NAME } from "../claude/claude-options.js";
+import { describePress } from "../claude/turn-notes.js";
 import {
   createReadPageTool,
   createToolReplies,
@@ -47,6 +48,10 @@ export function createPageTools({
           `You are now on this page. Earlier refs no longer work.\n${untrusted(`${reply.data.title}\n${reply.data.url}`)}`,
         )
       : failed(name, reply);
+
+  /** The User may have pressed the button before Claude got to it. */
+  const noDraft = (name: string, answer: string) =>
+    refused(name, drafts.takePresses().map(describePress).join(" ") || answer);
 
   return [
     createReadPageTool(page, replies),
@@ -189,6 +194,13 @@ export function createPageTools({
         ref: Ref.optional().describe(
           "The element it is about. Leave out only for the whole page.",
         ),
+        still_to_do: z
+          .string()
+          .max(500)
+          .optional()
+          .describe(
+            "What else the user asked for that has no draft yet, in one sentence. You get it back when they press Send or Discard on this draft. Leave out when there is nothing else.",
+          ),
       },
       async ({
         title,
@@ -197,6 +209,7 @@ export function createPageTools({
         request_type,
         original_request,
         ref,
+        still_to_do,
       }) => {
         const reply = await page.request(PAGE_RPC.draftComment, {
           ...(ref !== undefined && { ref }),
@@ -209,7 +222,13 @@ export function createPageTools({
         if (!reply.ok) return failed("draft_comment", reply);
         const { draftId, changes, isSpectating } = reply.data;
         const hasChanges = changes.length > 0;
-        drafts.opened({ id: draftId, title, comment, hasChanges });
+        drafts.opened({
+          id: draftId,
+          title,
+          comment,
+          hasChanges,
+          stillToDo: still_to_do,
+        });
         return done(
           "draft_comment",
           `Drafted: ${title}\n${comment}`,
@@ -224,7 +243,7 @@ export function createPageTools({
       async () => {
         const { draft } = drafts;
         if (!draft) {
-          return refused("save_comment", "There is no draft to send.");
+          return noDraft("save_comment", "There is no draft to send.");
         }
         if (drafts.isOutdated) {
           return refused(
@@ -257,7 +276,7 @@ export function createPageTools({
       async () => {
         const { draft } = drafts;
         if (!draft) {
-          return refused("discard_comment", "There is no draft to discard.");
+          return noDraft("discard_comment", "There is no draft to discard.");
         }
         const reply = await page.request(PAGE_RPC.discardComment, {
           draftId: draft.id,

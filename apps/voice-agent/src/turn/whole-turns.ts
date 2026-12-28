@@ -4,7 +4,7 @@ import { joinSpeech } from "@workspace/voice-protocol";
  * Longer than the recogniser takes for its last words, see
  * `LONGEST_PAUSE_MS` in `speech-providers.ts`.
  */
-const REST_MS = 4_000;
+export const REST_MS = 4_000;
 
 type Heard = { transcript: string; isFinal: boolean };
 

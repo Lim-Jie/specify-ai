@@ -42,6 +42,7 @@ import {
 import { buildDeveloperPrompt } from "./claude/developer-prompt.js";
 import { Developer } from "./claude/developer.js";
 import { spokenFailure } from "./claude/spoken-failure.js";
+import { describeCutOff, describePress } from "./claude/turn-notes.js";
 import { PageAgent, UnusedLlm } from "./page-agent.js";
 import { DraftGuard } from "./page/draft-guard.js";
 import { PageClient } from "./page/page-client.js";
@@ -53,6 +54,7 @@ import { MeteredStt } from "./speech/metered-stt.js";
 import { STT_SAMPLE_RATE } from "./speech/model-messages.js";
 import { createStt, createTts } from "./speech/speech-providers.js";
 import { followSpokenText } from "./speech/spoken-text.js";
+import { INTERRUPTION, Replies } from "./turn/replies.js";
 import { UnansweredLines } from "./turn/unanswered-lines.js";
 import { WholeTurns } from "./turn/whole-turns.js";
 import { UserMicrophone } from "./user-microphone.js";
@@ -117,6 +119,7 @@ class Conversation {
   /** Aborted when the User speaks over the answer, which stops both Claudes. */
   #turnSignal = new AbortController().signal;
   readonly #session: voice.AgentSession;
+  readonly #replies: Replies;
   #allowance: Allowance;
   /** Messages already taken from LiveKit's history, by id. */
   readonly #taken = new Set<string>();
@@ -127,8 +130,6 @@ class Conversation {
   readonly #unanswered = new UnansweredLines();
   /** Said by the User, not yet sent to Claude. */
   #said: string[] = [];
-  /** Things Claude can't know, told with the next message. */
-  #notes: string[] = [];
   #recentComments: ConversationBootstrap["recentComments"];
   #userUrl: string | undefined;
   readonly #greeted = Promise.withResolvers<undefined>();
@@ -214,6 +215,9 @@ class Conversation {
           void this.#askToType();
         },
       },
+    });
+    this.#replies = new Replies(this.#session, () => {
+      this.#logUnanswered();
     });
   }
 
@@ -340,7 +344,7 @@ class Conversation {
       const answer = async () => {
         const text = await reader.readAll();
         await this.#greeted.promise;
-        this.#session.interrupt({ force: true });
+        await this.#replies.stop();
         this.#session.generateReply({ userInput: text });
       };
       answer().catch((error: unknown) => {
@@ -363,21 +367,26 @@ class Conversation {
   /** One turn: what the User said goes to Claude, and its words come back. */
   async #think(chatCtx: llm.ChatContext, reply: Reply, signal: AbortSignal) {
     this.#turnSignal = signal;
-    const page = await this.#readPage();
+    const say = this.#replies.takeDown(reply.say);
+    // The next reply starts while the one the User spoke over is still ending.
+    const [page] = await Promise.all([
+      this.#readPage(),
+      this.#replies.settled(),
+    ]);
     this.#takeMessages(chatCtx);
     if (!(await this.#mayAsk())) {
-      reply.say(limitReached(this.#allowance));
+      say(limitReached(this.#allowance));
       return;
     }
     const outcome = await this.#brain.ask({
       model: this.#model,
       prompt: () => this.#takePrompt(page),
       signal,
-      onText: reply.say,
+      onText: say,
       onToolStart: reply.flush,
     });
     if (outcome.kind !== "failed") return;
-    reply.say(` ${spokenFailure(outcome.failure, this.#login?.kind ?? null)}`);
+    say(` ${spokenFailure(outcome.failure, this.#login?.kind ?? null)}`);
   }
 
   async #readPage() {
@@ -423,7 +432,8 @@ class Conversation {
       said: this.#said,
       page,
       notes: [
-        ...this.#notes,
+        ...this.#replies.takeCutOffs().flatMap(describeCutOff),
+        ...this.#drafts.takePresses().map(describePress),
         ...(draft
           ? [
               `Draft on screen, not sent: ${asData(`${draft.title}. ${draft.comment}`)}`,
@@ -433,7 +443,6 @@ class Conversation {
       recentComments: this.#recentComments,
     });
     this.#said = [];
-    this.#notes = [];
     this.#recentComments = [];
     return prompt;
   }
@@ -479,13 +488,6 @@ class Conversation {
         item.createdAt,
       );
     });
-    this.#session.on(Events.SpeechCreated, ({ source, speechHandle }) => {
-      if (source !== "generate_reply") return;
-      speechHandle.addDoneCallback((speech) => {
-        if (speech.interrupted) this.#notes.push(cutOffNote(speech.chatItems));
-        else this.#logUnanswered();
-      });
-    });
     this.#session.on(Events.Close, ({ error }) => {
       if (error) void this.#leave("failed");
     });
@@ -493,23 +495,28 @@ class Conversation {
 
   #answerPage() {
     this.#onPageCall(AGENT_RPC.draftDecision, ({ draftId, decision }) => {
-      this.#drafts.closed(draftId);
-      this.#notes.push(
-        decision === "saved"
-          ? "The user pressed Send on the draft. That comment is sent."
-          : "The user pressed Discard on the draft. That draft is gone.",
-      );
-      this.#session.interrupt({ force: true });
-      this.#session.say(decision === "saved" ? "Sent." : "Okay, discarded.");
+      this.#drafts.pressed(draftId, decision);
+      this.#replies.whenOver(() => {
+        this.#confirmPress();
+      });
     });
-    this.#onPageCall(AGENT_RPC.interrupt, () => {
-      this.#session.interrupt({ force: true });
-    });
+    this.#onPageCall(AGENT_RPC.interrupt, () => this.#replies.stop());
     this.#onPageCall(AGENT_RPC.end, async () => {
       // The page disconnects, and the room is closed, once this is answered.
       await this.#finish("user_ended");
       setTimeout(() => void this.#closeRoom("user_ended"), ANSWER_MS);
     });
+  }
+
+  /** Says so, and has Claude go on with what else the User asked for. */
+  #confirmPress() {
+    const press = this.#drafts.lastPress;
+    // Right after a question about the next draft, it would seem to answer it.
+    if (!press || this.#drafts.draft) return;
+    this.#session.say(
+      press.decision === "saved" ? "Sent." : "Okay, discarded.",
+    );
+    if (press.draft.stillToDo) this.#session.generateReply();
   }
 
   #onPageCall<P>(
@@ -581,6 +588,9 @@ class Conversation {
   async #finish(reason: string) {
     if (this.#over) return;
     this.#over = true;
+    // Closing forces the reply to end, so all of it would be logged as said.
+    // Refused only before the session runs, when nothing was said yet.
+    await this.#replies.stop().catch(() => undefined);
     await this.#session.close();
     this.#logLastWords();
     this.#parts.web.update({ ended: { reason } });
@@ -625,9 +635,7 @@ function createSession(input: Parameters<typeof createStt>[0]) {
     vad: new inference.VAD({ model: "silero" }),
     turnHandling: {
       turnDetection: new inference.TurnDetector({ version: "v1-mini" }),
-      // One word over a reply, such as an "okay" while the Developer works,
-      // goes unheard: it would stop both Claudes.
-      interruption: { mode: "vad", minWords: 2 },
+      interruption: INTERRUPTION,
       // It would send Claude the same words twice.
       preemptiveGeneration: { enabled: false },
     },
@@ -645,18 +653,6 @@ function greeting({ reviewerName, claudeSessionId }: ConversationBootstrap) {
 
 function limitReached({ reason }: Allowance) {
   return reason ?? "The usage limit is reached, so I can't answer right now.";
-}
-
-function cutOffNote(items: readonly llm.ChatItem[]) {
-  const heard = items
-    .flatMap((item) =>
-      item.type === "message" ? [item.textContent ?? ""] : [],
-    )
-    .join("")
-    .trim();
-  return heard
-    ? `Your last reply was cut off. The user heard only: "${asData(heard)}"`
-    : "Your last reply was cut off before the user heard any of it.";
 }
 
 function refusal(code: RpcErrorCode): RpcReply<never> {

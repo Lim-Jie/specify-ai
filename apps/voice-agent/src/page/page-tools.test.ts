@@ -100,10 +100,21 @@ describe("sending a comment", () => {
     const { call, drafts } = setUp(PAGE);
     await call("draft_comment", DRAFT);
     drafts.userSpoke();
-    drafts.closed("another");
+    drafts.pressed("another", "saved");
     expect(drafts.canSave).toBe(true);
-    drafts.closed("d1");
+    drafts.pressed("d1", "saved");
+    expect(await call("save_comment")).toContain("The user pressed Send");
     expect(await call("save_comment")).toContain("no draft");
+  });
+
+  it("needs an answer to the draft that follows one sent on the card", async () => {
+    const { call, drafts, request } = setUp(PAGE);
+    await call("draft_comment", { ...DRAFT, still_to_do: "A new footer." });
+    expect(drafts.draft?.stillToDo).toBe("A new footer.");
+    drafts.pressed("d1", "saved");
+    await call("draft_comment", DRAFT);
+    expect(await call("save_comment")).toContain("has not answered");
+    expect(request).toHaveBeenCalledTimes(2);
   });
 
   it("can be tried again when the page failed", async () => {
