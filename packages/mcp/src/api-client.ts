@@ -3,6 +3,7 @@ import type {
   CreateFeedbacksParams,
   CreateFeedbacksResponse,
   GetFeedbackJsonResponse,
+  GetProjectResponse,
   LinkFeedbackResponse,
   ListFeedbacksJsonResponse,
   ListFeedbacksParams,
@@ -30,6 +31,12 @@ export class SpecifyClient {
 
     if (!res.ok) {
       const body = (await res.json().catch(() => null)) as ApiError | null;
+      // Every route of the API names its error, so this one does not exist there.
+      if (res.status === 404 && !body?.error) {
+        throw new Error(
+          "The Specify server does not know this request. It may be older than this MCP server: update it, or check SPECIFY_URL.",
+        );
+      }
       throw new Error(
         body?.error ?? `API error: ${res.status} ${res.statusText}`,
       );
@@ -41,6 +48,13 @@ export class SpecifyClient {
     }
 
     return res.json() as Promise<T>;
+  }
+
+  async getProject(): Promise<GetProjectResponse> {
+    const searchParams = new URLSearchParams({ project: this.projectId });
+    return this.request<GetProjectResponse>(
+      `/api/v1/agent/project?${searchParams.toString()}`,
+    );
   }
 
   async listFeedbacks(

@@ -87,7 +87,7 @@ describe("list_feedbacks", () => {
 
     expect(description).toContain("Recording line");
     expect(description).toContain(
-      "list feedbacks → get one in full with get_feedback → fix the issue in code → update status to resolved",
+      "set it to approved if it is new, then in_progress → fix the issue in code → attach the pull request with link_feedback and set it to resolved",
     );
   });
 

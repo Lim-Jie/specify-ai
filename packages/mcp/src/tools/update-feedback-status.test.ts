@@ -54,6 +54,26 @@ describe("update_feedback_status", () => {
     },
   );
 
+  // Some clients drop the server's instructions: the tool has to say it alone.
+  it("says which status goes with each step, and which are the team's", async () => {
+    const client = await connectTools(registerUpdateFeedbackStatus);
+
+    const { tools } = await client.listTools();
+    const description = tools[0]?.description;
+
+    expect(description).toContain(
+      "asks for work on a 'new' item: set 'approved'",
+    );
+    expect(description).toContain("You start: 'in_progress'");
+    expect(description).toContain("the problem is fixed: 'resolved'");
+    expect(description).toContain(
+      "'partially_approved', 'rejected' and 'closed' (archived) are the team's decision",
+    );
+    expect(description).toContain(
+      "Never change an item you were not asked about",
+    );
+  });
+
   it("refuses a status outside the vocabulary", async () => {
     const client = await connectTools(registerUpdateFeedbackStatus);
 
