@@ -2,7 +2,7 @@
 
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { cn } from "@workspace/ui/lib/utils";
-import { getColumnSelectionState } from "./column-selection-state";
+import { getColumnSelectionState } from "../../_helpers/column-selection-state";
 
 type ColumnSelectCheckboxProps = {
   columnTitle: string;

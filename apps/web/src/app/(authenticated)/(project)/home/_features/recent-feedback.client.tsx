@@ -19,16 +19,23 @@ import {
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { Search } from "lucide-react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FeedbackDetailPanel } from "../../inbox/_features/feedback-panel/feedback-detail-panel.client";
+import { ColumnSelectCheckbox } from "../../inbox/_features/kanban/column-select-checkbox.client";
 import type { ListFeedbackOutput } from "../../inbox/_services/list-feedback";
+import {
+  type CommentListState,
+  getShownComments,
+  toggleAllComments,
+  toggleComment,
+  unselectHidden,
+} from "../_helpers/comment-list-state";
+import { SelectedComments } from "./bulk-status/selected-comments.client";
 import { FeedbackStatusFilter } from "./feedback-status-filter.client";
 
 type RecentFeedbackProps = {
   projectId: string;
 };
-
-const SHOWN_AT_FIRST = 20;
 
 /** The Feedback of everyone, the latest first, opened in place. */
 export function RecentFeedback({ projectId }: RecentFeedbackProps) {
@@ -56,9 +63,16 @@ export function RecentFeedback({ projectId }: RecentFeedbackProps) {
             {getErrorMessage(error)}
           </p>
         ),
-        Empty: <FeedbackList feedback={[]} onOpen={setSelectedFeedbackId} />,
+        Empty: (
+          <FeedbackList
+            projectId={projectId}
+            feedback={[]}
+            onOpen={setSelectedFeedbackId}
+          />
+        ),
         Success: ({ data }) => (
           <FeedbackList
+            projectId={projectId}
             // Archived ones are put away, so they are off this list.
             feedback={data.filter((item) => item.status !== "closed")}
             onOpen={setSelectedFeedbackId}
@@ -78,28 +92,46 @@ export function RecentFeedback({ projectId }: RecentFeedbackProps) {
 }
 
 type FeedbackListProps = {
+  projectId: string;
   feedback: ListFeedbackOutput;
   onOpen: (feedbackId: string) => void;
 };
 
-function FeedbackList({ feedback, onOpen }: FeedbackListProps) {
+function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
   const [status, setStatus] = useQueryState(
     "status",
     parseAsStringLiteral(VisibleFeedbackStatusEnum.options),
   );
   const [search, setSearch] = useQueryState("q", parseAsString.withDefault(""));
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [list, setList] = useState<CommentListState>({
+    isExpanded: false,
+    selectedIds: new Set(),
+  });
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const matching = feedback.filter(
     (item) =>
       (!status || item.status === status) &&
       matchesFeedbackSearch(item, search),
   );
-  const shown = isExpanded ? matching : matching.slice(0, SHOWN_AT_FIRST);
+  const matchingIds = matching.map((item) => item.id);
+  const shown = getShownComments(matching, list.isExpanded);
+
+  // Set while rendering, so no frame shows a selection with hidden rows in it.
+  const visibleList = unselectHidden(
+    list,
+    shown.map((item) => item.id),
+  );
+  if (visibleList !== list) setList(visibleList);
+  const { selectedIds } = visibleList;
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-medium">
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          className="rounded-sm text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
           Comments{" "}
           <span className="text-muted-foreground tabular-nums">
             {feedback.length}
@@ -125,8 +157,28 @@ function FeedbackList({ feedback, onOpen }: FeedbackListProps) {
           counts={countByStatus(feedback, VisibleFeedbackStatusEnum.options)}
           value={status}
           onChange={setStatus}
-        />
+        >
+          <label className="-my-2 mr-2 flex h-10 items-center gap-2 text-sm">
+            <ColumnSelectCheckbox
+              columnTitle="comments"
+              itemIds={matchingIds}
+              selectedIds={selectedIds}
+              onToggle={() =>
+                setList((current) => toggleAllComments(current, matchingIds))
+              }
+            />
+            Select all
+          </label>
+        </FeedbackStatusFilter>
       )}
+      <SelectedComments
+        projectId={projectId}
+        selected={shown.filter((item) => selectedIds.has(item.id))}
+        onClear={() =>
+          setList((current) => ({ ...current, selectedIds: new Set() }))
+        }
+        returnFocusRef={headingRef}
+      />
       {shown.length === 0 ? (
         <p className="rounded-xl border border-dashed py-8 text-center text-sm text-muted-foreground">
           {getEmptyMessage(feedback.length, search)}
@@ -143,6 +195,11 @@ function FeedbackList({ feedback, onOpen }: FeedbackListProps) {
                 }}
                 onOpen={() => onOpen(item.id)}
                 controls={<FeedbackLinkIcons feedback={item} />}
+                selection={{
+                  isSelected: selectedIds.has(item.id),
+                  onToggle: () =>
+                    setList((current) => toggleComment(current, item.id)),
+                }}
               >
                 <span>
                   {item.reviewer.name} · <RelativeTime date={item.createdAt} />
@@ -157,7 +214,9 @@ function FeedbackList({ feedback, onOpen }: FeedbackListProps) {
           variant="outline"
           size="sm"
           className="self-center"
-          onClick={() => setIsExpanded(true)}
+          onClick={() =>
+            setList((current) => ({ ...current, isExpanded: true }))
+          }
         >
           Show all {matching.length}
         </Button>

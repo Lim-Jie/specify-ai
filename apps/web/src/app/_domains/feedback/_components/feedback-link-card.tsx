@@ -1,4 +1,5 @@
 import { splitComment } from "@workspace/widget-core";
+import { Checkbox } from "@workspace/ui/components/checkbox";
 import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
 import type { RequestType } from "../_helpers/request-type";
@@ -25,10 +26,17 @@ type FeedbackLinkCardProps = {
       onOpen: () => void;
       /** Buttons and links of their own, after the type tag. */
       controls?: React.ReactNode;
+      /** A checkbox at its left. */
+      selection?: CardSelection;
     }
   // Without it, the card is a link to the Task board, which can hold no other.
-  | { onOpen?: undefined; controls?: undefined }
+  | { onOpen?: undefined; controls?: undefined; selection?: undefined }
 );
+
+type CardSelection = {
+  isSelected: boolean;
+  onToggle: () => void;
+};
 
 const CARD_CLASS_NAME =
   "flex w-full gap-3 rounded-lg border bg-card p-3 text-left transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm";
@@ -38,17 +46,34 @@ export function FeedbackLinkCard({
   feedback,
   onOpen,
   controls,
+  selection,
   children,
 }: FeedbackLinkCardProps) {
   const appearance = getFeedbackStatusAppearance(feedback.status);
   const StatusIcon = appearance.icon;
+  const titleText = splitComment(feedback.title).title;
   const title = (
     <span className="line-clamp-3 text-sm leading-snug">
-      <TextWithColors text={splitComment(feedback.title).title} />
+      <TextWithColors text={titleText} />
     </span>
   );
   const content = (
     <>
+      {selection && (
+        <span
+          // The whole strip at the card's edge is the checkbox, so a near miss
+          // does not open the Feedback.
+          className="relative -my-3 -mr-3 -ml-3 flex w-10 shrink-0 items-center justify-center"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <Checkbox
+            checked={selection.isSelected}
+            onCheckedChange={selection.onToggle}
+            aria-label={`Select ${feedback.ticketId}: ${titleText}`}
+            className="after:absolute after:inset-0"
+          />
+        </span>
+      )}
       {feedback.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- screenshots come from the deployment's own storage host, and image optimization is off in next.config.mjs
         <img
@@ -99,7 +124,12 @@ export function FeedbackLinkCard({
     return (
       <div
         onClick={onOpen}
-        className={cn(CARD_CLASS_NAME, "relative cursor-pointer")}
+        className={cn(
+          CARD_CLASS_NAME,
+          "relative cursor-pointer",
+          selection?.isSelected &&
+            "border-primary/40 bg-primary/5 hover:border-primary/60",
+        )}
       >
         {content}
       </div>
