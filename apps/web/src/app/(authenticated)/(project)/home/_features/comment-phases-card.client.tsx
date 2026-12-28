@@ -100,15 +100,15 @@ function Tube({ from, to }: TubeProps) {
   return (
     <div
       aria-hidden
-      // From edge to edge of the circles, a little under both.
-      className="absolute top-3.75 -right-3.5 left-12.5 flex h-2.5 overflow-hidden rounded-full sm:-right-7.5 sm:left-16.5"
+      // Far enough under both circles to meet them at full thickness.
+      className="absolute top-3.75 -right-5 left-11 flex h-2.5 overflow-hidden rounded-full sm:-right-9 sm:left-15"
     >
       <span
         className={cn("flex-1", getFeedbackPhaseAppearance(from).fillClassName)}
       />
       <span
         className={cn(
-          "w-1/4 max-w-9",
+          "w-1/3 max-w-10.5",
           getFeedbackPhaseAppearance(to).fillClassName,
         )}
       />
