@@ -47,6 +47,7 @@ type SpectatorInput = {
 type Listener = {
   onPage: (url: string) => void;
   onToggle: (isOn: boolean) => void;
+  onKey: (event: KeyboardEvent) => void;
 };
 
 /** A comment without a change of its own only has a flag. */
@@ -90,6 +91,9 @@ export function createSpectator({
   const listeners = new Set<Listener>();
   const listening = new AbortController();
   const barActions = { onExit: leave, onBack: follow };
+  function tellKey(event: KeyboardEvent) {
+    for (const { onKey } of listeners) onKey(event);
+  }
   const view = createView({
     container,
     url,
@@ -103,6 +107,7 @@ export function createSpectator({
       seekUntil = 0;
       isUsed = true;
     },
+    onKey: tellKey,
     ...barActions,
   });
   const highlight = createHighlight({
@@ -278,6 +283,7 @@ export function createSpectator({
       url: address,
       items: () => widget.feedbackItems,
       openComment: widget.openComment,
+      onKey: tellKey,
       ...barActions,
     });
     browse.view.bar.setFollowing(isDeveloperBusy);

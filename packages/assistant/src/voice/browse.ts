@@ -20,6 +20,7 @@ type BrowseInput = ViewBarActions & {
   url: string;
   items: () => readonly FeedbackItem[];
   openComment: OpenComment;
+  onKey: (event: KeyboardEvent) => void;
 };
 
 /**

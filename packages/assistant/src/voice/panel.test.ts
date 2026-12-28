@@ -75,4 +75,67 @@ describe("createPanel", () => {
     expect(panel.element.querySelector(".notice button")).toBeNull();
     expect(written?.isConnected).toBe(true);
   });
+
+  describe("the bars of a good connection", () => {
+    const good = { level: "good", text: "Good.", isStopped: false } as const;
+    const isGreen = () =>
+      panel.element.querySelector(".connection button")?.matches("[data-live]");
+
+    beforeEach(() => {
+      panel.setState("listening");
+      panel.setConnection(good);
+    });
+
+    it("are green while the conversation runs", () => {
+      expect(isGreen()).toBe(true);
+    });
+
+    it.each(["reconnecting", "offline"] as const)(
+      "are not green as soon as it is %s",
+      (state) => {
+        panel.setState(state);
+        expect(isGreen()).toBe(false);
+        panel.setState("speaking");
+        expect(isGreen()).toBe(true);
+      },
+    );
+
+    it("are not green while the assistant is gone", () => {
+      panel.setConnection({ ...good, isStopped: true });
+      expect(isGreen()).toBe(false);
+    });
+  });
+
+  describe("the microphone's shortcut", () => {
+    const mute = () =>
+      panel.element.querySelector<HTMLElement>('[aria-label="Mute"]')!;
+    const hint = () => panel.element.querySelector<HTMLElement>(".mic-hint")!;
+
+    it("is always named by the button", () => {
+      expect(mute().getAttribute("aria-keyshortcuts")).toBe("Control+D");
+      expect(hint().hidden).toBe(true);
+    });
+
+    it("is shown for a moment", () => {
+      vi.useFakeTimers();
+      panel.hintShortcut();
+      expect(hint().hidden).toBe(false);
+      expect(hint().textContent).toBe("Ctrl+D mutes and unmutes.");
+      vi.runAllTimers();
+      expect(hint().hidden).toBe(true);
+      vi.useRealTimers();
+    });
+
+    it("is in reach while nothing lies over the button", () => {
+      const over = document.createElement("div");
+      let top: Element | null = mute().querySelector("path");
+      Object.assign(document, { elementFromPoint: () => top });
+      expect(panel.isMuteInReach()).toBe(true);
+      top = over;
+      expect(panel.isMuteInReach()).toBe(false);
+      top = null;
+      expect(panel.isMuteInReach()).toBe(false);
+      Reflect.deleteProperty(document, "elementFromPoint");
+    });
+  });
 });

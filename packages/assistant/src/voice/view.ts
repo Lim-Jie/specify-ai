@@ -75,6 +75,8 @@ type ViewInput = ViewBarActions & {
   onPress: (element: Element) => boolean;
   /** The User scrolls, types or presses on the copy. */
   onUse?: () => void;
+  /** A key pressed on the copy, whose window keeps it from the User's page. */
+  onKey: (event: KeyboardEvent) => void;
 };
 
 function wait(ms: number) {
@@ -163,6 +165,7 @@ export function createView({
   onPage,
   onPress,
   onUse,
+  onKey,
   ...barActions
 }: ViewInput): View {
   const frame = createFrame(withoutAccessParam(url));
@@ -247,6 +250,7 @@ export function createView({
     known = page;
     refs.reset();
     silence(page);
+    page.defaultView?.addEventListener("keydown", onKey, { capture: true });
     user = followUser({
       page,
       onPress,
