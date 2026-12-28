@@ -25,6 +25,13 @@ type Found = {
 
 const STYLES: readonly string[] = TRIAL_STYLE_PROPERTIES;
 
+/** Whether two steps change one thing, such as the colour of one element. */
+function isSameThing(a: Step, b: Step) {
+  return (
+    a.element === b.element && a.kind === b.kind && a.property === b.property
+  );
+}
+
 /** Whether enough was kept to do it again. Older comments lack the place. */
 function canRepeat({ kind, property, place }: SuggestedChange) {
   if (kind === "style") return STYLES.includes(property ?? "");
@@ -58,8 +65,32 @@ function editOf(change: SuggestedChange, side: Side): TrialEdit {
  */
 export function createSavedGroups() {
   let groups: Group[] = [];
+  let isTorn = false;
 
   const steps = () => groups.flatMap((group) => group.steps);
+
+  function takeBack() {
+    for (const step of backwards(steps())) {
+      isTorn ||= step.isAdrift?.() ?? false;
+      try {
+        step.revert();
+      } catch {
+        // The site has rebuilt what is around it
+        isTorn = true;
+      }
+    }
+  }
+
+  function redo() {
+    steps().forEach((step) => step.apply());
+  }
+
+  /** The comment that put this element, or what it is in, on the page. */
+  function ownerOf(element: Element) {
+    const added = addedWith(element, steps());
+    const owner = added && groups.find((one) => one.steps.includes(added));
+    return owner?.id ?? null;
+  }
 
   /** Whether all a comment did is in something that a newer one hides. */
   function isCovered(group: Group) {
@@ -131,11 +162,45 @@ export function createSavedGroups() {
     get isBroken() {
       return steps().some(({ element }) => !element.isConnected);
     },
-    /** The comment that put this element, or what it is in, on the page. */
-    ownerOf(element: Element) {
-      const added = addedWith(element, steps());
-      const owner = added && groups.find((one) => one.steps.includes(added));
-      return owner?.id ?? null;
+    /** Whether the page may not be as the site had it once all is undone. */
+    get isTorn() {
+      return isTorn;
+    },
+    ownerOf,
+    /**
+     * The comments on show that are not among these. One that something else
+     * was built on, among the rest or `above` them, is left out of the answer.
+     */
+    outdated(comments: readonly SavedComment[], above: readonly Step[]) {
+      const isListed = ({ id }: Group) => comments.some((one) => one.id === id);
+      if (groups.every(isListed)) return [];
+      const builtOn = new Set<string | null>();
+      const hold = ({ element, target = element }: Step) => {
+        builtOn.add(ownerOf(element)).add(ownerOf(target));
+      };
+      above.forEach(hold);
+      return backwards(groups).flatMap((group) => {
+        if (!isListed(group) && !builtOn.has(group.id)) return [group.id];
+        group.steps.forEach(hold);
+        return [];
+      });
+    },
+    /** Takes these comments out from beneath what was done `above` them. */
+    drop(ids: readonly string[], above: readonly Step[]) {
+      takeBack();
+      const all = [...steps(), ...above];
+      const gone = groups
+        .filter(({ id }) => ids.includes(id))
+        .flatMap((group) => group.steps);
+      for (const step of backwards(gone)) {
+        const next = all
+          .slice(all.indexOf(step) + 1)
+          .find((one) => !gone.includes(one) && isSameThing(one, step));
+        // It was measured with this one in place.
+        if (next) next.before = step.before;
+      }
+      groups = groups.filter(({ id }) => !ids.includes(id));
+      redo();
     },
     /** Takes over what was just tried and is on the board now. */
     keep(id: string, done: Step[]) {
@@ -147,7 +212,7 @@ export function createSavedGroups() {
       comments: readonly SavedComment[],
       isReady: IsReady = () => true,
     ) {
-      backwards(steps()).forEach((step) => step.revert());
+      takeBack();
       groups = [];
       // Looked up before anything is changed, as they were written down.
       const found = comments.map(({ changes }) =>
@@ -220,15 +285,12 @@ export function createSavedGroups() {
         groups.push(group);
       });
     },
-    revert() {
-      backwards(steps()).forEach((step) => step.revert());
-    },
-    apply() {
-      steps().forEach((step) => step.apply());
-    },
+    revert: takeBack,
+    apply: redo,
     /** Another page is in, and all of it went with the last one. */
     forget() {
       groups = [];
+      isTorn = false;
     },
   };
 }

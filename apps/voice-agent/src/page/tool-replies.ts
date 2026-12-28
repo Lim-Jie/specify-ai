@@ -96,6 +96,6 @@ export function describeComments(titles: readonly string[]) {
   if (titles.length === 0) return [];
   const list = titles.map((title) => `- ${title}`).join("\n");
   return [
-    `Your copy also shows what these open comments suggest, which the real site doesn't have:\n${untrusted(list)}`,
+    `Your copy also shows what these New comments suggest, which the real site doesn't have:\n${untrusted(list)}`,
   ];
 }

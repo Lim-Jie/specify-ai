@@ -54,9 +54,16 @@ function madeOn({ metadata }: FeedbackItem) {
 }
 
 /**
- * Shows every comment of a page that has a flag on the assistant's copy of it at
- * once. A comment that is done on the board leaves the copy, and so do its
- * changes. A rejected one keeps its flag, and only its changes leave.
+ * The one rule for what the copy shows of the board. Once the team has answered
+ * a comment in any way, the page there is the site's own again.
+ */
+export function isOnCopy(item: FeedbackItem) {
+  return hasOpenPin(item) && item.status === "new";
+}
+
+/**
+ * Shows every New comment of a page on the assistant's copy of it at once, with
+ * its flag and its changes. Both leave the copy when the comment leaves New.
  */
 export function createCompiled({ view, trials, items }: CompiledInput) {
   let isShown = false;
@@ -68,14 +75,22 @@ export function createCompiled({ view, trials, items }: CompiledInput) {
   let leaving: string | null = null;
   /** Comments whose element is gone from the live site. */
   const lost = new Set<string>();
-  let shown = { page: null as Document | null, url: "", since: 0, repairs: 0 };
+  let shown = {
+    page: null as Document | null,
+    url: "",
+    since: 0,
+    repairs: 0,
+    hasLeft: false,
+  };
 
-  function openOn(url: string) {
+  /** Those with a pin on the User's own page, whose numbers count here too. */
+  function pinnedOn(url: string) {
     return items()
       .filter((item) => hasOpenPin(item) && isSamePage(item.pageUrl, url))
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
 
+  /** Answers whether the page has changed. */
   function showChanges(page: Document, open: FeedbackItem[], now: number) {
     const isLate = now - shown.since > PATIENCE_MS;
     const mustWait = !isLate && waitsForReact(page);
@@ -91,19 +106,24 @@ export function createCompiled({ view, trials, items }: CompiledInput) {
     const wanted = withoutReplaced(all);
     replaced = all.length - wanted.length;
     const { saved } = trials;
-    const isBroken = saved.isBroken && shown.repairs < MAX_REPAIRS;
+    const isBroken =
+      !trials.isTrying && saved.isBroken && shown.repairs < MAX_REPAIRS;
     const isWhole =
       saved.isOf(wanted) && !isBroken && !saved.canFindMore(page, isReady);
-    if (trials.isTrying || isWhole) return false;
+    if (isWhole) return false;
     if (isBroken) shown.repairs += 1;
-    saved.show(page, wanted, isReady);
-    return true;
+    // One that a newer one replaces makes room for it once nothing is tried.
+    return saved.show(page, trials.isTrying ? all : wanted, isReady);
   }
 
   /** Finds what the comments are about, on the page as they knew it. */
-  function showFlags(page: Document, open: FeedbackItem[], isNew: boolean) {
+  function showFlags(
+    page: Document,
+    open: FeedbackItem[],
+    numbers: ReturnType<typeof numberPins>,
+    isNew: boolean,
+  ) {
     if (isNew) lost.clear();
-    const numbers = numberPins(open);
     const known = new Map(flagged.map(({ item, target }) => [item.id, target]));
     const keep = (item: FeedbackItem) => {
       const target = known.get(item.id);
@@ -143,12 +163,19 @@ export function createCompiled({ view, trials, items }: CompiledInput) {
     if (isNewPage) {
       leaving = null;
       flagged = [];
-      shown = { page, url, since: now, repairs: 0 };
+      shown = { page, url, since: now, repairs: 0, hasLeft: false };
     }
-    const open = openOn(url);
-    const wanted = open.filter(({ status }) => status !== "rejected");
-    const hasChanged = showChanges(page, wanted, now);
-    showFlags(page, open, isNewPage || hasChanged);
+    const pinned = pinnedOn(url);
+    const open = pinned.filter(isOnCopy);
+    shown.hasLeft ||= flagged.some(
+      ({ item }) => !open.some(({ id }) => id === item.id),
+    );
+    const hasChanged = showChanges(page, open, now);
+    showFlags(page, open, numberPins(pinned), isNewPage || hasChanged);
+    // A new load would take what is tried along.
+    if (!shown.hasLeft || trials.isTrying) return;
+    shown.hasLeft = false;
+    if (trials.saved.isTorn) view.reload();
   }
 
   return {
@@ -166,10 +193,10 @@ export function createCompiled({ view, trials, items }: CompiledInput) {
     },
     /** The titles of the comments of which something can be seen. */
     get titles() {
-      const { seen } = trials.saved;
-      return flagged.flatMap(({ item }) =>
-        seen.includes(item.id) ? [splitComment(item.comment).title] : [],
-      );
+      return trials.saved.seen.flatMap((id) => {
+        const item = items().find((one) => one.id === id);
+        return item ? [splitComment(item.comment).title] : [];
+      });
     },
     /** How many are not to be seen, since a newer one takes their place. */
     get replaced() {

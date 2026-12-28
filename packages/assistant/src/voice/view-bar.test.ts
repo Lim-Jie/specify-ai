@@ -30,11 +30,11 @@ describe("createViewBar", () => {
   it("says for a moment why a press did nothing", () => {
     vi.useFakeTimers();
     const { bar, said } = setUp();
-    bar.setSummary("No changes yet");
+    bar.setSummary("No new changes");
     bar.notify("This link does not open here.");
     expect(said()).toBe("This link does not open here.");
     vi.runAllTimers();
-    expect(said()).toBe("No changes yet");
+    expect(said()).toBe("No new changes");
     vi.useRealTimers();
   });
 });

@@ -80,6 +80,30 @@ describe("createTrials", () => {
     expect(html().replaceAll(' style=""', "")).toBe(original);
   });
 
+  it("gives back the exact style of an element, or the lack of one", () => {
+    showPage(`<p id="some" style="opacity: 0.5; color: red !important;">One</p>
+      <p id="none">Two</p>`);
+    original = html();
+    const styles = { color: "blue", width: "20px" };
+    attempt([{ kind: "style", ref: "some", styles }]);
+    attempt([{ kind: "style", ref: "none", styles }]);
+    attempt([{ kind: "hide", ref: "none" }]);
+    trials.undo("all");
+    expect(html()).toBe(original);
+  });
+
+  it("keeps what the site has written itself in the meantime", () => {
+    attempt([
+      { kind: "style", ref: "title", styles: { color: "red" } },
+      { kind: "text", ref: "shop", text: "Store" },
+    ]);
+    (find("title") as HTMLElement).style.color = "green";
+    find("shop").textContent = "Shop (2)";
+    trials.undo("all");
+    expect(find("title").getAttribute("style")).toContain("color: green");
+    expect(find("shop").textContent).toBe("Shop (2)");
+  });
+
   it("does all edits of a call or none", () => {
     expect(() =>
       attempt([
@@ -401,6 +425,45 @@ describe("the changes of the comments on the board", () => {
     trials.try([{ kind: "hide", ref: "about" }], document, find);
     trials.saved.show(document, [first]);
     expect(pick("nav").textContent).toBe("ShopAboutCart");
+  });
+
+  it("tells what is tried apart from a comment that has left beneath it", () => {
+    const color = (value: string): Edits[number] => ({
+      kind: "style",
+      ref: "about",
+      styles: { color: value },
+    });
+    const first = noteDown("first", color("red"));
+    const second = noteDown("second", { kind: "hide", ref: "shop" });
+    trials.saved.show(document, [first, second]);
+    trials.try([color("blue")], document, find);
+    expect(trials.list(document)).toMatchObject([{ before: "#FF0000" }]);
+    const { version } = trials;
+
+    expect(trials.saved.show(document, [second])).toBe(true);
+    expect(trials.saved.seen).toEqual(["second"]);
+    expect(trials.list(document)).toMatchObject([
+      { before: "#0000EE", after: "#0000FF" },
+    ]);
+    expect(trials.version).toBe(version);
+    trials.undo("all");
+    trials.saved.show(document, []);
+    expect(html()).toBe(original);
+  });
+
+  it("keeps a comment for as long as something is tried on what it added", () => {
+    const first = noteDown("first", help);
+    trials.saved.show(document, [first]);
+    trials.try(
+      [{ kind: "add", place: "after", target: "e1", html: "<a>News</a>" }],
+      document,
+      () => pick("nav").children[1] as Element,
+    );
+    expect(trials.saved.show(document, [])).toBe(false);
+    expect(pick("nav").textContent).toBe("ShopHelpNewsBlogAboutCart");
+    trials.undo("all");
+    trials.saved.show(document, []);
+    expect(html()).toBe(original);
   });
 
   it("does the rest of a comment when a part of it has no place", () => {

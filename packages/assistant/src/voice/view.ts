@@ -37,6 +37,8 @@ export type View = {
   readonly info: PageInfo;
   /** Opens an address, through `link` when the site routes in the browser. */
   open: (url: URL, timeoutMs: number, link?: Element) => Promise<PageInfo>;
+  /** Loads the page in the copy anew, as the site has it. */
+  reload: () => void;
   /** Holds marks drawn over the page, in its own coordinates. */
   layer: HTMLElement;
   /** Whether the User sees this copy, over the whole window. */
@@ -352,6 +354,7 @@ export function createView({
       return describe();
     },
     open,
+    reload: () => frameDocument()?.defaultView?.location.reload(),
     layer,
     get isSpectating() {
       return isSpectating;
