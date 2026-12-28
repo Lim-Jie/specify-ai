@@ -25,8 +25,6 @@ type FeedbackStatusFilterProps = {
   /** Null for every status. */
   value: CommentFilter | null;
   onChange: (filter: CommentFilter | null) => void;
-  /** Before the badges, in the same row. */
-  children?: React.ReactNode;
 };
 
 /**
@@ -37,7 +35,6 @@ export function FeedbackStatusFilter({
   feedback,
   value,
   onChange,
-  children,
 }: FeedbackStatusFilterProps) {
   const openGroup = PHASE_GROUPS.find(
     ({ phase, isDivided }) =>
@@ -51,7 +48,6 @@ export function FeedbackStatusFilter({
         aria-label="Filter by phase"
         className="flex flex-wrap items-center gap-2"
       >
-        {children}
         <FilterBadge
           pressed={value === null}
           pressedClassName="border-foreground/30 bg-accent text-foreground"

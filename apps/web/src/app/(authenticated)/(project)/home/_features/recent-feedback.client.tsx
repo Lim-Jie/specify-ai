@@ -162,8 +162,13 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
           feedback={found}
           value={filter}
           onChange={(next) => void setFilter(next)}
-        >
-          <label className="-my-2 mr-2 flex h-10 items-center gap-2 text-sm">
+        />
+      )}
+      <SelectedComments
+        projectId={projectId}
+        selected={shown.filter((item) => selectedIds.has(item.id))}
+        selectAll={
+          <label className="flex h-8 items-center gap-2 px-2 text-sm">
             <ColumnSelectCheckbox
               columnTitle="comments"
               itemIds={matchingIds}
@@ -174,11 +179,7 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
             />
             Select all
           </label>
-        </FeedbackStatusFilter>
-      )}
-      <SelectedComments
-        projectId={projectId}
-        selected={shown.filter((item) => selectedIds.has(item.id))}
+        }
         onClear={() =>
           setList((current) => ({ ...current, selectedIds: new Set() }))
         }

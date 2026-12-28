@@ -22,6 +22,8 @@ import { useId, useState } from "react";
 
 type BulkStatusBarProps = {
   selectedCount: number;
+  /** Beside the count. */
+  selectAll: React.ReactNode;
   applyRef: React.Ref<HTMLButtonElement>;
   onApply: (status: VisibleFeedbackStatus) => void;
   onClear: () => void;
@@ -30,6 +32,7 @@ type BulkStatusBarProps = {
 /** Stays in view while the list scrolls under it. */
 export function BulkStatusBar({
   selectedCount,
+  selectAll,
   applyRef,
   onApply,
   onClear,
@@ -46,6 +49,7 @@ export function BulkStatusBar({
       <span className="text-sm font-medium tabular-nums">
         {selectedCount} selected
       </span>
+      {selectAll}
       <Button
         variant="ghost"
         size="sm"

@@ -17,6 +17,7 @@ import { useBulkStatusChange } from "./use-bulk-status-change";
 type SelectedCommentsProps = {
   projectId: string;
   selected: ListFeedbackOutput;
+  selectAll: React.ReactNode;
   onClear: () => void;
   /** Takes the keyboard's place when the bar it was in goes away. */
   returnFocusRef: React.RefObject<HTMLElement | null>;
@@ -28,6 +29,7 @@ type DialogStep = "closed" | "asking" | "sending";
 export function SelectedComments({
   projectId,
   selected,
+  selectAll,
   onClear,
   returnFocusRef,
 }: SelectedCommentsProps) {
@@ -74,6 +76,7 @@ export function SelectedComments({
       {selected.length > 0 && (
         <BulkStatusBar
           selectedCount={selected.length}
+          selectAll={selectAll}
           applyRef={applyRef}
           onApply={handleApply}
           onClear={handleClear}
