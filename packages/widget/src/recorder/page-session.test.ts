@@ -34,6 +34,19 @@ describe("readPageSessionMarker", () => {
     ).toEqual({ navigationType: "load", referrerPath: "/cart" });
   });
 
+  it("hides a secret in that path", () => {
+    expect(
+      readPageSessionMarker({
+        navigationType: "navigate",
+        referrer: `${ORIGIN}/invite/4f1a9c0be27d4f1a`,
+        origin: ORIGIN,
+      }),
+    ).toEqual({
+      navigationType: "load",
+      referrerPath: "/invite/%5Bredacted%5D",
+    });
+  });
+
   it("never records an external referrer", () => {
     expect(
       readPageSessionMarker({

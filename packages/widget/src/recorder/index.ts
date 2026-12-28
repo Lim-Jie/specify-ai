@@ -1,9 +1,9 @@
 import { record } from "@rrweb/record";
 import type { eventWithTime } from "@rrweb/types";
-import { createPageRedactor, withoutPageSecrets } from "@workspace/widget-core";
 
 import { WIDGET_ATTRIBUTE } from "../capture-attributes.js";
-import type { PageRecording } from "./contract.js";
+import type { PageRecording, RecorderModule } from "./contract.js";
+import { hideKnownSecrets, watchPage } from "./page-secrets.js";
 import {
   countMutations,
   markPageSessions,
@@ -64,7 +64,10 @@ export { sendNarratedRecording } from "./narrated-upload.js";
  * Records the page into the buffer from now until `stop`. Silent on failure:
  * a recorder that cannot start leaves the page as it was.
  */
-export function startRecording(): PageRecording {
+export const startRecording: RecorderModule["startRecording"] = (
+  readPageSecrets,
+) => {
+  const stopWatching = watchPage(readPageSecrets);
   try {
     // From the Selection to the end of comment mode: the events of that time
     // are dropped, and a full snapshot on resume makes up for them.
@@ -79,7 +82,6 @@ export function startRecording(): PageRecording {
       marker,
       mutationsOf: countMutations,
     });
-    const pageRedactor = createPageRedactor();
     const stopRecord = record({
       emit: (emitted) => {
         maskPrivateContent(emitted, (id) => record.mirror.getNode(id));
@@ -87,7 +89,7 @@ export function startRecording(): PageRecording {
         const event = withoutWidgetTargets(
           // The meta event names the page, and rrweb makes every link whole, so
           // one to `#top` carries the page's query too.
-          withoutPageSecrets(emitted, pageRedactor()),
+          hideKnownSecrets(emitted),
           isPageNode,
         );
         if (!event) return;
@@ -111,7 +113,10 @@ export function startRecording(): PageRecording {
       // Returning true swallows the error, so the host's console stays clean.
       errorHandler: () => true,
     });
-    if (!stopRecord) return idle;
+    if (!stopRecord) {
+      stopWatching();
+      return idle;
+    }
     // A hidden tab takes no periodic snapshot; the next tick once visible does.
     const timer = setInterval(() => {
       if (!suspended && !narratedSink && !document.hidden) buffer.tick();
@@ -159,9 +164,11 @@ export function startRecording(): PageRecording {
         clearInterval(timer);
         window.removeEventListener("pageshow", onPageShow);
         stopRecord();
+        stopWatching();
       },
     };
   } catch {
+    stopWatching();
     return idle;
   }
-}
+};

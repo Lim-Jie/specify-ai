@@ -1,7 +1,7 @@
 // The page side of a narrated Recording: the events, the Diagnostic Trail and
 // the limits, written to the origin's local store as they are produced. It
 // needs no microphone: the voice is attached to it, one segment at a time.
-import type { DiagnosticsRecorder } from "@workspace/widget-core";
+import type { DiagnosticsRecorder, KnownSecret } from "@workspace/widget-core";
 
 import type { NarratedKept, NarratedTake, PageRecording } from "./contract.js";
 import {
@@ -20,6 +20,7 @@ import {
 } from "./narrated-take.js";
 import { createNarratedTrail } from "./narrated-trail.js";
 import type { NarratedVoice } from "./narrated-voice.js";
+import { knownSecrets } from "./page-secrets.js";
 import { gzipEvents } from "./recording-file.js";
 
 // The events are written at the pace the recorder hands its audio over, so a
@@ -29,6 +30,32 @@ const EVENTS_FLUSH_MS = 1_000;
 const LIMITS_CHECK_MS = 250;
 // The Trail is rewritten whole, so less often than the events.
 const TRAIL_FLUSH_MS = 5_000;
+
+// The store keeps the latest thousand. A page that still has an old one says so
+// again in time. No less than a page knows at once: 200 addresses and 200
+// secrets, here and in the Widget.
+const NEW_FOR = 800;
+
+/** What of a list to give the store, which may not have written it yet. */
+function onlyNew() {
+  const givenAt = new Map<string, number>();
+  let given = 0;
+  return {
+    /** Those that no list had lately. */
+    take(known: KnownSecret[]) {
+      // Both know most of them.
+      const added = [...new Map(known)].filter(
+        ([text]) => given - (givenAt.get(text) ?? -Infinity) > NEW_FOR,
+      );
+      added.forEach(([text]) => givenAt.set(text, given));
+      given += added.length;
+      return added;
+    },
+    /** They were not written, so the next list has them again. */
+    putBack: (added: KnownSecret[]) =>
+      added.forEach(([text]) => givenAt.delete(text)),
+  };
+}
 
 // Uncompressed when gzip fails: heavier still.
 function weigh(events: unknown[]) {
@@ -171,12 +198,36 @@ export function captureNarratedPage({
     return writes;
   }
 
-  function flushEvents() {
-    if (pendingEvents.length === 0) return;
-    const batch = pendingEvents;
+  // Gives what the store does not have yet.
+  const newSecrets = onlyNew();
+  // Of its own: a page may open the link that had its secret.
+  const newLinkSecrets = onlyNew();
+
+  /** What was recorded and learned since the last call. */
+  function takeEvents() {
+    const events = pendingEvents;
     pendingEvents = [];
-    void write(() => store.appendEvents(batch));
-    weighEvents(batch);
+    const { secrets, linkSecrets } = knownSecrets();
+    const known = {
+      secrets: newSecrets.take(secrets),
+      linkSecrets: newLinkSecrets.take(linkSecrets),
+    };
+    return { events, known };
+  }
+
+  async function append({ events, known }: ReturnType<typeof takeEvents>) {
+    const written = await store.appendEvents(events, known);
+    if (!written) {
+      newSecrets.putBack(known.secrets);
+      newLinkSecrets.putBack(known.linkSecrets);
+    }
+    return written;
+  }
+
+  function flushEvents() {
+    const taken = takeEvents();
+    void write(() => append(taken));
+    if (taken.events.length > 0) weighEvents(taken.events);
   }
 
   // Each batch gzipped on its own weighs more than it will in the file: the
@@ -212,10 +263,7 @@ export function captureNarratedPage({
       trailChanged = false;
       void store.writeTrail(trail.trail());
     }
-    if (pendingEvents.length === 0) return;
-    const batch = pendingEvents;
-    pendingEvents = [];
-    void store.appendEvents(batch);
+    void append(takeEvents());
   }
 
   const releasePage = page.narrate((event) => pendingEvents.push(event));

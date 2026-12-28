@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SpecifyClient } from "./client.js";
+import { stubPage } from "./test-page.js";
 
 const client = new SpecifyClient({
   apiKey: "project_key",
@@ -12,6 +13,10 @@ function stubFetch(response: Response) {
   vi.stubGlobal("fetch", fetchDouble);
   return fetchDouble;
 }
+
+beforeEach(() => {
+  stubPage("https://shop.example/cart?page=2");
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -229,6 +234,50 @@ function narratedUpload() {
 }
 
 describe("SpecifyClient.sendNarratedRecording", () => {
+  it("names the site alone where the address of the page has a secret", async () => {
+    stubPage("https://shop.example/reset?token=4f1a9c0be27d");
+    const sent = stubXhr({ status: 201, body: { id: "feedback_1" } });
+    const fetchDouble = stubFetch(
+      Response.json({ id: "feedback_2" }, { status: 201 }),
+    );
+
+    await expect(
+      client.sendNarratedRecording(narratedUpload(), "reviewer_token"),
+    ).resolves.toEqual({ outcome: "sent", feedback: { id: "feedback_2" } });
+
+    expect(sent).toHaveLength(0);
+    const [url, init] = fetchDouble.mock.calls[0]!;
+    expect(url).toBe(
+      `https://api.test/api/v1/feedback/narrated-recording?recordingId=${RECORDING_ID}`,
+    );
+    expect(init).toMatchObject({
+      method: "POST",
+      referrerPolicy: "strict-origin",
+      headers: {
+        "X-API-Key": "project_key",
+        "X-Reviewer-Token": "reviewer_token",
+      },
+    });
+    expect((init?.body as FormData).getAll("audio")).toHaveLength(1);
+  });
+
+  it("tells how it ended there too", async () => {
+    stubPage("https://shop.example/reset?token=4f1a9c0be27d");
+    const send = () =>
+      client.sendNarratedRecording(narratedUpload(), "reviewer_token");
+
+    stubFetch(
+      Response.json({ code: "RESOURCE_LIMIT_EXCEEDED" }, { status: 403 }),
+    );
+    await expect(send()).resolves.toEqual({ outcome: "plan-refused" });
+
+    stubFetch(new Response("Bad gateway", { status: 502 }));
+    await expect(send()).resolves.toEqual({ outcome: "failed", status: 502 });
+
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed")));
+    await expect(send()).resolves.toEqual({ outcome: "failed", status: 0 });
+  });
+
   it("posts the data, the events and each audio part with the identifier in the query", async () => {
     const sent = stubXhr({ status: 201, body: { id: "feedback_1" } });
     const upload = narratedUpload();
@@ -334,6 +383,68 @@ describe("SpecifyClient.sendNarratedRecording", () => {
     await expect(
       client.sendNarratedRecording(narratedUpload(), "reviewer_token"),
     ).resolves.toEqual({ outcome: "failed", status: 0 });
+  });
+});
+
+describe("SpecifyClient and the address of the page", () => {
+  const SECRET = "4f1a9c0be27d";
+
+  it.each([
+    [
+      "a comment",
+      () =>
+        client.createFeedback(
+          {
+            pageUrl: "https://app.example/invite",
+            comment: `See ${SECRET}`,
+            metadata: { nearbyText: SECRET },
+          },
+          "tok_1",
+        ),
+    ],
+    [
+      "a changed comment",
+      () => client.updateFeedback("f", { comment: `See ${SECRET}` }, "tok_1"),
+    ],
+    ["a reply", () => client.addComment("f", `See ${SECRET}`, "tok_1")],
+    [
+      "a narrated Recording",
+      () => {
+        const upload = narratedUpload();
+        const data = { ...upload.data, comment: `See ${SECRET}` };
+        return client.sendNarratedRecording({ ...upload, data }, "tok_1");
+      },
+    ],
+  ])("hides its secret in %s that repeats it", async (_name, send) => {
+    stubPage(`https://app.example/invite?token=${SECRET}`);
+    const fetchDouble = stubFetch(Response.json({}));
+    await send();
+    const body = fetchDouble.mock.calls[0]?.[1]?.body;
+    const json = body instanceof FormData ? body.get("data") : body;
+    expect(json).toContain("See [redacted]");
+    expect(json).not.toContain(SECRET);
+  });
+
+  it("tells that the progress of a narrated Recording is unknown", async () => {
+    stubPage(`https://app.example/invite?token=${SECRET}`);
+    stubFetch(Response.json({ id: "feedback_1" }));
+    const onProgress = vi.fn();
+    await client.sendNarratedRecording(narratedUpload(), "tok_1", {
+      onProgress,
+    });
+    expect(onProgress.mock.calls).toEqual([[null]]);
+  });
+
+  it.each([
+    ["the config", () => client.getConfig("tok_1")],
+    ["the PIN", () => client.openAccess("K7M2")],
+    ["the list", () => client.getFeedback("tok_1")],
+  ])("names the site alone in a request for %s", async (_name, request) => {
+    const fetchDouble = stubFetch(Response.json({}));
+    await request();
+    expect(fetchDouble.mock.calls[0]?.[1]?.referrerPolicy).toBe(
+      "strict-origin",
+    );
   });
 });
 

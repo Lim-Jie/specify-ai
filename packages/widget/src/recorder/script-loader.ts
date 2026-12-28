@@ -1,3 +1,5 @@
+import { REFERRER_POLICY } from "@workspace/widget-core";
+
 import type { LoadRecorder, RecorderModule } from "./contract.js";
 
 /** The recorder file's name in `dist`, next to the script. */
@@ -38,6 +40,7 @@ export function createScriptRecorderLoader(
   return () => {
     pending ??= new Promise((resolve) => {
       const script = document.createElement("script");
+      script.referrerPolicy = REFERRER_POLICY;
       script.src = src;
       script.async = true;
       if (nonce) script.nonce = nonce;

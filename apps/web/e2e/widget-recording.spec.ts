@@ -10,6 +10,7 @@ import {
   WIDGET_API_ORIGIN,
   WIDGET_PROJECT_ID,
 } from "./widget-api-stub";
+import type { WidgetApiStub } from "./widget-api-stub";
 
 const EMBEDS = [
   { name: "React Embed", path: "/login" },
@@ -83,6 +84,14 @@ function fullSnapshotTimes(recording: UploadedRecording | undefined) {
 const RECORDING_LINE =
   /^Includes the last (second|\d+ seconds) on this page\.$/;
 
+/** Opens a page to add to: what is there before React has it may be dropped. */
+async function openPage(page: Page, path: string) {
+  await page.goto(path);
+  await expect(
+    page.getByRole("button", { name: "Start feedback" }),
+  ).toBeVisible();
+}
+
 async function select(page: Page, target = "h1") {
   await page.getByRole("button", { name: "Start feedback" }).click();
   await page.locator(target).click();
@@ -112,6 +121,17 @@ async function submit(page: Page, comment: string) {
   await expect(
     page.getByRole("button", { name: `Feedback: ${comment}` }),
   ).toBeVisible();
+}
+
+/** Leaves a comment and answers its Recording, as JSON. */
+async function recordComment(page: Page, api: WidgetApiStub) {
+  await select(page);
+  await submit(page, "The page looks wrong");
+  await expect
+    .poll(() => api.requestsTo("PUT", RECORDING_PATH))
+    .toHaveLength(1);
+  const [upload] = api.requestsTo("PUT", RECORDING_PATH);
+  return readUploadedRecording(upload ?? { headers: {}, body: null }).json;
 }
 
 for (const embed of EMBEDS) {
@@ -208,6 +228,192 @@ for (const embed of EMBEDS) {
       const trail = JSON.stringify(created?.diagnosticTrail);
       expect(trail).toContain("No route matched");
       expect(trail).toContain("/e2e/visit?page=");
+      for (const { url, body } of api.requests) {
+        expect(url).not.toContain(secret);
+        expect(body?.toString() ?? "").not.toContain(secret);
+      }
+    });
+
+    test("names its site alone in the Referer, whatever the site's own policy", async ({
+      page,
+    }) => {
+      const api = await stubWidgetApi(page);
+      await page.addInitScript(() => {
+        // The first element of the head, before anything asks for something.
+        new MutationObserver((_, observer) => {
+          if (!document.querySelector("head")) return;
+          observer.disconnect();
+          const policy = document.createElement("meta");
+          policy.name = "referrer";
+          policy.content = "unsafe-url";
+          document.head.prepend(policy);
+        }).observe(document, { childList: true, subtree: true });
+      });
+      await page.goto(`${embed.path}?tab=e2e-tab`);
+
+      await select(page);
+      await submit(page, "The title is cut");
+
+      await expect
+        .poll(() => api.requestsTo("PUT", RECORDING_PATH))
+        .toHaveLength(1);
+      const referers = api.requests.map(({ headers }) => headers.referer);
+      expect(new Set(referers)).toEqual(
+        new Set([`${new URL(page.url()).origin}/`]),
+      );
+    });
+
+    test("sends no secret that the page shows, and keeps the pin on what shows it", async ({
+      page,
+    }) => {
+      const secret = "e2e-secret-value";
+      const api = await stubWidgetApi(page);
+      const show = () =>
+        page.evaluate(() => {
+          const code = new URLSearchParams(window.location.search).get("token");
+          const line = document.createElement("p");
+          line.dataset.e2e = "note";
+          line.setAttribute("aria-label", `Code ${code}`);
+          line.textContent = `Your one-time code, valid for ten minutes: ${code}`;
+          document.body.appendChild(line);
+        });
+      await page.goto(`${embed.path}?token=${secret}`);
+      await show();
+
+      await select(page, "[data-e2e=note]");
+      await submit(page, "The code wraps");
+
+      const [created] = api.createdFeedback();
+      // Found by its place alone, and by what it says without the secret.
+      expect(created?.selector).toBe("body > p");
+      expect(created?.metadata?.nearbyText).toContain(
+        "ten minutes: [redacted]",
+      );
+      await expect
+        .poll(() => api.requestsTo("PUT", RECORDING_PATH))
+        .toHaveLength(1);
+      const [upload] = api.requestsTo("PUT", RECORDING_PATH);
+      const recording = readUploadedRecording(
+        upload ?? { headers: {}, body: null },
+      );
+      expect(recording.json).toContain("ten minutes: [redacted]");
+      expect(recording.json).not.toContain("e2e-sec");
+      for (const { body } of api.requests) {
+        expect(body?.toString() ?? "").not.toContain("e2e-sec");
+      }
+
+      await page.goto(`${embed.path}?token=an0ther-secret-value`);
+      await show();
+      await expect(
+        page.getByRole("button", { name: "Feedback: The code wraps" }),
+      ).toBeVisible();
+    });
+
+    test("records no secret in the address of a frame", async ({ page }) => {
+      const api = await stubWidgetApi(page);
+      await page.route("**/e2e/frame?*", (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: '<a href="#top">Top of the frame</a>',
+        }),
+      );
+      await openPage(page, embed.path);
+      await page.evaluate(() => {
+        const frame = document.createElement("iframe");
+        frame.src = "/e2e/frame?token=secret-of-frame";
+        document.body.appendChild(frame);
+        return new Promise((resolve) => {
+          frame.addEventListener("load", resolve);
+        });
+      });
+
+      const json = await recordComment(page, api);
+      expect(json).toContain("Top of the frame");
+      expect(json).toContain("/e2e/frame?token=%5Bredacted%5D#top");
+      expect(json).not.toContain("secret-of-frame");
+    });
+
+    test("records no secret in a link to another page, nor what repeats it", async ({
+      page,
+    }) => {
+      const api = await stubWidgetApi(page);
+      await openPage(page, embed.path);
+      await page.evaluate(() => {
+        document.body.insertAdjacentHTML(
+          "beforeend",
+          `<p>The code is 5ecret-of-link</p>
+          <a href="/e2e/invite?token=5ecret-of-link&team=7">Invite</a>
+          <form action="https://other.example/join?key=5ecret-of-form"></form>`,
+        );
+      });
+
+      const json = await recordComment(page, api);
+      expect(json).toContain("/e2e/invite?token=%5Bredacted%5D&team=7");
+      expect(json).toContain("https://other.example/join?key=%5Bredacted%5D");
+      expect(json).toContain("The code is [redacted]");
+      expect(json).not.toContain("5ecret-of");
+    });
+
+    test("keeps the picture that a link names with its secret", async ({
+      page,
+    }) => {
+      const api = await stubWidgetApi(page);
+      await openPage(page, embed.path);
+      const picture = "/e2e/cat.png?signature=5ecret-of-file";
+      await page.evaluate((address) => {
+        document.body.insertAdjacentHTML(
+          "beforeend",
+          `<a href="${address}"><img alt="Cat" src="${address}"></a>`,
+        );
+      }, picture);
+
+      const json = await recordComment(page, api);
+      expect(json).toMatch(
+        /"src":"[^"]*\/e2e\/cat\.png\?signature=5ecret-of-file"/,
+      );
+      expect(json).toContain("/e2e/cat.png?signature=%5Bredacted%5D");
+    });
+
+    test("records no secret that was in the address between two events", async ({
+      page,
+    }) => {
+      const api = await stubWidgetApi(page);
+      await page.goto(embed.path);
+      await waitForRecorder(page);
+      await page.evaluate(() => {
+        const { href } = window.location;
+        history.pushState(null, "", "?code=5ecret-of-callback");
+        history.replaceState(null, "", href);
+        document.body.insertAdjacentHTML(
+          "beforeend",
+          '<a href="/e2e/register?from=5ecret-of-callback">Register</a>',
+        );
+      });
+
+      const json = await recordComment(page, api);
+      expect(json).toContain("/e2e/register?from=[redacted]");
+      expect(json).not.toContain("5ecret-of-callback");
+    });
+
+    test("sends no secret in the path of the address", async ({ page }) => {
+      const secret = "4f1a9c0be27d4f1a";
+      const api = await stubWidgetApi(page);
+      await openPage(page, embed.path);
+      await page.evaluate((token) => {
+        history.pushState(null, "", `/invite/${token}`);
+        document.body.insertAdjacentHTML(
+          "beforeend",
+          '<a href="#top">Back to the top</a>',
+        );
+        console.warn(`No route matched "${window.location.href}"`);
+      }, secret);
+
+      const json = await recordComment(page, api);
+      expect(json).toContain("/invite/%5Bredacted%5D#top");
+      expect(json).not.toContain(secret);
+      expect(api.createdFeedback()[0]?.pageUrl).toMatch(
+        /\/invite\/%5Bredacted%5D$/,
+      );
       for (const { url, body } of api.requests) {
         expect(url).not.toContain(secret);
         expect(body?.toString() ?? "").not.toContain(secret);

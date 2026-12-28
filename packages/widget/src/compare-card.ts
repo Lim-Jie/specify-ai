@@ -2,6 +2,7 @@ import {
   changeWords,
   framePicture,
   isColour,
+  REFERRER_POLICY,
   splitComment,
 } from "@workspace/widget-core";
 import type {
@@ -259,6 +260,7 @@ export function createCompareCard(
       button.replaceWith(createPicture(half));
     });
     button.addEventListener("click", () => enlarge(half));
+    image.referrerPolicy = REFERRER_POLICY;
     image.src = url;
     button.append(image);
     return button;

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { stubPage } from "../test-page.js";
 import { createDiagnosticsRecorder } from "./recorder.js";
 
 afterEach(() => {
@@ -10,13 +11,13 @@ afterEach(() => {
 // The global object, which Node's is not, with events to listen for.
 function stubWindow(href = "https://shop.example/cart") {
   const events = new EventTarget();
+  stubPage(href, {
+    addEventListener: events.addEventListener.bind(events),
+    removeEventListener: events.removeEventListener.bind(events),
+  });
   vi.stubGlobal(
     "window",
-    Object.assign(Object.create(globalThis) as object, {
-      location: { href },
-      addEventListener: events.addEventListener.bind(events),
-      removeEventListener: events.removeEventListener.bind(events),
-    }),
+    Object.assign(Object.create(globalThis) as object, window),
   );
   return events;
 }

@@ -1,4 +1,5 @@
 import type { RecordingFile } from "./contract.js";
+import { hideKnownSecrets } from "./page-secrets.js";
 import { fitRecording } from "./recording-buffer.js";
 import type { Recording } from "./recording-buffer.js";
 
@@ -29,7 +30,7 @@ export async function toRecordingFile<E, M>(
   if (typeof CompressionStream === "undefined") return null;
   try {
     const fitted = await fitRecording(candidates, maxBytes, (recording) =>
-      gzipEvents(recording.events),
+      gzipEvents(hideKnownSecrets(recording.events)),
     );
     if (!fitted) return null;
     return {

@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { byteLength, encodeReply, failure, PageError } from "./rpc-reply.js";
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  window.history.replaceState(null, "", "/");
+});
 
 describe("encodeReply", () => {
   it("counts bytes and not letters", () => {
@@ -11,6 +14,15 @@ describe("encodeReply", () => {
     const reply = encodeReply({ ok: true, data: { outline } });
     expect(byteLength(reply)).toBeLessThan(MAX_RPC_PAYLOAD_BYTES);
     expect(JSON.parse(reply)).toMatchObject({ ok: false, code: "failed" });
+  });
+
+  it("sends no secret of the page's address", () => {
+    window.history.replaceState(null, "", "/invite?token=c81e728d9d4c");
+    const data = { userTitle: "Invite c81e728d9d4c" };
+    expect(JSON.parse(encodeReply({ ok: true, data }))).toEqual({
+      ok: true,
+      data: { userTitle: "Invite [redacted]" },
+    });
   });
 
   it("sends a reply that fits as it is", () => {

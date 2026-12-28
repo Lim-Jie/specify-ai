@@ -1,10 +1,11 @@
-// How the assistant reads the text and the names on a page. What is private is
-// decided in `@workspace/widget-core`.
+// How the assistant reads the text and the names on a page, without the secrets
+// of its address. What is private is decided in `@workspace/widget-core`.
 
 import {
   BLOCK_ATTRIBUTE,
   FIELDS,
   hasPrivateName,
+  hidePageSecrets,
   isInField,
   isMasked,
   MASK_ATTRIBUTE,
@@ -126,7 +127,7 @@ export function readText(element: Element, options: ReadOptions = {}) {
   if (isMasked(element)) return MASKED;
   const parts: string[] = [];
   collect(element, parts, options);
-  return squash(parts.join(""));
+  return hidePageSecrets(squash(parts.join("")), element);
 }
 
 /** Whether the element holds text itself, not only in its children. */
@@ -141,7 +142,7 @@ function readAttribute(element: Element, names: string[]) {
   if (hasPrivateName(element)) return "";
   for (const name of names) {
     const value = squash(element.getAttribute(name) ?? "");
-    if (value) return value;
+    if (value) return hidePageSecrets(value, element);
   }
   return "";
 }
@@ -160,7 +161,7 @@ function fileName(element: Element) {
   if (hasPrivateName(element)) return "";
   const path = (element.getAttribute("src") ?? "").split(/[?#]/)[0];
   const name = path?.startsWith("data:") ? "" : path?.split("/").pop();
-  return name ?? "";
+  return hidePageSecrets(name ?? "", element);
 }
 
 /** The text of the first `<label>` of a field or a button. */
@@ -188,7 +189,7 @@ function readAlternative(element: Element) {
   return (
     labelledBy(element) ||
     readAttribute(element, ["aria-label", "alt", "value", "title"]) ||
-    squash(title)
+    hidePageSecrets(squash(title), element)
   );
 }
 

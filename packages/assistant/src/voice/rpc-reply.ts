@@ -1,5 +1,6 @@
 import { MAX_RPC_PAYLOAD_BYTES } from "@workspace/voice-protocol";
 import type { RpcErrorCode, RpcReply } from "@workspace/voice-protocol";
+import { readPageRedactor, withoutPageSecrets } from "@workspace/widget-core";
 
 const encoder = new TextEncoder();
 
@@ -30,9 +31,12 @@ export function failure(error: unknown): RpcReply<never> {
   };
 }
 
-/** The reply as sent, never above what LiveKit carries. */
+/**
+ * The reply as sent: without the secrets of the page's address, and never above
+ * what LiveKit carries.
+ */
 export function encodeReply(reply: RpcReply<unknown>): string {
-  const payload = JSON.stringify(reply);
+  const payload = JSON.stringify(withoutPageSecrets(reply, readPageRedactor()));
   if (byteLength(payload) < MAX_RPC_PAYLOAD_BYTES) return payload;
   return JSON.stringify(
     failure(new PageError("failed", "The answer is too long to send.")),

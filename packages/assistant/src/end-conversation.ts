@@ -1,3 +1,5 @@
+import { fetchApi } from "@workspace/widget-core";
+
 export type Caller = {
   apiOrigin: string;
   projectId: string;
@@ -9,7 +11,7 @@ export async function endConversation(
   { apiOrigin, projectId, reviewerToken }: Caller,
   conversationId: string,
 ) {
-  await fetch(`${apiOrigin}/api/v1/voice/sessions/${conversationId}/end`, {
+  await fetchApi(`${apiOrigin}/api/v1/voice/sessions/${conversationId}/end`, {
     method: "POST",
     headers: { "X-API-Key": projectId, "X-Reviewer-Token": reviewerToken },
     // The User often leaves the page right after.

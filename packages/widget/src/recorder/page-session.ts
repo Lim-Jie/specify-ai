@@ -1,4 +1,5 @@
 import type { eventWithTime, mutationData } from "@rrweb/types";
+import { redactUrl } from "@workspace/widget-core";
 
 // What a Recording says about its page session, and what an rrweb event costs
 // the buffer. Plain data in and out, so it is tested without a browser.
@@ -48,7 +49,7 @@ export function readPageSessionMarker({
   try {
     const url = new URL(referrer);
     // The path alone: a query string or a fragment may carry a token.
-    if (url.origin === origin) marker.referrerPath = url.pathname;
+    if (url.origin === origin) marker.referrerPath = redactUrl(url.pathname);
   } catch {
     // No referrer, or not a URL.
   }

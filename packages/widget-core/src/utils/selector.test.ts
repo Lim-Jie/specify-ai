@@ -176,6 +176,51 @@ describe("generateSelectors with names that are private", () => {
   });
 });
 
+describe("generateSelectors on a page with a secret in its address", () => {
+  const SECRET = "4f1a9c0be27d";
+
+  beforeEach(() => {
+    window.history.replaceState(null, "", `/invite?token=${SECRET}`);
+  });
+
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+
+  it.each([
+    `<p>One</p><p id="target" data-testid="code-${SECRET}">Code</p>`,
+    `<p>One</p><p id="target-${SECRET}">Code</p>`,
+    `<p>One</p><p id="target" class="invite ${SECRET}">Code</p><p class="invite">Two</p>`,
+    `<p>One</p><button id="target" aria-label="Copy ${SECRET}"></button>`,
+    `<p>One</p><input id="target" placeholder="${SECRET}">`,
+    `<p>One</p><input id="target" name="${SECRET}">`,
+    `<div id="${SECRET}"><p>One</p><b id="target">Code</b></div>`,
+  ])("leaves the secret out of %s and still finds it", (html) => {
+    showPage(html);
+    const element = elementOf("[id^=target]");
+    // Without its id, so the names that hold the secret are tried.
+    if (!element.id.includes(SECRET)) element.removeAttribute("id");
+
+    const selectors = generateSelectors(element);
+
+    expect(JSON.stringify(selectors)).not.toContain(SECRET);
+    expect(resolveElement(selectors.best, selectors.strategies)).toBe(element);
+  });
+
+  it("finds an element at its position by a description that hides the secret", () => {
+    showPage(`<p>One</p><p>${SECRET}</p>`);
+    const element = elementOf("p + p");
+    const { best, strategies } = generateSelectors(element);
+    const { elementDescription } = captureElementContext(element, strategies);
+
+    expect(elementDescription).toBe('p "[redacted]"');
+    for (const saved of [elementDescription, `p "${SECRET}"`]) {
+      expect(resolveElement(best, strategies, document, saved)).toBe(element);
+    }
+    expect(resolveElement(best, strategies, document, 'p "Two"')).toBeNull();
+  });
+});
+
 describe("resolveElement after the page changed", () => {
   function remember(selector: string) {
     const element = elementOf(selector);

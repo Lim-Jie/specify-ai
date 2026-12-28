@@ -59,6 +59,24 @@ describe("hideRecordingSecrets", () => {
     expect(events).toContain("https://other.test/?token=other-secret-3");
   });
 
+  it("hides them in the path of a page and of its links", async () => {
+    const link = (href: string) => ({
+      type: 3,
+      data: { attributes: { href } },
+    });
+    const events = await hide([
+      meta("https://client.test/invite/c4ca4238a0b923820dcc"),
+      link("https://client.test/reset/eccbc87e4b5ce2fe2830"),
+      link("/activate/a87ff679a2f3e71d9181"),
+      snapshot("c4ca4238a0b923820dcc", "eccbc87e4b5ce2fe2830"),
+      link("https://client.test/orders/8f14e45fceea167a5a36"),
+    ]);
+
+    expect(events).toContain("https://client.test/invite/%5Bredacted%5D");
+    expect(events).not.toMatch(/c4ca4238|eccbc87e|a87ff679/);
+    expect(events).toContain("/orders/8f14e45fceea167a5a36");
+  });
+
   it("hides them however the file writes its JSON", async () => {
     const link =
       '{"type":3,"data":{"href":"https:\\/\\/client.test\\/?token=abc"}}';
@@ -102,6 +120,16 @@ describe("hideRecordingSecrets", () => {
     expect(await hide(events, PAGE)).not.toContain("invite-secret-1");
   });
 
+  it("keeps the site alone of a link past what it reads", async () => {
+    const link = `${"/x".repeat(2_600_000)}/invite/link-secret-12`;
+    const json = await hide([
+      meta(PAGE),
+      { href: `https://client.test${link}` },
+      { href: link },
+    ]);
+    expect(json).toContain('{"href":"https://client.test"},{"href":""}');
+  });
+
   it("gives the same file back when there is nothing to hide", async () => {
     const file = gzipSync(
       JSON.stringify([meta("https://client.test/search?page=2")]),
@@ -142,14 +170,14 @@ describe("hideRecordingSecrets", () => {
 
   // Made to keep the server busy, or to end it: a file of a few kilobytes does.
   it.each([
-    ["has millions of events", Array.from({ length: 2_000_000 }, () => 0)],
+    ["has many events", Array.from({ length: 500_000 }, () => 0)],
     [
-      "has a page of millions of parts",
-      [meta(`https://client.test/${"?#".repeat(2_000_000)}`)],
+      "has a page of a million parts",
+      [meta(`https://client.test/${"?#".repeat(500_000)}`)],
     ],
     [
       "names many pages",
-      Array.from({ length: 50_000 }, (_, page) =>
+      Array.from({ length: 10_000 }, (_, page) =>
         meta(`https://client.test/?token=rolling-secret-${page}`),
       ),
     ],

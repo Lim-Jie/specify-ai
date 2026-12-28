@@ -1,12 +1,15 @@
 import {
   DEFAULT_LABELS,
   DEFAULT_WIDGET_POSITION,
+  fetchApi,
+  readPageSecrets,
   SpecifyClient,
   WIDGET_POSITIONS,
 } from "@workspace/widget-core";
 import type {
   DiagnosticTrail,
   FeedbackItem,
+  KnownSecret,
   WidgetPosition,
 } from "@workspace/widget-core";
 import { hasOpenPin, openAccess } from "@workspace/widget/internal";
@@ -44,6 +47,11 @@ export type AssistantInput = {
    * dashboard serves to every version of specify-ai.
    */
   readDiagnosticTrail?: () => DiagnosticTrail | undefined;
+  /**
+   * The Widget's: it knows the addresses the page had before the voice file
+   * came. Absent from an older first file too.
+   */
+  readPageSecrets?: () => KnownSecret[];
 };
 
 export type Assistant = {
@@ -109,7 +117,7 @@ async function fetchVoiceConfig(
   { projectId, apiOrigin }: SpecifyOptions,
   reviewerToken: string,
 ) {
-  const response = await fetch(`${apiOrigin}/api/v1/voice/config`, {
+  const response = await fetchApi(`${apiOrigin}/api/v1/voice/config`, {
     headers: { "X-API-Key": projectId, "X-Reviewer-Token": reviewerToken },
   });
   const body: unknown = response.ok ? await response.json() : null;
@@ -187,6 +195,7 @@ function offerAssistant({
           settings,
           widget: onPage,
           readDiagnosticTrail: onPage.readDiagnosticTrail,
+          readPageSecrets,
         });
         press(assistant);
       } catch (error) {

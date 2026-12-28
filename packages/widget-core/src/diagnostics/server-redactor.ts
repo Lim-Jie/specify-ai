@@ -1,5 +1,10 @@
 import { createAddressRedactor, type PageRedactor } from "./page-redactor.js";
-import { redactAddresses, redactUrl } from "./redact.js";
+import {
+  decode,
+  isSecretInWords,
+  redactAddresses,
+  redactUrl,
+} from "./redact.js";
 import { replaceTexts } from "./replace-texts.js";
 
 // The rule for page addresses is the Widget's own. This is what a server adds
@@ -16,43 +21,49 @@ export function holdsSecret(address: string) {
   return isHidden || redactUrl(address) !== address;
 }
 
-const WORDS = /^[A-Z]?[a-z]{1,15}(?:[-_ A-Z][a-z]{1,15})*$/;
-const LONGEST_EMAIL = 254;
+type MapText = (text: string, name: string) => string;
 
-/**
- * Whether a secret value is one also where a person wrote it. `required`, as in
- * `?auth=required`, or an email address says something of its own there.
- */
-export function isSecretInWords(value: string) {
-  const isEmail =
-    value.length <= LONGEST_EMAIL && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-  return !isEmail && !WORDS.test(value);
+/** `mapName` for each name of an object, where two may become the same one. */
+function mapNames(names: string[], mapName: (name: string) => string) {
+  const seen = new Map<string, number>();
+  return names.map((name) => {
+    const safe = mapName(name);
+    const count = (seen.get(safe) ?? 0) + 1;
+    seen.set(safe, count);
+    return count === 1 ? safe : `${safe} (${count})`;
+  });
 }
 
 /**
  * The value with `map` applied to each of its texts, which is told the name the
- * text stands under. The value itself when that changes none.
+ * text stands under. The value itself when that changes none. `mapName` is for
+ * names that anyone may choose: they stay as they are without it.
  */
 export function mapTexts<T>(
   value: T,
-  map: (text: string, key: string) => string,
-  key = "",
+  map: MapText,
+  mapName?: (name: string) => string,
+  name = "",
 ): T {
-  if (typeof value === "string") return map(value, key) as typeof value;
+  if (typeof value === "string") return map(value, name) as typeof value;
   if (typeof value !== "object" || value === null) return value;
   if (Array.isArray(value)) {
     const items: unknown[] = value;
-    const safe = items.map((item) => mapTexts(item, map, key));
+    const safe = items.map((item) => mapTexts(item, map, mapName, name));
     const isSame = safe.every((item, at) => item === items[at]);
     return isSame ? value : (safe as typeof value);
   }
-  const parts: [name: string, part: unknown][] = Object.entries(value);
-  const safe = parts.map(([name, part]) => mapTexts(part, map, name));
-  const isSame = safe.every((part, at) => part === parts[at]?.[1]);
+  const names = Object.keys(value);
+  const parts: unknown[] = Object.values(value);
+  const safeNames = mapName ? mapNames(names, mapName) : names;
+  const safe = parts.map((part, at) => mapTexts(part, map, mapName, names[at]));
+  const isSame = names.every(
+    (own, at) => own === safeNames[at] && parts[at] === safe[at],
+  );
   return isSame
     ? value
     : (Object.fromEntries(
-        parts.map(([name], at) => [name, safe[at]]),
+        safeNames.map((own, at) => [own, safe[at]]),
       ) as typeof value);
 }
 
@@ -65,14 +76,6 @@ export function withoutSecretsInLog<T>(value: T, redact: PageRedactor | null) {
     const safe = redactAddresses(text);
     return redact?.(safe) ?? safe;
   });
-}
-
-function decode(text: string) {
-  try {
-    return decodeURIComponent(text);
-  } catch {
-    return text;
-  }
 }
 
 /**
@@ -104,20 +107,22 @@ export function withoutSecretsInWords<T>(value: T, pageUrl?: string | null) {
   secrets.learn(pageUrl, isSecretInWords);
   const redact = secrets.redactor();
 
-  const path = pathOf(pageUrl);
-  const hide = (address: string) => {
-    const isPage = path.endsWith(pathOf(address));
-    // Or another site passes it on, as the link in an email does.
-    const query = decode(address.slice(address.search(/[?#]/))).toLowerCase();
-    if (!isPage && !query.includes(path)) return address;
-    // The odd ones are what is glued to it.
-    return address
+  // The page's own path may hold the secret, so paths are compared without it.
+  const path = pathOf(redactUrl(pageUrl));
+  const hideInAddress = (address: string) => {
+    const safe = address
       .split(GLUED)
-      .map((part, at) => (at % 2 === 1 ? part : redactUrl(part)))
+      .map((part) => redactUrl(part))
       .join("");
+    const isPage = path.endsWith(pathOf(safe));
+    // Or another site passes it on, as the link in an email does.
+    const [, query = ""] = /[?#](.*)/s.exec(safe) ?? [];
+    return isPage || decode(query).toLowerCase().includes(path)
+      ? safe
+      : address;
   };
-  return mapTexts(value, (text) =>
+  const hide = (text: string) =>
     // The secrets we know go first, whatever letters they have.
-    redactAddresses(redact?.(text) ?? text, hide),
-  );
+    redactAddresses(redact?.(text) ?? text, hideInAddress);
+  return mapTexts(value, hide, hide);
 }

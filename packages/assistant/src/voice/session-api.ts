@@ -5,6 +5,7 @@ import {
   StartedSessionSchema,
 } from "@workspace/voice-protocol";
 import type { StartSession } from "@workspace/voice-protocol";
+import { fetchApi } from "@workspace/widget-core";
 
 import { endConversation } from "../end-conversation.js";
 import type { Caller } from "../end-conversation.js";
@@ -42,7 +43,7 @@ export function createSessionApi(caller: Caller) {
   };
 
   async function read(address: string): Promise<unknown> {
-    const response = await fetch(address, { headers });
+    const response = await fetchApi(address, { headers });
     if (!response.ok) throw new Error(`Answered ${response.status}.`);
     return response.json();
   }
@@ -60,7 +61,7 @@ export function createSessionApi(caller: Caller) {
     },
 
     async start(input: StartSession) {
-      const response = await fetch(url, {
+      const response = await fetchApi(url, {
         method: "POST",
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify(input),

@@ -18,7 +18,11 @@ const FEEDBACK = {
   originalRequest: `it shows ${SECRET}`,
   currentState: `The page shows ${SECRET}.`,
   selector: `[name="${SECRET}"]`,
-  metadata: { nearbyText: `Code: ${SECRET}`, selection: { x: 1 } },
+  metadata: {
+    nearbyText: `Code: ${SECRET}`,
+    selection: { x: 1 },
+    [`visit ${SECRET}`]: 1,
+  },
   customMetadata: { page: PAGE, plan: "pro" },
   suggestedChanges: [{ kind: "text", from: SECRET, to: "Hello" }],
   recordingSteps: {
@@ -201,6 +205,31 @@ describe("a page secret saved before", () => {
       text: "Typed [redacted] there",
     });
   });
+});
+
+test("a secret in the path of a page is hidden on the way in and out", async () => {
+  const page = `https://app.example/invite/${SECRET}`;
+  const row = {
+    pageUrl: `${page}?team=7`,
+    comment: `${page} is empty, see https://other.example/invite/c81e728d9d4c`,
+    metadata: { nearbyText: `Code: ${SECRET}` },
+  };
+  const { adapter, written } = createFakeAdapter({ id: "f", ...row });
+  const db = createPrismaClient(adapter);
+  await db.feedback.create({
+    data: { ...row, projectId: "p", reviewerId: "r" },
+    select: { id: true },
+  });
+  assert.doesNotMatch(JSON.stringify(written), VISIBLE);
+  assert.ok(
+    written.includes(`https://app.example/invite/%5Bredacted%5D?team=7`),
+  );
+
+  const read = await db.feedback.findFirst({
+    select: select(Object.keys(row)),
+  });
+  assert.doesNotMatch(JSON.stringify(read), VISIBLE);
+  assert.match(JSON.stringify(read), /other\.example\/invite\/c81e728d9d4c/);
 });
 
 test("a row without a secret is written and read as it is", async () => {

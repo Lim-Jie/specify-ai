@@ -1,6 +1,7 @@
 import { TRIAL_STYLE_PROPERTIES } from "@workspace/voice-protocol";
 import {
   hasPrivateName,
+  hidePageSecrets,
   isInField,
   isMasked,
   MASKED,
@@ -59,7 +60,9 @@ function sketch(element: Element, refs: ElementRefs, depth: number): string {
       isPrivate && NAMING_ATTRIBUTES.has(name)
         ? null
         : element.getAttribute(name);
-    return value ? [` ${name}="${value.slice(0, 200)}"`] : [];
+    // Before it is cut: half a secret is found by nobody.
+    const safe = value && hidePageSecrets(value, element);
+    return safe ? [` ${name}="${safe.slice(0, 200)}"`] : [];
   }).join("");
   const open = `<${tag} ref=${refs.refOf(element)}${attributes}>`;
   if (isMasked(element)) return `${open}${MASKED}</${tag}>`;
@@ -77,7 +80,7 @@ function sketch(element: Element, refs: ElementRefs, depth: number): string {
         return child.matches(UNSEEN) ? "" : sketch(child, refs, depth - 1);
       }
       return node.nodeType === Node.TEXT_NODE && !isField
-        ? (node.nodeValue ?? "").trim()
+        ? hidePageSecrets((node.nodeValue ?? "").trim(), element)
         : "";
     })
     .join("");

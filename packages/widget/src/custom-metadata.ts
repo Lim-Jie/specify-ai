@@ -1,4 +1,7 @@
-import { normalizeCustomMetadata } from "@workspace/widget-core";
+import {
+  hidePageSecrets,
+  normalizeCustomMetadata,
+} from "@workspace/widget-core";
 import type { CustomMetadata } from "@workspace/widget-core";
 
 import { isDevelopment } from "./environment.js";
@@ -30,7 +33,11 @@ export function resolveCustomMetadata(
     }
   }
 
-  const { customMetadata, warnings } = normalizeCustomMetadata(input);
+  // A site often sends its own address along.
+  const { customMetadata, warnings } = normalizeCustomMetadata(
+    input,
+    hidePageSecrets,
+  );
   for (const warning of warnings) warn(warning.message);
   return Object.keys(customMetadata).length > 0 ? customMetadata : undefined;
 }

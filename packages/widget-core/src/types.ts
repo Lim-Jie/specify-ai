@@ -260,8 +260,11 @@ export type NarratedRecordingUpload = {
 };
 
 export type NarratedRecordingUploadOptions = {
-  /** Called with the share of the body sent so far, from 0 to 1. */
-  onProgress?: (fraction: number) => void;
+  /**
+   * Called with the share of the body sent so far, from 0 to 1, or once with
+   * null when that cannot be told.
+   */
+  onProgress?: (fraction: number | null) => void;
 };
 
 /**

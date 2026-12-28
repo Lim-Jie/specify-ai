@@ -1,3 +1,5 @@
+import { watchPageAddress } from "@workspace/widget-core";
+
 import type { Assistant, AssistantInput } from "../start.js";
 import { createSpectator } from "./spectator.js";
 import type { Spectator } from "./spectator.js";
@@ -16,6 +18,7 @@ export function createAssistant(input: AssistantInput): Assistant {
   // A menu that cannot be told this is the one of `specify-ai` 0.1.
   const hasOldButtons = launcher.setFollowing === undefined;
   addStyles(voiceCss(position, hasOldButtons));
+  const stopWatching = watchPageAddress(input.readPageSecrets);
   let voice: Voice | null = null;
   let spectator: Spectator | null = null;
 
@@ -81,6 +84,7 @@ export function createAssistant(input: AssistantInput): Assistant {
       voice?.destroy();
       voice = null;
       dropSpectator();
+      stopWatching();
     },
   };
 }

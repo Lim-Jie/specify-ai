@@ -21,6 +21,11 @@ const CONSOLE_LEVELS: ConsoleLevel[] = [
 
 type ConsoleMethod = (...args: unknown[]) => void;
 
+// One for the page, so a Widget that is mounted again finds what is known.
+const pageRedactor = /* @__PURE__ */ createPageRedactor();
+const withoutPageSecrets = (text: string) =>
+  pageRedactor.redactor()?.(text) ?? text;
+
 /** One entry as it joins the Trail, with the stream it belongs to. */
 export type DiagnosticEntry =
   | { stream: "console"; entry: ConsoleEntry }
@@ -73,8 +78,6 @@ export function createDiagnosticsRecorder(
   const consoleRing: ConsoleEntry[] = [];
   const networkRing: NetworkEntry[] = [];
   const listeners = new Set<(entry: DiagnosticEntry) => void>();
-  const pageRedactor = createPageRedactor();
-  const withoutPageSecrets = (text: string) => pageRedactor()?.(text) ?? text;
 
   function notify(entry: DiagnosticEntry) {
     listeners.forEach((listener) => {
@@ -166,6 +169,7 @@ export function createDiagnosticsRecorder(
   function start() {
     if (started || typeof window === "undefined") return;
     started = true;
+    pageRedactor.watch();
 
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);
@@ -248,6 +252,7 @@ export function createDiagnosticsRecorder(
 
     window.removeEventListener("error", onError);
     window.removeEventListener("unhandledrejection", onRejection);
+    pageRedactor.stop();
 
     for (const [level, original] of originalConsole) {
       consoleTarget[level] = original;

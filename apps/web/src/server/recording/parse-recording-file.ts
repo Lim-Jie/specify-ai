@@ -43,7 +43,7 @@ function hasTooManyContainers(json: Buffer) {
 
 const readSite = (address: string) => /^\w+:\/\/[^/?#]*/.exec(address)?.[0];
 // Of the same site too: `/reset?token=…`, but neither `//other.site` nor `data:`.
-const isRelative = (address: string) => /^(?!\/\/)[^:?#]*[?#]/.test(address);
+const isRelative = (address: string) => /^(?!\/\/)[^:?#]*[/?#]/.test(address);
 
 function readPages(events: unknown, pageUrl?: string) {
   const pages = new Set<string>();
@@ -81,7 +81,7 @@ function hideInEvents(events: unknown, pageUrl?: string) {
     const hidden = links.get(text);
     if (hidden !== undefined) return hidden;
     const isRead = isWithinBound(text);
-    const link = isRead ? redactUrl(text) : text.replace(/[?#].*/s, "");
+    const link = isRead ? redactUrl(text) : (readSite(text) ?? "");
     links.set(text, link);
     // It may well name an email address, or a word that the page needs.
     if (isRead && link !== text) secrets.learn(text, isSecretInWords);

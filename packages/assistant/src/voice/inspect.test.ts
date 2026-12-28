@@ -5,9 +5,24 @@ import { createElementRefs } from "./element-refs.js";
 import { inspectElement } from "./inspect.js";
 import { pick, showPage } from "./test-page.js";
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  window.history.replaceState(null, "", "/");
+});
 
 describe("inspectElement", () => {
+  it("shows no secret of the page's address, whole or cut", () => {
+    const secret = "4f1a9c0be27d4f1a";
+    window.history.replaceState(null, "", `/invite?token=${secret}`);
+    const long = `${"Copy ".repeat(38)}the ${secret}`;
+    showPage(
+      `<div id="all" aria-label="${long}">Your code: ${secret} <b>Copy</b></div>`,
+    );
+    const { description } = inspectElement(pick("#all"), createElementRefs());
+    expect(description).toContain("Your code: [redacted]");
+    expect(description).not.toContain("4f1a");
+  });
+
   it("never shows private text, whatever element is looked at", () => {
     showPage(`
       <section id="all">
