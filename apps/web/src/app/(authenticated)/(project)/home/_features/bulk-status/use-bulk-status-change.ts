@@ -69,9 +69,6 @@ export function useBulkStatusChange({
     }),
   );
 
-  return {
-    changeStatus: ({ feedbackIds, status }: BulkStatusChange) =>
-      mutation.mutate({ projectId, feedbackIds, status }),
-    isPending: mutation.isPending,
-  };
+  return ({ feedbackIds, status }: BulkStatusChange) =>
+    mutation.mutate({ projectId, feedbackIds, status });
 }
