@@ -16,12 +16,11 @@ import {
 } from "@workspace/ui/components/input-group";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { Search } from "lucide-react";
-import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
+import { useQueryState } from "nuqs";
 import { useRef, useState } from "react";
 import { FeedbackDetailPanel } from "../../inbox/_features/feedback-panel/feedback-detail-panel.client";
 import type { ListFeedbackOutput } from "../../inbox/_services/list-feedback";
 import {
-  COMMENT_FILTERS,
   type CommentFilter,
   getEmptyFilterMessage,
   getFilterStatuses,
@@ -36,6 +35,7 @@ import {
 import { SelectAllPopover } from "./bulk-status/select-all-popover.client";
 import { SelectedComments } from "./bulk-status/selected-comments.client";
 import { FeedbackStatusFilter } from "./feedback-status-filter.client";
+import { useCommentFilter } from "./use-comment-filter";
 
 type RecentFeedbackProps = {
   projectId: string;
@@ -102,11 +102,7 @@ type FeedbackListProps = {
 };
 
 function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
-  const [filter, setFilter] = useQueryState(
-    "status",
-    parseAsStringLiteral(COMMENT_FILTERS),
-  );
-  const [search, setSearch] = useQueryState("q", parseAsString.withDefault(""));
+  const { filter, setFilter, search, setSearch } = useCommentFilter();
   const [list, setList] = useState<CommentListState>({
     isExpanded: false,
     selectedIds: new Set(),
@@ -148,7 +144,7 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
             <InputGroupInput
               type="search"
               value={search}
-              onChange={(event) => void setSearch(event.target.value || null)}
+              onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by ID or comment"
               aria-label="Search by ID or comment"
             />
@@ -160,7 +156,7 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
           // After the search, so a badge says how many it would show.
           feedback={found}
           value={filter}
-          onChange={(next) => void setFilter(next)}
+          onChange={setFilter}
         />
       )}
       <SelectedComments

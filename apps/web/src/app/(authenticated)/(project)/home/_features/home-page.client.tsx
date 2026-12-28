@@ -12,6 +12,7 @@ import {
 } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { FolderOpen } from "lucide-react";
+import { CommentPhasesCard } from "./comment-phases-card.client";
 import { RecentFeedback } from "./recent-feedback.client";
 import { RecentUsageCard } from "./recent-usage-card.client";
 import { ReviewerActivityList } from "./reviewer-activity-list.client";
@@ -49,6 +50,7 @@ export function HomePage() {
           </div>
         }
       >
+        <CommentPhasesCard projectId={activeProject.id} />
         <RecentFeedback projectId={activeProject.id} />
       </DashboardSideLayout>
     </DashboardPageContent>
