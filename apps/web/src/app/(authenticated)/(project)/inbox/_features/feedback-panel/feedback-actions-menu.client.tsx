@@ -1,6 +1,7 @@
 "use client";
 
 import type { ListFeedbackOutput } from "@/app/(authenticated)/(project)/inbox/_services/list-feedback";
+import { LinkGitHubItemDialog } from "@/app/_domains/feedback/feedback-links/link-github-item-dialog.client";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,8 +19,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
+import { GithubIcon } from "@workspace/ui/components/icons/github-icon";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { getDeleteFeedbackNotice } from "../../_helpers/delete-feedback-notice";
 import { useDeleteFeedback } from "./use-delete-feedback";
 import type { FeedbackTextFormState } from "./use-feedback-text-form";
@@ -32,7 +34,7 @@ type FeedbackActionsMenuProps = {
   className?: string;
 };
 
-/** What is seldom done to a Feedback: editing its text and deleting it. */
+/** What is seldom done to a Feedback: editing its text, linking and deleting it. */
 export function FeedbackActionsMenu({
   feedback,
   textForm,
@@ -41,6 +43,8 @@ export function FeedbackActionsMenu({
   className,
 }: FeedbackActionsMenuProps) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isLinkOpen, setIsLinkOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const deleteFeedback = useDeleteFeedback({
     ticketId: feedback.ticketId,
     onDeleted,
@@ -51,6 +55,7 @@ export function FeedbackActionsMenu({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
+            ref={menuButtonRef}
             variant="ghost"
             size="icon-sm"
             className={className}
@@ -73,6 +78,10 @@ export function FeedbackActionsMenu({
             <Pencil />
             Edit
           </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setIsLinkOpen(true)}>
+            <GithubIcon />
+            Link to GitHub
+          </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
             onSelect={() => setIsDeleteOpen(true)}
@@ -82,6 +91,13 @@ export function FeedbackActionsMenu({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <LinkGitHubItemDialog
+        feedback={feedback}
+        open={isLinkOpen}
+        onOpenChange={setIsLinkOpen}
+        returnFocusRef={menuButtonRef}
+      />
 
       <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
         <AlertDialogContent>
