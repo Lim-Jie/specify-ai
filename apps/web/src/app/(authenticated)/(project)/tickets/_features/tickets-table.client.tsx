@@ -167,7 +167,7 @@ function TicketRow({ ticket, isOpen, href, onOpen }: TicketRowProps) {
   return (
     <TableRow
       data-state={isOpen ? "selected" : undefined}
-      className="cursor-pointer *:py-1"
+      className="h-11 cursor-pointer *:py-1"
       onClick={onOpen}
     >
       <TableCell title={typeLabel}>
@@ -204,7 +204,11 @@ function TicketRow({ ticket, isOpen, href, onOpen }: TicketRowProps) {
       {/* Status and Updated have room for their longest text, so a change in a
           row never moves the columns. */}
       <TableCell className="min-w-44" onClick={stopPropagation}>
-        <StatusSelect feedbackId={ticket.id} value={ticket.status} />
+        <StatusSelect
+          feedbackId={ticket.id}
+          value={ticket.status}
+          shape="rounded"
+        />
       </TableCell>
       <TableCell onClick={stopPropagation}>
         <TicketAssigneeSelect

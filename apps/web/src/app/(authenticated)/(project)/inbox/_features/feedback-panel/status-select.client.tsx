@@ -30,9 +30,14 @@ const ARCHIVED = FeedbackStatusEnum.enum.closed;
 type StatusSelectProps = {
   feedbackId: string;
   value: string;
+  shape?: "pill" | "rounded";
 };
 
-export function StatusSelect({ feedbackId, value }: StatusSelectProps) {
+export function StatusSelect({
+  feedbackId,
+  value,
+  shape = "pill",
+}: StatusSelectProps) {
   const { updateStatus } = useFeedbackMutations();
   const appearance = getFeedbackStatusAppearance(value);
   const StatusIcon = appearance.icon;
@@ -44,7 +49,8 @@ export function StatusSelect({ feedbackId, value }: StatusSelectProps) {
         <button
           type="button"
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-opacity hover:opacity-80",
+            "inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs font-medium transition-opacity hover:opacity-80",
+            shape === "pill" ? "rounded-full" : "rounded",
             appearance.pillClassName,
           )}
         >
