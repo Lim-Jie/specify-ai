@@ -8,6 +8,14 @@ export type PageSpot = {
   selectors: ReturnType<typeof generateSelectors>;
 };
 
+/** A part of the assistant's copy that the User pressed. */
+export type PressedPart = {
+  spot: PageSpot;
+  text: string;
+  /** How far that copy was scrolled. */
+  top: number;
+};
+
 export function spotOf(element: Element, url: string): PageSpot {
   return { url, selectors: generateSelectors(element) };
 }

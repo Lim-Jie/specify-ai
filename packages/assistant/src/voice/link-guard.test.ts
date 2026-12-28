@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { checkLink, checkUrl, startAddress } from "./link-guard.js";
+import {
+  checkLink,
+  checkUrl,
+  isButtonLink,
+  startAddress,
+} from "./link-guard.js";
 import { pick, showPage } from "./test-page.js";
 
 const PAGE = "https://shop.test/products?page=2";
@@ -46,6 +51,19 @@ describe("checkLink", () => {
     '<a href="/posts/3" data-method="delete">Delete</a>',
   ])("refuses %s", (html) => {
     expect(check(html)).toMatchObject({ allowed: false });
+  });
+});
+
+describe("isButtonLink", () => {
+  it.each([
+    ['<a href="#">Open</a>', true],
+    ['<a href="javascript:void(0)">Open</a>', true],
+    ['<a href="#reviews">Reviews</a>', false],
+    ['<a href="/logout">Sign out</a>', false],
+    ['<a href="">Again</a>', false],
+  ])("knows %s", (html, isButton) => {
+    showPage(html);
+    expect(isButtonLink(pick("a"))).toBe(isButton);
   });
 });
 

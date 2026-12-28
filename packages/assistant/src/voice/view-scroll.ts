@@ -1,40 +1,27 @@
 import { createElement } from "../dom.js";
 import { findScroller } from "./scrolling.js";
+import { pressedPart } from "./user-press.js";
 
 /** A page that renders late may begin to scroll somewhere else. */
 const LOOK_AGAIN_MS = 500;
 
-/** The link a press at this point of the page would land on. */
-export function linkUnder(page: Document, x: number, y: number) {
-  return page.elementFromPoint(x, y)?.closest("a[href]") ?? null;
-}
-
 type ViewScrollInput = {
   /** Null while no page is in. */
   page: () => Document | null;
-  /** What moves up at the very end of the page. */
-  moved: HTMLElement[];
-  /** What the bar over the view takes of the window. */
-  covered: number;
   /** How much of the view, from its top, shows this element uncovered. */
   roomFor: (element: Element) => number;
-  /** A link of the copy was pressed. */
-  onLink: (link: Element) => void;
+  /** A part of the copy was pressed that is there to be pressed. */
+  onPress: (element: Element) => void;
 };
 
 /**
- * Lets the User scroll the assistant's copy without touching it, so nothing on
- * it is pressed, focused or hovered, which would also end up in the pictures.
- * An empty box over the copy scrolls the way the device does, and both follow
- * each other. Of what lies under it only a link takes a press.
+ * Lets the User scroll the assistant's copy without touching it, for as long
+ * as it has to stay as it is: nothing on it is pressed, focused or hovered,
+ * which would also end up in the pictures. An empty box over the copy scrolls
+ * the way the device does, and both follow each other. While it is `inert`,
+ * the User reaches the copy itself, and the box only goes along.
  */
-export function createViewScroll({
-  page,
-  moved,
-  covered,
-  roomFor,
-  onLink,
-}: ViewScrollInput) {
+export function createViewScroll({ page, roomFor, onPress }: ViewScrollInput) {
   const spacer = createElement("div");
   const element = createElement(
     "div",
@@ -71,7 +58,7 @@ export function createViewScroll({
     const copy = find(now);
     if (!copy) return;
     most = copy.scrollHeight - copy.clientHeight;
-    const height = `${most + covered + element.clientHeight}px`;
+    const height = `${most + element.clientHeight}px`;
     if (spacer.style.height !== height) spacer.style.height = height;
     if (Math.abs(copy.scrollTop - at) < 1) return;
     at = copy.scrollTop;
@@ -79,30 +66,24 @@ export function createViewScroll({
   }
 
   element.addEventListener("scroll", () => {
-    const top = element.scrollTop;
-    const wanted = Math.min(top, most);
-    if (scroller && Math.abs(wanted - at) >= 1) {
-      scroller.scrollTo({ top: wanted, behavior: "instant" });
-      at = scroller.scrollTop;
-    }
-    // The bar pushes the copy down, so its last lines need a little more.
-    const rest = Math.max(0, top - most);
-    for (const part of moved) part.style.translate = `0 ${-rest}px`;
+    const wanted = Math.min(element.scrollTop, most);
+    if (!scroller || Math.abs(wanted - at) < 1) return;
+    scroller.scrollTo({ top: wanted, behavior: "instant" });
+    at = scroller.scrollTop;
   });
 
-  function linkAt({ clientX, clientY }: MouseEvent) {
-    const current = page();
-    const box = moved[0]?.getBoundingClientRect();
-    if (!current || !box) return null;
-    return linkUnder(current, clientX - box.left, clientY - box.top);
+  function partAt({ clientX, clientY }: MouseEvent) {
+    const { left, top } = element.getBoundingClientRect();
+    const under = page()?.elementFromPoint(clientX - left, clientY - top);
+    return under ? pressedPart(under) : null;
   }
 
   element.addEventListener("click", (event) => {
-    const link = linkAt(event);
-    if (link) onLink(link);
+    const part = partAt(event);
+    if (part) onPress(part);
   });
   element.addEventListener("pointermove", (event) => {
-    element.style.cursor = linkAt(event) ? "pointer" : "";
+    element.style.cursor = partAt(event) ? "pointer" : "";
   });
 
   return {

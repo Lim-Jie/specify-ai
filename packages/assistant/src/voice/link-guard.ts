@@ -88,7 +88,12 @@ function decodeURIComponentSafely(path: string) {
   }
 }
 
-/** Checks a link the assistant wants to follow. */
+/** Whether a link is a button in all but name: only the site's code acts on it. */
+export function isButtonLink(link: Element) {
+  return /^\s*(#\s*$|javascript:)/i.test(link.getAttribute("href") ?? "");
+}
+
+/** Checks a link the assistant wants to follow, or that the User presses. */
 export function checkLink(element: Element, currentUrl: string): LinkCheck {
   const link = element.closest("a");
   const href = link?.getAttribute("href");

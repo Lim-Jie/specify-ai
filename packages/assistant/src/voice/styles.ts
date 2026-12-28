@@ -361,12 +361,16 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
     pointer-events: none;
   }
   .view-bar { display: none; }
-  /* Clip and not hidden: a script of the site could scroll a hidden box. */
-  .view-stage { position: relative; overflow: clip; }
+  /* It scrolls, by a pixel, so that a wheel at the end of the copy stops here:
+     the page behind would scroll on. Safari only stops it at a box with
+     somewhere to go. */
+  .view-stage { position: relative; overflow: hidden scroll; overscroll-behavior: contain; scrollbar-width: none; }
+  .view-stage::-webkit-scrollbar { display: none; }
+  .view-stage::after { content: ""; display: block; height: 1px; }
   .view-frame { display: block; border: 0; background: #fff; transform-origin: 0 0; }
   .view-layer { position: absolute; inset: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
   /* Nothing to see: the page under it shows where it is. */
-  .view-scroll { position: absolute; inset: 0 0 ${SPECTATOR_BAR}px; overflow: hidden scroll; overscroll-behavior: contain; scrollbar-width: none; visibility: hidden; }
+  .view-scroll { position: absolute; inset: 0; overflow: hidden scroll; overscroll-behavior: contain; scrollbar-width: none; visibility: hidden; }
   .view-scroll::-webkit-scrollbar { display: none; }
   .view[data-spectating] {
     /* Over the pins of the page, which have the same. */
@@ -390,7 +394,7 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
     border-top: 0;
     pointer-events: none;
   }
-  .view[data-spectating] .view-layer { bottom: ${SPECTATOR_BAR}px; visibility: visible; }
+  .view[data-spectating] .view-layer { visibility: visible; }
   .view[data-spectating] .view-scroll { visibility: visible; }
   .view[data-spectating] .view-bar {
     position: relative;

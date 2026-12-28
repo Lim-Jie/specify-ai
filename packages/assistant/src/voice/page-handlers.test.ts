@@ -36,6 +36,41 @@ function setUp() {
   return { steps, handlers: createPageHandlers({ spectator, drafts, tryOut }) };
 }
 
+describe("what the assistant can press", () => {
+  it.each([
+    "<button>Save</button>",
+    '<a href="#">Save</a>',
+    '<a href="javascript:void(0)">Save</a>',
+    '<div role="button">Save</div>',
+    '<form action="/search"><button>Search</button></form>',
+    '<a href="/logout">Sign out</a>',
+  ])("is a link to a page, and not %s", async (html) => {
+    showPage(html);
+    const part = pick("a, button, [role=button]");
+    const pressed = vi.fn();
+    part.addEventListener("click", pressed);
+    const open = vi.fn();
+    const spectator = {
+      open,
+      view: {
+        ready: Promise.resolve(),
+        info: { url: "https://shop.test/", title: "" },
+      },
+      refs: { resolve: () => part },
+    } as unknown as Spectator;
+    const handlers = createPageHandlers({
+      spectator,
+      drafts: {} as ReturnType<typeof createDrafts<CommentSubject>>,
+      tryOut: { hasChanges: () => false } as TryOut,
+    });
+    await expect(handlers.openLink({ ref: "e1" }, 5000)).rejects.toMatchObject({
+      code: "refused",
+    });
+    expect(pressed).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
+  });
+});
+
 describe("the picture before a change", () => {
   it("is taken with the element in view when the Developer looks closer", async () => {
     const { steps, handlers } = setUp();

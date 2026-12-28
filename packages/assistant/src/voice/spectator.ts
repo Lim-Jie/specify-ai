@@ -16,10 +16,12 @@ import type { Compiled } from "./compiled.js";
 import { createElementRefs } from "./element-refs.js";
 import { createFlags } from "./flags.js";
 import { createHighlight } from "./highlight.js";
-import { checkLink } from "./link-guard.js";
+import { checkLink, isButtonLink } from "./link-guard.js";
 import { spotOf } from "./page-spot.js";
+import type { PressedPart } from "./page-spot.js";
 import { findScroller } from "./scrolling.js";
 import { createTrials } from "./trials.js";
+import { pressedPart } from "./user-press.js";
 import { createView } from "./view.js";
 
 const OPEN_TIMEOUT_MS = 20_000;
@@ -93,9 +95,14 @@ export function createSpectator({
     url,
     refs,
     onPage(next) {
+      highlight.clear();
       for (const { onPage } of listeners) onPage(next);
     },
-    onLink: (link) => followLink(link),
+    onPress: press,
+    onUse() {
+      seekUntil = 0;
+      isUsed = true;
+    },
     ...barActions,
   });
   const highlight = createHighlight({
@@ -132,6 +139,8 @@ export function createSpectator({
   let seenAt = 0;
   let glidingUntil = 0;
   let seekUntil = 0;
+  /** Whether the User did something on the copy since they were taken to it. */
+  let isUsed = false;
   /** Where the User was when the assistant last chose another page by itself. */
   let movedFrom: string | null = null;
 
@@ -175,10 +184,13 @@ export function createSpectator({
 
   function draw(now: number) {
     frame = requestAnimationFrame(draw);
+    view.setHeld(!isFree());
     if (browse) {
+      browse.flags.draw();
       browse.view.bar.setSummary(summaryOf(browse.compiled, false));
       browse.view.bar.setAway(true);
-      if (isFree()) void goOver();
+      // What the User has open or typed there would be gone.
+      if (isFree() && !browse.isUsed) void goOver();
     } else {
       flags.draw();
       lookForChanges(now);
@@ -220,24 +232,42 @@ export function createSpectator({
     }
   }
 
-  /** The User pressed a link on the copy they look at. */
-  function followLink(link: Element) {
-    const shown = browse?.view ?? view;
-    const check = checkLink(link, shown.info.url);
-    if (!check.allowed) {
-      shown.bar.notify("This link does not open here.");
-      return;
-    }
-    const { url: target } = check;
-    if (!browse && !isFree()) {
-      startBrowsing(target.toString());
-      return;
-    }
+  /**
+   * The User presses something on the assistant's copy. While that has to stay
+   * as it is, for a change that was not sent yet, the press goes to one more
+   * copy of the page.
+   */
+  function press(element: Element) {
+    if (!view.isSpectating) return false;
     seekUntil = 0;
-    const opening = browse
-      ? browse.open(target, OPEN_TIMEOUT_MS, link)
-      : open(target, OPEN_TIMEOUT_MS, link);
-    opening.catch(() => shown.bar.notify("This page could not be opened."));
+    isUsed = true;
+    if (isFree()) {
+      compiled.makeWay(element);
+      return true;
+    }
+    const link = element.closest("a[href]");
+    if (link && !isButtonLink(link)) {
+      const check = checkLink(link, view.info.url);
+      if (check.allowed) startBrowsing(check.url.toString());
+      else view.bar.notify("This link does not open here.");
+      return false;
+    }
+    const part = pressedPart(element);
+    // A suggestion only shows what it would look like.
+    if (part && !trials.isAdded(part)) {
+      const pressed = whereIs(part);
+      void startBrowsing(view.info.url).press(pressed);
+    }
+    return false;
+  }
+
+  function whereIs(part: Element): PressedPart {
+    const { scrollTop } = findScroller(part.ownerDocument);
+    return trials.onLive(() => ({
+      spot: spotOf(part, view.info.url),
+      text: part.textContent,
+      top: scrollTop,
+    }));
   }
 
   function startBrowsing(address: string) {
@@ -247,11 +277,12 @@ export function createSpectator({
       container,
       url: address,
       items: () => widget.feedbackItems,
-      onLink: (link) => followLink(link),
+      openComment: widget.openComment,
       ...barActions,
     });
     browse.view.bar.setFollowing(isDeveloperBusy);
     view.setSpectating(false);
+    return browse;
   }
 
   /** The User wants out, which a change that is being made does not allow. */
@@ -312,17 +343,22 @@ export function createSpectator({
   /** Whether the copy may be taken to another place for the User. */
   const isFree = () => isOn && !isDeveloperBusy && !trials.isTrying;
 
+  /** Never away from what they have opened or typed on the copy. */
+  const mayTakeUser = () => isFree() && !isUsed;
+
   /** Shows the User the page they are on, where they are on it. */
   async function comeToUser() {
+    isUsed = false;
     await view.ready;
-    if (!isFree()) return;
+    // It takes a while, in which they may have gone somewhere on the copy.
+    if (!mayTakeUser()) return;
     const userUrl = withoutAccessParam(window.location.href);
     // The assistant is elsewhere for a reason, such as having been asked to.
     if (movedFrom === userUrl) return;
     if (!isSamePage(userUrl, view.info.url)) {
       await open(new URL(userUrl), OPEN_TIMEOUT_MS).catch(() => undefined);
     }
-    if (!isFree() || !view.loaded) return;
+    if (!mayTakeUser() || !view.loaded) return;
     if (!highlight.held) {
       findScroller(view.loaded).scrollTo({
         top: findScroller(document).scrollTop,
@@ -397,8 +433,10 @@ export function createSpectator({
     },
     /** Opens along with a conversation, on the page the User is on. */
     watch() {
+      // The copy is that page already once they use it.
+      const isThere = isOn && isUsed;
       setOn(true);
-      void comeToUser();
+      if (!isThere) void comeToUser();
     },
     /** Shows what is being edited, where it is. */
     turnOn: () => setOn(true),
