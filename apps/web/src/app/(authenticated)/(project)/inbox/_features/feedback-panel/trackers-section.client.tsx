@@ -2,6 +2,7 @@
 
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
 import { AttachedGitHubLinks } from "./attached-github-links.client";
+import { AttachedJiraLinks } from "./attached-jira-links.client";
 import { GitHubIssueBadge } from "./github-issue-badge.client";
 import { JiraIssueBadge } from "./jira-issue-badge.client";
 import { LinearIssueBadge } from "./linear-issue-badge.client";
@@ -26,12 +27,13 @@ export function TrackersSection({ feedback, projectId }: TrackersSectionProps) {
     links,
   } = feedback;
 
-  const showGitHub = hasGitHubLink || issueLink !== null || links.length > 0;
+  const showGitHub = hasGitHubLink || issueLink !== null;
   const showLinear = hasLinearLink || linearIssueLink !== null;
   const showJira = hasJiraLink || jiraIssueLink !== null;
   const showTrello = hasTrelloLink || trelloIssueLink !== null;
 
-  if (!showGitHub && !showLinear && !showJira && !showTrello) return null;
+  const showsTracker = showGitHub || showLinear || showJira || showTrello;
+  if (!showsTracker && links.length === 0) return null;
 
   return (
     <div className="flex flex-col gap-2">
@@ -68,6 +70,11 @@ export function TrackersSection({ feedback, projectId }: TrackersSectionProps) {
             projectId={projectId}
           />
         )}
+        <AttachedJiraLinks
+          feedbackId={feedbackId}
+          jiraIssueLink={jiraIssueLink}
+          links={links}
+        />
         {showTrello && (
           <TrelloCardBadge
             issueLink={trelloIssueLink}
