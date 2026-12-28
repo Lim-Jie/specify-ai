@@ -22,6 +22,8 @@ type SelectedCommentsProps = {
   returnFocusRef: React.RefObject<HTMLElement | null>;
 };
 
+type DialogStep = "closed" | "asking" | "sending";
+
 /** What can be done with the selected comments. Shows nothing without one. */
 export function SelectedComments({
   projectId,
@@ -30,12 +32,12 @@ export function SelectedComments({
   returnFocusRef,
 }: SelectedCommentsProps) {
   const [change, setChange] = useState<BulkStatusChange | null>(null);
-  const [isConfirming, setIsConfirming] = useState(false);
+  const [step, setStep] = useState<DialogStep>("closed");
   const applyRef = useRef<HTMLButtonElement>(null);
-  const { changeStatus, isPending } = useBulkStatusChange({
+  const changeStatus = useBulkStatusChange({
     projectId,
     onChanged: onClear,
-    onSettled: () => setIsConfirming(false),
+    onSettled: () => setStep("closed"),
   });
 
   function handleClear() {
@@ -50,7 +52,16 @@ export function SelectedComments({
       return;
     }
     setChange(next);
-    setIsConfirming(true);
+    setStep("asking");
+  }
+
+  function handleConfirm(confirmed: BulkStatusChange) {
+    // The button stays on screen while the dialog fades out, so the second
+    // click of a double click can still land on it.
+    if (step !== "asking") return;
+    // Not the mutation's own pending state, which arrives after that click.
+    setStep("sending");
+    changeStatus(confirmed);
   }
 
   return (
@@ -70,10 +81,10 @@ export function SelectedComments({
       )}
       <BulkStatusDialog
         change={change}
-        isOpen={isConfirming}
-        isPending={isPending}
-        onConfirm={changeStatus}
-        onClose={() => setIsConfirming(false)}
+        isOpen={step !== "closed"}
+        isPending={step === "sending"}
+        onConfirm={handleConfirm}
+        onClose={() => setStep("closed")}
         // The bar is gone after a change, and still there after a Cancel.
         onReturnFocus={() =>
           (applyRef.current ?? returnFocusRef.current)?.focus({

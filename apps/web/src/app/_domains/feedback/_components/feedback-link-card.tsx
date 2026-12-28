@@ -128,7 +128,7 @@ export function FeedbackLinkCard({
           CARD_CLASS_NAME,
           "relative cursor-pointer",
           selection?.isSelected &&
-            "border-primary/40 bg-primary/5 hover:border-primary/60",
+            "border-primary/40 bg-primary/5 hover:border-primary/60 dark:border-primary dark:bg-primary/20 dark:hover:border-primary",
         )}
       >
         {content}
