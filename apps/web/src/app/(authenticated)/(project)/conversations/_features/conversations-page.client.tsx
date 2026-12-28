@@ -43,7 +43,12 @@ export function ConversationsPage() {
   }
 
   return (
-    <DashboardPageContent breadcrumbs={[{ label: "Conversations" }]}>
+    <DashboardPageContent
+      breadcrumbs={[
+        { label: "Users", link: "/users" },
+        { label: "Conversations" },
+      ]}
+    >
       <ConversationsList projectId={activeProject.id} />
     </DashboardPageContent>
   );

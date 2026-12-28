@@ -1,6 +1,7 @@
 "use client";
 
 import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
+import { DashboardSideLayout } from "@/app/_components/dashboard/dashboard-side-layout";
 import { useActiveProject } from "@/app/_domains/project/active-project/active-project-provider.client";
 import {
   Empty,
@@ -12,6 +13,7 @@ import {
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { FolderOpen } from "lucide-react";
 
+import { RecentConversations } from "./recent-conversations.client";
 import { ReviewersTab } from "./reviewers-tab.client";
 
 export function ReviewersPage() {
@@ -44,7 +46,12 @@ export function ReviewersPage() {
 
   return (
     <DashboardPageContent breadcrumbs={[{ label: "Users" }]}>
-      <ReviewersTab project={activeProject} />
+      <DashboardSideLayout
+        side={<RecentConversations projectId={activeProject.id} />}
+        sideOnPhone="below"
+      >
+        <ReviewersTab project={activeProject} />
+      </DashboardSideLayout>
     </DashboardPageContent>
   );
 }
