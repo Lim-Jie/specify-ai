@@ -41,7 +41,7 @@ export function ReviewerActivityList({ projectId }: ReviewerActivityListProps) {
     ),
     Success: ({ data: reviewers }) => (
       <ActivityPanel count={reviewers.length}>
-        {/* On a phone it sits above the usage, which should stay in reach. */}
+        {/* On a phone it sits above the comments, which should stay in reach. */}
         <ul className="max-h-72 overflow-y-auto lg:max-h-none">
           {sortByLastActive(reviewers).map((reviewer) => (
             <li key={reviewer.id}>
