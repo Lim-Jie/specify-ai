@@ -6,6 +6,28 @@ export type FeedbackStatus = z.infer<typeof FeedbackStatusEnum>;
 /** Which side of the product a Feedback concerns. */
 export type RequestType = "frontend" | "backend" | "both";
 
+/** Each Integration is null when the Project is not linked to it. */
+export type GetProjectResponse = {
+  id: string;
+  name: string;
+  integrations: {
+    github: { repository: string; url: string; createsIssues: boolean } | null;
+    jira: {
+      projectKey: string;
+      projectName: string;
+      siteUrl: string;
+      createsIssues: boolean;
+    } | null;
+    linear: {
+      teamKey: string;
+      teamName: string;
+      createsIssues: boolean;
+    } | null;
+    trello: { boardName: string; url: string; createsIssues: boolean } | null;
+    slack: { channelName: string } | null;
+  };
+};
+
 export type ListFeedbacksParams = {
   status?: string;
   request_type?: RequestType;
@@ -232,6 +254,7 @@ export type UpdateStatusResponse = {
 
 export type LinkFeedbackResponse = {
   feedbackId: string;
+  /** `github` or `jira`. */
   provider: string;
   /** The address as it is stored: without a query or a fragment. */
   url: string;

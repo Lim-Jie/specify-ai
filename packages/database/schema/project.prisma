@@ -434,10 +434,11 @@ model FeedbackLink {
   feedbackId String
   feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
 
-  // `github` is the only one written today.
+  // `github` or `jira`.
   provider String
-  // What makes two addresses the same item: `acme/web#12` on GitHub, in lower
-  // case, since an issue and a pull request share their numbers.
+  // What makes two addresses the same item, in lower case: `acme/web#12` on
+  // GitHub, where an issue and a pull request share their numbers, and
+  // `acme.atlassian.net/pay-12` on Jira.
   itemKey  String
   // Rebuilt from its parts, never stored as it was given.
   url      String

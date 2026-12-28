@@ -53,9 +53,20 @@ After configuring, ask your agent:
 - "Get all open feedback and fix them"
 - "Show me everything about feedback abc123"
 - "Mark feedback abc123 as resolved"
-- "Open a pull request for ACM-12 and link it"
+- "Fix ACM-12 and open a pull request"
+- "Create a Jira ticket for ACM-12"
 
 Or set up a scheduled task to fetch and fix feedback automatically.
+
+### How the agent keeps the team informed
+
+The server tells the agent, when it connects and again in each tool's description, to move an item through its phases as it works on it:
+
+1. It is asked to work on a `new` item: it sets `approved`. Your request is the acceptance. `partially_approved`, `rejected` and `closed` stay your decision, and it does not work on a rejected item unless told to.
+2. It starts: `in_progress`.
+3. The pull request exists, or the problem is fixed: it attaches the pull request to the item and sets `resolved`. Work that stops half way stays `in_progress`.
+
+Each pull request it opens and each Jira ticket it creates is attached to the item. It leaves the items it was not asked about alone.
 
 ### Example session: feedback on a video
 
@@ -64,6 +75,35 @@ Or set up a scheduled task to fetch and fix feedback automatically.
 3. "Mark the logo comment as in progress." The agent calls `update_feedback_status` with the Feedback id and `status: "in_progress"`.
 
 ## Tools
+
+### `get_project`
+
+Get the project's name and the tools it uses, so the agent opens a pull request or creates a ticket in the right place. Takes no parameters: the project comes from `SPECIFY_PROJECT`. Returns JSON, with `null` for each tool the project is not connected to:
+
+```json
+{
+  "id": "proj_xxx",
+  "name": "Acme",
+  "integrations": {
+    "github": {
+      "repository": "acme/web",
+      "url": "https://github.com/acme/web",
+      "createsIssues": false
+    },
+    "jira": {
+      "projectKey": "PAY",
+      "projectName": "Payments",
+      "siteUrl": "https://acme.atlassian.net",
+      "createsIssues": true
+    },
+    "linear": null,
+    "trello": null,
+    "slack": { "channelName": "feedback" }
+  }
+}
+```
+
+`createsIssues` says whether Specify is set to open an issue there for each new item. The answer holds names and addresses only, never a token or an account. The tool calls `GET /api/v1/agent/project?project=<project_id>` and needs the **Read feedbacks** permission.
 
 ### `list_feedbacks`
 
@@ -122,7 +162,7 @@ The video file itself is never returned.
 
 ### `update_feedback_status`
 
-Update the status of a feedback item. `approved`, `partially_approved`, and `rejected` are the team's decision, which the reviewer reads: an agent sets one only when asked.
+Update the status of a feedback item. The agent sets `approved` when you ask it to work on a `new` item, then `in_progress`, then `resolved`. `partially_approved`, `rejected` and `closed` are the team's decision, which the reviewer reads: it sets one only when asked.
 
 | Parameter     | Type   | Required | Description                                                                                 |
 | ------------- | ------ | -------- | ------------------------------------------------------------------------------------------- |
@@ -131,14 +171,16 @@ Update the status of a feedback item. `approved`, `partially_approved`, and `rej
 
 ### `link_feedback`
 
-Link a feedback item to the GitHub issue or pull request that tracks or fixes it. The team opens it from the GitHub icon on the comment, whatever its status.
+Attach a GitHub issue or pull request, or a Jira ticket, to a feedback item. The team opens it from the GitHub or Jira icon on the comment, whatever its status, and can remove it in the comment's panel.
 
-| Parameter     | Type   | Required | Description                                                                             |
-| ------------- | ------ | -------- | --------------------------------------------------------------------------------------- |
-| `feedback_id` | string | Yes      | The feedback ID, or its ticket ID such as `ACM-12`                                      |
-| `url`         | string | Yes      | The issue or pull request, such as `https://github.com/acme/web/pull/12`. Nothing else. |
+| Parameter     | Type   | Required | Description                                                                                                                                  |
+| ------------- | ------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `feedback_id` | string | Yes      | The feedback ID, or its ticket ID such as `ACM-12`                                                                                           |
+| `url`         | string | Yes      | The issue or pull request, such as `https://github.com/acme/web/pull/12`, or the ticket, such as `https://acme.atlassian.net/browse/PAY-12`. |
 
-An item holds up to 20 links, and linking the same one again changes nothing. The token needs the **Link feedback to GitHub** permission: tokens created before it existed do not have it, so create a new one.
+A Jira ticket is accepted on any `*.atlassian.net` site, and on the site your organization connected to Specify when it has a domain of its own. Every other address is refused.
+
+An item holds up to 20 links, and linking the same one again changes nothing. The token needs the **Link feedback to GitHub and Jira** permission. It was named **Link feedback to GitHub** before, and tokens that have it can link Jira tickets too. Tokens created before it existed do not have it, so create a new one.
 
 The tool calls `POST /api/v1/agent/feedbacks/<feedback_id>/links` with the body `{ "url": "..." }`, which a script can call with the same token.
 
@@ -172,6 +214,10 @@ Each feedback item:
 | `viewportHeight`  | number | No       | Viewport height (px).                                                                                  |
 | `createdAt`       | string | No       | ISO 8601 timestamp. Preserves the original report date during migration.                               |
 | `metadata`        | object | No       | Arbitrary key/value pairs (e.g. `{ "originalId": "bh-12345" }`).                                       |
+
+## Updating
+
+After an update of this repository, build the server again and restart your coding agent. Keep the dashboard on the same version: a tool the dashboard does not know yet answers with an error that says so.
 
 ## Environment variables
 
