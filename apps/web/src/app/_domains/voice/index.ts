@@ -1,9 +1,5 @@
 // Public surface of the voice domain.
-export {
-  CLAUDE_MODELS,
-  EFFORT_LABELS,
-  EFFORT_LEVELS,
-} from "./_helpers/claude-models";
+export { EFFORT_LABELS, EFFORT_LEVELS } from "./_helpers/claude-models";
 export { isVoiceEnabled } from "./_helpers/is-voice-enabled";
 export { readPlanUsage } from "./_helpers/read-plan-usage";
 export { startOfUtcDay } from "./_helpers/start-of-utc-day";

@@ -18,7 +18,6 @@ import {
   CHAT_TOPIC,
   DEVELOPER_BUSY_ATTRIBUTE,
   MODEL_ATTRIBUTE,
-  ModelSchema,
   PAGE_RPC,
   roomNameFor,
   USER_ABSENCE_TIMEOUT_MS,
@@ -29,6 +28,7 @@ import type { Config } from "./config.js";
 import type { Reply } from "./page-agent.js";
 import type { Allowance, LoggedMessage } from "./web-client.js";
 import { ClaudeBrain } from "./claude/claude-brain.js";
+import { keepOffered } from "./claude/claude-models.js";
 import {
   buildClaudeEnv,
   chooseClaudeLogin,
@@ -259,8 +259,7 @@ class Conversation {
   get #model() {
     const { ctx, bootstrap } = this.#parts;
     const user = ctx.room.remoteParticipants.get(this.#identity);
-    const chosen = ModelSchema.safeParse(user?.attributes[MODEL_ATTRIBUTE]);
-    return chosen.success ? chosen.data : bootstrap.model;
+    return keepOffered(user?.attributes[MODEL_ATTRIBUTE], bootstrap);
   }
 
   #showAnswerTime({ role, model, firstTextMs }: RecordUsage) {

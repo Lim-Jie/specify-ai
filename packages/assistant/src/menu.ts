@@ -1,3 +1,4 @@
+import type { VoiceModels } from "@workspace/voice-protocol";
 import type { CreateToolbar, ToolbarActions } from "@workspace/widget/internal";
 
 import { createButton, createElement, createIcon } from "./dom.js";
@@ -62,6 +63,8 @@ type AssistantActions = {
   onSpectate: () => void;
   /** The User is about to point at something on their own page. */
   onSelect: () => void;
+  /** What the settings offer to choose from, null for no choice. */
+  listModels: () => Promise<VoiceModels | null>;
 };
 
 type MenuInput = {
@@ -273,6 +276,8 @@ export function createMenu({ settings, onHide }: MenuInput): Menu {
       bringsBack = true;
     }
     open("menu");
+    // Ahead of the settings, so that they open with the models in them.
+    void assistant?.listModels().then(settingsView.showModels);
   }
 
   function focusFirst() {

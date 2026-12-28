@@ -88,7 +88,7 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   .model-time { color: var(--muted); font-variant-numeric: tabular-nums; }
   .model-time:empty { display: none; }
   .model .model-open:hover, .model .model-open:focus-visible, .model .model-open[aria-expanded="true"] { background: var(--fill); color: var(--text); }
-  .model-list { position: absolute; z-index: 2; bottom: calc(100% + 4px); left: 0; width: 216px; padding: 5px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: var(--soft-shadow); }
+  .model-list { position: absolute; z-index: 2; bottom: calc(100% + 4px); left: 0; width: 216px; max-height: min(340px, 50vh); overflow-y: auto; padding: 5px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: var(--soft-shadow); }
   .model-head { display: flex; justify-content: space-between; padding: 6px 8px 4px 30px; color: var(--muted); font-size: 12px; line-height: 16px; }
   .model .model-row { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 8px; width: 100%; padding: 8px; border-radius: 10px; font-size: 13px; line-height: 18px; text-align: left; }
   .model .model-row:hover, .model .model-row:focus-visible { background: var(--fill); }

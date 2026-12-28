@@ -2,14 +2,11 @@ import {
   OPEN_FEEDBACK_STATUSES,
   readRequestType,
 } from "@/app/_domains/feedback";
-import {
-  readEffort,
-  VOICE_SETTINGS_DEFAULTS,
-  VOICE_SETTINGS_ID,
-} from "@/app/_domains/voice";
+import { readEffort, VOICE_SETTINGS_ID } from "@/app/_domains/voice";
 import { anthropicKeyCipher } from "@/app/_domains/voice/_services/anthropic-key-crypto";
 import { getClaudeSignIn } from "@/app/_domains/voice/_services/get-claude-sign-in";
 import { getVoiceAllowance } from "@/app/_domains/voice/_services/get-voice-allowance";
+import { getVoiceModels } from "@/app/_domains/voice/_services/get-voice-models";
 import { NotFoundError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 import type { ConversationBootstrap } from "@workspace/voice-protocol";
@@ -35,39 +32,42 @@ export async function getVoiceConversationBootstrap(
   if (!conversation) throw new NotFoundError("Conversation not found.");
 
   const { organizationId, ...project } = conversation.project;
-  const [settings, apiKey, signIn, allowance, comments] = await Promise.all([
-    db.voiceSettings.findUnique({
-      where: { id: VOICE_SETTINGS_ID },
-      select: { model: true, effort: true },
-    }),
-    db.anthropicApiKey.findUnique({
-      where: { organizationId },
-      select: { ciphertext: true },
-    }),
-    getClaudeSignIn({ organizationId }, db),
-    getVoiceAllowance({ organizationId }, db),
-    db.feedback.findMany({
-      where: {
-        projectId: conversation.project.id,
-        status: { in: OPEN_FEEDBACK_STATUSES },
-      },
-      orderBy: { createdAt: "desc" },
-      take: RECENT_COMMENTS,
-      select: {
-        comment: true,
-        pageUrl: true,
-        status: true,
-        requestType: true,
-      },
-    }),
-  ]);
+  const [settings, voiceModels, apiKey, signIn, allowance, comments] =
+    await Promise.all([
+      db.voiceSettings.findUnique({
+        where: { id: VOICE_SETTINGS_ID },
+        select: { effort: true },
+      }),
+      getVoiceModels({ organizationId }, db),
+      db.anthropicApiKey.findUnique({
+        where: { organizationId },
+        select: { ciphertext: true },
+      }),
+      getClaudeSignIn({ organizationId }, db),
+      getVoiceAllowance({ organizationId }, db),
+      db.feedback.findMany({
+        where: {
+          projectId: conversation.project.id,
+          status: { in: OPEN_FEEDBACK_STATUSES },
+        },
+        orderBy: { createdAt: "desc" },
+        take: RECENT_COMMENTS,
+        select: {
+          comment: true,
+          pageUrl: true,
+          status: true,
+          requestType: true,
+        },
+      }),
+    ]);
 
   return {
     id: conversation.id,
     project,
     reviewerName: conversation.reviewer.name,
     claudeSessionId: conversation.claudeSessionId,
-    model: settings?.model ?? VOICE_SETTINGS_DEFAULTS.model,
+    model: voiceModels.defaultModel,
+    offeredModels: voiceModels.models.map(({ id }) => id),
     effort: readEffort(settings?.effort),
     // A key this server cannot read throws: without it the agent would
     // quietly run on another one, billed to somebody else.

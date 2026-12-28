@@ -5,12 +5,13 @@ import {
   withoutAccessParam,
 } from "@workspace/widget-core";
 import { createPictureViewer } from "@workspace/widget/internal";
-import { ModelSchema } from "@workspace/voice-protocol";
-import type { PastConversation } from "@workspace/voice-protocol";
+import { ModelIdSchema } from "@workspace/voice-protocol";
+import type { PastConversation, VoiceModels } from "@workspace/voice-protocol";
 
 import { clearSession, readSession, writeSession } from "../session-store.js";
 import type { StoredSession, TranscriptLine } from "../session-store.js";
 import type { AssistantInput } from "../start.js";
+import { fetchVoiceModels } from "../voice-models.js";
 import { createElement } from "../dom.js";
 import { createChangeQuestion } from "./change-question.js";
 import { createConnectionMonitor } from "./connection-status.js";
@@ -131,6 +132,8 @@ export function startVoice({
   const meters: Partial<Record<"user" | "assistant", Meter>> = {};
   const listening = new AbortController();
   const outbox: string[] = [];
+  let offered: VoiceModels | null = null;
+  let chosenModel = settings.current.model;
   // After a page load it is as the User left it.
   const wantsView = stored
     ? stored.watching === true
@@ -177,11 +180,8 @@ export function startVoice({
     );
   });
   const log = createConversationLog(position, reviewerName, {
-    onModel(model) {
-      settings.set({ model });
-      log.model.setCurrent(model);
-      room?.setModel(model);
-    },
+    onModel: (model) =>
+      settings.set({ model: model === offered?.defaultModel ? null : model }),
     onClose() {
       setLogOpen(false);
       if (isTalking) panel.focusLog();
@@ -233,6 +233,26 @@ export function startVoice({
   });
   const dock = createElement("div", { className: "dock" }, [panel.element]);
   panel.changeSlot.append(question.row);
+
+  // The choice is one, made in the conversation or in the settings of the menu.
+  const unfollow = settings.follow(({ model }) => {
+    if (model === chosenModel) return;
+    chosenModel = model;
+    switchModel();
+  });
+
+  function switchModel() {
+    const model = chosenModel ?? offered?.defaultModel;
+    if (!model) return;
+    log.model.setCurrent(model);
+    room?.setModel(model);
+  }
+
+  async function loadModels() {
+    if (offered?.status === "ready") return;
+    offered = await fetchVoiceModels({ apiOrigin, projectId, reviewerToken });
+    log.model.setOffered(offered?.models ?? []);
+  }
 
   function showMessages() {
     const messages = toMessages(session.lines);
@@ -468,8 +488,10 @@ export function startVoice({
     showState("connecting");
     void room?.leave();
     room = null;
+    void loadModels();
+    const asked = chosenModel;
     try {
-      const { data: model } = ModelSchema.safeParse(settings.current.model);
+      const { data: model } = ModelIdSchema.safeParse(asked);
       const started = await api.start({
         pageUrl: redactPageUrl(window.location.href),
         ...(model && { model }),
@@ -546,6 +568,7 @@ export function startVoice({
         return;
       }
       room = joined;
+      if (chosenModel !== asked) switchModel();
       await joined.setMuted(session.muted);
     } catch (error) {
       if (isOver()) return;
@@ -604,6 +627,7 @@ export function startVoice({
 
   function unmount() {
     destroyed = true;
+    unfollow();
     cancelAnimationFrame(drawing);
     clearTimeout(reconnectTimer);
     clearTimeout(steadyTimer);

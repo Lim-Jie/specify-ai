@@ -1,28 +1,29 @@
 import { z } from "zod";
 
-/** The Claude models the assistant can run on. Each takes every effort level. */
-export const MODELS = [
-  { id: "claude-opus-5-5", name: "Opus 5.5" },
-  { id: "claude-sonnet-5-5", name: "Sonnet 5.5" },
-  { id: "claude-haiku-5-5", name: "Haiku 5.5" },
-  { id: "claude-fable-5-2", name: "Fable 5.2" },
-] as const;
-export type ModelId = (typeof MODELS)[number]["id"];
+/** Answers until an admin picks another one. */
+export const DEFAULT_MODEL = "claude-opus-5-5";
 
-export const DEFAULT_MODEL: ModelId = "claude-opus-5-5";
+export const ModelIdSchema = z
+  .string()
+  .regex(/^claude-[a-z0-9-]+$/, "Pick a model.")
+  .max(100);
 
-/** What the User can switch between while they talk. */
-export const SWITCHABLE_MODELS: readonly ModelId[] = [
-  "claude-opus-5-5",
-  "claude-sonnet-5-5",
-  "claude-haiku-5-5",
-];
+/** A Claude model that the assistant can run on. */
+export const OfferedModelSchema = z.object({
+  id: ModelIdSchema,
+  /** Without "Claude" in front, such as `Opus 5.5`. */
+  name: z.string().min(1).max(100),
+});
+export type OfferedModel = z.infer<typeof OfferedModelSchema>;
 
-export const ModelSchema = z.enum(MODELS.map(({ id }) => id));
+const CLAUDE_ID = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/;
 
-/** A model set by hand in the database may not be on the list. */
-export function modelName(model: string) {
-  return MODELS.find(({ id }) => id === model)?.name ?? model;
+/** The name of a model where no list gives one: `Opus 5.5`, or its id. */
+export function modelName(id: string) {
+  const [, line, major, minor] = CLAUDE_ID.exec(id) ?? [];
+  if (!line || !major) return id;
+  const version = minor ? `${major}.${minor}` : major;
+  return `${line.charAt(0).toUpperCase()}${line.slice(1)} ${version}`;
 }
 
 /** How long the assistant took to its first words. */

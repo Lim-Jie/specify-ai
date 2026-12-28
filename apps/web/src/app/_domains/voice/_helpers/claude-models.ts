@@ -1,13 +1,13 @@
-import { EFFORT_LEVELS, type Effort, MODELS } from "@workspace/voice-protocol";
+import {
+  EFFORT_LEVELS,
+  type Effort,
+  modelName,
+} from "@workspace/voice-protocol";
 
-/** The models an admin can pick. */
-export const CLAUDE_MODELS: { id: string; label: string }[] = MODELS.map(
-  ({ id, name }) => ({ id, label: `Claude ${name}` }),
-);
-
-/** The name of a model, or its id when it is not one an admin can pick. */
+/** The full name of a model, or its id when that does not tell the name. */
 export function getModelLabel(model: string): string {
-  return CLAUDE_MODELS.find(({ id }) => id === model)?.label ?? model;
+  const name = modelName(model);
+  return name === model ? model : `Claude ${name}`;
 }
 
 export const EFFORT_LABELS = {

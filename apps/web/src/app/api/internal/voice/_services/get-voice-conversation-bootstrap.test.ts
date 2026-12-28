@@ -61,6 +61,8 @@ describe("getVoiceConversationBootstrap", () => {
   });
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("refuses an unknown conversation", async () => {
@@ -89,7 +91,24 @@ describe("getVoiceConversationBootstrap", () => {
     expect(bootstrap.project).not.toHaveProperty("organizationId");
   });
 
+  it("tells the agent what the User can switch to", async () => {
+    const haiku = { id: "claude-haiku-5-5", name: "Haiku 5.5" };
+    const db = fakeDb({
+      settings: {
+        model: "claude-sonnet-5-5",
+        agentModels: { subscription: [haiku], server: [] },
+      },
+    });
+    expect(await getVoiceConversationBootstrap(input, db)).toMatchObject({
+      model: "claude-sonnet-5-5",
+      offeredModels: ["claude-sonnet-5-5", "claude-haiku-5-5"],
+    });
+  });
+
   it("gives the agent the key of the Project's own Organization", async () => {
+    // Claude does not say what this key can use.
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const db = fakeDb({
       settings: { model: "claude-sonnet-5-5", effort: "medium" },
       apiKey: { ciphertext: anthropicKeyCipher.encrypt(KEY) },
@@ -105,6 +124,7 @@ describe("getVoiceConversationBootstrap", () => {
   });
 
   it("fails on a key it cannot read, rather than answering with none", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const apiKey = { ciphertext: anthropicKeyCipher.encrypt(KEY) };
     vi.stubEnv("VOICE_TOKEN_ENCRYPTION_KEY", "cd".repeat(32));
     await expect(

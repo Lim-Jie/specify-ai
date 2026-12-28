@@ -29,6 +29,7 @@ import { clearSession, readSession } from "./session-store.js";
 import { createSettingsStore } from "./settings-store.js";
 import type { SettingsStore } from "./settings-store.js";
 import { THEME_COLOR } from "./theme.js";
+import { fetchVoiceModels } from "./voice-models.js";
 
 export type AssistantInput = {
   shadow: ShadowRoot;
@@ -170,6 +171,7 @@ function offerAssistant({
         void run((one) => one.spectate());
       },
       onSelect: () => assistant?.stopSpectating(),
+      listModels: () => fetchVoiceModels({ ...options, reviewerToken }),
     });
 
     async function run(press: (assistant: Assistant) => void) {

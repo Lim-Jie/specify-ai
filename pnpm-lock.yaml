@@ -53,6 +53,9 @@ importers:
       "@anthropic-ai/claude-agent-sdk":
         specifier: ^0.3.353
         version: 0.3.353(@anthropic-ai/sdk@1.23.0(zod@4.6.5))(@modelcontextprotocol/sdk@1.27.1(zod@4.6.5))(zod@4.6.5)
+      "@anthropic-ai/sdk":
+        specifier: ^1.23.0
+        version: 1.23.0(zod@4.6.5)
       "@huggingface/transformers":
         specifier: ^4.3.2
         version: 4.3.2(@types/node@25.0.10)
@@ -120,6 +123,9 @@ importers:
 
   apps/web:
     dependencies:
+      "@anthropic-ai/sdk":
+        specifier: ^1.23.0
+        version: 1.23.0(zod@4.6.5)
       "@better-auth/stripe":
         specifier: ^1.7.18
         version: 1.7.18(@better-auth/core@1.7.18(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.0)(better-call@1.4.5(zod@4.6.5))(jose@6.2.16)(kysely@0.29.8)(nanostores@1.5.5))(better-auth@1.7.18(a47b131ce771b5537c8372151ad499bc))(better-call@1.4.5(zod@4.6.5))(stripe@20.2.0(@types/node@20.19.25))

@@ -56,6 +56,7 @@ export class FakeWebServer {
         reviewerName: "Sam Rivera",
         claudeSessionId: null,
         model: "claude-opus-5-5",
+        offeredModels: ["claude-opus-5-5"],
         effort: "low",
         anthropicApiKey: null,
         // A local dashboard, as `pnpm dev:all` runs it.

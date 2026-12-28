@@ -184,10 +184,19 @@ describe("openVoiceSession conversations", () => {
   });
 
   it.each([
-    ["the Reviewer's choice", "claude-haiku-5-5" as const, "claude-haiku-5-5"],
+    ["the Reviewer's choice", "claude-haiku-5-5", "claude-haiku-5-5"],
     ["the dashboard's, without one", undefined, "claude-sonnet-5-5"],
+    [
+      "the dashboard's, for one that is not offered",
+      "claude-fable-5-2",
+      "claude-sonnet-5-5",
+    ],
   ])("answers with the model of %s", async (_case, model, expected) => {
-    findSettings.mockResolvedValue({ model: "claude-sonnet-5-5" });
+    const offered = [{ id: "claude-haiku-5-5", name: "Haiku 5.5" }];
+    findSettings.mockResolvedValue({
+      model: "claude-sonnet-5-5",
+      agentModels: { subscription: [], server: offered },
+    });
     const { session } = await openVoiceSession({ ...input, model }, db);
     expect(session?.model).toBe(expected);
 

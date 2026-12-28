@@ -31,28 +31,16 @@ describe("percentile", () => {
 });
 
 describe("summarizeModelPerformance", () => {
-  it("lists every model a User can switch to, used or not", () => {
-    expect(summarizeModelPerformance([])).toEqual(
-      ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"].map(
-        (model) => ({
-          model,
-          answers: 0,
-          firstTextMs: null,
-          slowFirstTextMs: null,
-          answerMs: null,
-          liveEdits: 0,
-          liveEditMs: null,
-          usdPerTurn: null,
-        }),
-      ),
-    );
-  });
-
-  it("adds a model that was used before and can't be switched to", () => {
+  it("lists every model that answered, whatever Claude offers now", () => {
     const rows = summarizeModelPerformance([
+      turn({ model: "claude-retired-1" }),
       turn({ model: "claude-fable-5-2" }),
+      turn({ model: "claude-retired-1" }),
     ]);
-    expect(rows.map(({ model }) => model)).toContain("claude-fable-5-2");
+    expect(rows.map(({ model }) => model)).toEqual([
+      "claude-fable-5-2",
+      "claude-retired-1",
+    ]);
   });
 
   it("keeps the Developer's long turns out of the answers", () => {

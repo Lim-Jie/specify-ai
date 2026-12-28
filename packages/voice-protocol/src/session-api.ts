@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { ModelSchema } from "./models.js";
+import { ModelIdSchema, OfferedModelSchema } from "./models.js";
 
 /**
  * Widget to web app, under `/api/v1/voice`. Same headers as the Widget API:
@@ -16,13 +16,30 @@ export const VoiceConfigSchema = z.object({
 });
 export type VoiceConfig = z.infer<typeof VoiceConfigSchema>;
 
+/** GET /api/v1/voice/models: what the Reviewer can choose from. */
+export const VoiceModelsSchema = z.object({
+  /**
+   * `unavailable` when Claude has not said what it offers, `not_connected` when
+   * there is no key and no subscription to ask with.
+   */
+  status: z.enum(["ready", "unavailable", "not_connected"]),
+  /** Always with the default, which is all there is unless `ready`. */
+  models: z.array(OfferedModelSchema),
+  /** The id of the one that is set on the dashboard. */
+  defaultModel: z.string(),
+});
+export type VoiceModels = z.infer<typeof VoiceModelsSchema>;
+
 /** POST /api/v1/voice/sessions */
 export const StartSessionSchema = z.object({
   /** Goes on with this conversation. Without it, a new one starts. */
   conversationId: z.uuid().optional(),
   pageUrl: z.url(),
-  /** What the User chose. Without it, the one set on the dashboard. */
-  model: ModelSchema.optional(),
+  /**
+   * What the User chose. Without it, or when it is not offered any more, the
+   * one set on the dashboard answers.
+   */
+  model: ModelIdSchema.optional(),
 });
 export type StartSession = z.infer<typeof StartSessionSchema>;
 

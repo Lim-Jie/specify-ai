@@ -1,9 +1,5 @@
-import {
-  modelName,
-  MODELS,
-  SWITCHABLE_MODELS,
-} from "@workspace/voice-protocol";
-import type { AnswerTime } from "@workspace/voice-protocol";
+import { modelName } from "@workspace/voice-protocol";
+import type { AnswerTime, OfferedModel } from "@workspace/voice-protocol";
 
 import { createButton, createElement, createIcon } from "../dom.js";
 
@@ -23,7 +19,7 @@ export function formatTime(ms: number) {
  */
 export function createModelPicker({ onPick }: PickerInput) {
   const times = new Map<string, number>();
-  const seen = new Set<string>();
+  let offered: OfferedModel[] = [];
   let current: string | null = null;
 
   const name = createElement("span", { className: "model-name" });
@@ -59,6 +55,10 @@ export function createModelPicker({ onPick }: PickerInput) {
     list.querySelector<HTMLElement>("[aria-checked=true]")?.focus();
   }
 
+  function nameOf(model: string) {
+    return offered.find(({ id }) => id === model)?.name ?? modelName(model);
+  }
+
   function createRow(model: string) {
     const measured = times.get(model);
     return createButton(
@@ -76,7 +76,7 @@ export function createModelPicker({ onPick }: PickerInput) {
       },
       [
         createIcon("check", 14),
-        createElement("span", { text: modelName(model) }),
+        createElement("span", { text: nameOf(model) }),
         createElement("span", {
           className: "model-time",
           text: measured === undefined ? "" : formatTime(measured),
@@ -89,11 +89,10 @@ export function createModelPicker({ onPick }: PickerInput) {
     element.hidden = current === null;
     if (current === null) return;
     const measured = times.get(current);
-    name.textContent = modelName(current);
+    name.textContent = nameOf(current);
     time.textContent = measured === undefined ? "" : formatTime(measured);
-    button.setAttribute("aria-label", `Model: ${modelName(current)}`);
-    // One set on the dashboard stays on the list, to go back to.
-    const listed = new Set<string>([...SWITCHABLE_MODELS, ...seen]);
+    button.setAttribute("aria-label", `Model: ${nameOf(current)}`);
+    const listed = new Set([...offered.map(({ id }) => id), current]);
     const focused = list.contains(
       (list.getRootNode() as ShadowRoot).activeElement,
     );
@@ -127,11 +126,15 @@ export function createModelPicker({ onPick }: PickerInput) {
 
   return {
     element,
+    /** What there is to switch to. */
+    setOffered(models: OfferedModel[]) {
+      offered = models;
+      render();
+    },
     /** The one that answers from now on. */
     setCurrent(model: string) {
       if (model === current) return;
       current = model;
-      if (MODELS.some(({ id }) => id === model)) seen.add(model);
       render();
     },
     /** How long an answer took to begin. */

@@ -1,3 +1,4 @@
+import { getVoiceModels } from "@/app/_domains/voice/_services/get-voice-models";
 import { adminProcedure, router } from "@/server/trpc/trpc";
 import { getVoiceActivity } from "./_services/get-voice-activity";
 import { getVoiceSettings } from "./_services/get-voice-settings";
@@ -12,6 +13,11 @@ export const voiceRouter = router({
   getUsage: adminProcedure
     .input(GetVoiceUsageOverviewSchema)
     .query(({ input }) => getVoiceUsageOverview(input)),
+  // Offered to the Organization the admin works in: each has its own Claude.
+  listModels: adminProcedure.query(({ ctx }) => {
+    const organizationId = ctx.session.session.activeOrganizationId;
+    return organizationId ? getVoiceModels({ organizationId }) : null;
+  }),
   updateSettings: adminProcedure
     .input(UpdateVoiceSettingsSchema)
     .mutation(({ input }) => updateVoiceSettings(input)),

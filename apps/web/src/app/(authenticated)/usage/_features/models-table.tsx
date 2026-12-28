@@ -43,8 +43,9 @@ export function ModelsTable({ models }: ModelsTableProps) {
                 {getModelLabel(row.model)}
               </TableCell>
               <TableCell className="hidden text-muted-foreground md:table-cell">
-                {price &&
-                  `${formatTokenPrice(price.input)} in, ${formatTokenPrice(price.output)} out`}
+                {price
+                  ? `${formatTokenPrice(price.input)} in, ${formatTokenPrice(price.output)} out`
+                  : "Unknown"}
               </TableCell>
               <TableCell className="text-right">
                 {formatTokens(row.inputTokens)}

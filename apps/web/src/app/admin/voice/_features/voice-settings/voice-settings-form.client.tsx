@@ -1,10 +1,7 @@
 "use client";
 
-import {
-  CLAUDE_MODELS,
-  EFFORT_LABELS,
-  EFFORT_LEVELS,
-} from "@/app/_domains/voice";
+import { EFFORT_LABELS, EFFORT_LEVELS } from "@/app/_domains/voice";
+import { getModelLabel } from "@/app/_domains/voice/_helpers/claude-models";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
@@ -71,6 +68,21 @@ export function VoiceSettingsForm() {
   });
 }
 
+/** Why there is no other model to pick. */
+const MODELS_NOTE = {
+  ready: <></>,
+  unavailable: (
+    <FormDescription>
+      Claude did not list its models. Try again in a minute.
+    </FormDescription>
+  ),
+  not_connected: (
+    <FormDescription>
+      Connect Claude in your account settings to pick another model.
+    </FormDescription>
+  ),
+};
+
 type VoiceSettingsFieldsProps = {
   settings: GetVoiceSettingsOutput;
 };
@@ -104,10 +116,12 @@ function VoiceSettingsFields({ settings }: VoiceSettingsFieldsProps) {
     resetOptions: { keepDirtyValues: true },
   });
 
-  // A model set outside this form stays selectable.
-  const models = CLAUDE_MODELS.some(({ id }) => id === settings.model)
-    ? CLAUDE_MODELS
-    : [...CLAUDE_MODELS, { id: settings.model, label: settings.model }];
+  const modelsQuery = useQuery(trpc.admin.voice.listModels.queryOptions());
+  const offered = modelsQuery.data?.models.map(({ id }) => id) ?? [];
+  // The one in use stays selectable, whatever Claude offers.
+  const models = offered.includes(settings.model)
+    ? offered
+    : [settings.model, ...offered];
 
   return (
     <Form {...form}>
@@ -132,13 +146,19 @@ function VoiceSettingsFields({ settings }: VoiceSettingsFieldsProps) {
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {models.map(({ id, label }) => (
-                    <SelectItem key={id} value={id}>
-                      {label}
+                  {models.map((model) => (
+                    <SelectItem key={model} value={model}>
+                      {getModelLabel(model)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              {matchQueryStatus(modelsQuery, {
+                Loading: <></>,
+                Errored: MODELS_NOTE.unavailable,
+                Empty: MODELS_NOTE.not_connected,
+                Success: ({ data }) => MODELS_NOTE[data.status],
+              })}
               <FormMessage />
             </FormItem>
           )}

@@ -44,6 +44,7 @@ const { GET: LIST, POST } = await import("./route");
 const { GET: READ } = await import("./[id]/route");
 const { POST: END } = await import("./[id]/end/route");
 const { GET: CONFIG } = await import("../config/route");
+const { GET: MODELS } = await import("../models/route");
 
 const BASE = "https://app.test/api/v1/voice";
 type Init = Parameters<typeof widgetRequest>[1];
@@ -75,6 +76,9 @@ const read = (init: Init = {}) =>
 const config = (init: Init = {}) =>
   CONFIG(widgetRequest(`${BASE}/config`, init));
 
+const models = (init: Init = {}) =>
+  MODELS(widgetRequest(`${BASE}/models`, init));
+
 beforeEach(() => {
   resetWidgetApiDoubles();
   vi.stubEnv("LIVEKIT_URL", "ws://livekit:7880");
@@ -102,6 +106,7 @@ afterEach(() => {
 
 describe.each([
   ["GET config", config],
+  ["GET models", models],
   ["GET sessions", list],
   ["POST sessions", start],
   ["GET sessions/[id]", read],
@@ -141,6 +146,35 @@ describe("GET config", () => {
   });
 });
 
+describe("GET models", () => {
+  const OPUS = { id: "claude-opus-5-5", name: "Opus 5.5" };
+  const HAIKU = { id: "claude-haiku-5-5", name: "Haiku 5.5" };
+
+  it("offers what Claude lists, and says nothing of the sign-in", async () => {
+    voiceDb.voiceSettings.findUnique.mockResolvedValue({
+      model: OPUS.id,
+      agentModels: { subscription: [], server: [OPUS, HAIKU] },
+    });
+    expect(await (await models()).json()).toEqual({
+      status: "ready",
+      models: [OPUS, HAIKU],
+      defaultModel: OPUS.id,
+    });
+  });
+
+  it.each([
+    ["the assistant is off", { enabled: true, voiceEnabled: false }, "key"],
+    ["there is no voice server", { enabled: true, voiceEnabled: true }, ""],
+  ])("offers nothing while %s", async (_case, widgetConfig, livekitKey) => {
+    vi.stubEnv("LIVEKIT_API_KEY", livekitKey);
+    widgetApiPrisma.project.findFirst.mockResolvedValue(
+      projectRow({ widgetConfig }),
+    );
+    expect((await models()).status).toBe(403);
+    expect(voiceDb.voiceSettings.findUnique).not.toHaveBeenCalled();
+  });
+});
+
 describe("POST sessions", () => {
   it("answers 201 with the session", async () => {
     const response = await start();
@@ -160,7 +194,12 @@ describe("POST sessions", () => {
     );
   });
 
-  it.each([{}, { pageUrl: 3 }, null])("answers 422 to %j", async (body) => {
+  it.each([
+    {},
+    { pageUrl: 3 },
+    { pageUrl: "https://a.test", model: "opus; drop" },
+    null,
+  ])("answers 422 to %j", async (body) => {
     expect((await start({}, body)).status).toBe(422);
   });
 

@@ -15,6 +15,10 @@ model VoiceSettings {
   planUsage   Json?
   planUsageAt DateTime?
 
+  // What the sign-ins of the voice agent offer, which only the agent can ask:
+  // `{ subscription, server }`, each `[{ id, name }]` or null.
+  agentModels Json?
+
   @@map("voice_settings")
 }
 
