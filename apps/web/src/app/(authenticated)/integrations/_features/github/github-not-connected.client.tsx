@@ -35,7 +35,7 @@ export function GitHubNotConnected({ status }: GitHubNotConnectedProps) {
       {canConnect && choices.length === 0 && (
         <Button asChild>
           <a href="/api/github/install">
-            <GithubIcon className="size-4" />
+            <GithubIcon aria-hidden className="size-4" />
             Connect to GitHub
           </a>
         </Button>
