@@ -83,8 +83,10 @@ export function FeedbackOverview({
 
       {feedback.suggestedChanges && (
         <SuggestionPictures
-          beforeUrl={feedback.screenshotUrl}
-          afterUrl={feedback.screenshotAfterUrl}
+          beforeUrls={feedback.screenshotUrl ? [feedback.screenshotUrl] : []}
+          afterUrls={
+            feedback.screenshotAfterUrl ? [feedback.screenshotAfterUrl] : []
+          }
         />
       )}
       {!feedback.suggestedChanges && feedback.screenshotUrl && (
