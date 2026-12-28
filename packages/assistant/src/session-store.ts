@@ -23,6 +23,8 @@ export type StoredSession = {
   muted: boolean;
   /** Whether the Spectator view was open. */
   watching?: boolean;
+  /** Whether the microphone's shortcut was shown, which is done once. */
+  hinted?: boolean;
   /**
    * The page the assistant was on, null before its view has loaded. One with a
    * secret in its address is not kept: the view opens on the User's page again.

@@ -57,6 +57,7 @@ export default defineConfig({
         "widget.spec.ts",
         "widget-screenshot.spec.ts",
         "recording-player*.spec.ts",
+        "voice-*.spec.ts",
         "widget-narrated-capture.spec.ts",
         "widget-narrated-unsent.spec.ts",
         "widget-narrated-resume.spec.ts",

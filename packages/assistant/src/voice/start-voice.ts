@@ -23,6 +23,7 @@ import type { CommentSubject } from "./feedback.js";
 import { createLevels } from "./levels.js";
 import type { Meter } from "./levels.js";
 import { startAddress } from "./link-guard.js";
+import { createMicShortcut } from "./mic-shortcut.js";
 import { createPageHandlers } from "./page-handlers.js";
 import { createPageRpc } from "./page-rpc.js";
 import { createPanel } from "./panel.js";
@@ -172,6 +173,15 @@ export function startVoice({
       onEnd: () => void end(),
     },
   );
+  const onKey = createMicShortcut({
+    isInReach: panel.isMuteInReach,
+    onPress: toggleMute,
+  });
+  // On its way down, so that it comes before the site's own shortcuts.
+  window.addEventListener("keydown", onKey, {
+    capture: true,
+    signal: listening.signal,
+  });
   const connection = createConnectionMonitor((reading) => {
     panel.setConnection(reading);
     panel.setNotice(
@@ -324,6 +334,8 @@ export function startVoice({
     session.muted = microphone !== "muted" && microphone !== "refused";
     if (room) void room.setMuted(session.muted);
     else showMicrophone(session.muted ? "muted" : "on");
+    if (!session.hinted) panel.hintShortcut();
+    session.hinted = true;
     save();
   }
 
@@ -412,6 +424,7 @@ export function startVoice({
         save();
       },
       onToggle: showSpectating,
+      onKey,
     });
     stage = { spectator, tryOut, leave };
     showSpectating(spectator.isOn);
@@ -602,6 +615,7 @@ export function startVoice({
     clearSession();
     session.conversationId = "";
     session.lines = [];
+    session.hinted = false;
     outbox.length = 0;
   }
 

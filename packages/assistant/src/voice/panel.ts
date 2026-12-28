@@ -8,6 +8,7 @@ import { createConnectionBars } from "./connection-bars.js";
 import type { ConnectionReading } from "./connection-status.js";
 import { createCrew } from "./crew.js";
 import type { CrewMember } from "./crew.js";
+import { nameMicShortcut } from "./mic-shortcut.js";
 import { createPanelTranscript } from "./panel-transcript.js";
 import type { MicrophoneState, VoiceState } from "./room.js";
 import { createWindowDot } from "./window-dots.js";
@@ -48,6 +49,9 @@ const WORK_WORDS: Record<CrewMember, string> = {
   developer: "Making the change",
 };
 
+/** Long enough to read it, next to what else has just changed. */
+const HINT_MS = 6000;
+
 function stateWord(state: VoiceState, microphone: MicrophoneState | null) {
   // "Listening" would be untrue with the microphone off.
   if (state !== "listening" || microphone === "on") return STATE_WORDS[state];
@@ -81,6 +85,15 @@ export function createPanel(
 
   const bars = createConnectionBars();
   const mute = createIconButton("microphone", "Mute", actions.onMute);
+  const shortcut = nameMicShortcut();
+  mute.setAttribute("aria-keyshortcuts", shortcut.aria);
+  // Not read out: the button names its shortcut itself, and always.
+  const hint = createElement("span", {
+    className: "mic-hint",
+    text: `${shortcut.text} mutes and unmutes.`,
+    attributes: { "aria-hidden": "true", hidden: "" },
+  });
+  let hintTimer: ReturnType<typeof setTimeout> | undefined;
   const expand = createWindowDot("expand", "Open the chat", actions.onLog);
 
   const crew = createCrew();
@@ -93,6 +106,7 @@ export function createPanel(
     bars.element,
     mute,
     createIconButton("hangUp", "End the conversation", actions.onEnd, "end"),
+    hint,
   ]);
   const element = createElement(
     "section",
@@ -122,6 +136,7 @@ export function createPanel(
   let microphone: MicrophoneState | null = null;
   let isAudible = false;
   let isCut = false;
+  let isStopped = false;
   let atWork: CrewMember | null = null;
   function heardState() {
     // Known here before the room notices, which goes on "listening" until then.
@@ -141,6 +156,7 @@ export function createPanel(
     const word =
       atWork && !isCut ? WORK_WORDS[atWork] : stateWord(shown, microphone);
     if (state.textContent !== word) state.textContent = word;
+    bars.setLive(!isStopped && shown !== "reconnecting" && shown !== "offline");
     const canStop = shown === "speaking";
     if (face.disabled !== canStop) return;
     face.disabled = !canStop;
@@ -188,8 +204,25 @@ export function createPanel(
       mute.classList.toggle("danger", next !== "on");
       showState();
     },
+    /** Whether a click could land on the button: it is shown, and uncovered. */
+    isMuteInReach() {
+      const { left, top, width, height } = mute.getBoundingClientRect();
+      const root = mute.getRootNode() as ShadowRoot;
+      return mute.contains(
+        root.elementFromPoint(left + width / 2, top + height / 2),
+      );
+    },
+    /** Shows the microphone's shortcut for a moment. */
+    hintShortcut() {
+      clearTimeout(hintTimer);
+      hint.hidden = false;
+      hintTimer = setTimeout(() => {
+        hint.hidden = true;
+      }, HINT_MS);
+    },
     setConnection(reading: ConnectionReading) {
       isCut = reading.level === "lost";
+      isStopped = reading.isStopped;
       bars.show(reading);
       showState();
     },
@@ -218,6 +251,7 @@ export function createPanel(
     },
     showTranscript: transcript.render,
     destroy() {
+      clearTimeout(hintTimer);
       transcript.destroy();
       crew.destroy();
       element.remove();

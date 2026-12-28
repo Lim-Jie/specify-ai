@@ -54,6 +54,7 @@ describe("createBrowse", () => {
       openComment: vi.fn(),
       onExit: vi.fn(),
       onBack: vi.fn(),
+      onKey: vi.fn(),
     });
   });
   afterEach(() => {

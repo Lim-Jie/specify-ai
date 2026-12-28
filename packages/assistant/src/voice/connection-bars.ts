@@ -2,7 +2,7 @@ import { createButton, createElement } from "../dom.js";
 import { addPath, createSvg } from "../menu-art.js";
 import type { ConnectionReading } from "./connection-status.js";
 
-const BARS = ["M5 19v-4", "M12 19v-8.5", "M19 19V5.5"];
+const BARS = ["M3 19v-3.2", "M9 19v-6.6", "M15 19V9", "M21 19V5.5"];
 const CUT = "M3 3.5L20.5 21";
 
 const isTrouble = ({ isStopped, level }: ConnectionReading) =>
@@ -56,6 +56,8 @@ export function createConnectionBars() {
 
   return {
     element,
+    /** Whether the conversation runs: nothing is green while it does not. */
+    setLive: (isLive: boolean) => button.toggleAttribute("data-live", isLive),
     show(reading: ConnectionReading) {
       const { level, text, isStopped } = reading;
       const isKnown = level !== "none";

@@ -1,18 +1,10 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import type { FeedbackItem } from "@workspace/widget-core";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { seedReviewerToken } from "./reviewer-token";
-import {
-  stubWidgetApi,
-  WIDGET_API_ORIGIN,
-  WIDGET_PROJECT_ID,
-} from "./widget-api-stub";
-
-const SITE_ORIGIN = "http://site.e2e.test";
+import { ASSISTANT_SCRIPT, serveAssistant, SITE_ORIGIN } from "./voice-stub";
+import { stubWidgetApi } from "./widget-api-stub";
 
 // A site whose rows are buttons that open a panel by the address, and which
 // draws the whole page anew for each change, as many a framework does.
@@ -63,7 +55,7 @@ const SITE_PAGE = `<!doctype html>
     <div id="app"></div>
     <dialog><p>Are you sure?</p><form method="dialog"><button>Close it</button></form></dialog>
     <script>${SITE_SCRIPT}</script>
-    <script src="${WIDGET_API_ORIGIN}/specify.js" data-project-id="${WIDGET_PROJECT_ID}"></script>
+    ${ASSISTANT_SCRIPT}
   </body>`;
 
 const COMMENT: FeedbackItem = {
@@ -99,26 +91,7 @@ async function openAiView(page: Page) {
     visited.push(new URL(route.request().url()).pathname);
     return route.fulfill({ contentType: "text/html", body: SITE_PAGE });
   });
-  for (const name of ["specify", "specify-voice"]) {
-    await page.route(`${WIDGET_API_ORIGIN}/${name}.js`, (route) =>
-      route.fulfill({
-        contentType: "text/javascript; charset=utf-8",
-        body: readFileSync(
-          join(
-            process.cwd(),
-            "node_modules/specify-ai/dist",
-            `${name}.iife.js`,
-          ),
-        ),
-      }),
-    );
-  }
-  await page.route(`${WIDGET_API_ORIGIN}/api/v1/voice/config`, (route) =>
-    route.fulfill({
-      headers: { "Access-Control-Allow-Origin": "*" },
-      json: { enabled: true, reviewerName: "E2E Reviewer" },
-    }),
-  );
+  await serveAssistant(page);
   await page.goto(SITE_ORIGIN);
   await page.getByRole("button", { name: "Open the menu" }).click();
   await page.getByRole("button", { name: "AI view" }).click();

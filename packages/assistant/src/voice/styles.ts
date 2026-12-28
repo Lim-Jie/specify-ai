@@ -182,20 +182,26 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   .talk .icon-button.end { background: #d92d3a; color: #fff; }
   .talk .icon-button.end:hover, .talk .icon-button.end:focus-visible { background: #b8202c; }
 
-  /* As quiet as the microphone while all is well. Each level has a shape of its
-     own, so the colour only adds to it. */
+  /* How many bars are lit says the same as their colour. Green is for a
+     conversation that runs: without one, a good connection is only bright. */
   .connection button { display: grid; place-items: center; width: 24px; height: 40px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--body); cursor: default; }
   .connection button:focus-visible { background: var(--fill); color: var(--text); }
-  .connection [data-level="weak"] { --bars: #f5bf4f; }
-  .connection [data-level="lost"] { --bars: var(--danger); }
-  .connection-sign { fill: none; stroke: var(--bars, currentColor); stroke-width: 4; stroke-linecap: round; }
+  .connection [data-level="good"][data-live] { --bars: #61c554; }
+  .connection [data-level="fair"] { --bars: #f5bf4f; }
+  .connection :is([data-level="weak"], [data-level="lost"]) { --bars: #ff5f57; }
+  .connection-sign { fill: none; stroke: var(--bars, currentColor); stroke-width: 3.6; stroke-linecap: round; }
   :is([data-level="none"], [data-level="lost"]) .connection-bar,
   [data-level="weak"] .connection-bar + .connection-bar,
   [data-level="fair"] .connection-bar + .connection-bar + .connection-bar { stroke: var(--line-strong); }
   .connection-cut { stroke-width: 2.4; }
   .connection button:not([data-level="lost"]) .connection-cut { display: none; }
   /* Over the row it is in, which is never wider than the panel. */
-  .connection-tip { position: absolute; z-index: 2; right: 0; bottom: calc(100% - 8px); width: max-content; max-width: min(240px, 100%); padding: 7px 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--soft-shadow); color: var(--text); font: 13px/18px var(--font); text-align: left; }
+  .connection-tip, .mic-hint { position: absolute; z-index: 2; right: 0; bottom: calc(100% - 8px); width: max-content; max-width: min(240px, 100%); padding: 7px 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--soft-shadow); color: var(--text); font: 13px/18px var(--font); text-align: left; }
+  /* Its right edge is the microphone's, which its shadow would dim. It makes
+     room for the connection's own text, and a finger has no keyboard. */
+  .mic-hint { right: 46px; max-width: calc(100% - 46px); box-shadow: none; pointer-events: none; }
+  .connection:has(.connection-tip:not([hidden])) ~ .mic-hint { visibility: hidden; }
+  @media (hover: none) { .mic-hint { display: none; } }
 
   /* The change that waits for an answer: in the panel, or over the text box. */
   .change-row button { margin: 0; border: 0; color: inherit; font: inherit; cursor: pointer; }
@@ -515,6 +521,8 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
     /* Into the gaps, or a phone 360 wide would cut off the assistant's name. */
     .connection { margin: 0 -3px; }
     .connection button { height: 36px; }
+    /* The whole row, or its one line would break. */
+    .mic-hint { right: 0; max-width: 100%; }
     /* Smaller text makes iOS zoom into the page on focus. */
     .field { font-size: 16px; }
   }
