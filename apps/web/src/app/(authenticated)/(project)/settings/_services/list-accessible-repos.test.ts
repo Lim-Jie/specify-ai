@@ -7,8 +7,7 @@ vi.mock("@/server/auth", () => ({
   auth: { api: { getFullOrganization } },
 }));
 
-// The GitHub App client reads its credentials at import time, and no case here
-// reaches the Octokit call.
+// No case here reaches the Octokit call.
 vi.mock("@/app/_domains/integration/_services/github/github-app", () => ({
   getInstallationOctokit: vi.fn(),
 }));

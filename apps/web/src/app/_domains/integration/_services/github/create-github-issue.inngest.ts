@@ -78,7 +78,7 @@ export const createGitHubIssue = inngest.createFunction(
     }
 
     const installation = gitHubLink.gitHubInstallation;
-    const octokit = getInstallationOctokit(installation.installationId);
+    const octokit = await getInstallationOctokit(installation.installationId);
 
     // Lasting links rather than signed URLs, which stop opening after an hour.
     const screenshotUrl = feedback.screenshot

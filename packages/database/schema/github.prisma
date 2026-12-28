@@ -1,3 +1,21 @@
+/// The GitHub App of a self-hosted instance, when it was created from the
+/// dashboard: one row, id "instance". The GITHUB_* settings win over it, and the
+/// cloud instance never reads it.
+model GitHubApp {
+  id        String   @id @default("instance")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  appId    Int
+  clientId String
+
+  // AES-256-GCM, keyed by VOICE_TOKEN_ENCRYPTION_KEY: the private key, the
+  // client secret and the webhook secret, as one JSON object.
+  secretsCiphertext String
+
+  @@map("github_app")
+}
+
 model GitHubInstallation {
   id        String   @id @default(uuid())
   createdAt DateTime @default(now())

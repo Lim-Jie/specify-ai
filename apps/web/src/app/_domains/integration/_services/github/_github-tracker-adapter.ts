@@ -29,7 +29,7 @@ export function gitHubTrackerAdapter(
     const { repoOwner, repoName, gitHubInstallation } = link.projectGitHubLink;
 
     return {
-      octokit: getInstallationOctokit(gitHubInstallation.installationId),
+      octokit: await getInstallationOctokit(gitHubInstallation.installationId),
       issue: {
         owner: repoOwner,
         repo: repoName,

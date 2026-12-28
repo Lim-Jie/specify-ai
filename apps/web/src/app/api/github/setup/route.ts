@@ -1,89 +1,100 @@
-import { findInstallingMember } from "@/app/_domains/integration/_services/find-installing-member";
-import { findGitHubInstallationAccount } from "@/app/_domains/integration/_services/github/find-github-installation-account";
-import { hasGitHubInstallationAccess } from "@/app/_domains/integration/_services/github/has-github-installation-access";
-import { upsertGitHubInstallation } from "@/app/_domains/integration/_services/github/upsert-github-installation";
-import { auth } from "@/server/auth";
+import { claimGitHubState } from "@/app/_domains/integration/_services/github/claim-github-state";
+import { completeGitHubConnection } from "@/app/_domains/integration/_services/github/complete-github-connection";
+import { createGitHubConnectUrl } from "@/app/_domains/integration/_services/github/create-github-connect-url";
+import type { GitHubReturn } from "@/app/_domains/integration/_types/github-return";
 import { getAuthBaseUrl } from "@/utils/url/get-auth-base-url";
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
+import { findGitHubCaller } from "../_services/find-github-caller";
 
+const RETURN_PARAMETERS = [
+  "code",
+  "state",
+  "installation_id",
+  "setup_action",
+  "error",
+];
+
+/**
+ * Where GitHub sends people back, after an installation (the App's Setup URL)
+ * and after an authorization (its Callback URL).
+ */
 export async function GET(req: NextRequest) {
+  const baseUrl = getAuthBaseUrl();
+  const endWith = (outcome: GitHubReturn) =>
+    NextResponse.redirect(`${baseUrl}/integrations?github=${outcome}`);
   const { searchParams } = req.nextUrl;
-  const installationId = searchParams.get("installation_id");
-  const setupAction = searchParams.get("setup_action");
+
+  const caller = await findGitHubCaller(req.headers);
+  if (caller.status === "signed-out") {
+    const parameters = new URLSearchParams(
+      RETURN_PARAMETERS.flatMap((name) => {
+        const value = searchParams.get(name);
+        return value === null ? [] : [[name, value]];
+      }),
+    );
+    // Rebuilt on baseUrl: behind a tunnel the request names another host.
+    const returnUrl = `${baseUrl}/api/github/setup?${parameters}`;
+    return NextResponse.redirect(
+      `${baseUrl}/login?nextUrl=${encodeURIComponent(returnUrl)}`,
+    );
+  }
+  if (caller.status === "no-organization") return endWith("no-organization");
+  const { owner, memberId } = caller;
+  if (!memberId) return endWith("forbidden");
+
+  // An owner of the GitHub organization has yet to approve the installation.
+  if (searchParams.get("setup_action") === "request") {
+    return endWith("requested");
+  }
+
+  const state = searchParams.get("state");
+  if (!state) {
+    // GitHub sends none after an installation started on its own pages, and may
+    // drop it when the App asks for the authorization itself. Such a return
+    // proves nothing, so the connection starts over from here.
+    return searchParams.has("installation_id")
+      ? NextResponse.redirect(`${baseUrl}/api/github/install`)
+      : endWith("expired");
+  }
+
+  const claimed = await claimGitHubState({ purpose: "connect", owner, state });
+  if (!claimed) return endWith("expired");
+  if (searchParams.has("error")) return endWith("declined");
+
+  const installationId =
+    claimed.installationId ??
+    (Number.parseInt(searchParams.get("installation_id") ?? "", 10) ||
+      undefined);
   const code = searchParams.get("code");
 
-  const baseUrl = getAuthBaseUrl();
-  const orgSettingsUrl = `${baseUrl}/integrations`;
-
-  if (!installationId) {
-    return NextResponse.redirect(
-      `${orgSettingsUrl}?error=missing_installation_id`,
-    );
-  }
-
-  // The code comes from the User authorization the App requests during an
-  // installation. Without it nothing shows the caller can access the
-  // installation, so nothing is saved.
   if (!code) {
-    return NextResponse.redirect(`${orgSettingsUrl}?github=unverified`);
-  }
-
-  const session = await auth.api.getSession({ headers: req.headers });
-  if (!session) {
-    // Rebuild the callback URL using baseUrl to avoid protocol/host mismatches from tunnels
-    const callbackParams = new URLSearchParams({
-      installation_id: installationId,
-      setup_action: setupAction ?? "install",
-      code,
+    if (!installationId) return endWith("unverified");
+    const url = await createGitHubConnectUrl({
+      owner,
+      page: "authorize",
+      installationId,
     });
-    const callbackUrl = `${baseUrl}/api/github/setup?${callbackParams.toString()}`;
-    return NextResponse.redirect(
-      `${baseUrl}/login?nextUrl=${encodeURIComponent(callbackUrl)}`,
+    return url ? NextResponse.redirect(url) : endWith("app-unavailable");
+  }
+
+  let outcome;
+  try {
+    outcome = await completeGitHubConnection({
+      code,
+      owner,
+      memberId,
+      installationId,
+    });
+  } catch (error) {
+    // The message alone: an error from GitHub also carries the request.
+    console.error(
+      "[github] The connection could not be completed:",
+      error instanceof Error ? error.message : "unknown error",
     );
+    return endWith("failed");
   }
+  if (outcome !== "not-installed") return endWith(outcome);
 
-  const activeOrganization = await auth.api.getFullOrganization({
-    headers: req.headers,
-  });
-
-  if (!activeOrganization) {
-    return NextResponse.redirect(`${orgSettingsUrl}?error=no_active_org`);
-  }
-
-  const installingMember = await findInstallingMember({
-    organizationId: activeOrganization.id,
-    userId: session.user.id,
-  });
-
-  if (!installingMember) {
-    return NextResponse.redirect(`${orgSettingsUrl}?error=insufficient_role`);
-  }
-
-  const numericInstallationId = parseInt(installationId, 10);
-  const hasAccess = await hasGitHubInstallationAccess({
-    code,
-    installationId: numericInstallationId,
-  });
-
-  if (!hasAccess) {
-    return NextResponse.redirect(`${orgSettingsUrl}?github=unverified`);
-  }
-
-  const account = await findGitHubInstallationAccount(numericInstallationId);
-
-  if (!account) {
-    return NextResponse.redirect(
-      `${orgSettingsUrl}?error=installation_not_found`,
-    );
-  }
-
-  await upsertGitHubInstallation({
-    organizationId: activeOrganization.id,
-    installationId: numericInstallationId,
-    installedById: installingMember.id,
-    account,
-  });
-
-  return NextResponse.redirect(`${orgSettingsUrl}?github=connected`);
+  const url = await createGitHubConnectUrl({ owner, page: "install" });
+  return url ? NextResponse.redirect(url) : endWith("app-unavailable");
 }

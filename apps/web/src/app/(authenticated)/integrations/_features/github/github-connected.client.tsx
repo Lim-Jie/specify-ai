@@ -26,19 +26,22 @@ import type { GetGitHubInstallationOutput } from "../../_services/get-github-ins
 
 type GitHubConnectedProps = {
   installation: NonNullable<GetGitHubInstallationOutput>;
+  receivesUpdates: boolean;
 };
 
-export function GitHubConnected({ installation }: GitHubConnectedProps) {
+export function GitHubConnected({
+  installation,
+  receivesUpdates,
+}: GitHubConnectedProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
   const disconnectMutation = useMutation(
     trpc.authenticated.integrations.github.disconnect.mutationOptions({
       onSuccess: async () => {
-        await queryClient.invalidateQueries({
-          queryKey:
-            trpc.authenticated.integrations.github.getInstallation.queryKey(),
-        });
+        await queryClient.invalidateQueries(
+          trpc.authenticated.integrations.github.pathFilter(),
+        );
         toast.success("GitHub disconnected.");
       },
       onError: (error) => {
@@ -46,6 +49,12 @@ export function GitHubConnected({ installation }: GitHubConnectedProps) {
       },
     }),
   );
+
+  // GitHub keeps an organization's installations under its own settings.
+  const settingsPath =
+    installation.accountType === "Organization"
+      ? `organizations/${installation.accountLogin}/settings`
+      : "settings";
 
   return (
     <div className="flex flex-col gap-4">
@@ -79,10 +88,17 @@ export function GitHubConnected({ installation }: GitHubConnectedProps) {
         </div>
       </div>
 
+      {!receivesUpdates && (
+        <p className="text-sm text-muted-foreground">
+          Issues are created on GitHub, but changes made to them there do not
+          reach this server: GitHub cannot send it updates.
+        </p>
+      )}
+
       <div className="flex gap-2">
         <Button variant="outline" size="sm" asChild>
           <a
-            href={`https://github.com/settings/installations/${installation.installationId}`}
+            href={`https://github.com/${settingsPath}/installations/${installation.installationId}`}
             target="_blank"
             rel="noopener noreferrer"
           >

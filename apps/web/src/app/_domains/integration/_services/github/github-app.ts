@@ -1,53 +1,52 @@
 import { createAppAuth } from "@octokit/auth-app";
 import { Octokit } from "@octokit/core";
 
-import { isCloud } from "@/utils/environment/env";
-import { requireEnv } from "@/utils/environment/require-env";
+import { IntegrationConfigurationError } from "../integration-configuration-error";
+import { findGitHubApp } from "./find-github-app";
 
-let privateKey: string | undefined;
-function getPrivateKey() {
-  return (privateKey ??= requireEnv(
-    "GITHUB_PRIVATE_KEY",
-    process.env.GITHUB_PRIVATE_KEY,
-  ).replace(/\\n/g, "\n"));
+async function getApp() {
+  const app = await findGitHubApp();
+  if (!app) {
+    throw new IntegrationConfigurationError(
+      "This server has no GitHub App it can use.",
+    );
+  }
+  return app;
 }
 
-if (isCloud()) getPrivateKey();
-
-function getAppAuth() {
-  return {
-    appId: requireEnv("GITHUB_APP_ID", process.env.GITHUB_APP_ID),
-    privateKey: getPrivateKey(),
-  };
-}
-
-export function getAppOctokit() {
+export async function getAppOctokit() {
+  const { appId, privateKey } = await getApp();
   return new Octokit({
     authStrategy: createAppAuth,
-    auth: getAppAuth(),
+    auth: { appId, privateKey },
   });
 }
 
-export function getInstallationOctokit(installationId: number) {
+export async function getInstallationOctokit(installationId: number) {
+  const { appId, privateKey } = await getApp();
   return new Octokit({
     authStrategy: createAppAuth,
-    auth: { ...getAppAuth(), installationId },
+    auth: { appId, privateKey, installationId },
   });
 }
 
 /**
  * An Octokit acting as the User who authorized the App, from the one-time
- * `code` GitHub sends back when it asks for that authorization during an
- * installation.
+ * `code` GitHub sends back with them.
  */
 export async function getUserOctokit(code: string) {
+  const { appId, privateKey, clientId, clientSecret } = await getApp();
+  if (!clientId || !clientSecret) {
+    throw new IntegrationConfigurationError(
+      "GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET are not both set.",
+    );
+  }
+
   const { token } = await createAppAuth({
-    ...getAppAuth(),
-    clientId: requireEnv("GITHUB_CLIENT_ID", process.env.GITHUB_CLIENT_ID),
-    clientSecret: requireEnv(
-      "GITHUB_CLIENT_SECRET",
-      process.env.GITHUB_CLIENT_SECRET,
-    ),
+    appId,
+    privateKey,
+    clientId,
+    clientSecret,
   })({ type: "oauth-user", code });
 
   return new Octokit({ auth: token });
