@@ -1,14 +1,8 @@
-import { VisibleFeedbackStatusEnum } from "@/app/_domains/feedback";
 import { getFeedbackStatusLabel } from "@/app/_domains/feedback/_helpers/feedback-status-label";
-import type { z } from "zod";
-
-/** What selected comments can be set to. New is where one starts. */
-export const BulkStatusEnum = VisibleFeedbackStatusEnum.exclude(["new"]);
-
-export type BulkStatus = z.infer<typeof BulkStatusEnum>;
+import type { VisibleFeedbackStatus } from "@/app/_domains/feedback/_types/feedback-status";
 
 export type BulkStatusChange = {
-  status: BulkStatus;
+  status: VisibleFeedbackStatus;
   /** The comments that really change. */
   feedbackIds: string[];
   /** How many selected comments have the Status already. */
@@ -17,7 +11,7 @@ export type BulkStatusChange = {
 
 export function planBulkStatusChange(
   selected: { id: string; status: string }[],
-  status: BulkStatus,
+  status: VisibleFeedbackStatus,
 ): BulkStatusChange {
   const feedbackIds = selected
     .filter((item) => item.status !== status)
@@ -63,7 +57,7 @@ export function getBulkStatusNotice({
   changed,
   requested,
 }: {
-  status: BulkStatus;
+  status: VisibleFeedbackStatus;
   changed: number;
   requested: number;
 }): BulkStatusNotice {

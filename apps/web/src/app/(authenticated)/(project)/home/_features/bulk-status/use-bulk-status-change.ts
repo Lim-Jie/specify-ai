@@ -1,10 +1,10 @@
+import { VisibleFeedbackStatusEnum } from "@/app/_domains/feedback";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useRefreshFeedback } from "../../../inbox/_features/feedback-panel/use-refresh-feedback";
 import type { ListFeedbackOutput } from "../../../inbox/_services/list-feedback";
 import {
-  BulkStatusEnum,
   type BulkStatusChange,
   getBulkStatusNotice,
 } from "../../_helpers/bulk-status-change";
@@ -49,7 +49,7 @@ export function useBulkStatusChange({
             ),
         );
         const notice = getBulkStatusNotice({
-          status: BulkStatusEnum.parse(status),
+          status: VisibleFeedbackStatusEnum.parse(status),
           changed: count,
           requested: feedbackIds.length,
         });

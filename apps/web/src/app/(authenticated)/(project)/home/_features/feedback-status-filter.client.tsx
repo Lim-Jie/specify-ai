@@ -1,86 +1,139 @@
 "use client";
 
-import type { FeedbackStatus } from "@/app/_domains/feedback";
+import { getFeedbackPhaseAppearance } from "@/app/_domains/feedback/_components/feedback-phase-appearance";
 import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
-import type { StatusCount } from "@/app/_domains/feedback/_helpers/count-by-status";
-import { getFeedbackStatusLabel } from "@/app/_domains/feedback/_helpers/feedback-status-label";
+import {
+  FeedbackPhaseName,
+  FeedbackStatusName,
+} from "@/app/_domains/feedback/_components/feedback-status-name";
+import { countByStatus } from "@/app/_domains/feedback/_helpers/count-by-status";
+import {
+  countByPhase,
+  getFeedbackPhaseLabel,
+  PHASE_GROUPS,
+} from "@/app/_domains/feedback/_helpers/feedback-phase";
 import { cn } from "@workspace/ui/lib/utils";
+import { CornerDownRight } from "lucide-react";
+import {
+  type CommentFilter,
+  getPhasePressedState,
+} from "../_helpers/comment-filter";
 
-type FeedbackStatusFilterProps<S extends FeedbackStatus> = {
-  counts: StatusCount<S>[];
+type FeedbackStatusFilterProps = {
+  /** What the badges count. */
+  feedback: { status: string }[];
   /** Null for every status. */
-  value: S | null;
-  onChange: (status: S | null) => void;
-  /** Before the badges, in the same row. */
-  children?: React.ReactNode;
+  value: CommentFilter | null;
+  onChange: (filter: CommentFilter | null) => void;
 };
 
-/** A badge per status. The one in use has the colour of its status. */
-export function FeedbackStatusFilter<S extends FeedbackStatus>({
-  counts,
+/**
+ * A badge per phase. The Statuses inside a phase have theirs on a line of
+ * their own, once the phase or one of them is in use.
+ */
+export function FeedbackStatusFilter({
+  feedback,
   value,
   onChange,
-  children,
-}: FeedbackStatusFilterProps<S>) {
+}: FeedbackStatusFilterProps) {
+  const openGroup = PHASE_GROUPS.find(
+    ({ phase, isDivided }) =>
+      isDivided && getPhasePressedState(value, phase) !== false,
+  );
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {children}
-      <div role="group" aria-label="Filter by status" className="contents">
+    <div className="flex flex-col gap-2">
+      <div
+        role="group"
+        aria-label="Filter by phase"
+        className="flex flex-wrap items-center gap-2"
+      >
         <FilterBadge
-          isSelected={value === null}
-          selectedClassName="border-foreground/30 bg-accent text-foreground"
+          pressed={value === null}
+          pressedClassName="border-foreground/30 bg-accent text-foreground"
           onClick={() => onChange(null)}
         >
           All
         </FilterBadge>
-        {counts.map(({ status, count }) => {
-          const appearance = getFeedbackStatusAppearance(status);
-          const StatusIcon = appearance.icon;
-          const isSelected = value === status;
+        {countByPhase(feedback).map(({ phase, count }) => {
+          const pressed = getPhasePressedState(value, phase);
           return (
             <FilterBadge
-              key={status}
-              isSelected={isSelected}
-              selectedClassName={appearance.pillClassName}
-              onClick={() => onChange(isSelected ? null : status)}
+              key={phase}
+              pressed={pressed}
+              pressedClassName={getFeedbackPhaseAppearance(phase).pillClassName}
+              onClick={() => onChange(pressed === true ? null : phase)}
             >
-              <StatusIcon
-                className={cn("size-3.5", appearance.iconClassName)}
-                aria-hidden
-              />
-              {getFeedbackStatusLabel(status)}
+              <FeedbackPhaseName phase={phase} />
               <span className="tabular-nums">{count}</span>
             </FilterBadge>
           );
         })}
       </div>
+      {openGroup && (
+        <div
+          role="group"
+          aria-label={`Filter ${getFeedbackPhaseLabel(openGroup.phase)} by status`}
+          className="flex items-start gap-2 pl-2"
+        >
+          <CornerDownRight
+            className="mt-1.5 size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            {countByStatus(feedback, openGroup.statuses).map(
+              ({ status, count }) => {
+                const isPressed = value === status;
+                return (
+                  <FilterBadge
+                    key={status}
+                    pressed={isPressed}
+                    pressedClassName={
+                      getFeedbackStatusAppearance(status).pillClassName
+                    }
+                    // Without it, the phase around it is what is left.
+                    onClick={() =>
+                      onChange(isPressed ? openGroup.phase : status)
+                    }
+                  >
+                    <FeedbackStatusName status={status} />
+                    <span className="tabular-nums">{count}</span>
+                  </FilterBadge>
+                );
+              },
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 type FilterBadgeProps = {
-  isSelected: boolean;
-  selectedClassName: string;
+  pressed: boolean | "mixed";
+  pressedClassName: string;
   onClick: () => void;
   children: React.ReactNode;
 };
 
 function FilterBadge({
-  isSelected,
-  selectedClassName,
+  pressed,
+  pressedClassName,
   onClick,
   children,
 }: FilterBadgeProps) {
   return (
     <button
       type="button"
-      aria-pressed={isSelected}
+      aria-pressed={pressed}
       onClick={onClick}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-        isSelected
-          ? selectedClassName
+        pressed
+          ? pressedClassName
           : "bg-card text-muted-foreground hover:border-foreground/20 hover:text-foreground",
+        // Part of the phase is shown, so its badge is only outlined.
+        pressed === "mixed" && "bg-card",
       )}
     >
       {children}

@@ -1,23 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  BulkStatusEnum,
   getBulkStatusNotice,
   getNothingToChangeMessage,
   getUnchangedNote,
   planBulkStatusChange,
 } from "./bulk-status-change";
-
-describe("BulkStatusEnum", () => {
-  it("offers the five statuses a comment can be moved to", () => {
-    expect(BulkStatusEnum.options).toEqual([
-      "approved",
-      "partially_approved",
-      "rejected",
-      "in_progress",
-      "resolved",
-    ]);
-  });
-});
 
 describe("planBulkStatusChange", () => {
   it("sends only the comments that do not have the status yet", () => {

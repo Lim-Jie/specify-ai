@@ -1,9 +1,7 @@
 "use client";
 
 import { RelativeTime } from "@/app/_components/relative-time.client";
-import { VisibleFeedbackStatusEnum } from "@/app/_domains/feedback";
 import { FeedbackLinkCard } from "@/app/_domains/feedback/_components/feedback-link-card";
-import { countByStatus } from "@/app/_domains/feedback/_helpers/count-by-status";
 import { matchesFeedbackSearch } from "@/app/_domains/feedback/_helpers/matches-feedback-search";
 import { FeedbackLinkIcons } from "@/app/_domains/feedback/feedback-links/feedback-link-icons.client";
 import { useTRPC } from "@/lib/trpc/trpc-client";
@@ -18,20 +16,26 @@ import {
 } from "@workspace/ui/components/input-group";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { Search } from "lucide-react";
-import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
+import { useQueryState } from "nuqs";
 import { useRef, useState } from "react";
 import { FeedbackDetailPanel } from "../../inbox/_features/feedback-panel/feedback-detail-panel.client";
-import { ColumnSelectCheckbox } from "../../inbox/_features/kanban/column-select-checkbox.client";
 import type { ListFeedbackOutput } from "../../inbox/_services/list-feedback";
+import {
+  type CommentFilter,
+  getEmptyFilterMessage,
+  getFilterStatuses,
+} from "../_helpers/comment-filter";
 import {
   type CommentListState,
   getShownComments,
-  toggleAllComments,
+  selectCommentsByStatus,
   toggleComment,
   unselectHidden,
 } from "../_helpers/comment-list-state";
+import { SelectAllPopover } from "./bulk-status/select-all-popover.client";
 import { SelectedComments } from "./bulk-status/selected-comments.client";
 import { FeedbackStatusFilter } from "./feedback-status-filter.client";
+import { useCommentFilter } from "./use-comment-filter";
 
 type RecentFeedbackProps = {
   projectId: string;
@@ -98,22 +102,17 @@ type FeedbackListProps = {
 };
 
 function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
-  const [status, setStatus] = useQueryState(
-    "status",
-    parseAsStringLiteral(VisibleFeedbackStatusEnum.options),
-  );
-  const [search, setSearch] = useQueryState("q", parseAsString.withDefault(""));
+  const { filter, setFilter, search, setSearch } = useCommentFilter();
   const [list, setList] = useState<CommentListState>({
     isExpanded: false,
     selectedIds: new Set(),
   });
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const matching = feedback.filter(
-    (item) =>
-      (!status || item.status === status) &&
-      matchesFeedbackSearch(item, search),
-  );
-  const matchingIds = matching.map((item) => item.id);
+  const found = feedback.filter((item) => matchesFeedbackSearch(item, search));
+  const statuses: string[] | null = filter && getFilterStatuses(filter);
+  const matching = statuses
+    ? found.filter((item) => statuses.includes(item.status))
+    : found;
   const shown = getShownComments(matching, list.isExpanded);
 
   // Set while rendering, so no frame shows a selection with hidden rows in it.
@@ -145,7 +144,7 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
             <InputGroupInput
               type="search"
               value={search}
-              onChange={(event) => void setSearch(event.target.value || null)}
+              onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by ID or comment"
               aria-label="Search by ID or comment"
             />
@@ -154,26 +153,25 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
       </div>
       {feedback.length > 0 && (
         <FeedbackStatusFilter
-          counts={countByStatus(feedback, VisibleFeedbackStatusEnum.options)}
-          value={status}
-          onChange={setStatus}
-        >
-          <label className="-my-2 mr-2 flex h-10 items-center gap-2 text-sm">
-            <ColumnSelectCheckbox
-              columnTitle="comments"
-              itemIds={matchingIds}
-              selectedIds={selectedIds}
-              onToggle={() =>
-                setList((current) => toggleAllComments(current, matchingIds))
-              }
-            />
-            Select all
-          </label>
-        </FeedbackStatusFilter>
+          // After the search, so a badge says how many it would show.
+          feedback={found}
+          value={filter}
+          onChange={setFilter}
+        />
       )}
       <SelectedComments
         projectId={projectId}
         selected={shown.filter((item) => selectedIds.has(item.id))}
+        selectAll={
+          <SelectAllPopover
+            matching={matching}
+            onSelect={(chosen) =>
+              setList((current) =>
+                selectCommentsByStatus(current, matching, chosen),
+              )
+            }
+          />
+        }
         onClear={() =>
           setList((current) => ({ ...current, selectedIds: new Set() }))
         }
@@ -181,7 +179,7 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
       />
       {shown.length === 0 ? (
         <p className="rounded-xl border border-dashed py-8 text-center text-sm text-muted-foreground">
-          {getEmptyMessage(feedback.length, search)}
+          {getEmptyMessage(feedback.length, search, filter)}
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -225,8 +223,12 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
   );
 }
 
-function getEmptyMessage(total: number, search: string) {
+function getEmptyMessage(
+  total: number,
+  search: string,
+  filter: CommentFilter | null,
+) {
   if (total === 0) return "No comments yet.";
   if (search.trim()) return "No comments match this search.";
-  return "No comments with this status.";
+  return getEmptyFilterMessage(filter);
 }

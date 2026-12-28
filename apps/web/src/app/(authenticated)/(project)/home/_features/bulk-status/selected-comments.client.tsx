@@ -1,10 +1,10 @@
 "use client";
 
+import type { VisibleFeedbackStatus } from "@/app/_domains/feedback/_types/feedback-status";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import type { ListFeedbackOutput } from "../../../inbox/_services/list-feedback";
 import {
-  type BulkStatus,
   type BulkStatusChange,
   formatCommentCount,
   getNothingToChangeMessage,
@@ -17,6 +17,7 @@ import { useBulkStatusChange } from "./use-bulk-status-change";
 type SelectedCommentsProps = {
   projectId: string;
   selected: ListFeedbackOutput;
+  selectAll: React.ReactNode;
   onClear: () => void;
   /** Takes the keyboard's place when the bar it was in goes away. */
   returnFocusRef: React.RefObject<HTMLElement | null>;
@@ -28,6 +29,7 @@ type DialogStep = "closed" | "asking" | "sending";
 export function SelectedComments({
   projectId,
   selected,
+  selectAll,
   onClear,
   returnFocusRef,
 }: SelectedCommentsProps) {
@@ -45,7 +47,7 @@ export function SelectedComments({
     returnFocusRef.current?.focus({ preventScroll: true });
   }
 
-  function handleApply(status: BulkStatus) {
+  function handleApply(status: VisibleFeedbackStatus) {
     const next = planBulkStatusChange(selected, status);
     if (next.feedbackIds.length === 0) {
       toast.info(getNothingToChangeMessage(next));
@@ -74,6 +76,7 @@ export function SelectedComments({
       {selected.length > 0 && (
         <BulkStatusBar
           selectedCount={selected.length}
+          selectAll={selectAll}
           applyRef={applyRef}
           onApply={handleApply}
           onClear={handleClear}
