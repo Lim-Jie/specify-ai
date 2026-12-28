@@ -154,6 +154,8 @@ import { getVoiceConversation } from "./conversations/[conversationId]/_services
 import { GetVoiceConversationSchema } from "./conversations/[conversationId]/_services/get-voice-conversation.schema";
 import { listVoiceConversations } from "./conversations/_services/list-voice-conversations";
 import { ListVoiceConversationsSchema } from "./conversations/_services/list-voice-conversations.schema";
+import { listTickets } from "./tickets/_services/list-tickets";
+import { ListTicketsSchema } from "./tickets/_services/list-tickets.schema";
 import { getVideo } from "./videos/[videoId]/_services/get-video";
 import { GetVideoSchema } from "./videos/[videoId]/_services/get-video.schema";
 import { getVideoFeedbackExport } from "./videos/[videoId]/_services/get-video-feedback-export";
@@ -390,6 +392,7 @@ export const projectsRouter = router({
     list: protectedProcedure.input(ListFeedbackSchema).query(({ input, ctx }) =>
       listFeedback({
         projectId: input.projectId,
+        feedbackId: input.feedbackId,
         userId: ctx.session.user.id,
       }),
     ),
@@ -413,6 +416,11 @@ export const projectsRouter = router({
           sortOrder: input.sortOrder,
           userId: ctx.session.user.id,
         }),
+      ),
+    listTickets: protectedProcedure
+      .input(ListTicketsSchema)
+      .query(({ input, ctx }) =>
+        listTickets({ ...input, userId: ctx.session.user.id }),
       ),
     listSources: protectedProcedure
       .input(ListSourcesSchema)

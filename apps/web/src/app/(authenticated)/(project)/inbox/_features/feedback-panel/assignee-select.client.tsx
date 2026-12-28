@@ -1,18 +1,12 @@
 "use client";
 
 import { useFeedbackMutations } from "@/app/(authenticated)/(project)/inbox/_features/feedback-mutations/use-feedback-mutations";
+import { AssigneeOptions } from "./assignee-options.client";
 import { useOrgMembers } from "./use-org-members";
-import { resolveS3Url } from "@/utils/url/resolve-s3-url";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@workspace/ui/components/avatar";
 import { Button } from "@workspace/ui/components/button";
 import {
   Select,
   SelectContent,
-  SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
@@ -55,23 +49,7 @@ export function AssigneeSelect({ feedbackId, value }: AssigneeSelectProps) {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="unassigned">Unassigned</SelectItem>
-          {members.map((member) => (
-            <SelectItem key={member.id} value={member.id}>
-              <div className="flex items-center gap-2">
-                <Avatar className="size-5">
-                  <AvatarImage
-                    src={member.image ? resolveS3Url(member.image) : undefined}
-                    className="object-cover"
-                  />
-                  <AvatarFallback className="text-[10px]">
-                    {member.name?.charAt(0).toUpperCase() ?? "?"}
-                  </AvatarFallback>
-                </Avatar>
-                {member.name ?? "Unknown"}
-              </div>
-            </SelectItem>
-          ))}
+          <AssigneeOptions members={members} />
         </SelectContent>
       </Select>
     </div>

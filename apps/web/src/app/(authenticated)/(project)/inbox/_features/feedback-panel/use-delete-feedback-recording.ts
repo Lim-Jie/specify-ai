@@ -41,9 +41,9 @@ export function useDeleteFeedbackRecording({
         onDeleted();
         // The detail panel reads the Feedback from the list, so the row goes
         // at once rather than after the refetch.
-        queryClient.setQueryData(
-          listQueryKey,
-          (old: ListFeedbackOutput | undefined) =>
+        queryClient.setQueriesData<ListFeedbackOutput>(
+          { queryKey: listQueryKey },
+          (old) =>
             old?.map((f) => (f.id === feedbackId ? withoutRecording(f) : f)),
         );
         queryClient.removeQueries({
@@ -63,6 +63,11 @@ export function useDeleteFeedbackRecording({
               trpc.authenticated.projects.feedback.listArchived.queryKey({
                 projectId,
               }),
+          }),
+          queryClient.invalidateQueries({
+            queryKey: trpc.authenticated.projects.feedback.listTickets.queryKey(
+              { projectId },
+            ),
           }),
         ]);
       },
