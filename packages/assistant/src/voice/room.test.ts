@@ -101,6 +101,7 @@ async function join() {
     onAudioBlocked: vi.fn(),
     onTrack: vi.fn(),
     onAbsence: vi.fn(),
+    onConnection: vi.fn(),
     onClose: vi.fn(),
     outbox: [],
   });

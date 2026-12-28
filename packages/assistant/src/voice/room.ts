@@ -26,6 +26,7 @@ import type {
 } from "livekit-client";
 
 import type { TranscriptLine } from "../session-store.js";
+import type { RoomConnection } from "./connection-status.js";
 import type { createPageRpc } from "./page-rpc.js";
 
 export type VoiceState =
@@ -46,6 +47,7 @@ type RoomInput = {
   container: ShadowRoot;
   calls: ReturnType<typeof createPageRpc>;
   onState: (state: VoiceState) => void;
+  onConnection: (connection: RoomConnection) => void;
   /** Whether the Developer is at work for the assistant. */
   onDeveloper: (busy: boolean) => void;
   /** How long the assistant took for its last answer, told more than once. */
@@ -105,6 +107,7 @@ export async function joinRoom({
   container,
   calls,
   onState,
+  onConnection,
   onDeveloper,
   onAnswerTime,
   onLine,
@@ -159,6 +162,14 @@ export async function joinRoom({
     onAbsence(false);
     // Only now is its handler for typed messages in place.
     outbox.splice(0).forEach(send);
+  }
+
+  function reportConnection() {
+    onConnection({
+      state: room.state,
+      own: room.localParticipant.connectionQuality,
+      assistant: findAgent()?.connectionQuality ?? "unknown",
+    });
   }
 
   async function readTranscript(
@@ -285,6 +296,8 @@ export async function joinRoom({
     .on(RoomEvent.AudioPlaybackStatusChanged, () =>
       onAudioBlocked(!room.canPlaybackAudio),
     )
+    .on(RoomEvent.ConnectionStateChanged, reportConnection)
+    .on(RoomEvent.ConnectionQualityChanged, reportConnection)
     .on(RoomEvent.Reconnecting, () => {
       reconnecting = true;
       refreshState();
