@@ -2,7 +2,6 @@
 
 import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
 import { getFeedbackStatusLabel } from "@/app/_domains/feedback/_helpers/feedback-status-label";
-import { ActionButton } from "@workspace/ui/components/action-button";
 import { Button } from "@workspace/ui/components/button";
 import { Label } from "@workspace/ui/components/label";
 import {
@@ -21,7 +20,7 @@ import {
 
 type BulkStatusBarProps = {
   selectedCount: number;
-  isPending: boolean;
+  applyRef: React.Ref<HTMLButtonElement>;
   onApply: (status: BulkStatus) => void;
   onClear: () => void;
 };
@@ -29,7 +28,7 @@ type BulkStatusBarProps = {
 /** Stays in view while the list scrolls under it. */
 export function BulkStatusBar({
   selectedCount,
-  isPending,
+  applyRef,
   onApply,
   onClear,
 }: BulkStatusBarProps) {
@@ -49,7 +48,6 @@ export function BulkStatusBar({
         variant="ghost"
         size="sm"
         className="text-muted-foreground max-sm:ml-auto"
-        disabled={isPending}
         onClick={onClear}
       >
         Clear
@@ -64,7 +62,6 @@ export function BulkStatusBar({
         <Select
           value={status ?? ""}
           onValueChange={(value) => setStatus(BulkStatusEnum.parse(value))}
-          disabled={isPending}
         >
           <SelectTrigger
             id={statusId}
@@ -86,18 +83,17 @@ export function BulkStatusBar({
             })}
           </SelectContent>
         </Select>
-        <ActionButton
-          type="button"
+        <Button
+          ref={applyRef}
           size="sm"
           className="ml-auto"
           disabled={!status}
-          pending={isPending}
           onClick={() => {
             if (status) onApply(status);
           }}
         >
           Apply
-        </ActionButton>
+        </Button>
       </div>
     </div>
   );

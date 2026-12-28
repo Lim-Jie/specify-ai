@@ -29,6 +29,18 @@ export function planBulkStatusChange(
   };
 }
 
+/** Accounts for the selected comments the count leaves out. */
+export function getUnchangedNote({
+  status,
+  unchangedCount,
+}: BulkStatusChange): string | null {
+  if (unchangedCount === 0) return null;
+  const label = getFeedbackStatusLabel(status);
+  return unchangedCount === 1
+    ? `1 selected comment is already ${label} and stays as it is.`
+    : `${unchangedCount} selected comments are already ${label} and stay as they are.`;
+}
+
 /** For a change that would change nothing. */
 export function getNothingToChangeMessage({
   status,

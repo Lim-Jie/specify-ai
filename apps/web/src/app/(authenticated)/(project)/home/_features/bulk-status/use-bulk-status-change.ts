@@ -12,6 +12,8 @@ import {
 type UseBulkStatusChangeOptions = {
   projectId: string;
   onChanged: () => void;
+  /** After a change and after a failure. */
+  onSettled: () => void;
 };
 
 /**
@@ -22,6 +24,7 @@ type UseBulkStatusChangeOptions = {
 export function useBulkStatusChange({
   projectId,
   onChanged,
+  onSettled,
 }: UseBulkStatusChangeOptions) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -59,7 +62,10 @@ export function useBulkStatusChange({
         );
       },
       // After a failure too: the write may have landed and its answer not.
-      onSettled: () => void refreshFeedback(),
+      onSettled: () => {
+        onSettled();
+        void refreshFeedback();
+      },
     }),
   );
 

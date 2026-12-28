@@ -3,6 +3,7 @@ import {
   BulkStatusEnum,
   getBulkStatusNotice,
   getNothingToChangeMessage,
+  getUnchangedNote,
   planBulkStatusChange,
 } from "./bulk-status-change";
 
@@ -58,6 +59,28 @@ describe("planBulkStatusChange", () => {
     expect(getNothingToChangeMessage(change)).toBe(
       "The selected comment is already Rejected.",
     );
+  });
+});
+
+describe("getUnchangedNote", () => {
+  it("says how many selected comments the count leaves out", () => {
+    const change = { status: "approved" as const, feedbackIds: ["a"] };
+    expect(getUnchangedNote({ ...change, unchangedCount: 1 })).toBe(
+      "1 selected comment is already Approved and stays as it is.",
+    );
+    expect(getUnchangedNote({ ...change, unchangedCount: 4 })).toBe(
+      "4 selected comments are already Approved and stay as they are.",
+    );
+  });
+
+  it("says nothing when every selected comment changes", () => {
+    expect(
+      getUnchangedNote({
+        status: "approved",
+        feedbackIds: ["a"],
+        unchangedCount: 0,
+      }),
+    ).toBeNull();
   });
 });
 
