@@ -207,13 +207,13 @@ export function createPageTools({
           originalRequest: original_request,
         });
         if (!reply.ok) return failed("draft_comment", reply);
-        const { draftId, changes, isSpectating } = reply.data;
+        const { draftId, changes, isSpectating, hasScreenshot } = reply.data;
         const hasChanges = changes.length > 0;
         drafts.opened({ id: draftId, title, comment, hasChanges });
         return done(
           "draft_comment",
           `Drafted: ${title}\n${comment}`,
-          nextStep({ hasChanges, isSpectating }),
+          nextStep({ hasChanges, isSpectating, hasScreenshot }),
         );
       },
     ),
@@ -270,14 +270,24 @@ export function createPageTools({
   ];
 }
 
-function nextStep(draft: { hasChanges: boolean; isSpectating: boolean }) {
+function nextStep(draft: {
+  hasChanges: boolean;
+  isSpectating: boolean;
+  hasScreenshot: boolean;
+}) {
   if (!draft.hasChanges) {
     return "The draft is on the user's screen. Nothing is sent yet. Say the title back in one short sentence, ask whether to send it, and stop there.";
   }
+  const only = draft.hasScreenshot
+    ? "so they only have the picture on the draft"
+    : "so they can't see it yet";
   const seen = draft.isSpectating
     ? "Say in one short sentence what they see now"
-    : "They are not in the Spectator view, so they only have the picture on the draft. Say in one short sentence what you made and that AI view in the Menu shows it full screen";
-  return `The draft is on the user's screen with a picture. Nothing is sent yet. ${seen}, ask whether to change anything else or send it, and stop there.`;
+    : `They are not in the Spectator view, ${only}. Say in one short sentence what you made and that AI view in the Menu shows it full screen`;
+  const picture = draft.hasScreenshot
+    ? "with a picture"
+    : "without a picture, which could not be made. Tell them that in a few words: the comment goes without one";
+  return `The draft is on the user's screen ${picture}. Nothing is sent yet. ${seen}, ask whether to change anything else or send it, and stop there.`;
 }
 
 /** The tools of one Claude, whatever each of them takes. */

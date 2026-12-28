@@ -6,7 +6,7 @@ import {
 import type { SuggestedChange, TrialEdit } from "@workspace/voice-protocol";
 
 import { addedWith, readMovedFrom } from "./new-elements.js";
-import { applyEdit, backwards, standInStep } from "./trial-edits.js";
+import { applyEdit, backwards, standing, standInStep } from "./trial-edits.js";
 import type { Step } from "./trial-edits.js";
 
 /** The changes of one comment that is on the board. */
@@ -96,15 +96,14 @@ export function createSavedGroups() {
   function isCovered(group: Group) {
     const newer = groups.slice(groups.indexOf(group) + 1);
     const hidden = newer.flatMap((one) =>
-      one.steps.flatMap(({ kind, element }) =>
+      standing(one.steps).flatMap(({ kind, element }) =>
         kind === "hide" ? [element] : [],
       ),
     );
+    const own = standing(group.steps);
     return (
-      group.steps.length > 0 &&
-      group.steps.every(({ element }) =>
-        hidden.some((box) => box.contains(element)),
-      )
+      own.length > 0 &&
+      own.every(({ element }) => hidden.some((box) => box.contains(element)))
     );
   }
 
@@ -160,7 +159,7 @@ export function createSavedGroups() {
     },
     /** Whether the site has drawn something anew that was changed. */
     get isBroken() {
-      return steps().some(({ element }) => !element.isConnected);
+      return standing(steps()).some(({ element }) => !element.isConnected);
     },
     /** Whether the page may not be as the site had it once all is undone. */
     get isTorn() {

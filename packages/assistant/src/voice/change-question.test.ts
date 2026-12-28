@@ -69,6 +69,19 @@ describe("createChangeQuestion", () => {
     expect(row(".change-picture")?.hidden).toBe(true);
   });
 
+  it("says when no picture could be made, for this change only", async () => {
+    question.render(draft());
+    await vi.waitFor(() =>
+      expect(row(".change-note")?.textContent).toBe(
+        "No picture could be made.",
+      ),
+    );
+    const screenshot = Promise.resolve(new Blob(["picture"]));
+    question.render(draft({ subject: { ...subject(), screenshot } }));
+    await screenshot;
+    expect(row(".change-note")?.textContent).toBe("See the whole change");
+  });
+
   it("opens all of it on a press, as before and after", async () => {
     question.render(draft());
     row(".change-open")?.click();

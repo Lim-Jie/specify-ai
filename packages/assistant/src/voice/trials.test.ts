@@ -246,6 +246,264 @@ describe("createTrials", () => {
   });
 });
 
+describe("a change that is done over again", () => {
+  const card = (text: string) => `<div class="card">${text}</div>`;
+  let trials: ReturnType<typeof createTrials>;
+  let original: string;
+  type Edit = Parameters<typeof trials.try>[0][number];
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    showPage(PAGE);
+    original = html();
+    trials = createTrials();
+  });
+
+  const bare = () =>
+    html().replaceAll(' style=""', "").replaceAll("<!---->", "");
+  /** One call of the Developer, where a ref is a selector. */
+  const attempt = (...edits: Edit[]) => trials.try(edits, document, pick);
+  const addFirst = () =>
+    attempt({
+      kind: "add",
+      place: "after",
+      target: "#title",
+      html: card("First"),
+    });
+  const cards = () =>
+    [...document.querySelectorAll(".card")].map((one) => one.textContent);
+  const listed = () =>
+    trials.list(document).map(({ kind, after }) => `${kind} ${after}`);
+
+  it("has the last version in the place of the first, and only that", () => {
+    addFirst();
+    attempt({ kind: "replace", ref: ".card", html: card("Second") });
+    expect(cards()).toEqual(["Second"]);
+    expect(pick(".card").previousElementSibling).toBe(pick("#title"));
+    expect(listed()).toEqual([`add ${card("Second")}`]);
+
+    attempt({ kind: "replace", ref: ".card", html: card("Third") });
+    expect(cards()).toEqual(["Third"]);
+    expect(listed()).toEqual([`add ${card("Third")}`]);
+  });
+
+  it.each<[string, () => void]>([
+    [
+      "hidden and added beside in one call",
+      () =>
+        attempt(
+          { kind: "hide", ref: ".card" },
+          {
+            kind: "add",
+            place: "after",
+            target: ".card",
+            html: card("Second"),
+          },
+        ),
+    ],
+    [
+      "added beside and then hidden",
+      () =>
+        attempt(
+          {
+            kind: "add",
+            place: "before",
+            target: ".card",
+            html: card("Second"),
+          },
+          { kind: "hide", ref: ".card:last-of-type" },
+        ),
+    ],
+    [
+      "restyled out of sight, with the next one added in another call",
+      () => {
+        attempt({ kind: "style", ref: ".card", styles: { display: "none" } });
+        attempt({
+          kind: "add",
+          place: "after",
+          target: "#title",
+          html: card("Second"),
+        });
+      },
+    ],
+  ])("ends as one entry when the first is %s", (_how, redo) => {
+    const [first] = addFirst();
+    redo();
+    expect(first?.element.isConnected).toBe(false);
+    expect(cards()).toEqual(["Second"]);
+    expect(listed()).toEqual([`add ${card("Second")}`]);
+  });
+
+  it("goes back one version at a time, and then to the page as it was", () => {
+    addFirst();
+    attempt({ kind: "replace", ref: ".card", html: card("Second") });
+    attempt({ kind: "replace", ref: ".card", html: card("Third") });
+    trials.undo("last");
+    expect(cards()).toEqual(["Second"]);
+    trials.undo("last");
+    expect(cards()).toEqual(["First"]);
+    expect(listed()).toEqual([`add ${card("First")}`]);
+    trials.undo("last");
+    expect(html()).toBe(original);
+
+    addFirst();
+    attempt({ kind: "replace", ref: ".card", html: card("Second") });
+    trials.undo("all");
+    expect(html()).toBe(original);
+    expect(trials.list(document)).toEqual([]);
+  });
+
+  it("can be hidden altogether, and brought back", () => {
+    addFirst();
+    attempt({ kind: "hide", ref: ".card" });
+    expect(trials.list(document)).toEqual([]);
+    expect(trials.elements(document)).toEqual([]);
+    trials.undo("last");
+    expect(cards()).toEqual(["First"]);
+  });
+
+  it("takes what was done to the earlier version along", () => {
+    addFirst();
+    trials.pick(pick(".card"), "color", "red");
+    attempt(
+      { kind: "text", ref: ".card", text: "Changed" },
+      { kind: "add", place: "last_in", target: ".card", html: "<b>New</b>" },
+    );
+    attempt({ kind: "replace", ref: ".card", html: card("Second") });
+    expect(listed()).toEqual([`add ${card("Second")}`]);
+    trials.undo("last");
+    expect(pick(".card").textContent).toBe("ChangedNew");
+    expect((pick(".card") as HTMLElement).style.color).toBe("red");
+  });
+
+  it("changes a part of something new in place", () => {
+    attempt({
+      kind: "add",
+      place: "last_in",
+      target: "#many",
+      html: "<ol><li>One</li><li>Two</li></ol>",
+    });
+    attempt({ kind: "replace", ref: "ol li", html: "<li>Uno</li>" });
+    expect(listed()).toEqual(["add <ol><li>Uno</li><li>Two</li></ol>"]);
+    attempt({ kind: "hide", ref: "ol li:last-of-type" });
+    expect(listed()).toEqual(["add <ol><li>Uno</li></ol>"]);
+  });
+
+  it("gives an element of the site back when it was moved in there", () => {
+    addFirst();
+    attempt(
+      { kind: "move", ref: "#cart", place: "last_in", target: ".card" },
+      { kind: "style", ref: "#cart", styles: { width: "20px" } },
+    );
+    attempt({ kind: "replace", ref: ".card", html: card("Second") });
+    expect(pick("nav").lastElementChild).toBe(pick("#cart"));
+    expect(trials.list(document)).toMatchObject([
+      { kind: "style", selector: "#cart", property: "width" },
+      { kind: "add", after: card("Second") },
+    ]);
+    trials.undo("last");
+    expect(pick(".card").contains(pick("#cart"))).toBe(true);
+    trials.undo("all");
+    expect(bare()).toBe(original);
+  });
+
+  it("hides an element of the site, which the developers have to take out", () => {
+    attempt({ kind: "replace", ref: "#about", html: "<b>Story</b>" });
+    attempt({
+      kind: "replace",
+      ref: "nav b",
+      html: "<b>Us</b>",
+    });
+    expect(listed()).toEqual(["hide Hidden", "add <b>Us</b>"]);
+    expect(trials.list(document)[0]?.selector).toBe("#about");
+  });
+
+  it("leaves out what was done to an element that is hidden by now", () => {
+    attempt(
+      { kind: "style", ref: "#many", styles: { color: "red" } },
+      { kind: "add", place: "last_in", target: "#many", html: card("In it") },
+      { kind: "hide", ref: "#many p" },
+    );
+    attempt({ kind: "hide", ref: "#many" });
+    expect(listed()).toEqual(["hide Hidden"]);
+    trials.undo("last");
+    expect(listed()).toHaveLength(3);
+  });
+
+  it("does not list what is shown again as hidden", () => {
+    attempt({ kind: "hide", ref: "#many" });
+    attempt({ kind: "style", ref: "#many", styles: { display: "block" } });
+    expect(trials.list(document)).toEqual([]);
+    attempt({ kind: "style", ref: "#many", styles: { display: "flex" } });
+    expect(trials.list(document)).toMatchObject([
+      { kind: "style", before: "block", after: "flex" },
+    ]);
+  });
+
+  it("leaves the page alone when the new HTML is refused", () => {
+    addFirst();
+    const shown = html();
+    expect(() =>
+      attempt({
+        kind: "replace",
+        ref: ".card",
+        html: "<script>alert(1)</script>",
+      }),
+    ).toThrow("script can't be used");
+    expect(html()).toBe(shown);
+  });
+
+  it("cleans the new HTML as it cleans what is added", () => {
+    addFirst();
+    attempt({
+      kind: "replace",
+      ref: ".card",
+      html: `<p id="title" onclick="alert(1)" style="background: url(//x.test)">
+        <a href="javascript:alert(1)">Go</a><img src="x" onerror="alert(1)">
+        <script>alert(1)</script></p>`,
+    });
+    const added = pick("#title").nextElementSibling;
+    expect(added?.outerHTML.replace(/\s+/g, " ")).toBe(
+      '<p> <a href="#">Go</a> </p>',
+    );
+  });
+
+  it("refuses to change what the same call has taken out", () => {
+    addFirst();
+    const shown = html();
+    expect(() =>
+      attempt(
+        { kind: "hide", ref: ".card" },
+        { kind: "text", ref: ".card", text: "Late" },
+      ),
+    ).toThrow("was taken out");
+    expect(html()).toBe(shown);
+  });
+
+  it("is saved, and shown to others, as the final version alone", () => {
+    addFirst();
+    attempt({ kind: "replace", ref: ".card", html: card("Second") });
+    const changes = trials.list(document);
+    trials.keep("one");
+    expect(trials.saved.isBroken).toBe(false);
+    expect(trials.saved.seen).toEqual(["one"]);
+
+    trials.saved.show(document, []);
+    expect(bare()).toBe(original);
+    trials.saved.show(document, [{ id: "one", changes }]);
+    expect(cards()).toEqual(["Second"]);
+  });
+
+  it("is forgotten with the page it was on", () => {
+    addFirst();
+    attempt({ kind: "replace", ref: ".card", html: card("Second") });
+    const next = document.implementation.createHTMLDocument("");
+    expect(trials.list(next)).toEqual([]);
+    trials.undo("all");
+    expect(cards()).toEqual(["Second"]);
+  });
+});
+
 describe("the changes of the comments on the board", () => {
   let trials: ReturnType<typeof createTrials>;
   let original: string;
@@ -438,14 +696,14 @@ describe("the changes of the comments on the board", () => {
     trials.saved.show(document, [first, second]);
     trials.try([color("blue")], document, find);
     expect(trials.list(document)).toMatchObject([{ before: "#FF0000" }]);
-    const { version } = trials;
+    const { revision } = trials;
 
     expect(trials.saved.show(document, [second])).toBe(true);
     expect(trials.saved.seen).toEqual(["second"]);
     expect(trials.list(document)).toMatchObject([
       { before: "#0000EE", after: "#0000FF" },
     ]);
-    expect(trials.version).toBe(version);
+    expect(trials.revision).toBe(revision);
     trials.undo("all");
     trials.saved.show(document, []);
     expect(html()).toBe(original);

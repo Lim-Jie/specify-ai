@@ -5,25 +5,38 @@ import type {
 } from "@workspace/widget-core";
 import type { SuggestedChange } from "@workspace/voice-protocol";
 
-import { captureWholePage, cutBand, wholeHeight } from "./capture.js";
+import { drawWithFallback, encodePair } from "./capture.js";
 import type { Band } from "./capture.js";
-import { around, clearAreas, withParents } from "./clear-areas.js";
-import { findScroller } from "./scrolling.js";
+import { around } from "./clear-areas.js";
+import { frameFor, lower, readPlacement } from "./picture-frame.js";
+import type { Frame } from "./picture-frame.js";
+import { holdScroll } from "./scrolling.js";
 import type { Trials } from "./trials.js";
+import {
+  bringIntoPanels,
+  clipTo,
+  isOnWindow,
+  visibleBox,
+} from "./visible-part.js";
 
 /** The page as it is and as it could be, with what makes the difference. */
 export type Suggestion = {
   readonly changes: SuggestedChange[];
   /** The comments whose changes these were made on top of. */
   readonly madeOn: readonly string[];
-  /** The part of the page on both pictures, and how large that is. */
-  readonly band: Band;
+  /** The part of the page on both pictures, or null for the window. */
+  readonly band: Band | null;
   readonly size: PictureSize;
+  /** Null, both of them, when the change cannot be seen on a picture. */
   readonly before: Promise<Blob | null>;
   readonly after: Promise<Blob | null>;
   /** What stays clear on them, which holds all that is different. */
   readonly focus: Box | null;
+  /** Reads the page as it is on the picture before. */
+  readonly onBefore: <T>(read: () => T) => T;
 };
+
+type Pair = { before: Blob; after: Blob };
 
 type SuggestionsInput = {
   container: ShadowRoot;
@@ -31,152 +44,161 @@ type SuggestionsInput = {
   isPictureFocused: () => boolean;
 };
 
-const MARGIN = 24;
 const SETTLE_MS = 150;
 const LAZY_WAIT_MS = 2000;
-/** After this long the site may have changed its own page. */
-const STALE_AFTER_MS = 20_000;
 
 function wait(ms: number) {
   return new Promise<void>((resolve) => setTimeout(resolve, ms));
 }
 
-function boxInPage(element: Element): Box | null {
-  const view = element.ownerDocument.defaultView;
-  const box = element.getBoundingClientRect();
-  if (!view || !element.isConnected || box.width === 0 || box.height === 0) {
-    return null;
-  }
-  return {
-    left: box.left + view.scrollX,
-    top: box.top + view.scrollY,
-    width: box.width,
-    height: box.height,
-  };
-}
-
-/** What is on screen if that holds the box, else all the page it spans. */
-function bandFor(box: Box | null, page: Document): Band {
-  const view = page.defaultView ?? window;
-  const pageHeight = wholeHeight(page);
-  const height = Math.min(view.innerHeight, pageHeight);
-  const screen = Math.min(view.scrollY, pageHeight - height);
-  if (!box) return { top: screen, height };
-  const top = box.top - MARGIN;
-  const bottom = box.top + box.height + MARGIN;
-  if (top >= screen && bottom <= screen + height) {
-    return { top: screen, height };
-  }
-  const start = Math.max(0, Math.min(top, pageHeight - height));
-  return {
-    top: start,
-    height: Math.max(height, Math.min(bottom, pageHeight) - start),
-  };
-}
-
-/** A picture of the whole page needs what nobody has scrolled to yet. */
-async function loadLazyImages(page: Document) {
-  const lazy = [
+/** Images that are on the picture and that nobody has scrolled to yet. */
+function lazyImagesOn(page: Document, { band, size }: Frame) {
+  const scrollY = page.defaultView?.scrollY ?? 0;
+  return [
     ...page.querySelectorAll<HTMLImageElement>("img[loading=lazy]"),
-  ].filter((image) => !image.complete);
-  if (lazy.length === 0) return;
-  lazy.forEach((image) => (image.loading = "eager"));
+  ].filter((image) => {
+    const box = image.complete ? null : visibleBox(image);
+    const at = box && lower(box, band ? scrollY - band.top : 0);
+    return at && clipTo(at, { left: 0, top: 0, ...size });
+  });
+}
+
+async function load(images: readonly HTMLImageElement[]) {
+  if (images.length === 0) return;
+  images.forEach((image) => (image.loading = "eager"));
   await Promise.race([
-    Promise.all(lazy.map((image) => image.decode().catch(() => null))),
+    Promise.all(images.map((image) => image.decode().catch(() => null))),
     wait(LAZY_WAIT_MS),
   ]);
 }
 
-/**
- * Makes the two pictures of a suggestion. The one of the page as it is comes
- * first, before anything is tried on it.
- */
+/** Half way through, what fades in would be on neither picture. */
+function finishAnimations(elements: readonly Element[]) {
+  for (const element of elements) {
+    for (const animation of element.getAnimations({ subtree: true })) {
+      const end = animation.effect?.getComputedTiming().endTime;
+      const isFinite = typeof end === "number" && Number.isFinite(end);
+      if (isFinite && animation.playbackRate > 0) animation.finish();
+    }
+  }
+}
+
+function read<T>(pose: () => () => void, look: () => T) {
+  const undo = pose();
+  try {
+    return look();
+  } finally {
+    undo();
+  }
+}
+
+/** Makes the two pictures of a suggestion: the page without it and with it. */
 export function createSuggestions({
   container,
   trials,
   isPictureFocused,
 }: SuggestionsInput) {
-  let original: {
-    page: Document;
-    version: number;
-    at: number;
-    scrollTop: number;
-    picture: Promise<HTMLCanvasElement | null>;
-  } | null = null;
+  /** The last ones, which are drawn only once for what is on them. */
+  let last: { of: readonly unknown[]; pictures: Promise<Pair | null> } | null =
+    null;
 
-  function keepOriginal(page: Document) {
-    const { version } = trials;
-    if (original?.page !== page || original.version !== version) {
-      original = {
-        page,
-        version,
-        at: performance.now(),
-        scrollTop: findScroller(page).scrollTop,
-        picture: loadLazyImages(page).then(() =>
-          captureWholePage(page, container),
-        ),
-      };
-    }
-    return original.picture;
+  /**
+   * Finds how far the boxes around these elements have to be scrolled to show
+   * them, and answers how to scroll there. Where all of it is hidden, that is
+   * where it was.
+   */
+  function aim(changed: readonly Element[], subject: Element | null) {
+    const scrollBack = holdScroll(changed);
+    const left = changed.filter((one) => one.getClientRects().length > 0);
+    const bring = (elements: readonly Element[]) => {
+      bringIntoPanels(elements, subject);
+      return holdScroll(changed);
+    };
+    const place =
+      left.length > 0 ? bring(left) : trials.onBase(() => bring(changed));
+    scrollBack();
+    return place;
   }
 
   return {
-    /** Settles once the page may be changed. */
-    async prepare(page: Document) {
-      const isOld = performance.now() - (original?.at ?? 0) > STALE_AFTER_MS;
-      // What was scrolled to since may have been blank until then.
-      const isElsewhere = original?.scrollTop !== findScroller(page).scrollTop;
-      if ((isOld || isElsewhere) && trials.elements(page).length === 0) {
-        original = null;
-      }
-      await keepOriginal(page);
-    },
     /** Null when nothing is on show. `subject` is on the pictures too. */
     make(page: Document, subject: Element | null): Suggestion | null {
       const changes = trials.list(page);
       if (changes.length === 0) return null;
+      const { revision } = trials;
+      const view = page.defaultView ?? window;
       const changed = trials
         .elements(page)
         .flatMap(({ element }) => (element.isConnected ? [element] : []));
-      const seen = new Set(changed.flatMap(withParents));
-      const measure = () =>
-        new Map([...seen].map((element) => [element, boxInPage(element)]));
-      const { before, about } = trials.onBase(() => ({
-        before: measure(),
-        about: subject && boxInPage(subject),
-      }));
-      const after = measure();
-      const view = page.defaultView ?? window;
-      const areas = clearAreas(changed, {
-        boxesOf: (element) =>
-          [before.get(element), after.get(element)].flatMap((box) => box ?? []),
-        window: { width: view.innerWidth, height: view.innerHeight },
-      });
+      const place = aim(changed, subject);
+
+      function asAfter() {
+        const scrollBack = holdScroll(changed);
+        place();
+        finishAnimations(changed);
+        return scrollBack;
+      }
+
+      function asBefore() {
+        const putBack = trials.takeOff();
+        const scrollBack = asAfter();
+        return () => {
+          scrollBack();
+          putBack();
+          finishAnimations(changed);
+        };
+      }
+
+      const measure = () => readPlacement(changed, subject, view);
+      const frame = frameFor(
+        changed,
+        [read(asBefore, measure), read(asAfter, measure)],
+        { page, isFixed: changed.some(isOnWindow) },
+      );
+      const { band, size, areas } = frame;
       const focus = around(areas);
-      const shown = [focus, about].filter((box) => box !== null);
-      const band = bandFor(around(shown), page);
-      const width = view.innerWidth;
+      const madeOn = trials.saved.seen;
       const shade = isPictureFocused();
-      const cut = async (picture: Promise<HTMLCanvasElement | null>) => {
-        const canvas = await picture;
-        return canvas && cutBand(canvas, width, band, { areas, shade });
-      };
+
+      async function draw() {
+        if (!focus) return null;
+        await load(read(asAfter, () => lazyImagesOn(page, frame)));
+        // What was just put in may still be loading its font.
+        await wait(SETTLE_MS);
+        const poses = [asBefore, asAfter];
+        // Something else is tried by now, and gets pictures of its own.
+        const isOutdated = () => trials.revision !== revision;
+        const pictures = isOutdated()
+          ? null
+          : await drawWithFallback({ page, container, band, poses });
+        if (!pictures || isOutdated()) return null;
+        return encodePair(pictures, size.width, { areas, focus, shade });
+      }
+
+      const of = [
+        page,
+        revision,
+        shade,
+        JSON.stringify([changes, madeOn, frame]),
+      ];
+      if (!last?.of.every((one, index) => one === of[index])) {
+        const pictures = draw().catch((error: unknown) => {
+          console.warn("[specify] the pictures could not be made:", error);
+          return null;
+        });
+        last = { of, pictures };
+      }
+      const { pictures } = last;
       return {
         band,
-        size: { width, height: band.height },
+        size,
         changes,
-        madeOn: trials.saved.seen,
-        before: cut(keepOriginal(page)),
-        after: cut(
-          // What was just put in may still be loading its font.
-          wait(SETTLE_MS).then(() => captureWholePage(page, container)),
-        ),
-        focus: focus && { ...focus, top: focus.top - band.top },
+        madeOn,
+        before: pictures.then((pair) => pair?.before ?? null),
+        after: pictures.then((pair) => pair?.after ?? null),
+        focus,
+        onBefore: (look) => read(asBefore, look),
       };
-    },
-    /** Lets go of the picture, which is large. */
-    forget() {
-      original = null;
     },
   };
 }

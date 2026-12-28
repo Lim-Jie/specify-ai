@@ -208,11 +208,12 @@ export function createPageHandlers({
       }
       const draft = drafts.open(subject, { title, comment, requestType });
       // A slow picture still reaches the screen and the saved comment.
-      const ready = await Promise.race([subject.screenshot, wait(timeoutMs)]);
+      const isMade = subject.screenshot.then((picture) => picture !== null);
+      const isSlow = wait(timeoutMs).then(() => true);
       return {
         draftId: draft.id,
         element: subject.element,
-        hasScreenshot: ready !== null,
+        hasScreenshot: await Promise.race([isMade, isSlow]),
         changes: briefChanges(subject.suggestion?.changes ?? []),
         isSpectating: view.isSpectating,
       };
@@ -222,8 +223,6 @@ export function createPageHandlers({
       await view.ready;
       const element = find(ref);
       tryOut.requireBase();
-      // A part revealed on scroll is blank until it is in view, and so would
-      // be the picture before the change, which starts here.
       await bringIntoView(element);
       return tryOut.inspect(element);
     },
@@ -234,12 +233,12 @@ export function createPageHandlers({
       const target = first && ("target" in first ? first.target : first.ref);
       const element = target ? find(target) : null;
       tryOut.requireBase();
-      // It is seen to go there before it changes anything, and a part
-      // revealed on scroll is shown in the picture before the change.
+      // It is seen to go there before it changes anything, and a part that is
+      // revealed on scroll would be blank on the pictures.
       if (element) await bringIntoView(element);
-      await tryOut.prepare();
       const { subject, changes, added } = tryOut.try(edits, find);
       if (subject && subject !== element) await bringIntoView(subject);
+      tryOut.drawAhead();
       return { changes, added };
     },
 

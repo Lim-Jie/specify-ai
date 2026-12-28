@@ -167,6 +167,23 @@ describe("a change on show", () => {
     expect(await call("save_comment")).toContain("Sent.");
   });
 
+  it("goes without a picture when none could be made, and says so", async () => {
+    const draft = WITH_CHANGE["comment.draft"];
+    const { call } = setUp(
+      {
+        ...WITH_CHANGE,
+        "comment.draft": {
+          ...draft,
+          data: { ...draft.data, hasScreenshot: false },
+        },
+      },
+      SHOWN,
+    );
+    expect(await call("draft_comment", DRAFT)).toContain(
+      "the comment goes without one",
+    );
+  });
+
   it("tells how to see it when the Spectator view is closed", async () => {
     const draft = WITH_CHANGE["comment.draft"];
     const open = setUp(WITH_CHANGE, SHOWN);

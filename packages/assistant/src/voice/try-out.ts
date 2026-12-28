@@ -1,5 +1,5 @@
 import { redactPageUrl } from "@workspace/widget-core";
-import type { TrialEdit } from "@workspace/voice-protocol";
+import type { SuggestedChange, TrialEdit } from "@workspace/voice-protocol";
 
 import { briefChanges } from "./brief-changes.js";
 import { capturePage } from "./capture.js";
@@ -27,7 +27,7 @@ type TryOutInput = {
 /** A drag over the colours is one choice, and each picture takes a moment. */
 const PICK_PAUSE_MS = 500;
 
-type Tried = { element: Element; kind: TrialEdit["kind"] };
+type Tried = { element: Element; kind: SuggestedChange["kind"] };
 
 /** A whole list item was added or moved, for the sake of what is in it. */
 function subjectOf({ element, kind }: Tried) {
@@ -127,9 +127,9 @@ export function createTryOut({
   ): CommentSubject {
     const { page, info } = view;
     const suggestion = suggestions.make(page, element);
-    const selection = trials.onBase(() =>
-      readSelection(element, suggestion?.band),
-    );
+    const selection = suggestion
+      ? suggestion.onBefore(() => readSelection(element, suggestion.band))
+      : readSelection(element, null);
     return {
       selection,
       // The developers find the element on the site as it is.
@@ -205,14 +205,7 @@ export function createTryOut({
     requireBase,
     inspect(element: Element) {
       requireBase();
-      // By the time the Developer has an idea, the picture before it is made.
-      void suggestions.prepare(view.page);
       return inspectElement(element, refs);
-    },
-    /** Takes the picture of the page as it is. */
-    async prepare() {
-      requireBase();
-      await suggestions.prepare(view.page);
     },
     try(edits: readonly TrialEdit[], find: (ref: string) => Element) {
       settle();
@@ -223,17 +216,26 @@ export function createTryOut({
         ...done.filter(({ kind }) => kind !== "hide"),
         ...done,
       ];
-      const shown = first && subjectOf(first);
+      // What the assistant had added itself is gone when it hides that.
+      const shown = first?.element.isConnected ? subjectOf(first) : null;
       if (shown) highlight.showInView(shown, labelOf(shown));
       showBox(first?.kind === "hide" ? null : shown);
       revise();
       return {
-        subject: first?.element ?? null,
+        subject: first?.element.isConnected ? first.element : null,
         changes: briefChanges(trials.list(view.page)),
         added: done.flatMap(({ element, kind }) =>
           kind === "add" ? [summarize(element, refs)] : [],
         ),
       };
+    },
+    /**
+     * Begins on the pictures of what is on show, which take a moment, so that
+     * the draft has them at once.
+     */
+    drawAhead() {
+      if (drafts.current?.status === "open") return;
+      suggestions.make(view.page, firstChanged());
     },
     undo(which: "last" | "all") {
       settle();
@@ -252,7 +254,6 @@ export function createTryOut({
       pickTimer = undefined;
       if (feedbackId) spectator.keep(feedbackId);
       trials.undo("all");
-      suggestions.forget();
       showBox(null);
       rest();
     },

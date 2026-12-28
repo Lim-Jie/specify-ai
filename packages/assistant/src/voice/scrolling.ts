@@ -48,6 +48,64 @@ function offsetToCentre(start: number, length: number, size: number) {
   return length > size ? start : start + length / 2 - size / 2;
 }
 
+type Sides = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
+
+/**
+ * Scrolls a box, if it can be, until it shows all of this or the start of it.
+ * The sides are those of something in it, as they are in the window.
+ */
+export function bringIntoBox(box: Element, at: Sides) {
+  const view = box.ownerDocument.defaultView;
+  if (!view) return;
+  const { overflowX, overflowY } = view.getComputedStyle(box);
+  const area = box.getBoundingClientRect();
+  if (
+    /auto|scroll/.test(overflowY) &&
+    (at.top < area.top || at.bottom > area.bottom)
+  ) {
+    const top = offsetToCentre(
+      at.top - area.top,
+      at.bottom - at.top,
+      box.clientHeight,
+    );
+    box.scrollBy({ top, behavior: "instant" });
+  }
+  if (
+    /auto|scroll/.test(overflowX) &&
+    (at.left < area.left || at.right > area.right)
+  ) {
+    const left = offsetToCentre(
+      at.left - area.left,
+      at.right - at.left,
+      box.clientWidth,
+    );
+    box.scrollBy({ left, behavior: "instant" });
+  }
+}
+
+/**
+ * Remembers how far all that is around these elements is scrolled. A box gives
+ * up some of that as soon as there is less in it, and would stay there.
+ */
+export function holdScroll(elements: readonly Element[]) {
+  const places = new Map<Element, ScrollToOptions>();
+  for (const element of elements) {
+    let box: Element | null = element;
+    for (; box && !places.has(box); box = box.parentElement) {
+      const { scrollTop: top, scrollLeft: left } = box;
+      places.set(box, { top, left, behavior: "instant" });
+    }
+  }
+  return () => {
+    for (const [box, place] of places) {
+      if (box.scrollTop === place.top && box.scrollLeft === place.left) {
+        continue;
+      }
+      box.scrollTo(place);
+    }
+  };
+}
+
 /**
  * Centres the element in the top `room` of its window, which nothing covers,
  * unless it is well in there already.
@@ -66,29 +124,7 @@ export function bringToCentre(element: Element, room = Infinity) {
     box && box !== root && box !== page.body;
     box = box.parentElement
   ) {
-    const { overflowX, overflowY } = view.getComputedStyle(box);
-    const area = box.getBoundingClientRect();
-    const at = element.getBoundingClientRect();
-    if (
-      /auto|scroll/.test(overflowY) &&
-      (at.top < area.top || at.bottom > area.bottom)
-    ) {
-      box.scrollTop += offsetToCentre(
-        at.top - area.top,
-        at.height,
-        box.clientHeight,
-      );
-    }
-    if (
-      /auto|scroll/.test(overflowX) &&
-      (at.left < area.left || at.right > area.right)
-    ) {
-      box.scrollLeft += offsetToCentre(
-        at.left - area.left,
-        at.width,
-        box.clientWidth,
-      );
-    }
+    bringIntoBox(box, element.getBoundingClientRect());
   }
 
   const { top, bottom, height: length } = element.getBoundingClientRect();
