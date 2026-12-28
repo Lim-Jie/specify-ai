@@ -1,5 +1,6 @@
 "use client";
 
+import type { GetProjectUsageOutput } from "@/app/(authenticated)/(project)/home/_services/get-project-usage";
 import { BillingPeriodSelect } from "@/app/_domains/voice/usage/billing-period-select.client";
 import { ModelUsageTable } from "@/app/_domains/voice/usage/model-usage-table";
 import { useBillingPeriod } from "@/app/_domains/voice/usage/use-billing-period";
@@ -16,7 +17,6 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import type { GetProjectUsageOutput } from "../_services/get-project-usage";
 import { TokensPerDayChart } from "./tokens-per-day-chart.client";
 
 type ProjectUsageCardProps = {

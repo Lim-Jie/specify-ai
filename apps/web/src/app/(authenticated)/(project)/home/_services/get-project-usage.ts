@@ -10,8 +10,8 @@ import { prisma } from "@workspace/db";
 import type { GetProjectUsageInput } from "./get-project-usage.schema";
 
 /**
- * What the assistant used in a billing month for everyone in a Project, in all
- * and per day.
+ * What the assistant used in a billing month, or in the last days, for everyone
+ * in a Project, in all and per day.
  */
 export async function getProjectUsage(
   {
