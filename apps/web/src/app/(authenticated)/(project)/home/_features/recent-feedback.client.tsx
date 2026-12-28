@@ -19,7 +19,6 @@ import { Search } from "lucide-react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { useRef, useState } from "react";
 import { FeedbackDetailPanel } from "../../inbox/_features/feedback-panel/feedback-detail-panel.client";
-import { ColumnSelectCheckbox } from "../../inbox/_features/kanban/column-select-checkbox.client";
 import type { ListFeedbackOutput } from "../../inbox/_services/list-feedback";
 import {
   COMMENT_FILTERS,
@@ -30,10 +29,11 @@ import {
 import {
   type CommentListState,
   getShownComments,
-  toggleAllComments,
+  selectCommentsByStatus,
   toggleComment,
   unselectHidden,
 } from "../_helpers/comment-list-state";
+import { SelectAllPopover } from "./bulk-status/select-all-popover.client";
 import { SelectedComments } from "./bulk-status/selected-comments.client";
 import { FeedbackStatusFilter } from "./feedback-status-filter.client";
 
@@ -117,7 +117,6 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
   const matching = statuses
     ? found.filter((item) => statuses.includes(item.status))
     : found;
-  const matchingIds = matching.map((item) => item.id);
   const shown = getShownComments(matching, list.isExpanded);
 
   // Set while rendering, so no frame shows a selection with hidden rows in it.
@@ -168,17 +167,14 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
         projectId={projectId}
         selected={shown.filter((item) => selectedIds.has(item.id))}
         selectAll={
-          <label className="flex h-8 items-center gap-2 px-2 text-sm">
-            <ColumnSelectCheckbox
-              columnTitle="comments"
-              itemIds={matchingIds}
-              selectedIds={selectedIds}
-              onToggle={() =>
-                setList((current) => toggleAllComments(current, matchingIds))
-              }
-            />
-            Select all
-          </label>
+          <SelectAllPopover
+            matching={matching}
+            onSelect={(chosen) =>
+              setList((current) =>
+                selectCommentsByStatus(current, matching, chosen),
+              )
+            }
+          />
         }
         onClear={() =>
           setList((current) => ({ ...current, selectedIds: new Set() }))

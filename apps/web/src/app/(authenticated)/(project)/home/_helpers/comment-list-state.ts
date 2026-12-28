@@ -35,15 +35,20 @@ export function toggleComment(
 }
 
 /**
- * Selects every comment that matches, and opens the full list so all of them
- * are on screen. Unselects them when all were selected.
+ * Selects only the matching comments that have one of `statuses`. Opens the
+ * full list when some are behind "Show all", so all of them are on screen.
  */
-export function toggleAllComments(
+export function selectCommentsByStatus(
   state: CommentListState,
-  matchingIds: string[],
+  matching: { id: string; status: string }[],
+  statuses: string[],
 ): CommentListState {
-  if (matchingIds.every((id) => state.selectedIds.has(id))) {
-    return { ...state, selectedIds: new Set() };
-  }
-  return { isExpanded: true, selectedIds: new Set(matchingIds) };
+  return {
+    isExpanded: state.isExpanded || matching.length > SHOWN_AT_FIRST,
+    selectedIds: new Set(
+      matching
+        .filter((item) => statuses.includes(item.status))
+        .map((item) => item.id),
+    ),
+  };
 }
