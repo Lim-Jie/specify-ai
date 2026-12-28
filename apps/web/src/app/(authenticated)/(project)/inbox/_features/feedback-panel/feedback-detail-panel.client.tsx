@@ -146,7 +146,7 @@ function FeedbackSheet({
         />
 
         {/* On a wide screen the comment box sits under the Feedback, and the
-            properties and Activity fill the column beside them. */}
+            properties, Timeline and Activity fill the column beside them. */}
         <Tabs
           value={tab}
           onValueChange={showTab}
@@ -174,6 +174,8 @@ function FeedbackSheet({
               feedback={feedback}
               projectId={projectId}
               textForm={textForm}
+              isLargeScreen={isLargeScreen}
+              onViewConversation={() => showTab("conversation")}
               isPlayerOpen={isPlayerOpen}
               onPlayerOpenChange={(next) => void setIsPlayerOpen(next || null)}
             />
@@ -193,10 +195,8 @@ function FeedbackSheet({
 
           <FeedbackPropertiesRail
             feedback={feedback}
-            sections={sections}
             projectId={projectId}
             isLargeScreen={isLargeScreen}
-            onViewConversation={() => showTab("conversation")}
           />
 
           <div

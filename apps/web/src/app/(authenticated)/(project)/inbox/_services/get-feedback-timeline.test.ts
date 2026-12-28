@@ -77,19 +77,37 @@ function fakeDb(member: { id: string } | null) {
     })
     .mockResolvedValueOnce(timelineRow);
   return {
-    feedback: { findUnique },
+    feedback: {
+      findUnique,
+      findUniqueOrThrow: vi.fn().mockResolvedValue({ status: "in_progress" }),
+    },
     member: { findFirst: vi.fn().mockResolvedValue(member) },
   } as unknown as FakeDb;
 }
 
 describe("getFeedbackTimeline", () => {
-  it("refuses a caller who is not a member of the organization", async () => {
+  it("refuses a caller who is not a member of the organization, before reading any history", async () => {
+    const db = fakeDb(null);
+
     await expect(
-      getFeedbackTimeline(
-        { feedbackId: "feedback_1", userId: "user_1" },
-        fakeDb(null),
-      ),
+      getFeedbackTimeline({ feedbackId: "feedback_1", userId: "user_1" }, db),
     ).rejects.toThrow(new ForbiddenError("Access denied."));
+
+    expect(db.feedback.findUnique).toHaveBeenCalledTimes(1);
+    expect(db.feedback.findUniqueOrThrow).not.toHaveBeenCalled();
+  });
+
+  it("lists the Statuses with their times alone: no id and no name", async () => {
+    const { statusHistory } = await getFeedbackTimeline(
+      { feedbackId: "feedback_1", userId: "user_1" },
+      fakeDb({ id: "member_1" }),
+    );
+
+    expect(statusHistory).toEqual([
+      { status: "new", enteredAt: at(0) },
+      { status: "approved", enteredAt: at(10) },
+      { status: "in_progress", enteredAt: at(30) },
+    ]);
   });
 
   it("orders creation, Status changes, edits and comments, keeping a deleted comment's place", async () => {

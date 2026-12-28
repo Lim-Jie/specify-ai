@@ -9,6 +9,8 @@ import { FeedbackTitleText } from "../../_components/feedback-title-text";
 import { hasLinkedIssues } from "../../_helpers/has-linked-issues";
 import { getSelectionFrame } from "../../_helpers/selection-frame";
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
+import { CopyFeedbackMarkdown } from "./copy-feedback-markdown.client";
+import { FeedbackSourceLine } from "./feedback-source-line.client";
 import { FeedbackTextForm } from "./feedback-text-form.client";
 import { RecordingPlayer } from "./recording-player.client";
 import { RecordingRow } from "./recording-row.client";
@@ -47,6 +49,8 @@ type FeedbackOverviewProps = {
   feedback: FeedbackItem;
   projectId: string;
   textForm: FeedbackTextFormState;
+  isLargeScreen: boolean;
+  onViewConversation: () => void;
   isPlayerOpen: boolean;
   onPlayerOpenChange: (open: boolean) => void;
 };
@@ -56,14 +60,31 @@ export function FeedbackOverview({
   feedback,
   projectId,
   textForm,
+  isLargeScreen,
+  onViewConversation,
   isPlayerOpen,
   onPlayerOpenChange,
 }: FeedbackOverviewProps) {
+  const heading = (
+    // The button is taller than the key: the margins give back that height, and
+    // keep it clear of the tabs above.
+    <div className="flex items-center justify-between gap-3 lg:-mt-1 lg:-mb-2">
+      <TicketId ticketId={feedback.ticketId} />
+      {isLargeScreen && (
+        <CopyFeedbackMarkdown
+          projectId={projectId}
+          feedbackId={feedback.id}
+          isIconOnly
+        />
+      )}
+    </div>
+  );
+
   return (
     <>
       {textForm.isEditing ? (
         <div className="flex flex-col gap-3">
-          <TicketId ticketId={feedback.ticketId} />
+          {heading}
           <FeedbackTextForm
             textForm={textForm}
             hasLinkedIssues={hasLinkedIssues(feedback)}
@@ -71,7 +92,7 @@ export function FeedbackOverview({
         </div>
       ) : (
         <div className="flex flex-col gap-2 pr-8 lg:pr-0">
-          <TicketId ticketId={feedback.ticketId} />
+          {heading}
           <FeedbackTitleText
             className="text-lg leading-snug font-semibold break-words whitespace-pre-wrap"
             descriptionClassName="text-sm break-words whitespace-pre-wrap"
@@ -79,6 +100,13 @@ export function FeedbackOverview({
             source={feedback.titleSource}
           />
         </div>
+      )}
+
+      {isLargeScreen && (
+        <FeedbackSourceLine
+          feedback={feedback}
+          onViewConversation={onViewConversation}
+        />
       )}
 
       {feedback.suggestedChanges && (
