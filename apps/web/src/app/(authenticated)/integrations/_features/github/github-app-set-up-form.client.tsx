@@ -18,6 +18,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@workspace/ui/components/form";
+import { GithubIcon } from "@workspace/ui/components/icons/github-icon";
 import { Input } from "@workspace/ui/components/input";
 import { useForm } from "react-hook-form";
 import {
@@ -85,7 +86,10 @@ export function GitHubAppSetUpForm({
             {describeDisconnection(connectedOrganizations)}
           </p>
         )}
-        <ActionButton pending={createManifest.isPending} className="self-start">
+        <ActionButton pending={createManifest.isPending}>
+          {!createManifest.isPending && (
+            <GithubIcon aria-hidden className="size-4" />
+          )}
           Create GitHub App
         </ActionButton>
       </form>
