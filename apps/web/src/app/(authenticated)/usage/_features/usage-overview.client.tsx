@@ -97,7 +97,7 @@ type UsageSectionProps = {
 function UsageSection({ title, children }: UsageSectionProps) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-sm font-medium">{title}</h2>
+      <h3 className="text-sm font-medium">{title}</h3>
       {children}
     </section>
   );

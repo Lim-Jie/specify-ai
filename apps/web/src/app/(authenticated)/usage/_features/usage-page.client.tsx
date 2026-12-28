@@ -18,35 +18,52 @@ import {
 import type { GetUsageLimitsOutput } from "../_services/get-usage-limits";
 import type { GetUsageSettingsOutput } from "../_services/get-usage-settings";
 import { BillingSettingsDialog } from "./billing-settings/billing-settings-dialog.client";
+import { ProjectUsageSection } from "./project-usage/project-usage-section.client";
 import { UsageError } from "./usage-error";
+import { UsageHeading } from "./usage-heading";
 import { LimitReachedAlert } from "./usage-limits/limit-reached-alert";
 import { UsageLimitsDialog } from "./usage-limits/usage-limits-dialog.client";
 import { UsageOverview } from "./usage-overview.client";
 import { UsageSkeleton } from "./usage-skeleton";
 
-/** The active Organization's AI usage for a billing month, and its limits. */
+/**
+ * The AI usage of the active Project, then that of its whole Organization for a
+ * billing month, with the limits.
+ */
 export function UsagePage() {
   const { data: organization } = useActiveOrganization();
   const settingsQuery = useUsageSettings();
 
   return (
     <DashboardPageContent breadcrumbs={[{ label: "Usage" }]}>
-      {matchQueryStatus(settingsQuery, {
-        Loading: <UsageSkeleton />,
-        Errored: (error) => <UsageError error={error} />,
-        Empty: <UsageSkeleton />,
-        Success: ({ data: settings }) =>
-          organization ? (
-            <Usage
-              // Another Organization has billing months of its own.
-              key={organization.id}
-              organizationId={organization.id}
-              settings={settings}
-            />
-          ) : (
-            <UsageSkeleton />
-          ),
-      })}
+      <div className="flex flex-col gap-10">
+        <ProjectUsageSection />
+        <section
+          aria-label="Organization usage"
+          className="flex flex-col gap-6 border-t pt-8"
+        >
+          <UsageHeading
+            name={organization?.name}
+            description="All projects in the organization."
+          />
+          {matchQueryStatus(settingsQuery, {
+            Loading: <UsageSkeleton />,
+            Errored: (error) => <UsageError error={error} />,
+            Empty: <UsageSkeleton />,
+            Success: ({ data: settings }) =>
+              organization ? (
+                <Usage
+                  // Another Organization has billing months of its own.
+                  key={organization.id}
+                  organizationId={organization.id}
+                  settings={settings}
+                />
+              ) : (
+                <UsageSkeleton />
+              ),
+          })}
+        </section>
+      </div>
     </DashboardPageContent>
   );
 }

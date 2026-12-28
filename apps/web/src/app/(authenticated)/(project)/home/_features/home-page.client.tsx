@@ -12,9 +12,8 @@ import {
 } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { FolderOpen } from "lucide-react";
-import { FeedbackStatusCard } from "./feedback-status-card.client";
-import { ProjectUsageCard } from "./project-usage-card.client";
 import { RecentFeedback } from "./recent-feedback.client";
+import { RecentUsageCard } from "./recent-usage-card.client";
 import { ReviewerActivityList } from "./reviewer-activity-list.client";
 
 export function HomePage() {
@@ -41,16 +40,15 @@ export function HomePage() {
   return (
     <DashboardPageContent breadcrumbs={[{ label: "Home" }]}>
       <DashboardSideLayout
-        // Another Project starts at its own current month.
+        // Nothing of one Project stays on screen for another.
         key={activeProject.id}
         side={
           <div className="flex flex-col gap-6">
-            <FeedbackStatusCard projectId={activeProject.id} />
+            <RecentUsageCard projectId={activeProject.id} />
             <ReviewerActivityList projectId={activeProject.id} />
           </div>
         }
       >
-        <ProjectUsageCard projectId={activeProject.id} />
         <RecentFeedback projectId={activeProject.id} />
       </DashboardSideLayout>
     </DashboardPageContent>
