@@ -102,7 +102,7 @@ export function ClaudeSubscriptionConnection({
         <Fix action={checkAgain}>
           Set it up with the{" "}
           <Link
-            href="/developers/local"
+            href="/settings/developers/local"
             className="underline underline-offset-4 hover:text-foreground"
           >
             Local guide

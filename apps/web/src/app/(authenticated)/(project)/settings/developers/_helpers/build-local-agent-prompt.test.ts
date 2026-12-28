@@ -29,7 +29,7 @@ describe("buildLocalAgentPrompt", () => {
 
     it("sends the reader to the dashboard for a project of the site's own", () => {
       expect(prompt).toContain(
-        'open http://localhost:3100/developers/local, click Create project under "Create a project or pick one"',
+        'open http://localhost:3100/settings/developers/local, click Create project under "Create a project or pick one"',
       );
     });
 

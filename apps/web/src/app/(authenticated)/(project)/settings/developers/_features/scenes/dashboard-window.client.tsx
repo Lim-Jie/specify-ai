@@ -4,7 +4,6 @@ import { cn } from "@workspace/ui/lib/utils";
 import {
   ChevronRight,
   ChevronsUpDown,
-  CodeXml,
   House,
   MessagesSquare,
   PanelLeft,
@@ -19,7 +18,6 @@ const PAGES = [
   { label: "Users", path: "/users", icon: Users },
   { label: "Videos", path: "/videos", icon: SquarePlay },
   { label: "Conversations", path: "/conversations", icon: MessagesSquare },
-  { label: "Developer docs", path: "/developers", icon: CodeXml },
   { label: "Settings", path: "/settings", icon: Settings2 },
 ] as const;
 

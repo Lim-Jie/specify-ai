@@ -24,12 +24,6 @@ import { CloudGuide } from "./cloud-guide.client";
 import { LocalGuide } from "./local-guide.client";
 import { SelfHostedGuide } from "./self-hosted-guide.client";
 
-const HOSTING_LABELS: Record<Hosting, string> = {
-  cloud: "Cloud",
-  "self-hosted": "Self-hosted",
-  local: "Local",
-};
-
 type DeveloperDocsPageProps = {
   /** Who runs the dashboard the guide is about. */
   hosting: Hosting;
@@ -67,8 +61,8 @@ export function DeveloperDocsPage({
   return (
     <DashboardPageContent
       breadcrumbs={[
+        { label: "Settings", link: "/settings" },
         { label: "Developer docs" },
-        { label: HOSTING_LABELS[hosting] },
       ]}
     >
       <ProjectGuide
