@@ -19,12 +19,20 @@ import { Label } from "@workspace/ui/components/label";
 import { Check, Copy, Plus } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
+import type { CreateAgentTokenInput } from "../../_services/create-agent-token.schema";
 
 const AVAILABLE_SCOPES = [
   { value: "feedbacks:read", label: "Read feedbacks" },
   { value: "feedbacks:update_status", label: "Update feedback status" },
   { value: "feedbacks:create", label: "Create feedbacks" },
+  { value: "feedbacks:link", label: "Link feedback to GitHub" },
 ] as const;
+
+const DEFAULT_SCOPES = [
+  "feedbacks:read",
+  "feedbacks:update_status",
+  "feedbacks:link",
+];
 
 export function CreateAgentTokenDialog() {
   const trpc = useTRPC();
@@ -33,10 +41,7 @@ export function CreateAgentTokenDialog() {
 
   const [open, setOpen] = React.useState(false);
   const [name, setName] = React.useState("");
-  const [scopes, setScopes] = React.useState<string[]>([
-    "feedbacks:read",
-    "feedbacks:update_status",
-  ]);
+  const [scopes, setScopes] = React.useState<string[]>(DEFAULT_SCOPES);
   const [rawToken, setRawToken] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
 
@@ -56,11 +61,7 @@ export function CreateAgentTokenDialog() {
     createToken.mutate({
       organizationId: activeOrg.id,
       name: name.trim(),
-      scopes: scopes as (
-        | "feedbacks:read"
-        | "feedbacks:update_status"
-        | "feedbacks:create"
-      )[],
+      scopes: scopes as CreateAgentTokenInput["scopes"],
     });
   };
 
@@ -87,7 +88,7 @@ export function CreateAgentTokenDialog() {
         });
       }
       setName("");
-      setScopes(["feedbacks:read", "feedbacks:update_status"]);
+      setScopes(DEFAULT_SCOPES);
       setRawToken(null);
       setCopied(false);
     }

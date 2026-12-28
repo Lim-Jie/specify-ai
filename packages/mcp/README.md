@@ -53,6 +53,7 @@ After configuring, ask your agent:
 - "Get all open feedback and fix them"
 - "Show me everything about feedback abc123"
 - "Mark feedback abc123 as resolved"
+- "Open a pull request for ACM-12 and link it"
 
 Or set up a scheduled task to fetch and fix feedback automatically.
 
@@ -128,6 +129,19 @@ Update the status of a feedback item. `approved`, `partially_approved`, and `rej
 | `feedback_id` | string | Yes      | The feedback ID, or its ticket ID such as `ACM-12`                                          |
 | `status`      | string | Yes      | `new`, `approved`, `partially_approved`, `rejected`, `in_progress`, `resolved`, or `closed` |
 
+### `link_feedback`
+
+Link a feedback item to the GitHub issue or pull request that tracks or fixes it. The team opens it from the GitHub icon on the comment, whatever its status.
+
+| Parameter     | Type   | Required | Description                                                                             |
+| ------------- | ------ | -------- | --------------------------------------------------------------------------------------- |
+| `feedback_id` | string | Yes      | The feedback ID, or its ticket ID such as `ACM-12`                                      |
+| `url`         | string | Yes      | The issue or pull request, such as `https://github.com/acme/web/pull/12`. Nothing else. |
+
+An item holds up to 20 links, and linking the same one again changes nothing. The token needs the **Link feedback to GitHub** permission: tokens created before it existed do not have it, so create a new one.
+
+The tool calls `POST /api/v1/agent/feedbacks/<feedback_id>/links` with the body `{ "url": "..." }`, which a script can call with the same token.
+
 ### `create_feedbacks`
 
 Create one or many feedback items. Designed for migrating from BugHerd, Marker.io, Userback, Usersnap, and similar tools — feed the agent a CSV or JSON export and it will populate Specify. The batch is atomic, and integrations (e.g. GitHub issue creation) are intentionally skipped so an import does not fan out into hundreds of issues.
@@ -169,7 +183,7 @@ Each feedback item:
 
 ## Security
 
-- The API token is scoped to your organization. Each capability (read, update status, create) is a separate permission you grant when creating the token — leave any unchecked to lock the agent out of that operation.
+- The API token is scoped to your organization. Each capability (read, update status, link, create) is a separate permission you grant when creating the token — leave any unchecked to lock the agent out of that operation.
 - No delete or admin operations are available.
 - Tokens can be revoked instantly from the dashboard.
 - All API calls are rate-limited, and bulk creates are capped at 100 items per call and stop at your plan's feedback limit.

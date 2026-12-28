@@ -72,6 +72,7 @@ export function FeedbackPropertiesRail({
         linearIssueLink={feedback.linearIssueLink}
         jiraIssueLink={feedback.jiraIssueLink}
         trelloIssueLink={feedback.trelloIssueLink}
+        links={feedback.links}
       />
 
       <div className="h-px bg-border" />

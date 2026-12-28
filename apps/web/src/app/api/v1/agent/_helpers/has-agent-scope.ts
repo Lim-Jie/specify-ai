@@ -1,7 +1,8 @@
 export type AgentScope =
   | "feedbacks:read"
   | "feedbacks:update_status"
-  | "feedbacks:create";
+  | "feedbacks:create"
+  | "feedbacks:link";
 
 export function hasAgentScope(
   tokenScopes: string[],
