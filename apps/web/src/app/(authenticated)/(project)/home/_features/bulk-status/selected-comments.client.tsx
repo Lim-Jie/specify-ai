@@ -1,10 +1,10 @@
 "use client";
 
+import type { VisibleFeedbackStatus } from "@/app/_domains/feedback/_types/feedback-status";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import type { ListFeedbackOutput } from "../../../inbox/_services/list-feedback";
 import {
-  type BulkStatus,
   type BulkStatusChange,
   formatCommentCount,
   getNothingToChangeMessage,
@@ -45,7 +45,7 @@ export function SelectedComments({
     returnFocusRef.current?.focus({ preventScroll: true });
   }
 
-  function handleApply(status: BulkStatus) {
+  function handleApply(status: VisibleFeedbackStatus) {
     const next = planBulkStatusChange(selected, status);
     if (next.feedbackIds.length === 0) {
       toast.info(getNothingToChangeMessage(next));

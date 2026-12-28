@@ -1,27 +1,29 @@
 "use client";
 
-import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
-import { getFeedbackStatusLabel } from "@/app/_domains/feedback/_helpers/feedback-status-label";
+import { VisibleFeedbackStatusEnum } from "@/app/_domains/feedback";
+import {
+  FeedbackPhaseName,
+  FeedbackStatusName,
+} from "@/app/_domains/feedback/_components/feedback-status-name";
+import { PHASE_GROUPS } from "@/app/_domains/feedback/_helpers/feedback-phase";
+import type { VisibleFeedbackStatus } from "@/app/_domains/feedback/_types/feedback-status";
 import { Button } from "@workspace/ui/components/button";
 import { Label } from "@workspace/ui/components/label";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
-import { cn } from "@workspace/ui/lib/utils";
 import { useId, useState } from "react";
-import {
-  type BulkStatus,
-  BulkStatusEnum,
-} from "../../_helpers/bulk-status-change";
 
 type BulkStatusBarProps = {
   selectedCount: number;
   applyRef: React.Ref<HTMLButtonElement>;
-  onApply: (status: BulkStatus) => void;
+  onApply: (status: VisibleFeedbackStatus) => void;
   onClear: () => void;
 };
 
@@ -32,7 +34,7 @@ export function BulkStatusBar({
   onApply,
   onClear,
 }: BulkStatusBarProps) {
-  const [status, setStatus] = useState<BulkStatus | null>(null);
+  const [status, setStatus] = useState<VisibleFeedbackStatus | null>(null);
   const statusId = useId();
 
   return (
@@ -61,7 +63,9 @@ export function BulkStatusBar({
         </Label>
         <Select
           value={status ?? ""}
-          onValueChange={(value) => setStatus(BulkStatusEnum.parse(value))}
+          onValueChange={(value) =>
+            setStatus(VisibleFeedbackStatusEnum.parse(value))
+          }
         >
           <SelectTrigger
             id={statusId}
@@ -71,14 +75,25 @@ export function BulkStatusBar({
             <SelectValue placeholder="Choose a status" />
           </SelectTrigger>
           <SelectContent position="popper" align="start">
-            {BulkStatusEnum.options.map((option) => {
-              const { icon: StatusIcon, iconClassName } =
-                getFeedbackStatusAppearance(option);
-              return (
-                <SelectItem key={option} value={option}>
-                  <StatusIcon className={cn("size-3.5", iconClassName)} />
-                  {getFeedbackStatusLabel(option)}
+            {PHASE_GROUPS.map(({ phase, statuses, isDivided }) => {
+              const items = statuses.map((option) => (
+                <SelectItem
+                  key={option}
+                  value={option}
+                  // Its icon stands under the name of its phase.
+                  className={isDivided ? "pl-7.5" : undefined}
+                >
+                  <FeedbackStatusName status={option} />
                 </SelectItem>
+              ));
+              if (!isDivided) return items;
+              return (
+                <SelectGroup key={phase}>
+                  <SelectLabel className="flex items-center gap-2 text-sm">
+                    <FeedbackPhaseName phase={phase} />
+                  </SelectLabel>
+                  {items}
+                </SelectGroup>
               );
             })}
           </SelectContent>

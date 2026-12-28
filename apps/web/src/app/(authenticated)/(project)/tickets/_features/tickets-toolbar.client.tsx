@@ -1,7 +1,14 @@
 "use client";
 
-import { FeedbackStatusEnum } from "@/app/_domains/feedback";
-import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
+import type { FeedbackStatus } from "@/app/_domains/feedback";
+import {
+  FeedbackPhaseName,
+  FeedbackStatusName,
+} from "@/app/_domains/feedback/_components/feedback-status-name";
+import {
+  getFeedbackPhaseLabel,
+  PHASE_GROUPS,
+} from "@/app/_domains/feedback/_helpers/feedback-phase";
 import { getFeedbackStatusLabel } from "@/app/_domains/feedback/_helpers/feedback-status-label";
 import { Button } from "@workspace/ui/components/button";
 import { X } from "lucide-react";
@@ -9,30 +16,45 @@ import { AssigneeName } from "../../inbox/_features/feedback-panel/assignee-opti
 import { useOrgMembers } from "../../inbox/_features/feedback-panel/use-org-members";
 import { getTicketTypeAppearance } from "../_components/ticket-type-appearance";
 import { TICKET_TYPES, UNASSIGNED } from "../_services/list-tickets.schema";
-import { TicketFilterMenu } from "./ticket-filter-menu.client";
+import {
+  TicketFilterMenu,
+  type TicketFilterMenuOption,
+} from "./ticket-filter-menu.client";
 import { TicketSearch } from "./ticket-search.client";
 import type { TicketsView } from "./use-tickets-view";
 
-const STATUS_OPTIONS = FeedbackStatusEnum.options.map((status) => {
-  const { icon: StatusIcon, iconClassName } =
-    getFeedbackStatusAppearance(status);
-  const label = getFeedbackStatusLabel(status);
+const STATUS_OPTIONS: TicketFilterMenuOption<FeedbackStatus>[] = [
+  ...PHASE_GROUPS.flatMap(({ phase, statuses, isDivided }) => [
+    {
+      label: getFeedbackPhaseLabel(phase),
+      values: statuses,
+      content: <FeedbackPhaseName phase={phase} iconClassName="size-4" />,
+    },
+    ...(isDivided
+      ? statuses.map((status) => ({
+          ...getStatusOption(status),
+          isIndented: true,
+        }))
+      : []),
+  ]),
+  // No phase, so it stands apart.
+  { ...getStatusOption("closed"), isAfterSeparator: true },
+];
+
+function getStatusOption(
+  status: FeedbackStatus,
+): TicketFilterMenuOption<FeedbackStatus> {
   return {
-    value: status,
-    label,
-    content: (
-      <>
-        <StatusIcon className={iconClassName} />
-        {label}
-      </>
-    ),
+    label: getFeedbackStatusLabel(status),
+    values: [status],
+    content: <FeedbackStatusName status={status} iconClassName="size-4" />,
   };
-});
+}
 
 const TYPE_OPTIONS = TICKET_TYPES.map((type) => {
   const { icon: TypeIcon, label } = getTicketTypeAppearance(type);
   return {
-    value: type,
+    values: [type],
     label,
     content: (
       <>
@@ -56,9 +78,9 @@ export function TicketsToolbar({
 }: TicketsToolbarProps) {
   const { members } = useOrgMembers();
   const assigneeOptions = [
-    { value: UNASSIGNED, label: "Unassigned", content: "Unassigned" },
+    { values: [UNASSIGNED], label: "Unassigned", content: "Unassigned" },
     ...members.map((member) => ({
-      value: member.id,
+      values: [member.id],
       label: member.name ?? "Unknown",
       content: <AssigneeName assignee={member} />,
     })),

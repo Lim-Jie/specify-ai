@@ -5,16 +5,30 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
 import { cn } from "@workspace/ui/lib/utils";
 import { ChevronDown } from "lucide-react";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+import { getColumnSelectionState } from "../../inbox/_helpers/column-selection-state";
+import {
+  listChosenLabels,
+  type TicketFilterOption,
+  toggleFilterOption,
+} from "../_helpers/ticket-filter-options";
+
+/** `label` names an option on the button, `content` shows it in the menu. */
+export type TicketFilterMenuOption<T extends string> = TicketFilterOption<T> & {
+  content: ReactNode;
+  /** One of the group above it. */
+  isIndented?: boolean;
+  isAfterSeparator?: boolean;
+};
 
 type TicketFilterMenuProps<T extends string> = {
   label: string;
-  /** `label` names a value on the button, `content` shows it in the menu. */
-  options: { value: T; label: string; content: ReactNode }[];
+  options: TicketFilterMenuOption<T>[];
   /** Empty for all of them. */
   values: T[];
   onChange: (values: T[]) => void;
@@ -27,7 +41,8 @@ export function TicketFilterMenu<T extends string>({
   values,
   onChange,
 }: TicketFilterMenuProps<T>) {
-  const chosen = options.find((option) => values.includes(option.value));
+  const [firstLabel, ...otherLabels] = listChosenLabels(options, values);
+  const chosen = new Set<string>(values);
 
   return (
     <DropdownMenu>
@@ -42,37 +57,34 @@ export function TicketFilterMenu<T extends string>({
         >
           <span className="truncate">
             {label}
-            {values.length > 0 && `: ${chosen?.label ?? "Unknown"}`}
+            {firstLabel !== undefined && `: ${firstLabel}`}
           </span>
-          {values.length > 1 && (
+          {otherLabels.length > 0 && (
             <span className="text-muted-foreground tabular-nums">
-              +{values.length - 1}
+              +{otherLabels.length}
             </span>
           )}
           <ChevronDown className="opacity-60" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-w-72">
-        {options.map((option) => {
-          const isChecked = values.includes(option.value);
-          return (
+        {options.map((option) => (
+          <Fragment key={option.values.join()}>
+            {option.isAfterSeparator && <DropdownMenuSeparator />}
             <DropdownMenuCheckboxItem
-              key={option.value}
-              checked={isChecked}
+              checked={getColumnSelectionState(option.values, chosen)}
               onCheckedChange={() =>
-                onChange(
-                  isChecked
-                    ? values.filter((value) => value !== option.value)
-                    : [...values, option.value],
-                )
+                onChange(toggleFilterOption(values, option))
               }
               // Stays open for the next value.
               onSelect={(event) => event.preventDefault()}
+              // Its icon stands under the name of its group.
+              className={option.isIndented ? "pl-14" : undefined}
             >
               {option.content}
             </DropdownMenuCheckboxItem>
-          );
-        })}
+          </Fragment>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );
