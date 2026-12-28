@@ -1,7 +1,6 @@
 "use client";
 
 import { getFeedbackPhaseAppearance } from "@/app/_domains/feedback/_components/feedback-phase-appearance";
-import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
 import {
   FeedbackPhaseName,
   FeedbackStatusName,
@@ -12,6 +11,7 @@ import {
   getFeedbackPhaseLabel,
   PHASE_GROUPS,
 } from "@/app/_domains/feedback/_helpers/feedback-phase";
+import type { FeedbackStatus } from "@/app/_domains/feedback/_types/feedback-status";
 import { cn } from "@workspace/ui/lib/utils";
 import { CornerDownRight } from "lucide-react";
 import {
@@ -28,8 +28,8 @@ type FeedbackStatusFilterProps = {
 };
 
 /**
- * A badge per phase. The Statuses inside a phase have theirs on a line of
- * their own, once the phase or one of them is in use.
+ * A badge per phase. The Statuses inside a phase hang below its badge, once
+ * the phase or one of them is in use.
  */
 export function FeedbackStatusFilter({
   feedback,
@@ -42,24 +42,23 @@ export function FeedbackStatusFilter({
   );
 
   return (
-    <div className="flex flex-col gap-2">
-      <div
-        role="group"
-        aria-label="Filter by phase"
-        className="flex flex-wrap items-center gap-2"
+    <div
+      role="group"
+      aria-label="Filter by phase"
+      className="flex flex-wrap items-start gap-2"
+    >
+      <FilterBadge
+        pressed={value === null}
+        pressedClassName="border-foreground/30 bg-accent text-foreground"
+        onClick={() => onChange(null)}
       >
-        <FilterBadge
-          pressed={value === null}
-          pressedClassName="border-foreground/30 bg-accent text-foreground"
-          onClick={() => onChange(null)}
-        >
-          All
-        </FilterBadge>
-        {countByPhase(feedback).map(({ phase, count }) => {
-          const pressed = getPhasePressedState(value, phase);
-          return (
+        All
+      </FilterBadge>
+      {countByPhase(feedback).map(({ phase, count }) => {
+        const pressed = getPhasePressedState(value, phase);
+        return (
+          <div key={phase} className="flex flex-col gap-1">
             <FilterBadge
-              key={phase}
               pressed={pressed}
               pressedClassName={getFeedbackPhaseAppearance(phase).pillClassName}
               onClick={() => onChange(pressed === true ? null : phase)}
@@ -67,45 +66,63 @@ export function FeedbackStatusFilter({
               <FeedbackPhaseName phase={phase} />
               <span className="tabular-nums">{count}</span>
             </FilterBadge>
-          );
-        })}
-      </div>
-      {openGroup && (
-        <div
-          role="group"
-          aria-label={`Filter ${getFeedbackPhaseLabel(openGroup.phase)} by status`}
-          className="flex items-start gap-2 pl-2"
-        >
-          <CornerDownRight
-            className="mt-1.5 size-3.5 shrink-0 text-muted-foreground"
-            aria-hidden
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            {countByStatus(feedback, openGroup.statuses).map(
-              ({ status, count }) => {
-                const isPressed = value === status;
-                return (
-                  <FilterBadge
-                    key={status}
-                    pressed={isPressed}
-                    pressedClassName={
-                      getFeedbackStatusAppearance(status).pillClassName
-                    }
-                    // Without it, the phase around it is what is left.
-                    onClick={() =>
-                      onChange(isPressed ? openGroup.phase : status)
-                    }
-                  >
-                    <FeedbackStatusName status={status} />
-                    <span className="tabular-nums">{count}</span>
-                  </FilterBadge>
-                );
-              },
+            {openGroup?.phase === phase && (
+              <div
+                role="group"
+                aria-label={`Filter ${getFeedbackPhaseLabel(phase)} by status`}
+                // Wider than its badge, without moving the badges beside it.
+                className="flex flex-col items-start gap-1 pl-2 contain-inline-size"
+              >
+                {countByStatus(feedback, openGroup.statuses).map(
+                  ({ status, count: statusCount }) => (
+                    <StatusItem
+                      key={status}
+                      status={status}
+                      count={statusCount}
+                      pressed={value === status}
+                      // Without it, the phase around it is what is left.
+                      onClick={() =>
+                        onChange(value === status ? phase : status)
+                      }
+                    />
+                  ),
+                )}
+              </div>
             )}
           </div>
-        </div>
-      )}
+        );
+      })}
     </div>
+  );
+}
+
+type StatusItemProps = {
+  status: FeedbackStatus;
+  count: number;
+  pressed: boolean;
+  onClick: () => void;
+};
+
+function StatusItem({ status, count, pressed, onClick }: StatusItemProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-sm py-1 pr-1 text-xs whitespace-nowrap transition-colors",
+        pressed
+          ? "font-semibold text-foreground"
+          : "font-medium text-muted-foreground hover:text-foreground",
+      )}
+    >
+      <CornerDownRight
+        className="size-3.5 shrink-0 text-muted-foreground"
+        aria-hidden
+      />
+      <FeedbackStatusName status={status} />
+      <span className="tabular-nums">{count}</span>
+    </button>
   );
 }
 
