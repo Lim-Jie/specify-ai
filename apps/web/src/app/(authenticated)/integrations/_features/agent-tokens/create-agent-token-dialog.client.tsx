@@ -25,7 +25,7 @@ const AVAILABLE_SCOPES = [
   { value: "feedbacks:read", label: "Read feedbacks" },
   { value: "feedbacks:update_status", label: "Update feedback status" },
   { value: "feedbacks:create", label: "Create feedbacks" },
-  { value: "feedbacks:link", label: "Link feedback to GitHub" },
+  { value: "feedbacks:link", label: "Link feedback to GitHub and Jira" },
 ] as const;
 
 const DEFAULT_SCOPES = [

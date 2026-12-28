@@ -7,9 +7,9 @@ export function registerLinkFeedback(server: McpServer, client: SpecifyClient) {
   server.registerTool(
     "link_feedback",
     {
-      title: "Link Feedback to GitHub",
+      title: "Link Feedback",
       description:
-        "Link a feedback item to the GitHub issue or pull request that tracks or fixes it, so the team can open it from the comment. Call it once you have opened or found one. An item can hold several links, and linking the same one again changes nothing.",
+        "Attach a GitHub pull request (merge request), a GitHub issue or a Jira ticket to a feedback item, so the team can open it from the comment. Always call it right after you open a pull request or create a ticket for an item. An item can hold several links, and linking the same one again changes nothing.",
       inputSchema: {
         feedback_id: FeedbackReferenceSchema.describe(
           "The feedback item ID to link, or its ticket ID such as ACM-12",
@@ -18,7 +18,7 @@ export function registerLinkFeedback(server: McpServer, client: SpecifyClient) {
         url: z
           .string()
           .describe(
-            "The address of the issue or pull request, such as https://github.com/acme/web/pull/12",
+            "Its address, such as https://github.com/acme/web/pull/12, or for a Jira ticket https://acme.atlassian.net/browse/PAY-12, which ends in its key",
           ),
       },
     },
@@ -36,10 +36,22 @@ export function registerLinkFeedback(server: McpServer, client: SpecifyClient) {
       } catch (err) {
         const message = err instanceof Error ? err.message : "Unknown error";
         return {
-          content: [{ type: "text" as const, text: `Error: ${message}` }],
+          content: [
+            { type: "text" as const, text: `Error: ${explain(message)}` },
+          ],
           isError: true,
         };
       }
     },
   );
+}
+
+/** A server from before Jira links asks for a GitHub address, whatever it was given. */
+function explain(message: string) {
+  const isFromOlderServer =
+    message.startsWith("Enter the address of a GitHub") &&
+    !message.includes("Jira");
+  return isFromOlderServer
+    ? `${message} This Specify server links GitHub only: update it to link Jira tickets.`
+    : message;
 }

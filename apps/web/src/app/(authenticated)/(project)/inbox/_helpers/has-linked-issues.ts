@@ -6,7 +6,7 @@ export type LinkedFeedback = {
   links: object[];
 };
 
-/** Whether a Feedback has an issue in a Tracker or an attached GitHub item. */
+/** Whether a Feedback has an issue in a Tracker or an attached item. */
 export function hasLinkedIssues(feedback: LinkedFeedback) {
   return (
     feedback.issueLink !== null ||

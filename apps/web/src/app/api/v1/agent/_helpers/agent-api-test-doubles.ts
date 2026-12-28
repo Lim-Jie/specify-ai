@@ -31,6 +31,15 @@ const TOKEN_HASH = crypto
   .update(AGENT_TOKEN)
   .digest("hex");
 
+/** The token lookup once it was revoked: the row is there, the filter hides it. */
+export function revokeAgentToken() {
+  const row = { ...agentTokenRow(), isActive: false, revokedAt: new Date() };
+  agentApiPrisma.agentToken.findFirst.mockImplementation(
+    async ({ where }: { where: { isActive?: boolean; revokedAt?: null } }) =>
+      where.isActive === true || where.revokedAt === null ? null : row,
+  );
+}
+
 export function agentTokenRow(scopes: string[] = ALL_AGENT_SCOPES) {
   return {
     id: AGENT_TOKEN_ID,
@@ -48,6 +57,8 @@ export function agentTokenRow(scopes: string[] = ALL_AGENT_SCOPES) {
 export const agentApiPrisma = {
   agentToken: { findFirst: vi.fn(), update: vi.fn() },
   subscription: { findFirst: vi.fn() },
+  project: { findUnique: vi.fn() },
+  jiraInstallation: { findFirst: vi.fn() },
   feedback: {
     findFirst: vi.fn(),
     findMany: vi.fn(),

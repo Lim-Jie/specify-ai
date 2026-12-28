@@ -26,7 +26,7 @@ export function useFeedbackLinkMutations() {
     feedback.deleteLink.mutationOptions({
       onSuccess: async () => {
         await refresh();
-        toast.success("GitHub link removed.");
+        toast.success("Link removed.");
       },
       onError: (error) => toast.error(error.message),
     }),

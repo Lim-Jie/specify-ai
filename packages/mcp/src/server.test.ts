@@ -29,12 +29,33 @@ describe("createServer", () => {
     });
   });
 
+  it("tells clients how to move an item through its phases, with tools it offers", async () => {
+    const client = await connect();
+    const instructions = client.getInstructions() ?? "";
+    const { tools } = await client.listTools();
+
+    const steps = ["approved", "in_progress", "resolved"].map((status) =>
+      instructions.indexOf(`set it to "${status}"`),
+    );
+    // "resolved" is set on the item together with its link.
+    steps[2] = instructions.indexOf('set the item to "resolved"');
+    expect(steps).not.toContain(-1);
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
+
+    const named = instructions.match(/\b[a-z]+_(?:feedback|project)\b/g);
+    expect(named).toEqual(["link_feedback", "link_feedback", "get_project"]);
+    expect(tools.map((tool) => tool.name)).toEqual(
+      expect.arrayContaining(named ?? []),
+    );
+  });
+
   it("offers every tool", async () => {
     const client = await connect();
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       "create_feedbacks",
       "get_feedback",
+      "get_project",
       "link_feedback",
       "list_feedbacks",
       "list_videos",

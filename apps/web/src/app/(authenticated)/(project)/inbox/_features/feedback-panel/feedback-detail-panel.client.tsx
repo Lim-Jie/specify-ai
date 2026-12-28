@@ -106,7 +106,8 @@ function FeedbackSheet({
     >
       <SheetContent
         ref={sheetRef}
-        className="w-full gap-0 overflow-y-auto outline-none sm:w-3/4 sm:max-w-3xl lg:max-w-4xl"
+        // The share keeps a strip of the page in view on a small laptop.
+        className="w-full gap-0 overflow-y-auto outline-none sm:w-3/4 sm:max-w-3xl lg:w-7/8 lg:max-w-280"
         // Focus on the panel itself: its first control can sit below a long
         // text, which the focus would scroll past.
         onOpenAutoFocus={(event) => {
