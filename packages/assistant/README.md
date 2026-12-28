@@ -123,7 +123,7 @@ The value of a field is never recorded, and the assistant never reads it. A scre
 <div data-specify-block><!-- an order history --></div>
 ```
 
-`data-specify-mask` covers text and the attributes that hold words, such as `alt` or `placeholder`. What the recording needs to look right stays: `id`, `class`, `style` and the addresses of images, video, audio and embeds. On `<body>`, it covers all the page shows, but not its title and address. To send no recording at all, set `captureRecording` to `false`.
+`data-specify-mask` covers text and the attributes that hold words, such as `alt` or `placeholder`. The pictures the assistant takes show `*` too, and leave out a frame, canvas or video inside. What the recording needs to look right stays: `id`, `class`, `style` and the addresses of images, video, audio and embeds. On `<body>`, it covers all the page shows, but not its title and address. To send no recording at all, set `captureRecording` to `false`.
 
 ## Content security policy
 

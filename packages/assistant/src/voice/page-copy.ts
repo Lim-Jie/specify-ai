@@ -7,7 +7,8 @@ type Styled = HTMLElement | SVGElement;
 
 const BLOCKED_PART = `[${BLOCK_ATTRIBUTE}]`;
 const MASKED_PART = `[${MASK_ATTRIBUTE}]`;
-/** Their copy is of what is in them, and would not say that it is private. */
+const PRIVATE_PART = `${BLOCKED_PART}, ${MASKED_PART}`;
+/** Their copy is of what is in them, which has no words here to star out. */
 const REPLACED = /^(canvas|iframe|video)$/;
 const ABOVE_ALL = "2147483647";
 
@@ -32,6 +33,13 @@ function parentOf(node: Node) {
   return parentNode && "host" in parentNode
     ? (parentNode as ShadowRoot).host
     : parentNode;
+}
+
+/** Whether it is, or is in, a private part, also out of a shadow root. */
+function isPrivate(element: Element) {
+  let at: Node | null = element;
+  while (isElement(at) && !at.matches(PRIVATE_PART)) at = parentOf(at);
+  return isElement(at);
 }
 
 /** Keeps the room of a private part and nothing of what is in it. */
@@ -160,10 +168,7 @@ export function createPageCopy(body: HTMLElement) {
     if (isElement(parent) && parent.matches(BLOCKED_PART)) return false;
     if (!isElement(node)) return true;
     if (node.hasAttribute(WIDGET_ATTRIBUTE)) return false;
-    const isReplaced = REPLACED.test(node.localName);
-    if (isReplaced && node.matches(`${BLOCKED_PART}, ${MASKED_PART}`)) {
-      return false;
-    }
+    if (REPLACED.test(node.localName) && isPrivate(node)) return false;
     if (node.localName === "video") {
       const video = node as HTMLVideoElement;
       if (video.readyState >= 2) videos.push(video);

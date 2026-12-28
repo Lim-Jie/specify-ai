@@ -9,7 +9,8 @@ function copyPage() {
   const { takes, onCopied, finish } = createPageCopy(document.body);
   const copy = (node: Node): Node => {
     const made = node.cloneNode(false);
-    for (const child of node.childNodes) {
+    const root = node instanceof Element ? node.shadowRoot : null;
+    for (const child of (root ?? node).childNodes) {
       if (takes(child)) made.appendChild(copy(child));
     }
     if (node.nodeType === Node.ELEMENT_NODE) onCopied(made);
@@ -56,6 +57,17 @@ describe("createPageCopy", () => {
     expect(find(copy, "input").getAttribute("placeholder")).toBe("**** ****");
     expect(copy.innerHTML).not.toContain("Siti");
     expect(copy.textContent).toContain("Public");
+  });
+
+  it("leaves out what has no words to star out, however deep it is", () => {
+    showPage(`<div data-specify-mask><p><canvas></canvas></p>
+        <iframe srcdoc="Siti"></iframe><section id="host"></section></div>
+      <canvas id="public"></canvas>`);
+    pick("#host").attachShadow({ mode: "open" }).innerHTML =
+      "<canvas></canvas>";
+    const copy = copyPage();
+    expect(copy.querySelectorAll("canvas, iframe")).toHaveLength(1);
+    expect(find(copy, "canvas").id).toBe("public");
   });
 
   it("leaves the assistant's own parts out", () => {
