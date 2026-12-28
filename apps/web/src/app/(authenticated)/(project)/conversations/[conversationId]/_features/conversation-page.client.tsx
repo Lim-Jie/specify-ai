@@ -17,6 +17,7 @@ import { Skeleton } from "@workspace/ui/components/skeleton";
 import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 
+import { TranscriptSkeleton } from "../_components/transcript-skeleton";
 import { ConversationFeedbackList } from "./conversation-feedback-list.client";
 import { ConversationTranscript } from "./conversation-transcript.client";
 
@@ -46,11 +47,7 @@ export function ConversationPage({ conversationId }: ConversationPageProps) {
           <div className="flex flex-col gap-6">
             <Skeleton className="h-7 w-64" />
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-              <div className="flex flex-col gap-4">
-                <Skeleton className="h-12 w-full" />
-                <Skeleton className="h-12 w-full" />
-                <Skeleton className="h-12 w-full" />
-              </div>
+              <TranscriptSkeleton />
               <Skeleton className="h-24 w-full" />
             </div>
           </div>
