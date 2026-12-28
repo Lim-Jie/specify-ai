@@ -7,6 +7,7 @@ import type { SuggestedChange } from "@workspace/voice-protocol";
 
 import { captureWholePage, cutBand, wholeHeight } from "./capture.js";
 import type { Band } from "./capture.js";
+import { around, clearAreas, withParents } from "./clear-areas.js";
 import { findScroller } from "./scrolling.js";
 import type { Trials } from "./trials.js";
 
@@ -20,7 +21,7 @@ export type Suggestion = {
   readonly size: PictureSize;
   readonly before: Promise<Blob | null>;
   readonly after: Promise<Blob | null>;
-  /** Where on them something is different. */
+  /** What stays clear on them, which holds all that is different. */
   readonly focus: Box | null;
 };
 
@@ -51,18 +52,6 @@ function boxInPage(element: Element): Box | null {
     top: box.top + view.scrollY,
     width: box.width,
     height: box.height,
-  };
-}
-
-function around(boxes: readonly Box[]): Box | null {
-  if (boxes.length === 0) return null;
-  const left = Math.min(...boxes.map((box) => box.left));
-  const top = Math.min(...boxes.map((box) => box.top));
-  return {
-    left,
-    top,
-    width: Math.max(...boxes.map((box) => box.left + box.width)) - left,
-    height: Math.max(...boxes.map((box) => box.top + box.height)) - top,
   };
 }
 
@@ -146,39 +135,41 @@ export function createSuggestions({
     make(page: Document, subject: Element | null): Suggestion | null {
       const changes = trials.list(page);
       if (changes.length === 0) return null;
-      const changed = trials.elements(page);
-      const boxesOf = (hidden: "add" | "hide") =>
-        changed.flatMap(({ element, kind }) => {
-          const box = kind === hidden ? null : boxInPage(element);
-          return box ? [box] : [];
-        });
+      const changed = trials
+        .elements(page)
+        .flatMap(({ element }) => (element.isConnected ? [element] : []));
+      const seen = new Set(changed.flatMap(withParents));
+      const measure = () =>
+        new Map([...seen].map((element) => [element, boxInPage(element)]));
       const { before, about } = trials.onBase(() => ({
-        before: boxesOf("add"),
+        before: measure(),
         about: subject && boxInPage(subject),
       }));
-      const after = boxesOf("hide");
-      const focus = around([...before, ...after]);
+      const after = measure();
+      const view = page.defaultView ?? window;
+      const areas = clearAreas(changed, {
+        boxesOf: (element) =>
+          [before.get(element), after.get(element)].flatMap((box) => box ?? []),
+        window: { width: view.innerWidth, height: view.innerHeight },
+      });
+      const focus = around(areas);
       const shown = [focus, about].filter((box) => box !== null);
       const band = bandFor(around(shown), page);
-      const width = page.defaultView?.innerWidth ?? window.innerWidth;
+      const width = view.innerWidth;
       const shade = isPictureFocused();
-      const cut = async (
-        picture: Promise<HTMLCanvasElement | null>,
-        marked: readonly Box[],
-      ) => {
+      const cut = async (picture: Promise<HTMLCanvasElement | null>) => {
         const canvas = await picture;
-        return canvas && cutBand(canvas, width, band, { boxes: marked, shade });
+        return canvas && cutBand(canvas, width, band, { areas, shade });
       };
       return {
         band,
         size: { width, height: band.height },
         changes,
         madeOn: trials.saved.seen,
-        before: cut(keepOriginal(page), before),
+        before: cut(keepOriginal(page)),
         after: cut(
           // What was just put in may still be loading its font.
           wait(SETTLE_MS).then(() => captureWholePage(page, container)),
-          after,
         ),
         focus: focus && { ...focus, top: focus.top - band.top },
       };

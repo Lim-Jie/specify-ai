@@ -230,7 +230,8 @@ export async function capturePage({
   const width = view.innerWidth;
   const canvas = await drawWithFallback(page, container, { whole: false });
   if (!canvas) return null;
-  focusPicture(canvas, { boxes, scale: canvas.width / width, shade });
+  const scale = canvas.width / width;
+  focusPicture(canvas, { boxes, scale, shade, corners: true });
   return encode(canvas);
 }
 
@@ -239,12 +240,15 @@ export function captureWholePage(page: Document, container: ShadowRoot) {
   return drawWithFallback(page, container, { whole: true });
 }
 
-/** Cuts a band out of a picture of the whole page, with the focus on `boxes`. */
+/**
+ * Cuts a band out of a picture of the whole page. Without corners: before and
+ * after are compared, and lines on them would look like a part of the change.
+ */
 export async function cutBand(
   whole: HTMLCanvasElement,
   pageWidth: number,
   { top, height }: Band,
-  { boxes, shade }: { boxes: readonly Box[]; shade: boolean },
+  { areas, shade }: { areas: readonly Box[]; shade: boolean },
 ) {
   const scale = whole.width / pageWidth;
   const canvas = createElement("canvas");
@@ -254,9 +258,10 @@ export async function cutBand(
   if (!pen) return null;
   pen.drawImage(whole, 0, Math.round(-top * scale));
   focusPicture(canvas, {
-    boxes: boxes.map((box) => ({ ...box, top: box.top - top })),
+    boxes: areas.map((area) => ({ ...area, top: area.top - top })),
     scale,
     shade,
+    corners: false,
   });
   return encode(canvas);
 }

@@ -6,6 +6,8 @@ const CORNER_LENGTH = 16;
 const CORNER_WIDTH = 3;
 /** The corners stand this far outside the clear part. */
 const CORNER_GAP = 2;
+/** From the element to the outside of its corners. */
+const CORNER_ROOM = PADDING + CORNER_GAP + CORNER_WIDTH;
 /** Each step halves the picture: three make letters unreadable, not shapes. */
 const BLUR_STEPS = 3;
 const SHADE = "rgba(9, 9, 11, 0.55)";
@@ -16,8 +18,10 @@ type FocusOptions = {
   boxes: readonly PictureBox[];
   /** Pixels of the canvas per unit of `boxes`. */
   scale: number;
-  /** Whether the rest is blurred and darkened, or the corners drawn alone. */
+  /** Whether the rest is blurred and darkened. */
   shade: boolean;
+  /** Whether the corners of the boxes are marked. */
+  corners: boolean;
 };
 
 /** Black on a light background, white on a dark one. */
@@ -35,12 +39,12 @@ export function contrastOf(pixels: ArrayLike<number>) {
   return average > 127 ? DARK : LIGHT;
 }
 
-/** The part of a box inside the picture, so one larger than it gets corners. */
+/** The part of a box inside the picture, with `room` around it. */
 export function clampBox(
   { left, top, width, height }: PictureBox,
   size: { width: number; height: number },
+  room: number,
 ): PictureBox | null {
-  const room = PADDING + CORNER_GAP + CORNER_WIDTH;
   const from = { left: Math.max(left, room), top: Math.max(top, room) };
   const right = Math.min(left + width, size.width - room);
   const bottom = Math.min(top + height, size.height - room);
@@ -99,7 +103,7 @@ function cornersOf(
   scale: number,
   sample: ReturnType<typeof createSampler>,
 ): Corner[] {
-  const out = (PADDING + CORNER_GAP + CORNER_WIDTH) * scale;
+  const out = CORNER_ROOM * scale;
   const length = CORNER_LENGTH * scale;
   const width = CORNER_WIDTH * scale;
   const sides = [
@@ -125,15 +129,18 @@ function cornersOf(
 
 /**
  * Puts the focus of a picture on `boxes`: all around them is blurred and
- * darkened, and their corners are marked in what stands out there.
+ * darkened, or their corners are marked in what stands out there, or both.
  */
 export function focusPicture(
   canvas: HTMLCanvasElement,
-  { boxes, scale, shade }: FocusOptions,
+  { boxes, scale, shade, corners }: FocusOptions,
 ) {
   const pen = canvas.getContext("2d");
   const size = { width: canvas.width / scale, height: canvas.height / scale };
-  const shown = boxes.flatMap((box) => clampBox(box, size) ?? []);
+  const room = corners ? CORNER_ROOM : 0;
+  // Without corners it would be a line of the page around the element.
+  const padding = corners ? PADDING : 0;
+  const shown = boxes.flatMap((box) => clampBox(box, size, room) ?? []);
   if (!pen || shown.length === 0) return;
 
   if (shade) {
@@ -146,19 +153,20 @@ export function focusPicture(
     pen.fillRect(0, 0, canvas.width, canvas.height);
     for (const { left, top, width, height } of shown) {
       const part = [
-        (left - PADDING) * scale,
-        (top - PADDING) * scale,
-        (width + PADDING * 2) * scale,
-        (height + PADDING * 2) * scale,
+        (left - padding) * scale,
+        (top - padding) * scale,
+        (width + padding * 2) * scale,
+        (height + padding * 2) * scale,
       ] as const;
       pen.drawImage(sharp, ...part, ...part);
     }
   }
+  if (!corners) return;
   // All read before any is drawn: boxes may share a corner, and the lines of
   // the first would change what the second stands out from.
   const sample = createSampler(canvas);
-  const corners = shown.flatMap((box) => cornersOf(box, scale, sample));
-  for (const { colour, bars } of corners) {
+  const marks = shown.flatMap((box) => cornersOf(box, scale, sample));
+  for (const { colour, bars } of marks) {
     pen.fillStyle = colour;
     for (const bar of bars) pen.fillRect(...bar);
   }
