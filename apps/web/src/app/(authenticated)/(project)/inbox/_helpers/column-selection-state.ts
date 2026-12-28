@@ -1,4 +1,4 @@
-/** What a column's select-all checkbox shows: all, some, or none of its items. */
+/** What a select-all checkbox shows: all, some, or none of its items. */
 export type ColumnSelectionState = boolean | "indeterminate";
 
 export function getColumnSelectionState(

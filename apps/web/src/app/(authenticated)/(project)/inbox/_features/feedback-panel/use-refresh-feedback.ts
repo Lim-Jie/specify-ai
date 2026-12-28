@@ -1,7 +1,7 @@
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { useQueryClient } from "@tanstack/react-query";
 
-/** Reads again every list and page that shows a Feedback's text. */
+/** Reads again every list and page that shows a Feedback's text or Status. */
 export function useRefreshFeedback() {
   const { projects, console: overview } = useTRPC().authenticated;
   const queryClient = useQueryClient();
