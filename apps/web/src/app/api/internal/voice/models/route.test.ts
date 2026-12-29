@@ -19,6 +19,7 @@ const SECRET = "service-secret";
 const REPORT = {
   subscription: [{ id: "claude-opus-5-5", name: "Opus 5.5" }],
   server: null,
+  speech: null,
 };
 
 function put(
@@ -60,17 +61,22 @@ describe("PUT /api/internal/voice/models", () => {
     voiceSettings.findUnique.mockResolvedValue({
       agentModels: { subscription: [haiku], server: [haiku] },
     });
-    await put({ body: JSON.stringify({ subscription: [], server: null }) });
+    await put({ body: JSON.stringify({ ...REPORT, subscription: [] }) });
     expect(voiceSettings.upsert).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         update: {
-          agentModels: { subscription: [], server: [haiku], grok: null },
+          agentModels: {
+            ...REPORT,
+            subscription: [],
+            server: [haiku],
+            grok: null,
+          },
         },
       }),
     );
   });
 
-  it("keeps what it said of Grok and of speech until it says otherwise", async () => {
+  it("keeps what it said of Grok until it says otherwise", async () => {
     const grok = [{ id: "grok-5", name: "Grok 5" }];
     voiceSettings.findUnique.mockResolvedValue({
       agentModels: {
@@ -81,11 +87,10 @@ describe("PUT /api/internal/voice/models", () => {
       },
     });
     await put({ body: JSON.stringify(REPORT) });
-    await put({
-      body: JSON.stringify({ ...REPORT, speech: null, grokRefused: false }),
-    });
+    await put({ body: JSON.stringify({ ...REPORT, grokRefused: false }) });
     for (const [index, kept] of [
-      { ...REPORT, grok, speech: "deepgram", grokRefused: true },
+      // Nothing to listen with is an answer, not a gap.
+      { ...REPORT, grok, speech: null, grokRefused: true },
       { ...REPORT, grok, speech: null, grokRefused: false },
     ].entries()) {
       expect(voiceSettings.upsert).toHaveBeenNthCalledWith(

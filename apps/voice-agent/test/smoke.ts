@@ -372,7 +372,12 @@ const scenarios = {
   async key() {
     const id = randomUUID();
     const conversation = web.add(id, {
-      anthropicApiKey: "sk-ant-api03-not-a-real-key",
+      ai: {
+        kind: "api_key",
+        provider: "anthropic",
+        apiKey: "sk-ant-api03-not-a-real-key",
+        baseUrl: null,
+      },
     });
     const browser = await join(id, new FakePage());
     await typeAndWait(browser, "Hello?");

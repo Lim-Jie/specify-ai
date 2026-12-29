@@ -10,7 +10,6 @@ import { getVoiceModels } from "@/app/_domains/voice/_services/get-voice-models"
 import { NotFoundError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 import {
-  type AiSignIn,
   type ConversationBootstrap,
   isClaudeModel,
   type TurnRole,
@@ -97,7 +96,6 @@ export async function getVoiceConversationBootstrap(
     ai,
     speech,
     history,
-    ...describeClaude(ai),
     allowance: { allowed: allowance.allowed, reason: allowance.reason },
     recentComments: comments.map((comment) => ({
       ...comment,
@@ -122,13 +120,4 @@ async function listHistory(conversationId: string, db: typeof prisma) {
     role: role === "user" ? ("user" as const) : ("assistant" as const),
     text,
   }));
-}
-
-/** For a voice agent that knows Claude alone. */
-function describeClaude(ai: AiSignIn | null) {
-  const isClaude = ai?.provider === "anthropic";
-  return {
-    anthropicApiKey: isClaude && ai.kind === "api_key" ? ai.apiKey : null,
-    claudeSubscription: isClaude && ai.kind === "subscription",
-  };
 }

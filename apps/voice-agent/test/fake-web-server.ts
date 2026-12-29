@@ -58,9 +58,15 @@ export class FakeWebServer {
         model: "claude-opus-5-5",
         offeredModels: ["claude-opus-5-5"],
         effort: "low",
-        anthropicApiKey: null,
         // A local dashboard, as `pnpm dev:all` runs it.
-        claudeSubscription: true,
+        ai: {
+          kind: "subscription",
+          provider: "anthropic",
+          accessToken: null,
+          expiresAt: null,
+        },
+        speech: null,
+        history: [],
         allowance: { allowed: true, reason: null },
         recentComments: [],
         ...change,
@@ -81,7 +87,7 @@ export class FakeWebServer {
     }
     if (!conversation) return { status: 404 };
     if (part === "/sign-in") {
-      return { status: 200, body: { ai: conversation.bootstrap.ai ?? null } };
+      return { status: 200, body: { ai: conversation.bootstrap.ai } };
     }
     if (request.method === "GET") {
       return { status: 200, body: conversation.bootstrap };

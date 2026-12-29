@@ -37,36 +37,23 @@ export const ConversationBootstrapSchema = z.object({
   offeredModels: z.array(z.string()),
   effort: EffortSchema,
   /**
-   * The Anthropic API key of the Project's Organization. Null when it has none:
-   * the agent then uses the Claude Code sign-in of its machine if
-   * `claudeSubscription` allows it, and its own key otherwise.
-   */
-  anthropicApiKey: z.string().nullable(),
-  /**
-   * Whether the Organization runs on the Claude subscription of the agent's
-   * machine while it has no key: only on a local instance, and only until an
-   * owner or admin removes it.
-   */
-  claudeSubscription: z.boolean(),
-  /**
    * What the Organization's assistant runs on. Null when it has nothing of its
    * own: the agent then uses its own key for the Claude API, if it has one.
    */
-  ai: AiSignInSchema.nullable().optional(),
+  ai: AiSignInSchema.nullable(),
   /**
    * What its assistant listens with. Null when it has no key of its own: the
    * agent then listens the way its own settings say, and without any the User
    * can only type.
    */
-  speech: SpeechKeySchema.nullable().optional(),
+  speech: SpeechKeySchema.nullable(),
   /**
    * What was said so far, oldest first, for a provider that keeps no session.
    * Empty for a first connection.
    */
   history: z
     .array(z.object({ role: z.enum(["user", "assistant"]), text: z.string() }))
-    .max(60)
-    .optional(),
+    .max(60),
   /** Whether another turn may run, today's cap and the plan's limit included. */
   allowance: z.object({ allowed: z.boolean(), reason: z.string().nullable() }),
   recentComments: z.array(
@@ -176,10 +163,7 @@ export const ReportModelsSchema = z.object({
   /** The Grok sign-in of the agent's machine. */
   grok: ReportedModelsSchema.optional(),
   /** What the agent listens with on a key of its own, null without one. */
-  speech: z
-    .enum([...SPEECH_PROVIDERS, "local"])
-    .nullable()
-    .optional(),
+  speech: z.enum([...SPEECH_PROVIDERS, "local"]).nullable(),
   /** Whether the `grok` program of that machine failed the agent's own check. */
   grokRefused: z.boolean().optional(),
 });

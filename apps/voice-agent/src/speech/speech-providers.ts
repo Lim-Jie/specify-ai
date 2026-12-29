@@ -56,7 +56,7 @@ export type Ears = {
 
 /** The Organization's own key comes first. Null when nobody listens. */
 export function chooseEars(
-  key: SpeechKey | null | undefined,
+  key: SpeechKey | null,
   { stt: { provider } }: Pick<Config, "stt">,
 ): Ears | null {
   if (key) return { provider: key.provider, key };

@@ -214,7 +214,7 @@ class Conversation {
         onToolUsed,
       }),
       resume: bootstrap.claudeSessionId,
-      history: bootstrap.history ?? [],
+      history: bootstrap.history,
       onSessionId: (claudeSessionId) => {
         web.update({ claudeSessionId });
       },

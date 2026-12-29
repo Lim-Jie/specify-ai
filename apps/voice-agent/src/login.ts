@@ -36,21 +36,18 @@ export type Login =
   /** The sign-in of Grok's own program on this machine. */
   | { kind: "local"; provider: "xai" };
 
-type Chosen = Pick<
-  ConversationBootstrap,
-  "ai" | "anthropicApiKey" | "claudeSubscription"
->;
+type Chosen = Pick<ConversationBootstrap, "ai">;
 type Own = Pick<Config, "anthropicApiKey" | "canUseLocalLogin">;
 
 /**
  * Null when there is nothing to run on. What the Organization chose is all that
  * counts once it is not Claude: this server's own key never stands in for it.
  */
-export function chooseLogin(chosen: Chosen, own: Own): Login | null {
-  const { ai } = chosen;
+export function chooseLogin({ ai }: Chosen, own: Own): Login | null {
   if (!ai || ai.provider === "anthropic") {
     const login = chooseClaudeLogin({
-      ...claudeSignIn(chosen),
+      organizationKey: ai?.kind === "api_key" ? ai.apiKey : null,
+      claudeSubscription: ai?.kind === "subscription",
       serverKey: own.anthropicApiKey,
       canUseLocalLogin: own.canUseLocalLogin,
     });
@@ -68,15 +65,4 @@ export function chooseLogin(chosen: Chosen, own: Own): Login | null {
   if (ai.provider === "xai") return { kind: "local", provider: "xai" };
   const { accessToken, expiresAt } = ai;
   return { kind: "plan", provider: "openai", accessToken, expiresAt };
-}
-
-/** A dashboard older than `ai` says it in fields of Claude's own. */
-function claudeSignIn({ ai, anthropicApiKey, claudeSubscription }: Chosen) {
-  if (ai === undefined) {
-    return { organizationKey: anthropicApiKey, claudeSubscription };
-  }
-  return {
-    organizationKey: ai?.kind === "api_key" ? ai.apiKey : null,
-    claudeSubscription: ai?.kind === "subscription",
-  };
 }

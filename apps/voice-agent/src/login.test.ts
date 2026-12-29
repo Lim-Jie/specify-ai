@@ -30,10 +30,7 @@ const server: Parameters<typeof chooseLogin>[1] = {
 const ownComputer = { anthropicApiKey: undefined, canUseLocalLogin: true };
 
 function choose(ai: Chosen["ai"], own: typeof server = server) {
-  return chooseLogin(
-    { ai, anthropicApiKey: null, claudeSubscription: false },
-    own,
-  );
+  return chooseLogin({ ai }, own);
 }
 
 describe("chooseLogin", () => {
@@ -90,16 +87,6 @@ describe("chooseLogin", () => {
         { ...PLAN, provider: "anthropic", accessToken: null },
         ownComputer,
       ),
-    ).toEqual({ kind: "local", provider: "anthropic" });
-  });
-
-  it("understands a dashboard that knows Claude only", () => {
-    const older = { ai: undefined, claudeSubscription: true };
-    expect(
-      chooseLogin({ ...older, anthropicApiKey: "their-key" }, server),
-    ).toMatchObject({ kind: "api-key", apiKey: "their-key" });
-    expect(
-      chooseLogin({ ...older, anthropicApiKey: null }, ownComputer),
     ).toEqual({ kind: "local", provider: "anthropic" });
   });
 });

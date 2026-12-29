@@ -95,8 +95,6 @@ describe("getVoiceConversationBootstrap", () => {
       effort: "low",
       ai: { kind: "subscription", provider: "anthropic" },
       speech: null,
-      anthropicApiKey: null,
-      claudeSubscription: true,
       allowance: { allowed: true, reason: null },
       recentComments: [{ comment: "Larger title", requestType: null }],
     });
@@ -158,8 +156,6 @@ describe("getVoiceConversationBootstrap", () => {
       model: "claude-sonnet-5-5",
       ai: { kind: "api_key", provider: "anthropic", apiKey: KEY },
       speech: { provider: "soniox", apiKey: "a-speech-key", region: "eu" },
-      anthropicApiKey: KEY,
-      claudeSubscription: false,
     });
   });
 
@@ -172,9 +168,6 @@ describe("getVoiceConversationBootstrap", () => {
     expect(await run({ connections, organization })).toMatchObject({
       model: "mistral-large-3",
       ai: { kind: "api_key", provider: "mistral", apiKey: "a-key" },
-      // An older agent, which knows Claude alone, gets nothing to run on.
-      anthropicApiKey: null,
-      claudeSubscription: false,
     });
   });
 
@@ -188,15 +181,11 @@ describe("getVoiceConversationBootstrap", () => {
     const organization = {
       claudeSubscriptionRemovedAt: new Date("2026-12-22"),
     };
-    expect(await run({ organization })).toMatchObject({
-      ai: null,
-      anthropicApiKey: null,
-      claudeSubscription: false,
-    });
+    expect(await run({ organization })).toMatchObject({ ai: null });
   });
 
   it("never offers a subscription to a server", async () => {
     vi.stubEnv("BASE_URL", "https://specify.example.com");
-    expect(await run()).toMatchObject({ ai: null, claudeSubscription: false });
+    expect(await run()).toMatchObject({ ai: null });
   });
 });

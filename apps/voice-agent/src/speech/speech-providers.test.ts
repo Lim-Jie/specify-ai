@@ -46,7 +46,6 @@ describe("chooseEars", () => {
     const { chooseEars } = await import("./speech-providers.js");
     const none = readConfig({ ...ENV, SONIOX_API_KEY: "" });
     expect(chooseEars(null, none)).toBeNull();
-    expect(chooseEars(undefined, none)).toBeNull();
   });
 });
 
