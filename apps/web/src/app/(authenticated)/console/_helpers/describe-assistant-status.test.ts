@@ -7,6 +7,7 @@ type Plans = NonNullable<Setup["subscriptions"]>;
 
 const claude = { kind: "subscription", provider: "anthropic" } as const;
 const chatGpt = { kind: "subscription", provider: "openai" } as const;
+const grok = { kind: "subscription", provider: "xai" } as const;
 const mistral = { kind: "api_key", provider: "mistral" } as const;
 
 const plans = (more: Partial<Record<keyof Plans, object>> = {}) =>
@@ -17,20 +18,26 @@ const plans = (more: Partial<Record<keyof Plans, object>> = {}) =>
   }) as Plans;
 
 /** On a server without anything, unless told otherwise. */
-const describeFor = (setup: Partial<Setup>) =>
-  describeAssistantStatus({
-    canUpdate: true,
-    canStore: true,
-    inUse: null,
-    successor: null,
-    keys: [],
-    subscriptions: null,
-    speech: { key: null, server: "deepgram" },
-    hasServerKey: false,
-    isAiReady: false,
-    isSpeechReady: true,
-    ...setup,
-  });
+const describeFor = (
+  setup: Partial<Setup>,
+  ...grokSignIn: [{ isSignedIn: boolean; plan: string | null }?]
+) =>
+  describeAssistantStatus(
+    {
+      canUpdate: true,
+      canStore: true,
+      inUse: null,
+      successor: null,
+      keys: [],
+      subscriptions: null,
+      speech: { key: null, server: "deepgram" },
+      hasServerKey: false,
+      isAiReady: false,
+      isSpeechReady: true,
+      ...setup,
+    },
+    ...grokSignIn,
+  );
 
 describe("describeAssistantStatus", () => {
   it("names what answers and what listens, quietly", () => {
@@ -84,6 +91,22 @@ describe("describeAssistantStatus", () => {
     expect(describeFor({ canUpdate: false })).toMatchObject({
       description: "An owner or admin can connect one.",
       action: "View",
+    });
+  });
+
+  it("names the plan that the Grok program is signed in to", () => {
+    const setup = {
+      inUse: grok,
+      subscriptions: plans({ grok: { isInUse: true } }),
+    };
+    const signIn = { isSignedIn: true, plan: "SuperGrok" };
+    expect(describeFor({ ...setup, isAiReady: true }, signIn)).toMatchObject({
+      title: "Grok subscription",
+      plan: "SuperGrok",
+    });
+    expect(describeFor(setup)).toMatchObject({
+      title: "The Grok subscription can't be used",
+      action: "Fix",
     });
   });
 

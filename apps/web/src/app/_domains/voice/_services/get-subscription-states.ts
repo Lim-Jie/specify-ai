@@ -1,30 +1,31 @@
 import type { prisma } from "@workspace/db";
-import type { ReportModels } from "@workspace/voice-protocol";
 import type { AiConnectionRef } from "../_helpers/ai-connection-ref";
+import type { AgentReport } from "../_helpers/read-agent-report";
 import { readPlanUsage } from "../_helpers/read-plan-usage";
 import { VOICE_SETTINGS_ID } from "../_helpers/voice-settings-defaults";
 import { isAiKeyReadable } from "./ai-key-crypto";
 import { PLAN_SCOPE } from "./chatgpt/chatgpt-client";
 import type { AssistantOrganization } from "./get-assistant-setup";
 import { getClaudeCodeSignIn } from "./get-claude-code-sign-in";
-import { getGrokSignIn } from "./get-grok-sign-in";
 
 type GetSubscriptionStatesInput = {
   organization: AssistantOrganization;
-  report: ReportModels | null;
+  report: AgentReport | null;
   isInUse: (connection: AiConnectionRef) => boolean;
   /** Whether to say whose ChatGPT account it is. */
   canUpdate: boolean;
 };
 
-/** The three plans a local instance can run on, each with what it lacks. */
+/**
+ * The three plans a local instance can run on, each with what it lacks. Whether
+ * Grok is signed in is left to `getGrokStatus`, which can take seconds.
+ */
 export async function getSubscriptionStates(
   { organization, report, isInUse, canUpdate }: GetSubscriptionStatesInput,
   db: typeof prisma,
 ) {
-  const [claude, grok, settings] = await Promise.all([
+  const [claude, settings] = await Promise.all([
     getClaudeCodeSignIn(),
-    getGrokSignIn(),
     db.voiceSettings.findUnique({
       where: { id: VOICE_SETTINGS_ID },
       select: { planUsage: true, planUsageAt: true },
@@ -40,6 +41,7 @@ export async function getSubscriptionStates(
     Boolean(chatGpt),
   );
   const isGrokRefused = report?.grokRefused ?? false;
+  const grok = find("xai");
 
   return {
     claude: {
@@ -62,12 +64,11 @@ export async function getSubscriptionStates(
     },
     grok: {
       isInUse: isInUse({ kind: "subscription", provider: "xai" }),
-      isReady: (grok?.isSignedIn ?? false) && !isGrokRefused,
-      isConnected: Boolean(find("xai")),
-      /** Null when the `grok` program is missing or gave no status. */
-      signIn: grok,
+      /** As far as is known here: its program may still be signed out. */
+      isReady: !isGrokRefused,
+      isConnected: Boolean(grok),
       isRefused: isGrokRefused,
-      model: find("xai")?.model ?? null,
+      model: grok?.model ?? null,
     },
   };
 }

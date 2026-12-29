@@ -6,6 +6,7 @@ import { RequirementState } from "@/app/_domains/voice/assistant-setup/requireme
 import { SpeechKeyCard } from "@/app/_domains/voice/assistant-setup/speech-key-card.client";
 import { SubscriptionsCard } from "@/app/_domains/voice/assistant-setup/subscriptions-card.client";
 import { useAssistantSetup } from "@/app/_domains/voice/assistant-setup/use-assistant-setup";
+import { useAiReadiness } from "@/app/_domains/voice/assistant-setup/use-grok-status";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
@@ -28,7 +29,7 @@ import { toast } from "sonner";
  */
 export function AssistantSetupDialog() {
   const trpc = useTRPC();
-  const { setupQuery } = useAssistantSetup();
+  const { organization, setupQuery } = useAssistantSetup();
   const [isClosed, setIsClosed] = useState(false);
   const complete = useMutation(
     trpc.authenticated.integrations.assistant.completeSetup.mutationOptions({
@@ -38,12 +39,14 @@ export function AssistantSetupDialog() {
     }),
   );
 
+  const setup = setupQuery.data;
+  const ai = useAiReadiness({ organizationId: organization?.id ?? "", setup });
+
   // Until it is known, and for an Organization where they cannot change it,
   // nothing stands in the way of the dashboard.
-  const setup = setupQuery.data;
   if (!setup?.canUpdate) return null;
 
-  const isReady = setup.isAiReady && setup.isSpeechReady;
+  const isReady = ai.isReady && setup.isSpeechReady;
   const close = () => {
     setIsClosed(true);
     complete.mutate();
@@ -53,20 +56,28 @@ export function AssistantSetupDialog() {
     <Dialog open={!isClosed}>
       <DialogContent
         showCloseButton={false}
+        // Focus on the dialog itself: its first control is a command to copy,
+        // or a button that changes the provider.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
         // It does not come back, so only its own buttons close it.
         onInteractOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => event.preventDefault()}
         // At the top on a phone, where a keyboard covers the lower half.
         className="top-4 flex max-h-[calc(100dvh-2rem)] translate-y-0 flex-col gap-0 p-0 sm:top-[50%] sm:max-w-xl sm:translate-y-[-50%]"
       >
-        <DialogHeader className="border-b p-6 text-left">
-          <DialogTitle>Set up the voice assistant</DialogTitle>
-          <DialogDescription>
-            It needs two things before it can answer. Both are saved on the
-            Integrations page, where you can change them at any time.
-          </DialogDescription>
-        </DialogHeader>
         <div className="flex min-h-0 flex-col gap-8 overflow-y-auto overscroll-contain p-6">
+          {/* It scrolls along, so that a keyboard leaves room for a field. */}
+          <DialogHeader className="text-left">
+            <DialogTitle>Set up the voice assistant</DialogTitle>
+            <DialogDescription>
+              It needs two things before it can answer. Both are saved on the
+              Integrations page, where you can change them at any time.
+            </DialogDescription>
+          </DialogHeader>
+          <Separator />
           <SetupStep
             title="AI provider"
             description="Sign in with a subscription, or add an API key. One of them is enough."

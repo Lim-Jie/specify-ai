@@ -4,6 +4,7 @@ import {
 } from "@/app/_domains/voice/_helpers/ai-connection-ref";
 import { describeSpeechState } from "@/app/_domains/voice/_helpers/describe-assistant-setup";
 import type { GetAssistantSetupOutput } from "@/app/_domains/voice/_services/get-assistant-setup";
+import type { ProgramSignIn } from "@/app/_domains/voice/_types/program-sign-in";
 
 export type AssistantStatusLine = {
   /** The connection that answers, or what stands in its place. */
@@ -21,6 +22,7 @@ export type AssistantStatusLine = {
 /** What the voice assistant runs on, or what it lacks, in one line. */
 export function describeAssistantStatus(
   setup: GetAssistantSetupOutput,
+  grokSignIn: ProgramSignIn | null = null,
 ): AssistantStatusLine {
   const { inUse, canUpdate, isAiReady, isSpeechReady, speech } = setup;
   if (!isAiReady) return describeMissingAi(setup);
@@ -51,7 +53,7 @@ export function describeAssistantStatus(
   return {
     icon: inUse ?? "server",
     title: inUse ? getConnectionName(inUse) : "The voice server's own key",
-    plan: getPlan(setup),
+    plan: getPlan(setup, grokSignIn),
     description: describeSpeechState(speech),
     action: "Manage",
     anchor: "ai",
@@ -108,8 +110,10 @@ function isClaudePlanUsedUp({ subscriptions }: GetAssistantSetupOutput) {
   return claude?.isInUse === true && claude.planUsage?.status === "rejected";
 }
 
-function getPlan({ subscriptions }: GetAssistantSetupOutput) {
+function getPlan(
+  { subscriptions }: GetAssistantSetupOutput,
+  grokSignIn: ProgramSignIn | null,
+) {
   if (subscriptions?.claude.isInUse) return subscriptions.claude.signIn?.plan;
-  if (subscriptions?.grok.isInUse) return subscriptions.grok.signIn?.plan;
-  return null;
+  return subscriptions?.grok.isInUse ? grokSignIn?.plan : null;
 }

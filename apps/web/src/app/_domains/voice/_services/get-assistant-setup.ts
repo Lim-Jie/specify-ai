@@ -1,7 +1,7 @@
 import { ForbiddenError } from "@/server/errors/domain-errors";
 import { isLocalInstance } from "@/utils/environment/is-local-instance";
 import { prisma } from "@workspace/db";
-import { type ReportModels, SpeechKeySchema } from "@workspace/voice-protocol";
+import { SpeechKeySchema } from "@workspace/voice-protocol";
 import {
   type AiConnectionRef,
   formatConnectionRef,
@@ -11,6 +11,7 @@ import {
   decideAiConnection,
   isUsableHere,
 } from "../_helpers/decide-ai-connection";
+import type { AgentReport } from "../_helpers/read-agent-report";
 import { isAiKeyReadable, isAiKeyStorageConfigured } from "./ai-key-crypto";
 import { getAgentReport } from "./get-agent-report";
 import type { GetAssistantSetupInput } from "./get-assistant-setup.schema";
@@ -99,7 +100,10 @@ export async function getAssistantSetup(
     subscriptions,
     speech,
     hasServerKey,
-    /** Whether the assistant can answer, and whether it can listen. */
+    /**
+     * Whether the assistant can answer, and whether it can listen. On Grok,
+     * `isAiReady` in `_helpers` adds what `getGrokStatus` says.
+     */
     isAiReady: running ? running.isReady : hasServerKey,
     isSpeechReady: speech.key ? speech.key.isReady : speech.server !== null,
   };
@@ -145,7 +149,7 @@ export type AssistantOrganization = Awaited<
 
 function readSpeech(
   stored: AssistantOrganization["speechKey"],
-  report: ReportModels | null,
+  report: AgentReport | null,
 ) {
   const { data: known } = SpeechKeySchema.pick({
     provider: true,

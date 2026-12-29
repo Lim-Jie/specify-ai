@@ -1,6 +1,7 @@
 import { PreconditionFailedError } from "@/server/errors/domain-errors";
 import type { prisma } from "@workspace/db";
-import type { OfferedModel, ReportModels } from "@workspace/voice-protocol";
+import type { OfferedModel } from "@workspace/voice-protocol";
+import type { AgentReport } from "../_helpers/read-agent-report";
 import { aiKeyCipher } from "./ai-key-crypto";
 import { getChatGptAccess } from "./chatgpt/chatgpt-token-access";
 import type { GetAiConnectionInUseOutput } from "./get-ai-connection-in-use";
@@ -10,7 +11,7 @@ type ListConnectionModelsInput = {
   organizationId: string;
   /** Null for the voice server's own key. */
   connection: GetAiConnectionInUseOutput;
-  report: ReportModels | null;
+  report: AgentReport | null;
 };
 
 /**

@@ -16,6 +16,7 @@ import {
 } from "./connection-buttons.client";
 import { ConnectionRow } from "./connection-row";
 import { SignInFix, TerminalCommand } from "./sign-in-fix.client";
+import { useAssistantSetup } from "./use-assistant-setup";
 
 const CONNECTION = { kind: "subscription", provider: "anthropic" } as const;
 
@@ -81,16 +82,17 @@ type ClaudeFixProps = {
 };
 
 function ClaudeFix({ signIn }: ClaudeFixProps) {
+  const { setupQuery } = useAssistantSetup();
   if (signIn) {
     return (
-      <SignInFix>
-        Run <TerminalCommand>claude auth login</TerminalCommand> in a terminal,
-        then check again.
+      <SignInFix query={setupQuery}>
+        Run this in a terminal, then check again:{" "}
+        <TerminalCommand>claude auth login</TerminalCommand>
       </SignInFix>
     );
   }
   return (
-    <SignInFix>
+    <SignInFix query={setupQuery}>
       Set it up with the{" "}
       <Link
         href="/settings/developers/local"

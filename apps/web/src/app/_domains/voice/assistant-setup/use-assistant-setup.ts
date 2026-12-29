@@ -18,13 +18,18 @@ export function useAssistantSetup() {
   return { organization, setupQuery };
 }
 
-/** Reads again what a change to a connection can have changed. */
+/**
+ * Reads again what a change to a connection can have changed. Not how Grok is
+ * signed in: a change here does not touch that, and it can take seconds.
+ */
 export function useRefreshAssistantSetup() {
-  const trpc = useTRPC();
+  const { getSetup, getModels } =
+    useTRPC().authenticated.integrations.assistant;
   const queryClient = useQueryClient();
 
   return () =>
-    queryClient.invalidateQueries(
-      trpc.authenticated.integrations.assistant.pathFilter(),
-    );
+    Promise.all([
+      queryClient.invalidateQueries(getSetup.pathFilter()),
+      queryClient.invalidateQueries(getModels.pathFilter()),
+    ]);
 }

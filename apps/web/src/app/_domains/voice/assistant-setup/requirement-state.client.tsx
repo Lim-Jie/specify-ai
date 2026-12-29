@@ -7,8 +7,9 @@ import {
   describeAiState,
   describeSpeechState,
 } from "../_helpers/describe-assistant-setup";
-import type { GetAssistantSetupOutput } from "../_services/get-assistant-setup";
+import type { AssistantSetupProps } from "./assistant-setup-loader.client";
 import { useAssistantSetup } from "./use-assistant-setup";
+import { useAiReadiness } from "./use-grok-status";
 
 type RequirementStateProps = {
   need: "ai" | "speech";
@@ -16,24 +17,43 @@ type RequirementStateProps = {
 
 /** Whether one of the two things that the assistant needs is there. */
 export function RequirementState({ need }: RequirementStateProps) {
-  const { setupQuery } = useAssistantSetup();
+  const { organization, setupQuery } = useAssistantSetup();
+  const skeleton = <Skeleton className="h-5 w-48" />;
+  if (!organization) return skeleton;
 
   return matchQueryStatus(setupQuery, {
-    Loading: <Skeleton className="h-5 w-48" />,
+    Loading: skeleton,
     // The card beside it says that the same request failed.
     Errored: <></>,
-    Empty: <Skeleton className="h-5 w-48" />,
-    Success: ({ data }) => <RequirementLine {...readNeed(need, data)} />,
+    Empty: skeleton,
+    Success: ({ data: setup }) =>
+      need === "ai" ? (
+        <AiState organization={organization} setup={setup} />
+      ) : (
+        <RequirementLine
+          isMet={setup.isSpeechReady}
+          text={describeSpeechState(setup.speech)}
+        />
+      ),
   });
 }
 
-function readNeed(
-  need: RequirementStateProps["need"],
-  setup: GetAssistantSetupOutput,
-) {
-  return need === "ai"
-    ? { isMet: setup.isAiReady, text: describeAiState(setup) }
-    : { isMet: setup.isSpeechReady, text: describeSpeechState(setup.speech) };
+function AiState({ organization, setup }: AssistantSetupProps) {
+  const { isChecking, isReady } = useAiReadiness({
+    organizationId: organization.id,
+    setup,
+  });
+
+  return (
+    <RequirementLine
+      isMet={isReady}
+      text={
+        isChecking
+          ? "Checking your Grok subscription."
+          : describeAiState({ ...setup, isAiReady: isReady })
+      }
+    />
+  );
 }
 
 type RequirementLineProps = {

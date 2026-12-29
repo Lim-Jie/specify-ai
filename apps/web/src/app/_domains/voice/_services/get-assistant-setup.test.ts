@@ -71,7 +71,7 @@ describe("getAssistantSetup", () => {
       subscriptions: {
         claude: { isReady: false, signIn: null },
         chatGpt: { status: "signed_out", hasAccount: false },
-        grok: { isConnected: false, signIn: null },
+        grok: { isConnected: false },
       },
       speech: { key: null, server: null },
       isAiReady: false,
@@ -186,6 +186,15 @@ describe("getAssistantSetup", () => {
       subscriptions: { grok: { isRefused: true, isReady: false } },
       isAiReady: false,
     });
+  });
+
+  it("does not wait for the Grok program, not even while it is in use", async () => {
+    const connections = [connectionRow("subscription", "xai")];
+    expect(await run({ connections })).toMatchObject({
+      subscriptions: { grok: { isConnected: true } },
+    });
+    const programs = execFile.mock.calls.map(([program]: unknown[]) => program);
+    expect(programs).toEqual(["claude"]);
   });
 
   it("counts what the voice server brings itself", async () => {

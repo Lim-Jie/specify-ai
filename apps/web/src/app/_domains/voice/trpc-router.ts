@@ -12,6 +12,7 @@ import { disconnectAiConnection } from "./_services/disconnect-ai-connection";
 import { getAssistantSetup } from "./_services/get-assistant-setup";
 import { GetAssistantSetupSchema } from "./_services/get-assistant-setup.schema";
 import { getConnectionModels } from "./_services/get-connection-models";
+import { getGrokStatus } from "./_services/get-grok-status";
 import { selectAiConnection } from "./_services/select-ai-connection";
 import { updateAiKey } from "./_services/update-ai-key";
 import { UpdateAiKeySchema } from "./_services/update-ai-key.schema";
@@ -28,6 +29,11 @@ export const assistantRouter = router({
     .input(GetAssistantSetupSchema)
     .query(({ input, ctx }) =>
       getAssistantSetup({ ...input, userId: ctx.session.user.id }),
+    ),
+  getGrokStatus: protectedProcedure
+    .input(GetAssistantSetupSchema)
+    .query(({ input, ctx }) =>
+      getGrokStatus({ ...input, userId: ctx.session.user.id }),
     ),
   completeSetup: protectedProcedure.mutation(({ ctx }) =>
     completeAssistantSetup({ userId: ctx.session.user.id }),

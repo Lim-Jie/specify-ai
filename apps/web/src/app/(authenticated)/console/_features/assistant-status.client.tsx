@@ -1,6 +1,8 @@
 "use client";
 
 import { ConnectionIcon } from "@/app/_domains/voice/assistant-setup/connection-icon";
+import { useAiReadiness } from "@/app/_domains/voice/assistant-setup/use-grok-status";
+import type { GetAssistantSetupOutput } from "@/app/_domains/voice/_services/get-assistant-setup";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
@@ -57,9 +59,31 @@ export function AssistantStatus({ organizationId }: AssistantStatusProps) {
     ),
     Empty: <AssistantStatusSkeleton />,
     Success: ({ data: setup }) => (
-      <AssistantStatusCard {...describeAssistantStatus(setup)} />
+      <KnownAssistantStatus organizationId={organizationId} setup={setup} />
     ),
   });
+}
+
+type KnownAssistantStatusProps = AssistantStatusProps & {
+  setup: GetAssistantSetupOutput;
+};
+
+/** Only an assistant that runs on Grok waits for what its program says. */
+function KnownAssistantStatus({
+  organizationId,
+  setup,
+}: KnownAssistantStatusProps) {
+  const { isChecking, isReady, grokSignIn } = useAiReadiness({
+    organizationId,
+    setup,
+  });
+  if (isChecking) return <AssistantStatusSkeleton />;
+
+  const status = describeAssistantStatus(
+    { ...setup, isAiReady: isReady },
+    grokSignIn,
+  );
+  return <AssistantStatusCard {...status} />;
 }
 
 function AssistantStatusCard({
