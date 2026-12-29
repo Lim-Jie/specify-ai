@@ -58,7 +58,7 @@ export function LinkGitHubItemPopover({
 
 type LinkGitHubItemFormProps = Pick<LinkGitHubItemPopoverProps, "onLink">;
 
-function LinkGitHubItemForm({ onLink }: LinkGitHubItemFormProps) {
+export function LinkGitHubItemForm({ onLink }: LinkGitHubItemFormProps) {
   const form = useForm<UpsertFeedbackLinkInput>({
     resolver: zodResolver(UpsertFeedbackLinkSchema),
     defaultValues: { url: "" },

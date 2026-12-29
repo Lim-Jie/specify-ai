@@ -199,8 +199,9 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
                     setList((current) => toggleComment(current, item.id)),
                 }}
               >
-                <span>
-                  {item.reviewer.name} · <RelativeTime date={item.createdAt} />
+                <span className="min-w-0 wrap-anywhere">
+                  {item.reviewer.name && `${item.reviewer.name} · `}
+                  <RelativeTime date={item.createdAt} />
                 </span>
               </FeedbackLinkCard>
             </li>

@@ -24,7 +24,7 @@ type FeedbackLinkCardProps = {
   | {
       /** Opens it in place. */
       onOpen: () => void;
-      /** Buttons and links of their own, after the type tag. */
+      /** Buttons and links of their own, at its right edge. */
       controls?: React.ReactNode;
       /** A checkbox at its left. */
       selection?: CardSelection;
@@ -53,7 +53,7 @@ export function FeedbackLinkCard({
   const StatusIcon = appearance.icon;
   const titleText = splitComment(feedback.title).title;
   const title = (
-    <span className="line-clamp-3 text-sm leading-snug">
+    <span className="line-clamp-3 text-sm leading-snug font-semibold wrap-anywhere">
       <TextWithColors text={titleText} />
     </span>
   );
@@ -83,38 +83,45 @@ export function FeedbackLinkCard({
           className="aspect-[16/10] w-24 shrink-0 self-start rounded-md border object-cover object-top sm:w-32"
         />
       )}
-      <span className="flex min-w-0 flex-1 flex-col items-start gap-2">
-        <span className="flex items-start gap-2">
-          <StatusIcon
-            className={cn("mt-0.5 size-4 shrink-0", appearance.iconClassName)}
-          />
-          {onOpen ? (
-            // Its click reaches the card, which opens the Feedback.
-            <button
-              type="button"
-              className="text-left outline-none after:pointer-events-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
-            >
-              {title}
-            </button>
-          ) : (
-            title
-          )}
+      {/* The controls go under the text where it would be left less than
+          `basis-40`: beside a picture on a phone. */}
+      <span className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-2">
+        <span className="flex min-w-0 flex-1 basis-40 flex-col items-start gap-2">
+          <span className="flex items-start gap-2">
+            <StatusIcon
+              className={cn("mt-0.5 size-4 shrink-0", appearance.iconClassName)}
+            />
+            {onOpen ? (
+              // Its click reaches the card, which opens the Feedback.
+              <button
+                type="button"
+                className="text-left outline-none after:pointer-events-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+              >
+                {title}
+              </button>
+            ) : (
+              title
+            )}
+          </span>
+          <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <TicketId
+              ticketId={feedback.ticketId}
+              className="rounded-full border bg-muted px-2 py-0.5 text-foreground"
+            />
+            {feedback.requestType && (
+              <RequestTypeChip requestType={feedback.requestType} />
+            )}
+            {children}
+          </span>
         </span>
-        <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <TicketId ticketId={feedback.ticketId} />
-          {feedback.requestType && (
-            <RequestTypeChip requestType={feedback.requestType} />
-          )}
-          {controls && (
-            <span
-              className="inline-flex"
-              onClick={(event) => event.stopPropagation()}
-            >
-              {controls}
-            </span>
-          )}
-          {children}
-        </span>
+        {controls && (
+          <span
+            className="ml-auto self-center empty:hidden"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {controls}
+          </span>
+        )}
       </span>
     </>
   );
