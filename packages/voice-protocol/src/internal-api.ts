@@ -160,7 +160,7 @@ export const ReportModelsSchema = z.object({
   subscription: ReportedClaudeModelsSchema,
   /** The agent's own key for the Claude API. */
   server: ReportedClaudeModelsSchema,
-  /** The Grok sign-in of the agent's machine. */
+  /** The Grok sign-in of the agent's machine. Left out until it was checked. */
   grok: ReportedModelsSchema.optional(),
   /** What the agent listens with on a key of its own, null without one. */
   speech: z.enum([...SPEECH_PROVIDERS, "local"]).nullable(),

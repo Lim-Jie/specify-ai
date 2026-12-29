@@ -41,6 +41,7 @@ export async function getSubscriptionStates(
     Boolean(chatGpt),
   );
   const isGrokRefused = report?.grokRefused ?? false;
+  const hasGrokModels = Boolean(report?.grok?.length);
   const grok = find("xai");
 
   return {
@@ -65,9 +66,11 @@ export async function getSubscriptionStates(
     grok: {
       isInUse: isInUse({ kind: "subscription", provider: "xai" }),
       /** As far as is known here: its program may still be signed out. */
-      isReady: !isGrokRefused,
+      isReady: hasGrokModels && !isGrokRefused,
       isConnected: Boolean(grok),
       isRefused: isGrokRefused,
+      /** False for some minutes after a sign-in, until the agent looks again. */
+      hasModels: hasGrokModels,
       model: grok?.model ?? null,
     },
   };

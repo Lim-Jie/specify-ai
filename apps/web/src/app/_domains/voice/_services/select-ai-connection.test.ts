@@ -14,6 +14,7 @@ import {
   makeAssistantDb,
 } from "../_helpers/assistant-db-test-double";
 import { programPrints } from "../_helpers/program-test-double";
+import type { getGrokSignIn } from "./get-grok-sign-in";
 import { selectAiConnection } from "./select-ai-connection";
 
 type Input = Parameters<typeof selectAiConnection>[0];
@@ -27,8 +28,16 @@ const claude: Input = {
 };
 const mistral: Input = { ...person, kind: "api_key", provider: "mistral" };
 
-const run = ({ db }: ReturnType<typeof makeAssistantDb>, input: Input) =>
-  selectAiConnection(input, db as unknown as Db);
+const grok: Input = { ...person, kind: "subscription", provider: "xai" };
+
+const run = (
+  { db }: ReturnType<typeof makeAssistantDb>,
+  input: Input,
+  grokSignIn: Awaited<ReturnType<typeof getGrokSignIn>> = null,
+) =>
+  selectAiConnection(input, db as unknown as Db, () =>
+    Promise.resolve(grokSignIn),
+  );
 
 beforeEach(() => {
   vi.stubEnv("BASE_URL", "http://localhost:3100");
@@ -86,6 +95,44 @@ describe("selectAiConnection", () => {
       const store = makeAssistantDb();
       await expect(run(store, claude)).rejects.toThrow("Sign in to Claude");
       expect(store.state.organization).toEqual({});
+    },
+  );
+
+  it("connects Grok, on the first model of its plan", async () => {
+    const agentModels = {
+      grok: [{ id: "grok-9", name: "Grok 9" }],
+      grokRefused: false,
+    };
+    const store = makeAssistantDb({ settings: { agentModels } });
+    await run(store, grok, { isSignedIn: true, plan: "SuperGrok" });
+    expect(store.state.organization.aiConnectionInUse).toBe("subscription:xai");
+    expect(store.state.connections).toMatchObject([
+      { kind: "subscription", provider: "xai", model: "grok-9" },
+    ]);
+  });
+
+  it.each([
+    ["is missing", null, {}, "Sign in to Grok"],
+    ["is signed out", { isSignedIn: false, plan: null }, {}, "Sign in to Grok"],
+    [
+      "did not pass the check",
+      { isSignedIn: true, plan: null },
+      { grok: [], grokRefused: true },
+      "could not be verified",
+    ],
+    [
+      "has not told its models yet",
+      { isSignedIn: true, plan: null },
+      { grok: [], grokRefused: false },
+      "not there yet",
+    ],
+  ])(
+    "refuses Grok while its program %s",
+    async (_, signIn, agentModels, reason) => {
+      const store = makeAssistantDb({ settings: { agentModels } });
+      await expect(run(store, grok, signIn)).rejects.toThrow(reason);
+      expect(store.state.organization).toEqual({});
+      expect(store.state.connections).toEqual([]);
     },
   );
 

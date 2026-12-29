@@ -188,6 +188,18 @@ describe("getAssistantSetup", () => {
     });
   });
 
+  it.each([
+    [[], false],
+    [[{ id: "grok-9", name: "Grok 9" }], true],
+  ])("runs on Grok once its models are known: %j", async (models, isReady) => {
+    const settings = { agentModels: { grok: models, grokRefused: false } };
+    const connections = [connectionRow("subscription", "xai")];
+    expect(await run({ connections, settings })).toMatchObject({
+      subscriptions: { grok: { hasModels: isReady, isReady } },
+      isAiReady: isReady,
+    });
+  });
+
   it("does not wait for the Grok program, not even while it is in use", async () => {
     const connections = [connectionRow("subscription", "xai")];
     expect(await run({ connections })).toMatchObject({

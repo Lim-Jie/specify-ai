@@ -23,6 +23,7 @@ import { requireAssistantManager } from "./require-assistant-manager";
 export async function selectAiConnection(
   { organizationId, userId, ...ref }: AiConnectionRefInput & { userId: string },
   db: typeof prisma = prisma,
+  readGrokSignIn: typeof getGrokSignIn = getGrokSignIn,
 ) {
   await requireAssistantManager({ organizationId, userId }, db);
   const connection: AiConnectionRef = ref;
@@ -35,7 +36,7 @@ export async function selectAiConnection(
   const where = {
     organizationId_kind_provider: { organizationId, ...connection },
   };
-  const grokModel = await requireProgram(connection, db);
+  const grokModel = await requireProgram(connection, db, readGrokSignIn);
   await db.$transaction(async (tx) => {
     if (connection.kind === "subscription" && connection.provider === "xai") {
       await tx.aiConnection.upsert({
@@ -75,13 +76,17 @@ function isClaudeSubscription({ kind, provider }: AiConnectionRef) {
  * the voice agent: the assistant would stop at once. Answers the model that a
  * new Grok connection starts with.
  */
-async function requireProgram(connection: AiConnectionRef, db: typeof prisma) {
+async function requireProgram(
+  connection: AiConnectionRef,
+  db: typeof prisma,
+  readGrokSignIn: typeof getGrokSignIn,
+) {
   const { kind, provider } = connection;
   if (kind !== "subscription" || provider === "openai") return null;
 
   const signIn = await (provider === "anthropic"
     ? getClaudeCodeSignIn()
-    : getGrokSignIn());
+    : readGrokSignIn());
   if (!signIn?.isSignedIn) {
     const name = SUBSCRIPTION_NAMES[provider];
     throw new PreconditionFailedError(
@@ -93,8 +98,13 @@ async function requireProgram(connection: AiConnectionRef, db: typeof prisma) {
   const report = await getAgentReport(db);
   if (report?.grokRefused) {
     throw new PreconditionFailedError(
-      "This version of the grok program could not be verified. Update it, or use an xAI API key.",
+      "This version of the Grok program could not be verified. Use an xAI API key or another AI provider.",
     );
   }
-  return pickStartModel(provider, report?.grok ?? []);
+  if (!report?.grok?.length) {
+    throw new PreconditionFailedError(
+      "The Grok models are not there yet. They can take up to five minutes to appear after you sign in.",
+    );
+  }
+  return pickStartModel(provider, report.grok);
 }
