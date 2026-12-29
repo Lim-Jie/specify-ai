@@ -5,30 +5,21 @@ import { RequiredMark } from "@/app/_domains/voice/assistant-setup/required-mark
 import { RequirementState } from "@/app/_domains/voice/assistant-setup/requirement-state.client";
 import { SpeechKeyCard } from "@/app/_domains/voice/assistant-setup/speech-key-card.client";
 import { SubscriptionsCard } from "@/app/_domains/voice/assistant-setup/subscriptions-card.client";
-import { GithubIcon } from "@workspace/ui/components/icons/github-icon";
-import { JiraIcon } from "@workspace/ui/components/icons/jira-icon";
-import { LinearIcon } from "@workspace/ui/components/icons/linear-icon";
-import { SlackIcon } from "@workspace/ui/components/icons/slack-icon";
-import { TrelloIcon } from "@workspace/ui/components/icons/trello-icon";
 import { Bot, KeyRound, Mic } from "lucide-react";
 import { IntegrationGroup } from "./_components/integration-group";
 import { IntegrationTitle } from "./_components/integration-title";
 import { AgentTokensSection } from "./_features/agent-tokens/agent-tokens-section.client";
-import { GitHubIntegrationSection } from "./_features/github/github-integration-section.client";
-import { JiraIntegrationSection } from "./_features/jira/jira-integration-section.client";
-import { LinearIntegrationSection } from "./_features/linear/linear-integration-section.client";
-import { SlackIntegrationSection } from "./_features/slack/slack-integration-section.client";
-import { TrelloIntegrationSection } from "./_features/trello/trello-integration-section.client";
+import { ServiceList } from "./_features/services/service-list.client";
 import { WebhooksSection } from "./_features/webhooks/webhooks-section.client";
+import { findReturnedService } from "./_helpers/find-returned-service";
 
 const CARD_WIDTH = "lg:max-w-lg";
 
 export default async function IntegrationsPage({
   searchParams,
 }: PageProps<"/integrations">) {
-  // The Trello callback lands here with `?trello=cancelled` when the User
-  // declined the consent screen, and the GitHub round trip with how it ended.
-  const { trello, github } = await searchParams;
+  // A person who comes back from GitHub, Trello or another service lands here.
+  const params = await searchParams;
 
   return (
     <DashboardPageContent breadcrumbs={[{ label: "Integrations" }]}>
@@ -121,82 +112,13 @@ export default async function IntegrationsPage({
           title="Recommended"
           description="Not required. They bring feedback to where your team already works."
         >
-          <DashboardSection
-            id="github"
-            headingLevel={3}
-            title={
-              <IntegrationTitle icon={<GithubIcon />}>GitHub</IntegrationTitle>
+          <ServiceList
+            returnedFrom={findReturnedService(params)}
+            githubOutcome={
+              typeof params.github === "string" ? params.github : undefined
             }
-            description="Connect your GitHub account to automatically create issues from feedback."
-            cardTitle="GitHub integration"
-            cardClassName={CARD_WIDTH}
-          >
-            <GitHubIntegrationSection
-              outcome={typeof github === "string" ? github : undefined}
-            />
-          </DashboardSection>
-
-          <DashboardSection
-            id="linear"
-            headingLevel={3}
-            title={
-              <IntegrationTitle icon={<LinearIcon colored />}>
-                Linear
-              </IntegrationTitle>
-            }
-            description="Connect your Linear workspace to mirror feedback into Linear as issues."
-            cardTitle="Linear integration"
-            cardClassName={CARD_WIDTH}
-          >
-            <LinearIntegrationSection />
-          </DashboardSection>
-
-          <DashboardSection
-            id="jira"
-            headingLevel={3}
-            title={
-              <IntegrationTitle icon={<JiraIcon colored />}>
-                Jira
-              </IntegrationTitle>
-            }
-            description="Connect your Jira Cloud site to mirror feedback into Jira as issues."
-            cardTitle="Jira integration"
-            cardClassName={CARD_WIDTH}
-          >
-            <JiraIntegrationSection />
-          </DashboardSection>
-
-          <DashboardSection
-            id="trello"
-            headingLevel={3}
-            title={
-              <IntegrationTitle icon={<TrelloIcon colored />}>
-                Trello
-              </IntegrationTitle>
-            }
-            description="Connect your Trello account to mirror feedback into Trello as cards."
-            cardTitle="Trello integration"
-            cardClassName={CARD_WIDTH}
-          >
-            <TrelloIntegrationSection
-              consentCancelled={trello === "cancelled"}
-            />
-          </DashboardSection>
-
-          <DashboardSection
-            id="slack"
-            headingLevel={3}
-            title={
-              <IntegrationTitle icon={<SlackIcon colored />}>
-                Slack
-              </IntegrationTitle>
-            }
-            description="Connect your Slack workspace to get a message when new feedback arrives."
-            cardTitle="Slack integration"
-            cardClassName={CARD_WIDTH}
-          >
-            <SlackIntegrationSection />
-          </DashboardSection>
+            isTrelloCancelled={params.trello === "cancelled"}
+          />
         </IntegrationGroup>
 
         <IntegrationGroup
