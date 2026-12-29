@@ -12,8 +12,9 @@ type Watch = {
 /**
  * LiveKit starts the process that holds the voice once. When it dies, as it
  * does after the machine slept, the service goes on without a voice for good.
- * The health check answers only once that process has started, so a process it
- * misses has died, also when no check ever found it running.
+ * The health check answers only once that process has started (the test holds
+ * LiveKit to it), so a process it misses has died, also when no check ever
+ * found it running.
  * Returns what stops the watch.
  */
 export function watchInference({ url, everyMs = CHECK_MS, onGone }: Watch) {
