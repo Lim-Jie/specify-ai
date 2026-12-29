@@ -153,6 +153,13 @@ export const trelloOAuthRevokedEvent = eventType("trello/oauth.revoked", {
   schema: z.object({ installationId: z.string() }),
 });
 
+// Emitted every minute for each Installation with a board Trello sends no
+// webhook for, and once when an API key is connected.
+export const trelloBoardsSyncRequestedEvent = eventType(
+  "trello/boards.sync-requested",
+  { schema: z.object({ installationId: z.string() }) },
+);
+
 // Emitted once a Feedback is cleared for a Trello card, Recording wait included,
 // so the creation itself can be throttled per Installation: Trello's rate limit
 // is per token, and only this event carries the Installation.

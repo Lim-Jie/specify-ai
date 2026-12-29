@@ -28,6 +28,7 @@ const CODE = "oauth_code";
 
 const callbackPrisma = {
   member: { findFirst: vi.fn() },
+  projectTrelloLink: { updateMany: vi.fn() },
   trelloInstallation: { upsert: vi.fn() },
 };
 
@@ -202,7 +203,7 @@ describe("GET /api/trello/callback", () => {
     const response = await GET(callbackRequest());
 
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=not_authenticated`,
+      `${BASE_URL}/integrations?error=trello_not_authenticated`,
     );
     expect(callbackPrisma.trelloInstallation.upsert).not.toHaveBeenCalled();
   });
@@ -213,7 +214,7 @@ describe("GET /api/trello/callback", () => {
     const response = await GET(callbackRequest());
 
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=no_active_org`,
+      `${BASE_URL}/integrations?error=trello_no_active_org`,
     );
   });
 
@@ -223,7 +224,7 @@ describe("GET /api/trello/callback", () => {
     const response = await GET(callbackRequest());
 
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=insufficient_role`,
+      `${BASE_URL}/integrations?error=trello_insufficient_role`,
     );
     expect(callbackPrisma.member.findFirst).toHaveBeenCalledWith({
       where: {
@@ -283,6 +284,8 @@ describe("GET /api/trello/callback", () => {
     const installationColumns = {
       trelloMemberId: "trello_member_1",
       memberDisplayName: "Acme Bot",
+      connectionMethod: "oauth",
+      apiKey: null,
       accessToken: "encrypted:access_token_value",
       refreshToken: "encrypted:refresh_token_value",
       tokenScope: "read:board:trello",
@@ -354,6 +357,18 @@ describe("GET /api/trello/callback", () => {
         }),
       }),
     );
+  });
+
+  it("forgets the webhooks of the previous grant, which Trello deleted with it", async () => {
+    await GET(callbackRequest());
+
+    expect(callbackPrisma.projectTrelloLink.updateMany).toHaveBeenCalledWith({
+      where: {
+        trelloInstallation: { organizationId: ORGANIZATION_ID },
+        webhookId: { not: null },
+      },
+      data: { webhookId: null, watchedSince: null },
+    });
   });
 
   it("clears both consent cookies once the Installation is recorded", async () => {

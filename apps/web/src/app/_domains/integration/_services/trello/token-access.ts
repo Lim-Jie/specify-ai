@@ -6,22 +6,31 @@ import {
   TrelloNotConnectedError,
   TrelloReauthRequiredError,
 } from "./trello-errors";
-import { refreshAccessToken } from "./trello-client";
+import {
+  listOpenBoards,
+  refreshAccessToken,
+  type TrelloAccess,
+} from "./trello-client";
 import { TrelloRequestError } from "./trello-request-error";
 
 // Refresh slightly before the real expiry so a token isn't handed out moments
 // before it dies mid-request.
 const EXPIRY_SKEW_MS = 60_000;
 
-type LockedRow = {
-  id: string;
+type StoredAccess = {
+  connectionMethod: string;
+  apiKey: string | null;
   accessToken: string;
+};
+
+type LockedRow = StoredAccess & {
+  id: string;
   refreshToken: string | null;
   tokenExpiresAt: Date | null;
 };
 
 type Renewal =
-  | { status: "renewed"; accessToken: string }
+  | { status: "renewed"; access: TrelloAccess }
   | { status: "refused"; installationId: string };
 
 // No expiry means Atlassian issued a token that does not expire: only a refused
@@ -44,10 +53,38 @@ function isRefusedByAtlassian(error: unknown): boolean {
   );
 }
 
-// Trello sends no revocation webhook: a resource call answered 401 is how a
-// revoked grant is detected. 403 is a permission on one board, not the grant.
-function isRefusedByTrello(error: unknown): boolean {
-  return error instanceof TrelloRequestError && error.status === 401;
+/**
+ * Trello sends no revocation webhook: a resource call answered 401 is how a
+ * revoked grant is detected. 403 is a permission on one board, not the grant.
+ *
+ * With an API key, Trello also answers 401 for one board the member lost, in
+ * words that change from one address to the next. Unless it names the key or
+ * the token, a read that only needs a live token settles it.
+ */
+async function isRefusedByTrello(
+  error: unknown,
+  access: TrelloAccess,
+): Promise<boolean> {
+  if (!(error instanceof TrelloRequestError) || error.status !== 401) {
+    return false;
+  }
+  if (typeof access === "string") return true;
+  if (/^invalid (key|token)/i.test(error.body.trim())) return true;
+
+  try {
+    await listOpenBoards(access);
+    return false;
+  } catch (probeError) {
+    return (
+      probeError instanceof TrelloRequestError && probeError.status === 401
+    );
+  }
+}
+
+function readAccess(row: StoredAccess): TrelloAccess {
+  const token = decryptToken(row.accessToken);
+  if (row.connectionMethod !== "api_key" || !row.apiKey) return token;
+  return { apiKey: decryptToken(row.apiKey), token };
 }
 
 async function notifyReauthRequired(installationId: string) {
@@ -58,8 +95,9 @@ async function notifyReauthRequired(installationId: string) {
 }
 
 /**
- * Returns a valid (decrypted) Trello access token for the Organization,
- * refreshing lazily when the current one is expired.
+ * Returns what authorizes a Trello request for the Organization, decrypted: a
+ * pasted API key and token as they are, or a valid access token, refreshed
+ * lazily when the current one is expired.
  *
  * Atlassian may rotate the refresh token on every refresh and invalidate the
  * old one, so two concurrent refreshes would leave one holding a dead refresh
@@ -69,17 +107,21 @@ async function notifyReauthRequired(installationId: string) {
  */
 export async function getValidTrelloAccessToken(
   organizationId: string,
-): Promise<string> {
+): Promise<TrelloAccess> {
   const installation = await prisma.trelloInstallation.findUnique({
     where: { organizationId },
-    select: { accessToken: true, tokenExpiresAt: true },
+    select: {
+      connectionMethod: true,
+      apiKey: true,
+      accessToken: true,
+      tokenExpiresAt: true,
+    },
   });
 
   if (!installation) throw new TrelloNotConnectedError();
 
-  if (isFresh(installation.tokenExpiresAt)) {
-    return decryptToken(installation.accessToken);
-  }
+  // A pasted token carries no expiry, so it never goes past this point.
+  if (isFresh(installation.tokenExpiresAt)) return readAccess(installation);
 
   try {
     return await refreshUnderLock(organizationId);
@@ -98,14 +140,14 @@ export async function getValidTrelloAccessToken(
  */
 export async function withTrelloAccessToken<T>(
   organizationId: string,
-  call: (accessToken: string) => Promise<T>,
+  call: (access: TrelloAccess) => Promise<T>,
 ): Promise<T> {
-  const accessToken = await getValidTrelloAccessToken(organizationId);
+  const access = await getValidTrelloAccessToken(organizationId);
 
   try {
-    return await call(accessToken);
+    return await call(access);
   } catch (error) {
-    if (!isRefusedByTrello(error)) throw error;
+    if (!(await isRefusedByTrello(error, access))) throw error;
 
     const installation = await prisma.trelloInstallation.update({
       where: { organizationId },
@@ -117,20 +159,20 @@ export async function withTrelloAccessToken<T>(
   }
 }
 
-async function refreshUnderLock(organizationId: string): Promise<string> {
+async function refreshUnderLock(organizationId: string): Promise<TrelloAccess> {
   const renewal = await renewUnderLock(organizationId);
   // Thrown only once the transaction has committed: a throw inside it would
   // roll the reconnect_required flag back with it.
   if (renewal.status === "refused") {
     throw new TrelloReauthRequiredError(renewal.installationId);
   }
-  return renewal.accessToken;
+  return renewal.access;
 }
 
 function renewUnderLock(organizationId: string): Promise<Renewal> {
   return prisma.$transaction(async (tx): Promise<Renewal> => {
     const rows = await tx.$queryRaw<LockedRow[]>`
-      SELECT "id", "accessToken", "refreshToken", "tokenExpiresAt"
+      SELECT "id", "connectionMethod", "apiKey", "accessToken", "refreshToken", "tokenExpiresAt"
       FROM "trello_installation"
       WHERE "organizationId" = ${organizationId}
       FOR UPDATE
@@ -138,9 +180,9 @@ function renewUnderLock(organizationId: string): Promise<Renewal> {
     const row = rows[0];
     if (!row) throw new TrelloNotConnectedError();
 
-    // Another request refreshed while we waited for the lock.
+    // Another request refreshed, or a User reconnected, while we waited.
     if (isFresh(row.tokenExpiresAt)) {
-      return { status: "renewed", accessToken: decryptToken(row.accessToken) };
+      return { status: "renewed", access: readAccess(row) };
     }
 
     const refuse = async (): Promise<Renewal> => {
@@ -184,6 +226,6 @@ function renewUnderLock(organizationId: string): Promise<Renewal> {
       },
     });
 
-    return { status: "renewed", accessToken: refreshed.access_token };
+    return { status: "renewed", access: refreshed.access_token };
   });
 }

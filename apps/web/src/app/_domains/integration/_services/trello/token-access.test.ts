@@ -393,3 +393,73 @@ describe("withTrelloAccessToken", () => {
     expect(inngestSend).not.toHaveBeenCalled();
   });
 });
+
+describe("withTrelloAccessToken with an API key", () => {
+  const KEY_ACCESS = { apiKey: "keyInStore", token: "tokenInStore" };
+
+  function refusedCall(body: string) {
+    return vi
+      .fn()
+      .mockRejectedValue(new TrelloRequestError(401, body, "/boards/1"));
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    installationFindUnique.mockResolvedValue({
+      connectionMethod: "api_key",
+      apiKey: encryptToken(KEY_ACCESS.apiKey),
+      accessToken: encryptToken(KEY_ACCESS.token),
+      tokenExpiresAt: null,
+    });
+    installationUpdate.mockResolvedValue({ id: INSTALLATION_ID });
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("hands the call the key and the token, and never renews them", async () => {
+    const call = vi.fn().mockResolvedValue("board list");
+
+    await expect(withTrelloAccessToken(ORGANIZATION_ID, call)).resolves.toBe(
+      "board list",
+    );
+    expect(call).toHaveBeenCalledWith(KEY_ACCESS);
+    expect(queryRaw).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each(["invalid key", "invalid token"])(
+    "asks for a reconnect at once when Trello answers %s",
+    async (body) => {
+      await expect(
+        withTrelloAccessToken(ORGANIZATION_ID, refusedCall(body)),
+      ).rejects.toBeInstanceOf(TrelloReauthRequiredError);
+      expect(fetch).not.toHaveBeenCalled();
+      expect(inngestSend).toHaveBeenCalledWith(REVOKED_EVENT);
+    },
+  );
+
+  it("keeps the Installation connected when only one board is refused", async () => {
+    vi.mocked(fetch).mockResolvedValue(Response.json([]));
+    const call = refusedCall("unauthorized permission requested");
+
+    await expect(withTrelloAccessToken(ORGANIZATION_ID, call)).rejects.toThrow(
+      "unauthorized permission requested",
+    );
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(installationUpdate).not.toHaveBeenCalled();
+    expect(inngestSend).not.toHaveBeenCalled();
+  });
+
+  it("asks for a reconnect when every read is refused, whatever the words", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response("expired token", { status: 401 }),
+    );
+
+    await expect(
+      withTrelloAccessToken(ORGANIZATION_ID, refusedCall("expired token")),
+    ).rejects.toBeInstanceOf(TrelloReauthRequiredError);
+  });
+});

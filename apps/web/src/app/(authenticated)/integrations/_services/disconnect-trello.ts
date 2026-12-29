@@ -52,7 +52,8 @@ export async function disconnectTrello(
   }
 
   // Trello offers no revocation call for an OAuth 2.0 grant; the member revokes
-  // it from their Atlassian account. Dropping the row stops all token use.
+  // it from their Atlassian account. A pasted token may serve something else
+  // too, so the member revokes it as well. Dropping the row stops all use.
   await db.trelloInstallation.deleteMany({
     where: { organizationId: activeOrganization.id },
   });

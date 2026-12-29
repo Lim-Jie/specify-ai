@@ -54,6 +54,7 @@ beforeEach(() => {
   vi.stubEnv("TRELLO_CLIENT_ID", CLIENT_ID);
   vi.stubEnv("TRELLO_CLIENT_SECRET", "trello_client_secret");
   vi.stubEnv("TRELLO_OAUTH_REDIRECT_URI", "");
+  vi.stubEnv("TRELLO_TOKEN_ENCRYPTION_KEY", "ab".repeat(32));
   getSessionDouble.mockResolvedValue({ user: { id: USER_ID } });
   getFullOrganizationDouble.mockResolvedValue({ id: ORGANIZATION_ID });
   installPrisma.member.findFirst.mockResolvedValue({ id: MEMBER_ID });
@@ -85,7 +86,7 @@ describe("GET /api/trello/install", () => {
 
     expect(response.status).toBe(307);
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=no_active_org`,
+      `${BASE_URL}/integrations?error=trello_no_active_org`,
     );
     expect(installPrisma.member.findFirst).not.toHaveBeenCalled();
   });
@@ -97,7 +98,7 @@ describe("GET /api/trello/install", () => {
 
     expect(response.status).toBe(307);
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=insufficient_role`,
+      `${BASE_URL}/integrations?error=trello_insufficient_role`,
     );
     expect(response.cookies.get("trello_oauth_state")).toBeUndefined();
   });
@@ -134,6 +135,18 @@ describe("GET /api/trello/install", () => {
     expect(location(response)).toBe(
       `${BASE_URL}/integrations?error=trello_not_configured`,
     );
+  });
+
+  it("refuses to start when the server has no key to store the grant with", async () => {
+    vi.stubEnv("TRELLO_TOKEN_ENCRYPTION_KEY", "");
+    vi.stubEnv("VOICE_TOKEN_ENCRYPTION_KEY", "");
+
+    const response = await GET(installRequest());
+
+    expect(location(response)).toBe(
+      `${BASE_URL}/integrations?error=trello_storage_not_configured`,
+    );
+    expect(response.cookies.get("trello_oauth_state")).toBeUndefined();
   });
 
   it("sends the caller to the Atlassian consent screen with the registered parameters", async () => {

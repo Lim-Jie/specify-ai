@@ -1,7 +1,8 @@
 "use client";
 
-import { Button } from "@workspace/ui/components/button";
-import { TrelloIcon } from "@workspace/ui/components/icons/trello-icon";
+import { Alert, AlertDescription } from "@workspace/ui/components/alert";
+import { TrelloConnectOptions } from "./trello-connect-options.client";
+import { TrelloReturnNotice } from "./trello-return-notice.client";
 
 type TrelloNotConnectedProps = {
   consentCancelled: boolean;
@@ -13,25 +14,19 @@ export function TrelloNotConnected({
   return (
     <div className="flex flex-col gap-4">
       {consentCancelled ? (
-        <p className="rounded-md border p-3 text-sm text-muted-foreground">
-          Authorization was cancelled. Nothing was connected.
-        </p>
+        <Alert>
+          <AlertDescription>
+            Authorization was cancelled. Nothing was connected.
+          </AlertDescription>
+        </Alert>
       ) : null}
+      <TrelloReturnNotice />
       <p className="text-sm text-muted-foreground">
-        No Trello account connected. Authorize Specify to mirror feedback into
-        Trello as cards that move with each status change.
+        No Trello account connected. Once it is, each comment can become a card
+        on a Trello board, and a status changed on either side changes on the
+        other.
       </p>
-      <p className="text-sm text-muted-foreground">
-        Authorize with a service account rather than a personal one. The
-        connection relies on the authorizing member&apos;s access, and breaks if
-        that member leaves the boards or revokes it.
-      </p>
-      <Button asChild>
-        <a href="/api/trello/install">
-          <TrelloIcon className="size-4" />
-          Connect to Trello
-        </a>
-      </Button>
+      <TrelloConnectOptions />
     </div>
   );
 }

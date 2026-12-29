@@ -15,3 +15,15 @@ export class TrelloRequestError extends Error {
     this.name = "TrelloRequestError";
   }
 }
+
+/**
+ * Trello says the member cannot open this board or card, or that it is gone.
+ * A 401 counts too: token access has already turned the one that means a dead
+ * grant into Reconnect required.
+ */
+export function isOutOfReach(error: unknown): boolean {
+  return (
+    error instanceof TrelloRequestError &&
+    [401, 403, 404].includes(error.status)
+  );
+}

@@ -13,6 +13,10 @@ vi.mock(
   () => ({ registerTrelloBoardWebhook }),
 );
 
+vi.mock("@workspace/db", () => ({ prisma: {} }));
+
+const { TrelloReauthRequiredError } =
+  await import("@/app/_domains/integration/_services/trello/trello-errors");
 const { linkTrelloBoard } = await import("./link-trello-board");
 
 type FakeDb = NonNullable<Parameters<typeof linkTrelloBoard>[1]>;
@@ -20,7 +24,11 @@ type FakeDb = NonNullable<Parameters<typeof linkTrelloBoard>[1]>;
 type FakeDbState = {
   project?: { organizationId: string } | null;
   membership?: { id: string } | null;
-  installation?: { id: string; healthState: string } | null;
+  installation?: {
+    id: string;
+    healthState: string;
+    connectionMethod: string;
+  } | null;
   subscription?: { plan: string; status: string } | null;
   existingLink?: { id: string } | null;
   create?: ReturnType<typeof vi.fn>;
@@ -31,7 +39,11 @@ type FakeDbState = {
 function fakeDb({
   project = { organizationId: "org_1" },
   membership = { id: "member_1" },
-  installation = { id: "installation_1", healthState: "connected" },
+  installation = {
+    id: "installation_1",
+    healthState: "connected",
+    connectionMethod: "oauth",
+  },
   subscription = { plan: "pro", status: "active" },
   existingLink = null,
   create = vi.fn().mockResolvedValue({ id: "link_1" }),
@@ -69,12 +81,15 @@ describe("linkTrelloBoard", () => {
   // Plans are only enforced on cloud; self-hosted resolves to Agency.
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_IS_CLOUD", "true");
+    vi.stubEnv("TRELLO_WEBHOOK_BASE_URL", "");
+    vi.stubEnv("BETTER_AUTH_URL", "https://specify.example.com");
     registerTrelloBoardWebhook.mockReset();
     registerTrelloBoardWebhook.mockResolvedValue("webhook_1");
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   it("reports an unknown project as not found", async () => {
@@ -107,6 +122,7 @@ describe("linkTrelloBoard", () => {
           installation: {
             id: "installation_1",
             healthState: "reconnect_required",
+            connectionMethod: "oauth",
           },
         }),
       ),
@@ -212,6 +228,7 @@ describe("linkTrelloBoard", () => {
         newListId: "list_new",
         inProgressListId: "list_doing",
         resolvedListId: "list_done",
+        watchedSince: expect.any(Date),
       },
       select: { id: true },
     });
@@ -247,8 +264,8 @@ describe("linkTrelloBoard", () => {
     });
   });
 
-  it("fails the link when the webhook cannot be registered", async () => {
-    const failure = new Error("Trello request failed (400)");
+  it("fails the link when the grant turns out to be dead", async () => {
+    const failure = new TrelloReauthRequiredError("installation_1");
     registerTrelloBoardWebhook.mockRejectedValue(failure);
     const update = vi.fn();
     const deleteLink = vi.fn().mockResolvedValue({ id: "link_1" });
@@ -258,6 +275,43 @@ describe("linkTrelloBoard", () => {
     ).rejects.toThrow(failure);
     expect(deleteLink).toHaveBeenCalledWith({ where: { id: "link_1" } });
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it("links without a webhook when Trello cannot deliver to this server", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    registerTrelloBoardWebhook.mockRejectedValue(
+      new Error("Trello request failed (400)"),
+    );
+    const update = vi.fn();
+    const deleteLink = vi.fn();
+
+    await expect(
+      linkTrelloBoard(input, fakeDb({ update, deleteLink })),
+    ).resolves.toEqual({ id: "link_1" });
+    expect(deleteLink).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("asks for no webhook on a server without a public address", async () => {
+    vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
+
+    await expect(linkTrelloBoard(input, fakeDb())).resolves.toEqual({
+      id: "link_1",
+    });
+    expect(registerTrelloBoardWebhook).not.toHaveBeenCalled();
+  });
+
+  it("asks for no webhook with an API key, wherever the server runs", async () => {
+    const installation = {
+      id: "installation_1",
+      healthState: "connected",
+      connectionMethod: "api_key",
+    };
+
+    await expect(
+      linkTrelloBoard(input, fakeDb({ installation })),
+    ).resolves.toEqual({ id: "link_1" });
+    expect(registerTrelloBoardWebhook).not.toHaveBeenCalled();
   });
 
   it("registers no webhook when the link is refused", async () => {

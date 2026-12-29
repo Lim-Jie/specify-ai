@@ -30,6 +30,7 @@ export const handleTrelloOAuthRevoked = inngest.createFunction(
       select: {
         id: true,
         memberDisplayName: true,
+        connectionMethod: true,
         healthState: true,
         reconnectNotifiedAt: true,
         organizationId: true,
@@ -49,8 +50,8 @@ export const handleTrelloOAuthRevoked = inngest.createFunction(
       return { skipped: "already_notified" };
     }
 
-    // Only owners and admins can complete the OAuth flow (/api/trello/install
-    // rejects everyone else), so notifying members would be a dead end.
+    // Only owners and admins can connect Trello, so notifying members would be
+    // a dead end.
     const admins = await prisma.member.findMany({
       where: {
         organizationId: installation.organizationId,
@@ -75,6 +76,7 @@ export const handleTrelloOAuthRevoked = inngest.createFunction(
       createElement<TrelloReconnectRequiredProps>(TrelloReconnectRequired, {
         organizationName: installation.organization.name,
         memberDisplayName: installation.memberDisplayName,
+        usesApiKey: installation.connectionMethod === "api_key",
         integrationsLink: `${getAppUrl()}/integrations`,
       }),
     );

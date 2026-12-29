@@ -1,4 +1,6 @@
+import { receivesTrelloWebhooks } from "@/app/_domains/integration/_helpers/trello/webhook-callback-url";
 import { registerTrelloBoardWebhook } from "@/app/_domains/integration/_services/trello/register-trello-board-webhook";
+import { TrelloReauthRequiredError } from "@/app/_domains/integration/_services/trello/trello-errors";
 import { checkFeatureAccess } from "@/server/auth/subscription";
 import {
   BadRequestError,
@@ -82,28 +84,40 @@ export async function linkTrelloBoard(
       newListId: mapping.data.newListId,
       inProgressListId: mapping.data.inProgressListId,
       resolvedListId: mapping.data.resolvedListId,
+      // No card is linked yet, so a scheduled look at the board has nothing
+      // older to leave alone.
+      watchedSince: new Date(),
     },
     select: { id: true },
   });
 
-  // The link is written first because the callback URL carries its id. A
-  // failed registration fails the link: without a webhook, moves on the board
-  // would never reach the Feedback.
-  let webhookId: string;
+  if (!receivesTrelloWebhooks(installation.connectionMethod)) {
+    return { id: link.id };
+  }
+
+  // The link is written first because the callback URL carries its id. Trello
+  // calls that URL before it accepts it. When it cannot, the link stays, and
+  // moves on the board come back with the scheduled look instead.
   try {
-    webhookId = await registerTrelloBoardWebhook(organizationId, {
+    const webhookId = await registerTrelloBoardWebhook(organizationId, {
       linkId: link.id,
       boardId,
     });
+    await db.projectTrelloLink.update({
+      where: { id: link.id },
+      data: { webhookId },
+    });
   } catch (error) {
-    await db.projectTrelloLink.delete({ where: { id: link.id } });
-    throw error;
+    if (error instanceof TrelloReauthRequiredError) {
+      await db.projectTrelloLink.delete({ where: { id: link.id } });
+      throw error;
+    }
+    console.error(
+      "[trello] could not register the webhook of link",
+      link.id,
+      error,
+    );
   }
-
-  await db.projectTrelloLink.update({
-    where: { id: link.id },
-    data: { webhookId },
-  });
 
   return { id: link.id };
 }

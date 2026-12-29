@@ -28,6 +28,7 @@ export async function getTrelloInstallation(
     where: { organizationId: activeOrganization.id },
     include: {
       installedBy: { include: { user: { select: { name: true } } } },
+      _count: { select: { projectLinks: true } },
     },
   });
 
@@ -36,9 +37,11 @@ export async function getTrelloInstallation(
   return {
     id: installation.id,
     memberDisplayName: installation.memberDisplayName,
+    usesApiKey: installation.connectionMethod === "api_key",
     healthState: installation.healthState,
     installedByName: installation.installedBy?.user.name ?? null,
     createdAt: installation.createdAt,
+    linkedProjects: installation._count.projectLinks,
     canDisconnect: membership.role === "owner",
   };
 }
