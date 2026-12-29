@@ -34,7 +34,7 @@ export function FeedbackTimeline({ feedbackId }: FeedbackTimelineProps) {
   );
 
   return (
-    <section className="flex flex-col gap-3 border-t pt-5">
+    <section className="flex flex-col gap-3">
       <h3 className="text-sm font-medium">Activity</h3>
       {matchQueryStatus(timelineQuery, {
         Loading: (

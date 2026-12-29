@@ -4,17 +4,25 @@ import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
 
 type CopyFeedbackMarkdownProps = {
   projectId: string;
   feedbackId: string;
+  /** Names the button in a tooltip instead, where it stands beside text. */
+  isIconOnly?: boolean;
 };
 
 export function CopyFeedbackMarkdown({
   projectId,
   feedbackId,
+  isIconOnly = false,
 }: CopyFeedbackMarkdownProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -44,17 +52,37 @@ export function CopyFeedbackMarkdown({
     onError: (error) => toast.error(error.message),
   });
 
+  const label = "Copy markdown";
+  const buttonProps = {
+    type: "button",
+    variant: "outline",
+    disabled: copyMutation.isPending,
+    onClick: () => copyMutation.mutate(),
+  } as const;
+
+  if (!isIconOnly) {
+    return (
+      <Button {...buttonProps} size="sm">
+        <Copy className="size-3.5" />
+        {label}
+      </Button>
+    );
+  }
+
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      disabled={copyMutation.isPending}
-      onClick={() => copyMutation.mutate()}
-    >
-      <Copy className="size-3.5" />
-      Copy markdown
-    </Button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          {...buttonProps}
+          size="icon-sm"
+          className="size-7"
+          aria-label={label}
+        >
+          <Copy className="size-3.5" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
