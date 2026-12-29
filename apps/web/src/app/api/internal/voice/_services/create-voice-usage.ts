@@ -21,7 +21,14 @@ export async function createVoiceUsage(
 
   await db.$transaction(async (tx) => {
     const { count } = await tx.voiceUsage.createMany({
-      data: [{ ...usage, conversationId, projectId }],
+      data: [
+        {
+          ...usage,
+          apiEquivalentUsd: usage.apiEquivalentUsd ?? 0,
+          conversationId,
+          projectId,
+        },
+      ],
       skipDuplicates: true,
     });
     // A late retry must not put an old report back over a newer one.

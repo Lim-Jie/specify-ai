@@ -1,3 +1,4 @@
+export * from "./ai-connection.js";
 export * from "./constants.js";
 export * from "./internal-api.js";
 export * from "./join-speech.js";

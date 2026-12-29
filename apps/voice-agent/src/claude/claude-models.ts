@@ -13,6 +13,7 @@ import { query } from "@anthropic-ai/claude-agent-sdk";
 import Anthropic from "@anthropic-ai/sdk";
 import {
   EFFORT_LEVELS,
+  isClaudeModel,
   modelName,
   OfferedModelSchema,
   offerModels,
@@ -104,7 +105,7 @@ export function offerClaudeCodeModels(
     )
     // A row is an alias, such as `opus`, and two can stand for one model.
     .map(({ value, resolvedModel }) => resolvedModel ?? value);
-  return [...new Set(ids)].flatMap((id) => {
+  return [...new Set(ids)].filter(isClaudeModel).flatMap((id) => {
     const { data } = OfferedModelSchema.safeParse({ id, name: modelName(id) });
     return data ? [data] : [];
   });
