@@ -1,5 +1,6 @@
 "use client";
 
+import { TranscriptSkeleton } from "@/app/(authenticated)/(project)/conversations/[conversationId]/_components/transcript-skeleton";
 import { ConversationTranscript } from "@/app/(authenticated)/(project)/conversations/[conversationId]/_features/conversation-transcript.client";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
@@ -28,8 +29,7 @@ export function FeedbackConversation({
     Loading: (
       <>
         <Skeleton className="h-5 w-2/3" />
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
+        <TranscriptSkeleton />
       </>
     ),
     Errored: (error) => (
