@@ -24,12 +24,9 @@ const BY_STATUS: Record<number, TurnFailure> = {
 
 export function grokFailure(error: unknown): TurnFailure {
   if (error instanceof UnsafeGrokError) return "unsafe";
-  if (
-    error instanceof GrokMissingError ||
-    error instanceof GrokSignedOutError
-  ) {
-    return "not_connected";
-  }
+  if (error instanceof GrokMissingError) return "not_connected";
+  // Its owner can sign in again, so they are told that.
+  if (error instanceof GrokSignedOutError) return "authentication_failed";
   if (error instanceof GrokModelError) return "model_not_found";
   if (!(error instanceof AcpError)) return "unknown";
   if (error.code === AUTH_REQUIRED) return "authentication_failed";

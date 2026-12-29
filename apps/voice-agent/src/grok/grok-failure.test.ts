@@ -16,7 +16,7 @@ describe("grokFailure", () => {
   it.each([
     [new UnsafeGrokError("It has a terminal."), "unsafe"],
     [new GrokMissingError(), "not_connected"],
-    [new GrokSignedOutError(), "not_connected"],
+    [new GrokSignedOutError(), "authentication_failed"],
     [new GrokModelError("grok-1"), "model_not_found"],
     [refused(-32000), "authentication_failed"],
     [refused(-32003), "rate_limit"],

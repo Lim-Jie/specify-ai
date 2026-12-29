@@ -242,12 +242,17 @@ describe.each(programs)("GrokBrain with $kind", ({ program }) => {
 });
 
 describe("GrokBrain", () => {
-  it("says that it is not connected without the program or a sign-in", async () => {
-    const outcome = { kind: "failed", failure: "not_connected" };
+  it("tells a missing program from one that is signed out", async () => {
     const missing = await startBrain(null, []);
-    expect(await missing.ask("Hello.")).toEqual(outcome);
+    expect(await missing.ask("Hello.")).toEqual({
+      kind: "failed",
+      failure: "not_connected",
+    });
     const signedOut = await startBrain(sound, [], { signInFile: "/nowhere" });
-    expect(await signedOut.ask("Hello.")).toEqual(outcome);
+    expect(await signedOut.ask("Hello.")).toEqual({
+      kind: "failed",
+      failure: "authentication_failed",
+    });
   });
 
   it("starts no session before the program is checked", async () => {
