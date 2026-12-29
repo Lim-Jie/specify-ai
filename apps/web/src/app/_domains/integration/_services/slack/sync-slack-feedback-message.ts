@@ -11,10 +11,11 @@ import {
   buildFeedbackBlocks,
   type FeedbackActor,
 } from "../../_helpers/slack/build-feedback-blocks";
+import { isSlackRefusal } from "../../_helpers/slack/is-slack-refusal";
 import type { FindSlackFeedbackOutput } from "./find-slack-feedback";
 import { getFreshScreenshotUrl } from "./get-fresh-screenshot-url";
+import { sendSlackMessage } from "./send-slack-message";
 import { postMessage, updateMessage } from "./slack-client";
-import { SlackRequestError } from "./slack-request-error";
 import { decryptSlackToken } from "./token-crypto";
 import { updateSlackHealth } from "./update-slack-health";
 
@@ -35,10 +36,6 @@ const MESSAGE_ERRORS = [
   "message_not_found",
 ];
 
-// Slack downloads the picture before it posts, and refuses the whole message
-// when it cannot, or when the channel takes no pictures.
-const PICTURE_ERRORS = ["invalid_blocks", "posting_to_channel_denied"];
-
 /**
  * Posts the announcement of a Feedback to the channel of its Project, or brings
  * the one already posted up to date.
@@ -57,18 +54,17 @@ export async function syncSlackFeedbackMessage(
   }
 
   const botToken = decryptSlackToken(installation.botToken);
-  const { blocks, text } = await buildMessage({ feedback, status, actor });
+  const message = await buildMessage({ feedback, status, actor });
   const posted = feedback.slackMessage;
 
   try {
     if (posted) {
-      await sendWithPicture(blocks, (sentBlocks) =>
+      await sendSlackMessage(message, (form) =>
         updateMessage({
           botToken,
           channel: posted.channelId,
           ts: posted.messageTs,
-          blocks: sentBlocks,
-          text,
+          ...form,
         }),
       );
       await db.feedbackSlackMessage.update({
@@ -78,13 +74,8 @@ export async function syncSlackFeedbackMessage(
       return { updated: true };
     }
 
-    const { channel, ts } = await sendWithPicture(blocks, (sentBlocks) =>
-      postMessage({
-        botToken,
-        channel: link.channelId,
-        blocks: sentBlocks,
-        text,
-      }),
+    const { channel, ts } = await sendSlackMessage(message, (form) =>
+      postMessage({ botToken, channel: link.channelId, ...form }),
     );
     await db.feedbackSlackMessage.create({
       data: {
@@ -96,7 +87,7 @@ export async function syncSlackFeedbackMessage(
     });
     return { posted: true, messageTs: ts };
   } catch (error) {
-    if (posted && isRefusedWith(error, MESSAGE_ERRORS)) {
+    if (posted && isSlackRefusal(error, MESSAGE_ERRORS)) {
       return { skipped: "slack_message_not_editable" };
     }
     const broken = await updateSlackHealth(
@@ -153,33 +144,4 @@ async function buildMessage({
     screenshotUrl:
       screenshotUrl && isPublicAddress(screenshotUrl) ? screenshotUrl : null,
   });
-}
-
-type SlackBlocks = Awaited<ReturnType<typeof buildMessage>>["blocks"];
-
-/** Sends the message without its picture when the picture is what Slack refuses. */
-async function sendWithPicture<Sent>(
-  blocks: SlackBlocks,
-  send: (blocks: SlackBlocks) => Promise<Sent>,
-): Promise<Sent> {
-  try {
-    return await send(blocks);
-  } catch (error) {
-    const blocksWithoutPicture = blocks.filter(({ type }) => type !== "image");
-    if (
-      blocksWithoutPicture.length === blocks.length ||
-      !isRefusedWith(error, PICTURE_ERRORS)
-    ) {
-      throw error;
-    }
-    return send(blocksWithoutPicture);
-  }
-}
-
-function isRefusedWith(error: unknown, codes: string[]) {
-  return (
-    error instanceof SlackRequestError &&
-    error.code !== null &&
-    codes.includes(error.code)
-  );
 }

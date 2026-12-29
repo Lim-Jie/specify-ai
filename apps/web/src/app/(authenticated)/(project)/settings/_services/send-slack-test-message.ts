@@ -1,5 +1,6 @@
 import { buildSlackTestMessage } from "@/app/_domains/integration/_helpers/slack/build-slack-test-message";
 import { rethrowSlackErrorAsDomainError } from "@/app/_domains/integration/_helpers/slack/rethrow-slack-error";
+import { sendSlackMessage } from "@/app/_domains/integration/_services/slack/send-slack-message";
 import { postMessage } from "@/app/_domains/integration/_services/slack/slack-client";
 import { updateSlackHealth } from "@/app/_domains/integration/_services/slack/update-slack-health";
 import { NotFoundError } from "@/server/errors/domain-errors";
@@ -32,11 +33,10 @@ export async function sendSlackTestMessage(
   if (!link) throw new NotFoundError("Choose a channel first.");
 
   try {
-    await postMessage({
-      botToken,
-      channel: link.channelId,
-      ...buildSlackTestMessage({ projectName, baseUrl: getAuthBaseUrl() }),
-    });
+    await sendSlackMessage(
+      buildSlackTestMessage({ projectName, baseUrl: getAuthBaseUrl() }),
+      (form) => postMessage({ botToken, channel: link.channelId, ...form }),
+    );
   } catch (error) {
     await updateSlackHealth({ error, installation, link }, db);
     return rethrowSlackErrorAsDomainError(error);

@@ -9,27 +9,15 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@workspace/ui/components/alert";
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from "@workspace/ui/components/combobox";
 import { Label } from "@workspace/ui/components/label";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { toast } from "sonner";
 import type { GetProjectSlackLinkOutput } from "../../../_services/get-project-slack-link";
 import type { ListSlackChannelsOutput } from "../../../_services/list-slack-channels";
+import { ChannelCombobox } from "./channel-combobox.client";
 import { ChannelLinkForm } from "./channel-link-form.client";
-import { useLinkSlackChannel } from "./use-link-slack-channel";
 
 const INPUT_ID = "slack-channel";
-// Enough to scroll through. The rest is found by typing.
-const SHOWN_CHANNELS = 100;
-
-type Channel = ListSlackChannelsOutput["channels"][number];
+const HINT_ID = "slack-channel-hint";
 
 type ChannelPickerProps = {
   projectId: string;
@@ -38,19 +26,14 @@ type ChannelPickerProps = {
 
 export function ChannelPicker({ projectId, link }: ChannelPickerProps) {
   const trpc = useTRPC();
-  const linkChannel = useLinkSlackChannel(projectId);
 
   const channelsQuery = useQuery(
     trpc.authenticated.projects.slack.listChannels.queryOptions({ projectId }),
   );
 
-  // Always shown, since a private or a late channel is not in the list.
-  const selected: Channel | null = link
-    ? { id: link.channelId, name: link.channelName }
-    : null;
-
-  const linkedLine = selected && (
-    <p className="text-sm">Linked to #{selected.name}.</p>
+  const linked = link && { id: link.channelId, name: link.channelName };
+  const linkedLine = linked && (
+    <p className="text-sm">Linked to #{linked.name}.</p>
   );
 
   return (
@@ -80,49 +63,14 @@ export function ChannelPicker({ projectId, link }: ChannelPickerProps) {
             <Label htmlFor={INPUT_ID} className="text-sm">
               Notification channel
             </Label>
-            <Combobox
-              items={channels}
-              limit={SHOWN_CHANNELS}
-              // The choice shows while it is checked, and goes when refused.
-              value={
-                linkChannel.isPending
-                  ? (channels.find(
-                      ({ id }) => id === linkChannel.variables.channel,
-                    ) ?? selected)
-                  : selected
-              }
-              disabled={linkChannel.isPending}
-              itemToStringLabel={(channel: Channel) => `#${channel.name}`}
-              isItemEqualToValue={(a: Channel, b: Channel) => a.id === b.id}
-              onValueChange={(channel: Channel | null) => {
-                if (!channel || channel.id === selected?.id) return;
-                linkChannel.mutate(
-                  { projectId, channel: channel.id },
-                  { onError: (error) => toast.error(error.message) },
-                );
-              }}
-            >
-              <ComboboxInput
-                id={INPUT_ID}
-                placeholder="Search channels"
-                className="w-full"
-                aria-describedby={`${INPUT_ID}-hint`}
-              />
-              <ComboboxContent>
-                <ComboboxEmpty>No channel found.</ComboboxEmpty>
-                <ComboboxList>
-                  {(channel: Channel) => (
-                    <ComboboxItem key={channel.id} value={channel}>
-                      <span className="truncate">#{channel.name}</span>
-                    </ComboboxItem>
-                  )}
-                </ComboboxList>
-              </ComboboxContent>
-            </Combobox>
-            <p
-              id={`${INPUT_ID}-hint`}
-              className="text-sm text-muted-foreground"
-            >
+            <ChannelCombobox
+              projectId={projectId}
+              channels={channels}
+              linked={linked}
+              inputId={INPUT_ID}
+              hintId={HINT_ID}
+            />
+            <p id={HINT_ID} className="text-sm text-muted-foreground">
               {describeList({ isComplete, includesPrivate })}
             </p>
           </div>

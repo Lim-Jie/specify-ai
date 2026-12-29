@@ -233,12 +233,13 @@ export async function getChannel({ botToken, channelId }: GetChannelParams) {
 
 // Block Kit blocks are loosely typed; we model only the structures our builders
 // emit rather than depending on the full Block Kit type surface.
-type SlackBlock = Record<string, unknown>;
+export type SlackBlock = Record<string, unknown>;
 
 type PostMessageParams = {
   botToken: string;
   channel: string;
-  blocks: SlackBlock[];
+  /** Left out for a message of text alone. An update then removes them. */
+  blocks?: SlackBlock[];
   text: string;
 };
 

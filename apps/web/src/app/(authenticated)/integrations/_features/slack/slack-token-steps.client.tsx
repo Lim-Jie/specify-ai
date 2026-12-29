@@ -1,6 +1,9 @@
 "use client";
 
-import { buildSlackAppUrl } from "@/app/_domains/integration/_helpers/slack/build-slack-app-url";
+import {
+  buildSlackAppUrl,
+  SLACK_APPS_URL,
+} from "@/app/_domains/integration/_helpers/slack/build-slack-app-url";
 import { Button } from "@workspace/ui/components/button";
 import { ExternalLink } from "lucide-react";
 import { SlackTokenForm } from "./slack-token-form.client";
@@ -14,10 +17,23 @@ export function SlackTokenSteps({ isReconnect }: SlackTokenStepsProps) {
   return (
     <ol className="flex flex-col gap-6 [counter-reset:step]">
       <Step title="Create the Slack app">
+        {isReconnect && (
+          <p>
+            If the app is still on{" "}
+            <a
+              href={SLACK_APPS_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="text-foreground underline underline-offset-4"
+            >
+              your apps page in Slack
+            </a>
+            , open it there and go to step 2. If not, create it again.
+          </p>
+        )}
         <p>
-          {isReconnect
-            ? "If the app is still in Slack, open it there and go to step 2. If not, create it again: choose the workspace, then select Next and Create."
-            : "Slack opens with everything filled in. Choose the workspace, then select Next and Create."}
+          Slack opens with everything filled in. Choose the workspace, then
+          select Next and Create.
         </p>
         <Button variant="outline" size="sm" className="w-fit" asChild>
           <a href={buildSlackAppUrl()} target="_blank" rel="noreferrer">

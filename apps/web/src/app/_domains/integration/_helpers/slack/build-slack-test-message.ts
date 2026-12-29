@@ -1,4 +1,5 @@
-import { escapeSlackText } from "./build-feedback-blocks";
+import { buildSlackLinkBlock, formatSlackLinks } from "./build-slack-links";
+import { escapeSlackText } from "./escape-slack-text";
 
 type BuildSlackTestMessageParams = {
   projectName: string;
@@ -12,20 +13,14 @@ export function buildSlackTestMessage({
 }: BuildSlackTestMessageParams) {
   const text = `This is a test message from Specify. New comments on ${escapeSlackText(projectName)} will appear in this channel.`;
 
+  const links = [{ label: "Open in Specify", url: `${baseUrl}/inbox` }];
+
   return {
     text,
     blocks: [
       { type: "section", text: { type: "mrkdwn", text } },
-      {
-        type: "actions",
-        elements: [
-          {
-            type: "button",
-            text: { type: "plain_text", text: "Open in Specify" },
-            url: `${baseUrl}/inbox`,
-          },
-        ],
-      },
+      buildSlackLinkBlock(links),
     ],
+    plainText: `${text}\n${formatSlackLinks(links)}`,
   };
 }

@@ -1,3 +1,6 @@
+/** Where a person finds the Slack apps they created. */
+export const SLACK_APPS_URL = "https://api.slack.com/apps";
+
 /** What the app of a pasted token needs: to post, and to find a channel. */
 export const SLACK_BOT_TOKEN_SCOPES = [
   "chat:write",
@@ -8,7 +11,7 @@ export const SLACK_BOT_TOKEN_SCOPES = [
 
 /** Slack's own page for creating an app, with every setting filled in. */
 export function buildSlackAppUrl(): string {
-  const url = new URL("https://api.slack.com/apps");
+  const url = new URL(SLACK_APPS_URL);
   url.searchParams.set("new_app", "1");
   url.searchParams.set(
     "manifest_json",

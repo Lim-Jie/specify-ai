@@ -67,6 +67,24 @@ describe("sendSlackTestMessage", () => {
     });
   });
 
+  it("needs no button that leads to a server on this computer", async () => {
+    await sendTest();
+
+    expect(slack.calls).toHaveLength(1);
+    expect(JSON.stringify(slack.messages[0]?.blocks)).toContain(
+      "<http://localhost:3000/inbox|Open in Specify>",
+    );
+  });
+
+  it("arrives as text alone when Slack refuses its blocks", async () => {
+    slack.refuseBlocks();
+
+    await expect(sendTest()).resolves.toEqual({ channelName: "general" });
+    expect(slack.messages[0]?.text).toContain(
+      "Open in Specify: http://localhost:3000/inbox",
+    );
+  });
+
   it("refuses a plain member and a person of another organization", async () => {
     await expect(sendTest({ membership: null })).rejects.toThrow(
       "Only owners and admins can send a test message.",

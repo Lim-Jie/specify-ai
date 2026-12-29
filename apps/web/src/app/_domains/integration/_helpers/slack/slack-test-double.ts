@@ -54,6 +54,7 @@ export function createSlackDouble() {
   const calls: DoubleCall[] = [];
   let rateLimit = { calls: 0, retryAfterSeconds: 0 };
   let isDown = false;
+  let isRefusingBlocks = false;
 
   async function answer(input: string | URL | Request, init?: RequestInit) {
     const request = new Request(input, init);
@@ -170,7 +171,8 @@ export function createSlackDouble() {
     if (!channel.isMember && !token.scopes.includes("chat:write.public")) {
       return refuse("not_in_channel");
     }
-    const blocks = readBlocks(params);
+    const blocks =
+      isRefusingBlocks && params.blocks ? null : readBlocks(params);
     if (!blocks) return refuse("invalid_blocks");
 
     const message = {
@@ -200,7 +202,8 @@ export function createSlackDouble() {
     if (message.botUserId !== token.botUserId) {
       return refuse("cant_update_message");
     }
-    const blocks = readBlocks(params);
+    const blocks =
+      isRefusingBlocks && params.blocks ? null : readBlocks(params);
     if (!blocks) return refuse("invalid_blocks");
 
     Object.assign(message, {
@@ -243,6 +246,10 @@ export function createSlackDouble() {
     goDown() {
       isDown = true;
     },
+    /** For a rule about blocks that is not known here. */
+    refuseBlocks(isRefusing = true) {
+      isRefusingBlocks = isRefusing;
+    },
   };
 }
 
@@ -273,8 +280,12 @@ function toSlackChannel(channel: DoubleChannel) {
   };
 }
 
-/** The blocks of a message, or null when Slack would refuse them. */
-function readBlocks({ blocks }: Record<string, unknown>) {
+/**
+ * The blocks of a message, or null when Slack would refuse them. A message of
+ * text alone has none, and an update to one removes those it had.
+ */
+function readBlocks({ blocks, text }: Record<string, unknown>) {
+  if (blocks === undefined && text) return [];
   if (!Array.isArray(blocks)) return null;
   const list = blocks as DoubleBlock[];
   return list.every(isValidBlock) ? list : null;
@@ -287,9 +298,21 @@ function isValidBlock(block: DoubleBlock) {
   }
   if (block.type === "section") {
     const { text } = (block.text ?? {}) as { text?: string };
-    return text !== undefined && text !== "" && text.length <= 3000;
+    const isTextValid =
+      text !== undefined && text !== "" && text.length <= 3000;
+    return isTextValid && (!block.accessory || isValidButton(block.accessory));
+  }
+  if (block.type === "actions") {
+    return Array.isArray(block.elements) && block.elements.every(isValidButton);
   }
   return true;
+}
+
+// Slack does not document what it takes here. The double takes the strictest
+// view, so that a message it lets through does not depend on the answer.
+function isValidButton(button: unknown) {
+  const { url } = button as { url?: string };
+  return url !== undefined && new URL(url).hostname.includes(".");
 }
 
 // Slack fetches the picture itself, from outside, and reads no WebP.

@@ -35,6 +35,7 @@ type Overrides = {
   installation?: object;
   slackMessage?: object | null;
   screenshot?: object | null;
+  recordingId?: string | null;
 };
 
 function feedbackRow({
@@ -42,6 +43,7 @@ function feedbackRow({
   installation,
   slackMessage = null,
   screenshot = null,
+  recordingId = null,
 }: Overrides = {}) {
   return {
     id: "feedback_1",
@@ -54,7 +56,7 @@ function feedbackRow({
     videoId: null,
     video: null,
     transcript: null,
-    recordingId: null,
+    recordingId,
     screenshot,
     slackMessage,
     project: {
@@ -153,6 +155,43 @@ describe("the announcement of a Feedback", () => {
     expect(shown()).not.toContain('"image"');
   });
 
+  it("leads to a server on this computer with links and no button", async () => {
+    await sync({ recordingId: "recording_1" });
+
+    expect(slack.calls).toHaveLength(1);
+    expect(shown()).not.toContain('"button"');
+    expect(shown()).toContain(
+      "<http://localhost:3000/inbox?feedbackId=feedback_1|Open in Specify> · <http://localhost:3000/inbox?feedbackId=feedback_1&amp;player=true|Play recording>",
+    );
+  });
+
+  it("leads to a server with a public address with a button", async () => {
+    vi.stubEnv("BETTER_AUTH_URL", "https://specify.example.com");
+
+    await sync();
+
+    expect(slack.calls).toHaveLength(1);
+    expect(shown()).toContain('"button"');
+  });
+
+  it("arrives as text alone when Slack refuses its blocks", async () => {
+    slack.refuseBlocks();
+
+    await expect(sync()).resolves.toMatchObject({ posted: true });
+
+    expect(slack.messages).toHaveLength(1);
+    expect(slack.messages[0]).toMatchObject({
+      blocks: [],
+      text: [
+        "*SHO-12* · *Ada*",
+        "The menu flickers",
+        "https://shop.example.com/",
+        "*Status:* 🆕 New",
+        "Open in Specify: http://localhost:3000/inbox?feedbackId=feedback_1",
+      ].join("\n"),
+    });
+  });
+
   it.each([
     [{ link: { enabled: false } }, "slack_link_disabled"],
     [{ link: { linkHealthy: false } }, "slack_link_unhealthy"],
@@ -221,6 +260,18 @@ describe("a status change", () => {
     expect(slack.messages).toHaveLength(1);
     expect(shown()).toContain("In progress");
     expect(database.feedbackSlackMessage.update).toHaveBeenCalledOnce();
+  });
+
+  it("is written as text alone when Slack refuses the blocks", async () => {
+    slack.refuseBlocks();
+
+    await expect(
+      sync({ slackMessage: posted }, "in_progress"),
+    ).resolves.toEqual({ updated: true });
+
+    expect(slack.messages).toHaveLength(1);
+    expect(slack.messages[0]?.blocks).toEqual([]);
+    expect(slack.messages[0]?.text).toContain("In progress");
   });
 
   it("gives up on a message that is gone, and blames no channel", async () => {

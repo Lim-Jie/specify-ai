@@ -73,7 +73,7 @@ export function SlackConnectOptions({
       </Button>
       <Collapsible className="flex flex-col gap-4">
         <CollapsibleTrigger asChild>
-          <Button variant="ghost" size="sm" className="self-start">
+          <Button variant="link" className="self-start px-0">
             Use a bot token instead
           </Button>
         </CollapsibleTrigger>

@@ -152,7 +152,10 @@ function SlackChannelFailure({ link }: SlackChannelFailureProps) {
         {link.healthIssue && (
           <p>{describeSlackError(readSlackErrorCode(link.healthIssue))}</p>
         )}
-        <p>Announcements start again once a test message arrives.</p>
+        <p>
+          Announcements start again once you choose another channel, or once a
+          test message arrives.
+        </p>
       </AlertDescription>
     </Alert>
   );

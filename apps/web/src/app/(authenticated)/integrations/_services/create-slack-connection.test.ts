@@ -155,8 +155,14 @@ describe("createSlackConnection", () => {
   });
 
   it.each([
-    ["invalid_auth", "Slack does not accept this token."],
-    ["token_revoked", "The token was revoked in Slack."],
+    [
+      "invalid_auth",
+      "Slack does not accept this token. Copy the Bot User OAuth Token again.",
+    ],
+    [
+      "token_revoked",
+      "The token was revoked in Slack. Install the app again in Slack",
+    ],
     ["account_inactive", "The app was removed from Slack"],
   ])("says what is wrong with a token refused as %s", async (code, reason) => {
     slack.refuseToken(botToken, code);

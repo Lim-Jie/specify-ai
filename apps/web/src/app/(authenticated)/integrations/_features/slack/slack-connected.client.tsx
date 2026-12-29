@@ -1,5 +1,6 @@
 "use client";
 
+import { SLACK_APPS_URL } from "@/app/_domains/integration/_helpers/slack/build-slack-app-url";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -17,8 +18,6 @@ import { Button } from "@workspace/ui/components/button";
 import Link from "next/link";
 import { toast } from "sonner";
 import type { GetSlackInstallationOutput } from "../../_services/get-slack-installation";
-
-const SLACK_APPS_URL = "https://api.slack.com/apps";
 
 type SlackConnectedProps = {
   installation: NonNullable<GetSlackInstallationOutput>;

@@ -82,10 +82,14 @@ function rethrowRefusedToken(error: unknown): never {
     error.code !== null &&
     classifySlackError(error.code) === "connection"
   ) {
-    throw new BadRequestError(
-      `${describeSlackError(error.code)} In Slack, install the app again, then copy its Bot User OAuth Token.`,
-      { cause: error },
-    );
+    // A token that never worked is most likely a slip in copying it.
+    const remedy =
+      error.code === "invalid_auth"
+        ? "Copy the Bot User OAuth Token again."
+        : "Install the app again in Slack, then copy its Bot User OAuth Token.";
+    throw new BadRequestError(`${describeSlackError(error.code)} ${remedy}`, {
+      cause: error,
+    });
   }
   return rethrowSlackErrorAsDomainError(error);
 }
