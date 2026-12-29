@@ -27,7 +27,8 @@ type UpsertArguments = {
   };
 };
 
-const { getFullOrganization, db } = vi.hoisted(() => ({
+const { getFullOrganization, send, db } = vi.hoisted(() => ({
+  send: vi.fn(),
   getFullOrganization: vi.fn(),
   db: {
     member: { findFirst: vi.fn() },
@@ -40,7 +41,7 @@ const { getFullOrganization, db } = vi.hoisted(() => ({
 
 vi.mock("@workspace/db", () => ({ prisma: db }));
 vi.mock("@/server/auth", () => ({ auth: { api: { getFullOrganization } } }));
-vi.mock("@/server/inngest", () => ({ inngest: { send: vi.fn() } }));
+vi.mock("@/server/inngest", () => ({ inngest: { send } }));
 
 const { submitJiraApiToken } = await import("./submit-jira-api-token");
 
@@ -97,6 +98,7 @@ beforeEach(() => {
     "org_2/stranger_1": "owner",
   });
   db.jiraInstallation.findMany.mockResolvedValue([]);
+  db.jiraInstallation.upsert.mockResolvedValue({ id: "installation_1" });
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -273,6 +275,10 @@ describe("submitJiraApiToken", () => {
       expect(update).toMatchObject({ healthState: "connected" });
       expect(update).not.toHaveProperty("issueChangesSince");
       expect(update).not.toHaveProperty("projectLinks");
+      expect(send).toHaveBeenCalledWith({
+        name: "jira/webhooks.refresh-requested",
+        data: { installationId: "installation_1" },
+      });
     });
 
     it("forgets the webhooks an OAuth connection registered", async () => {

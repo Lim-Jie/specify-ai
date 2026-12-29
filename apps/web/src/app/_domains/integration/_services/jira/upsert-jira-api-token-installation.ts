@@ -1,3 +1,8 @@
+import { inngest } from "@/server/inngest";
+import {
+  buildEvent,
+  jiraWebhooksRefreshRequestedEvent,
+} from "@/server/inngest/events";
 import { prisma } from "@workspace/db";
 import { JIRA_API_TOKEN_SCOPES } from "./jira-api-token-client";
 import { encryptToken } from "./token-crypto";
@@ -63,7 +68,7 @@ export async function upsertJiraApiTokenInstallation(
     installedById,
   };
 
-  await db.jiraInstallation.upsert({
+  const installation = await db.jiraInstallation.upsert({
     where: { organizationId },
     create: { organizationId, ...columns },
     update: {
@@ -72,6 +77,13 @@ export async function upsertJiraApiTokenInstallation(
     },
     select: { id: true },
   });
+
+  // No webhooks to renew here: Jira is sent what changed while it was away.
+  await inngest.send(
+    buildEvent(jiraWebhooksRefreshRequestedEvent, {
+      installationId: installation.id,
+    }),
+  );
   return { status: "connected" } as const;
 }
 
