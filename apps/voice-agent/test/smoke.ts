@@ -1,24 +1,30 @@
 /**
  * Talks to the real agent with a real voice. It needs the LiveKit dev server,
- * macOS `say`, `ffmpeg`, a recogniser (`STT_PROVIDER`) and a Claude login, and it
- * uses the subscription: about a dozen turns for all scenarios. Only `provider`
- * needs none of these: its model is a fake one, and without a recogniser it types.
+ * macOS `say`, `ffmpeg` and a C compiler. Without a recogniser (`STT_PROVIDER`)
+ * it types. Unless a scenario on Claude is asked for by name, it uses no account
+ * and keeps the sign-ins of this computer out. Those scenarios need a recogniser
+ * and a Claude login, and use the subscription: about a dozen turns for all.
  *
- *   pnpm smoke                      all scenarios
- *   pnpm smoke comment rejoin       only these
- *   pnpm smoke provider             a whole talk without any account
+ *   pnpm smoke                      all that need no account
+ *   pnpm smoke grok                 only this one
+ *   pnpm smoke comment rejoin       on the Claude login of this computer
  *   pnpm smoke --built=dist         a build instead of the source
  *
  * It runs beside a real agent on the same LiveKit server, under its own name.
  */
+import type { ConversationBootstrap } from "@workspace/voice-protocol";
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { AGENT_RPC, USER_ABSENCE_TIMEOUT_MS } from "@workspace/voice-protocol";
 
 import { readConfig } from "../src/config.js";
 import { FakeBrowser, SMOKE_AGENT_NAME } from "./fake-browser.js";
+import { FakeGrokComputer } from "./fake-grok-computer.js";
 import { FakeModelServer } from "./fake-model-server.js";
 import { FakePage } from "./fake-page.js";
 import { FakeWebServer } from "./fake-web-server.js";
@@ -31,6 +37,9 @@ const QUIET_MS = 2_500;
 
 const { livekit, web: webConfig, stt } = readConfig();
 const web = new FakeWebServer(webConfig.secret);
+const grok = await FakeGrokComputer.open();
+/** Those that use neither an account nor a sign-in. */
+const WITHOUT_ACCOUNT = ["provider", "grok", "key"];
 
 type Conversation = ReturnType<FakeWebServer["add"]>;
 
@@ -96,6 +105,67 @@ async function join(id: string, page: FakePage) {
   const latency = await answerAfter(browser, started);
   console.info(`  ${latency} ms from joining to the greeting`);
   return browser;
+}
+
+/** One whole talk with a fake model, which knows what to say in it. */
+async function holdTalk(
+  change: Partial<ConversationBootstrap>,
+  cutOffBy: "voice" | "button",
+) {
+  const id = randomUUID();
+  const conversation = web.add(id, { speech: null, history: [], ...change });
+  const last = () => conversation.messages.at(-1)?.text ?? "";
+  const page = new FakePage();
+  const browser = await join(id, page);
+  check(
+    "it says so when it can't hear",
+    /can't hear you/.test(last()) === (stt.provider === null),
+    last(),
+  );
+  await typeAndWait(browser, "Remember forty two. Which links are there?");
+  check("it reads the page, and answers", /shop, about/i.test(last()));
+
+  await typeAndWait(browser, "The About link should say Our story.");
+  check("the request becomes a draft", page.draftId !== null);
+  check("nothing is sent before a yes", page.saved.length === 0);
+  const answer = stt.provider === null ? typeAndWait : speakAndWait;
+  await answer(browser, "Yes, send it.");
+  check("a yes sends it", page.saved.length === 1, page.saved[0]);
+
+  const sent = Date.now();
+  await browser.type("Describe this page.");
+  const first = await until("the long answer", () => browser.heardAfter(sent));
+  const wasCut = () =>
+    until("the cut off message", () =>
+      conversation.messages.find((message) => message.interrupted),
+    );
+  if (cutOffBy === "button") {
+    await browser.call(AGENT_RPC.interrupt.method, {});
+    check("the button cuts it off", true, (await wasCut()).text);
+  } else {
+    await untilItListens(first);
+    const ended = await browser.microphone.say("Wait, please stop.");
+    check("speaking over it cuts it off", true, (await wasCut()).text);
+    await answerAfter(browser, ended);
+  }
+  await typeAndWait(browser, "Which number was it?");
+  check("it remembers the talk", /forty two/i.test(last()), last());
+  check(
+    "no price is made up",
+    conversation.usage.every((one) => one.apiEquivalentUsd === null),
+  );
+  console.info(transcript(conversation));
+  await browser.call(AGENT_RPC.end.method, {});
+  await browser.close();
+  return conversation;
+}
+
+/**
+ * LiveKit ignores the microphone for the first seconds of an answer, while echo
+ * cancellation settles.
+ */
+function untilItListens(since: number) {
+  return until("four seconds of it", () => Date.now() - since > 4_000);
 }
 
 const scenarios = {
@@ -189,9 +259,7 @@ const scenarios = {
     const first = await until("the long answer", () =>
       browser.heardAfter(sent),
     );
-    // LiveKit ignores the microphone for the first seconds of an answer, while
-    // echo cancellation settles.
-    await until("four seconds of it", () => Date.now() - first > 4_000);
+    await untilItListens(first);
     const speaking = browser.microphone.say(
       "Wait, stop. Which city do they make lamps in?",
     );
@@ -308,54 +376,22 @@ const scenarios = {
   async provider() {
     const model = new FakeModelServer();
     await model.listen(MODEL_PORT);
-    const id = randomUUID();
-    const conversation = web.add(id, {
-      ai: {
-        kind: "api_key",
-        provider: "custom",
-        apiKey: null,
-        baseUrl: `http://127.0.0.1:${MODEL_PORT}/v1`,
+    const talk = await holdTalk(
+      {
+        ai: {
+          kind: "api_key",
+          provider: "custom",
+          apiKey: null,
+          baseUrl: `http://127.0.0.1:${MODEL_PORT}/v1`,
+        },
+        model: "fake-model",
+        offeredModels: ["fake-model"],
       },
-      model: "fake-model",
-      offeredModels: ["fake-model"],
-      speech: null,
-      history: [],
-    });
-    const last = () => conversation.messages.at(-1)?.text ?? "";
-    const page = new FakePage();
-    const browser = await join(id, page);
-    check(
-      "it says so when it can't hear",
-      /can't hear you/.test(last()) === (stt.provider === null),
-      last(),
-    );
-    await typeAndWait(browser, "Remember forty two. Which links are there?");
-    check("it reads the page, and answers", /shop, about/i.test(last()));
-
-    await typeAndWait(browser, "The About link should say Our story.");
-    check("the request becomes a draft", page.draftId !== null);
-    check("nothing is sent before a yes", page.saved.length === 0);
-    const answer = stt.provider === null ? typeAndWait : speakAndWait;
-    await answer(browser, "Yes, send it.");
-    check("a yes sends it", page.saved.length === 1, page.saved[0]);
-
-    const sent = Date.now();
-    await browser.type("Describe this page.");
-    await until("the long answer", () => browser.heardAfter(sent));
-    await browser.call(AGENT_RPC.interrupt.method, {});
-    await until("the cut off message", () =>
-      conversation.messages.find((message) => message.interrupted),
+      "button",
     );
     check("the provider is told to stop", model.givenUp === 1);
-    await typeAndWait(browser, "Which number was it?");
-    check("it remembers the talk", /forty two/i.test(last()), last());
-
-    const { usage } = conversation;
+    const { usage } = talk;
     check("each turn is counted", usage.length === 5, usage.length);
-    check(
-      "with no price that nobody said",
-      usage.every(({ apiEquivalentUsd }) => apiEquivalentUsd === null),
-    );
     check(
       "it was given the page tools only",
       model.requests.every(({ tools }) =>
@@ -363,10 +399,54 @@ const scenarios = {
       ),
       model.requests[0]?.tools.map((tool) => tool.function.name).join(" "),
     );
-    console.info(transcript(conversation));
+    model.close();
+  },
+
+  async grok() {
+    const choice: Partial<ConversationBootstrap> = {
+      ai: {
+        kind: "subscription",
+        provider: "xai",
+        accessToken: null,
+        expiresAt: null,
+      },
+      model: grok.model,
+      offeredModels: [grok.model],
+    };
+    const report = await until("what Grok offers", () =>
+      web.reports.find((one) => one.grok),
+    );
+    check(
+      "its models are reported",
+      report.grok?.[0]?.id === grok.model && report.grokRefused === false,
+      report,
+    );
+    const cutOffBy = stt.provider ? "voice" : "button";
+    const { usage } = await holdTalk(choice, cutOffBy);
+    // Speaking over it is a turn more, and nothing is known of the one cut off.
+    const turns = cutOffBy === "voice" ? 5 : 4;
+    check("each other turn is counted", usage.length === turns, usage[0]);
+    check(
+      "it was given the page tools only",
+      grok.requests.every(({ tools }) => tools.join() === "use_tool"),
+      grok.requests.length,
+    );
+
+    // Its session looks as it should: only the check finds this one out.
+    grok.install("reads_files");
+    const before = grok.requests.length;
+    const id = randomUUID();
+    const conversation = web.add(id, { ...choice, speech: null, history: [] });
+    const browser = await join(id, new FakePage());
+    await typeAndWait(browser, "Which links are there?");
+    const said = conversation.messages.at(-1)?.text ?? "";
+    check(
+      "a program that fails the check is not used, and that is said",
+      /could not be verified/.test(said) && grok.requests.length === before,
+      said,
+    );
     await browser.call(AGENT_RPC.end.method, {});
     await browser.close();
-    model.close();
   },
 
   async key() {
@@ -391,7 +471,7 @@ const scenarios = {
   },
 };
 
-function startAgent(buildDir: string | undefined) {
+function startAgent(buildDir: string | undefined, env: NodeJS.ProcessEnv) {
   const command = buildDir
     ? [`${buildDir}/main.js`, "start"]
     : ["--import", "tsx", "src/main.ts", "start"];
@@ -403,6 +483,7 @@ function startAgent(buildDir: string | undefined) {
       VOICE_AGENT_PORT: String(AGENT_PORT),
       // Read by LiveKit itself.
       LIVEKIT_AGENT_NAME_OVERRIDE: SMOKE_AGENT_NAME,
+      ...env,
     },
   });
 }
@@ -424,11 +505,18 @@ async function main() {
   const args = process.argv.slice(2);
   const names = args.filter((arg) => !arg.startsWith("--built="));
   const buildDir = args.find((arg) => arg.startsWith("--built="))?.slice(8);
-  const chosen = Object.entries(scenarios).filter(
-    ([name]) => names.length === 0 || names.includes(name),
+  const chosen = Object.entries(scenarios).filter(([name]) =>
+    (names.length === 0 ? WITHOUT_ACCOUNT : names).includes(name),
   );
+  const usesClaude = chosen.some(([name]) => !WITHOUT_ACCOUNT.includes(name));
+  const nobody = mkdtempSync(path.join(tmpdir(), "voice-smoke-nobody-"));
   await web.listen(WEB_PORT);
-  const agent: ChildProcess = startAgent(buildDir);
+  grok.install();
+  const agent: ChildProcess = startAgent(buildDir, {
+    ...grok.env,
+    // Claude Code finds a sign-in by the folder it was made in.
+    ...(!usesClaude && { CLAUDE_CONFIG_DIR: nobody, ANTHROPIC_API_KEY: "" }),
+  });
   try {
     await waitForAgent();
     for (const [name, run] of chosen) {
@@ -446,6 +534,8 @@ async function main() {
     agent.kill("SIGINT");
     if (agent.exitCode === null) await once(agent, "exit");
     web.close();
+    grok.close();
+    rmSync(nobody, { recursive: true, force: true });
   }
 }
 

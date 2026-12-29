@@ -6,6 +6,7 @@ import { spokenFailure } from "./spoken-failure.js";
 const CLAUDE_KEY = { provider: "anthropic", kind: "api-key" } as const;
 const SERVER_KEY = { provider: "anthropic", kind: "server-key" } as const;
 const CLAUDE_CODE = { provider: "anthropic", kind: "local" } as const;
+const GROK_PROGRAM = { provider: "xai", kind: "local" } as const;
 const GEMINI = { provider: "google", kind: "api-key" } as const;
 const CHATGPT = { provider: "openai", kind: "plan" } as const;
 
@@ -38,12 +39,16 @@ describe("spokenFailure", () => {
     expect(spokenFailure("authentication_failed", CLAUDE_CODE)).toMatch(
       /claude auth login/,
     );
-    expect(
-      spokenFailure("authentication_failed", {
-        provider: "xai",
-        kind: "local",
-      }),
-    ).toMatch(/grok login/);
+    for (const failure of ["authentication_failed", "not_connected"] as const) {
+      expect(spokenFailure(failure, GROK_PROGRAM)).toMatch(/run grok login/);
+    }
+  });
+
+  it("names Grok when its program did not pass the check", () => {
+    expect(spokenFailure("unsafe", GROK_PROGRAM)).toMatch(
+      /Grok program could not be verified.*xAI API key.*Integrations page/,
+    );
+    expect(spokenFailure("unsafe", CLAUDE_CODE)).not.toMatch(/Grok/);
   });
 
   it("tells a spent key from a spent subscription", () => {
