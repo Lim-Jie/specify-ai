@@ -119,17 +119,19 @@ const scenarios = {
     await typeAndWait(browser, "The About link should say Our story.");
     const draftId = await until("a second draft", () => page.draftId);
     const before = conversation.messages.length;
-    const pressed = Date.now();
     const answer = await browser.call(AGENT_RPC.draftDecision.method, {
       draftId,
       decision: "saved",
       feedbackId: "from-the-popup",
     });
     check("the popup's button is accepted", true, JSON.stringify(answer));
-    await answerAfter(browser, pressed);
+    const after = () => conversation.messages.slice(before);
+    await until("the word that it was sent", () =>
+      after().some((m) => m.text === "Sent."),
+    );
     check(
-      "it says the comment was sent",
-      conversation.messages.slice(before).some((m) => m.text === "Sent."),
+      "the reply about the draft is finished first",
+      !after().some((m) => m.interrupted),
     );
     console.info(transcript(conversation));
     console.info("  usage:", JSON.stringify(conversation.usage, null, 1));

@@ -132,6 +132,7 @@ export class FakePage {
           element,
           hasScreenshot: true,
           changes: this.shown,
+          isSpectating: false,
         });
       case PAGE_RPC.inspect.method:
         return ok({
