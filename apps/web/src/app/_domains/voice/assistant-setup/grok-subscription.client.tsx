@@ -167,7 +167,7 @@ function ModelsAwaited() {
 function RefusedAlert() {
   return (
     <Alert>
-      <AlertTitle>
+      <AlertTitle className="line-clamp-none">
         This version of the Grok program could not be verified
       </AlertTitle>
       <AlertDescription>

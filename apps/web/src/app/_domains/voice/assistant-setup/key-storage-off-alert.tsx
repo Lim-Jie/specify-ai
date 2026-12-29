@@ -8,7 +8,9 @@ import {
 export function KeyStorageOffAlert() {
   return (
     <Alert variant="destructive">
-      <AlertTitle>API keys cannot be saved on this server</AlertTitle>
+      <AlertTitle className="line-clamp-none">
+        API keys cannot be saved on this server
+      </AlertTitle>
       <AlertDescription>
         Set VOICE_TOKEN_ENCRYPTION_KEY in the server&apos;s environment.
       </AlertDescription>
