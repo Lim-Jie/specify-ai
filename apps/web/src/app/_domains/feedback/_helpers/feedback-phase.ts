@@ -49,7 +49,7 @@ export function getFeedbackPhaseLabel(phase: FeedbackPhase): string {
   return phase === "acceptance" ? "Acceptance" : getFeedbackStatusLabel(phase);
 }
 
-type PhaseCount = {
+export type PhaseCount = {
   phase: FeedbackPhase;
   count: number;
 };
