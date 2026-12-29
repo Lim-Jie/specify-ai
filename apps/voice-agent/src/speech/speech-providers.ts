@@ -1,3 +1,4 @@
+import type { SpeechKey } from "@workspace/voice-protocol";
 import type { JobContext, stt } from "@livekit/agents";
 import { tokenize, tts } from "@livekit/agents";
 import * as cartesia from "@livekit/agents-plugin-cartesia";
@@ -5,7 +6,7 @@ import * as deepgram from "@livekit/agents-plugin-deepgram";
 import * as openai from "@livekit/agents-plugin-openai";
 import * as soniox from "@livekit/agents-plugin-soniox";
 
-import type { Config } from "../config.js";
+import type { Config, SttProvider } from "../config.js";
 import type { Listening } from "./metered-stt.js";
 import type { SttReply, TtsReply } from "./model-messages.js";
 import { DEFAULT_TTS_VOICE } from "./local-models.js";
@@ -38,7 +39,32 @@ const WEBSITE_TERMS = [
   "backend",
 ];
 
+/** Where Soniox listens. A key works only in the region of its project. */
+const SONIOX_HOSTS: Record<NonNullable<SpeechKey["region"]>, string> = {
+  us: "stt-rt.soniox.com",
+  eu: "stt-rt.eu.soniox.com",
+  jp: "stt-rt.jp.soniox.com",
+  in: "stt-rt.in.soniox.com",
+};
+
+/** Who turns the User's voice into text. */
+export type Ears = {
+  provider: SttProvider;
+  /** The Organization's, and null for what this service was set up with. */
+  key: SpeechKey | null;
+};
+
+/** The Organization's own key comes first. Null when nobody listens. */
+export function chooseEars(
+  key: SpeechKey | null | undefined,
+  { stt: { provider } }: Pick<Config, "stt">,
+): Ears | null {
+  if (key) return { provider: key.provider, key };
+  return provider && { provider, key: null };
+}
+
 type SttInput = {
+  ears: Ears;
   config: Config;
   models: Executor;
   projectName: string;
@@ -46,15 +72,21 @@ type SttInput = {
 };
 
 /**
- * The plugins read their own key variable, which the config made sure is set.
- * A provider's recogniser is metered: when it fails, the conversation goes on
+ * Without the Organization's key, the plugins read their own key variable,
+ * which the config made sure is set. A provider's recogniser is metered: when it fails, the conversation goes on
  * typed, where LiveKit would end it.
  */
 export function createStt(input: SttInput): stt.STT {
-  const { models, projectName, listening } = input;
+  const { ears, models, projectName, listening } = input;
   const { stt: config, soniox: sonioxConfig } = input.config;
-  const model = config.model === undefined ? {} : { model: config.model };
-  switch (config.provider) {
+  const { provider, key } = ears;
+  const options = {
+    ...(key && { apiKey: key.apiKey }),
+    // It names a model of the provider this service was set up with.
+    ...(config.model !== undefined &&
+      config.provider === provider && { model: config.model }),
+  };
+  switch (provider) {
     case "local":
       return new LocalStt(
         async (request) =>
@@ -64,6 +96,10 @@ export function createStt(input: SttInput): stt.STT {
       return new MeteredStt(
         new soniox.STT({
           ...sonioxConfig,
+          ...(key && {
+            apiKey: key.apiKey,
+            baseUrl: `wss://${SONIOX_HOSTS[key.region ?? "us"]}/transcribe-websocket`,
+          }),
           context: {
             general: [
               { key: "domain", value: "Website review" },
@@ -76,9 +112,9 @@ export function createStt(input: SttInput): stt.STT {
         listening,
       );
     case "deepgram":
-      return new MeteredStt(new deepgram.STT(model), listening);
+      return new MeteredStt(new deepgram.STT(options), listening);
     case "openai":
-      return new MeteredStt(new openai.STT(model), listening);
+      return new MeteredStt(new openai.STT(options), listening);
   }
 }
 

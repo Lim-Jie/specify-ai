@@ -1,10 +1,12 @@
 /**
  * Talks to the real agent with a real voice. It needs the LiveKit dev server,
- * macOS `say`, `ffmpeg` and a Claude login, and it uses the subscription: about
- * a dozen turns for all scenarios.
+ * macOS `say`, `ffmpeg`, a recogniser (`STT_PROVIDER`) and a Claude login, and it
+ * uses the subscription: about a dozen turns for all scenarios. Only `provider`
+ * needs none of these: its model is a fake one, and without a recogniser it types.
  *
  *   pnpm smoke                      all scenarios
  *   pnpm smoke comment rejoin       only these
+ *   pnpm smoke provider             a whole talk without any account
  *   pnpm smoke --built=dist         a build instead of the source
  *
  * It runs beside a real agent on the same LiveKit server, under its own name.
@@ -17,15 +19,17 @@ import { AGENT_RPC, USER_ABSENCE_TIMEOUT_MS } from "@workspace/voice-protocol";
 
 import { readConfig } from "../src/config.js";
 import { FakeBrowser, SMOKE_AGENT_NAME } from "./fake-browser.js";
+import { FakeModelServer } from "./fake-model-server.js";
 import { FakePage } from "./fake-page.js";
 import { FakeWebServer } from "./fake-web-server.js";
 
 const WEB_PORT = 3199;
 const AGENT_PORT = 3198;
+const MODEL_PORT = 3197;
 /** The assistant pauses between sentences and while a tool runs. */
 const QUIET_MS = 2_500;
 
-const { livekit, web: webConfig } = readConfig();
+const { livekit, web: webConfig, stt } = readConfig();
 const web = new FakeWebServer(webConfig.secret);
 
 type Conversation = ReturnType<FakeWebServer["add"]>;
@@ -299,6 +303,70 @@ const scenarios = {
     console.info(transcript(conversation));
     await browser.call(AGENT_RPC.end.method, {});
     await browser.close();
+  },
+
+  async provider() {
+    const model = new FakeModelServer();
+    await model.listen(MODEL_PORT);
+    const id = randomUUID();
+    const conversation = web.add(id, {
+      ai: {
+        kind: "api_key",
+        provider: "custom",
+        apiKey: null,
+        baseUrl: `http://127.0.0.1:${MODEL_PORT}/v1`,
+      },
+      model: "fake-model",
+      offeredModels: ["fake-model"],
+      speech: null,
+      history: [],
+    });
+    const last = () => conversation.messages.at(-1)?.text ?? "";
+    const page = new FakePage();
+    const browser = await join(id, page);
+    check(
+      "it says so when it can't hear",
+      /can't hear you/.test(last()) === (stt.provider === null),
+      last(),
+    );
+    await typeAndWait(browser, "Remember forty two. Which links are there?");
+    check("it reads the page, and answers", /shop, about/i.test(last()));
+
+    await typeAndWait(browser, "The About link should say Our story.");
+    check("the request becomes a draft", page.draftId !== null);
+    check("nothing is sent before a yes", page.saved.length === 0);
+    const answer = stt.provider === null ? typeAndWait : speakAndWait;
+    await answer(browser, "Yes, send it.");
+    check("a yes sends it", page.saved.length === 1, page.saved[0]);
+
+    const sent = Date.now();
+    await browser.type("Describe this page.");
+    await until("the long answer", () => browser.heardAfter(sent));
+    await browser.call(AGENT_RPC.interrupt.method, {});
+    await until("the cut off message", () =>
+      conversation.messages.find((message) => message.interrupted),
+    );
+    check("the provider is told to stop", model.givenUp === 1);
+    await typeAndWait(browser, "Which number was it?");
+    check("it remembers the talk", /forty two/i.test(last()), last());
+
+    const { usage } = conversation;
+    check("each turn is counted", usage.length === 5, usage.length);
+    check(
+      "with no price that nobody said",
+      usage.every(({ apiEquivalentUsd }) => apiEquivalentUsd === null),
+    );
+    check(
+      "it was given the page tools only",
+      model.requests.every(({ tools }) =>
+        tools.every(({ function: { name } }) => /^[a-z_]+$/.test(name)),
+      ),
+      model.requests[0]?.tools.map((tool) => tool.function.name).join(" "),
+    );
+    console.info(transcript(conversation));
+    await browser.call(AGENT_RPC.end.method, {});
+    await browser.close();
+    model.close();
   },
 
   async key() {

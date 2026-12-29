@@ -94,6 +94,21 @@ export function buildTurnPrompt(input: TurnPromptInput) {
   ].join("\n");
 }
 
+/**
+ * What was said on earlier visits, in front of the first message of an
+ * assistant that does not remember it by itself.
+ */
+export function describeHistory(
+  history: NonNullable<ConversationBootstrap["history"]>,
+) {
+  if (history.length === 0) return "";
+  const lines = history.map(({ role, text }) => {
+    const who = role === "user" ? "They" : "You";
+    return `${who}: ${asData(text)}`;
+  });
+  return `<earlier_conversation>\nWhat you both said before this page was opened again, oldest first:\n${lines.join("\n")}\n</earlier_conversation>\n`;
+}
+
 function describePage(page: PageContext | null) {
   if (!page) return "The page did not answer, so its address is unknown.";
   const userUrl = asData(page.userUrl);

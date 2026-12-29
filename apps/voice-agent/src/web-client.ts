@@ -1,4 +1,5 @@
 import type {
+  AiSignIn,
   ConversationBootstrap,
   LogMessages,
   RecordUsage,
@@ -6,6 +7,7 @@ import type {
 } from "@workspace/voice-protocol";
 import {
   ConversationBootstrapSchema,
+  CurrentSignInSchema,
   RecordedUsageSchema,
 } from "@workspace/voice-protocol";
 
@@ -48,6 +50,16 @@ export class WebClient {
   async bootstrap(): Promise<ConversationBootstrap> {
     const response = await this.#send("GET", "");
     return ConversationBootstrapSchema.parse(await response.json());
+  }
+
+  /** What the assistant runs on now, with a token that still lives. */
+  async signIn(): Promise<AiSignIn | null> {
+    const response = await this.#send("GET", "/sign-in");
+    const answer: unknown = await response.json().catch(() => null);
+    const { data } = CurrentSignInSchema.safeParse(answer);
+    // Without what it says: that could quote the token.
+    if (!data) throw new Error("GET /sign-in answered something else.");
+    return data.ai;
   }
 
   /**

@@ -3,9 +3,9 @@ import { PAGE_RPC } from "@workspace/voice-protocol";
 
 import type { Ask, Brain } from "../brain.js";
 import type { PageClient } from "../page/page-client.js";
-import type { ClaudeLogin } from "./claude-options.js";
+import type { Login } from "../login.js";
 import { buildTaskPrompt } from "./developer-prompt.js";
-import { spokenFailure } from "./spoken-failure.js";
+import { spokenFailure } from "../spoken-failure.js";
 
 /** A whole new section takes about half a minute to write. */
 const LONGEST_TASK_MS = 90_000;
@@ -18,15 +18,15 @@ export type DeveloperAnswer =
 
 type DeveloperInput = {
   brain: Brain;
-  /** How its Claude signs in, which decides what a failure is called. */
-  login: ClaudeLogin["kind"] | null;
+  /** What it runs on, which decides what a failure is called. */
+  login: Pick<Login, "provider" | "kind"> | null;
   page: Pick<PageClient, "request">;
   /** Lights its ball on the User's screen. */
   onBusy: (busy: boolean) => void;
 };
 
 /**
- * The Consultant's colleague: a Claude of its own, with its own memory and its
+ * The Consultant's colleague: a model of its own, with its own memory and its
  * own tools. It only ever talks to the Consultant.
  */
 export class Developer {

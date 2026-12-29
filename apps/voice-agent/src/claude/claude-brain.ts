@@ -32,6 +32,7 @@ import {
   usageSince,
   usageTotals,
 } from "./claude-usage.js";
+import { describeHistory } from "./claude-prompt.js";
 import { readStreamEvent, readWholeMessage } from "./turn-text.js";
 
 /** Claude Code has this long to wind down a turn before it is restarted. */
@@ -39,10 +40,9 @@ const INTERRUPT_TIMEOUT_MS = 5_000;
 /** A longer wait than this is said aloud instead of left as silence. */
 const LONGEST_RETRY_WAIT_MS = 5_000;
 
-type ClaudeBrainInput = Omit<BrainInput, "history"> & {
+type ClaudeBrainInput = BrainInput & {
   resume: string | null;
-  /** Null when Claude has nothing it may sign in with: every turn says so. */
-  env: Record<string, string | undefined> | null;
+  env: Record<string, string | undefined>;
   dataDir: string;
   onSessionId: (sessionId: string) => void;
 };
@@ -72,6 +72,8 @@ export class ClaudeBrain implements Brain {
   /** The plan as Claude last reported it, until a turn sends it on. */
   #plan: RecordUsage["plan"];
   #model: string;
+  /** What a session that starts afresh is told first. */
+  #earlier: string;
   #unsafe = false;
   #closed = false;
 
@@ -80,11 +82,11 @@ export class ClaudeBrain implements Brain {
     this.#model = input.model;
     this.#sessionId = input.resume;
     this.#reported = input.resume === null ? NO_USAGE : null;
+    this.#earlier = input.resume === null ? describeHistory(input.history) : "";
   }
 
   /** Starts Claude Code before the first turn needs it. */
   warmUp() {
-    if (this.#input.env === null) return;
     this.#open().catch((error: unknown) => {
       this.#input.onLog("Claude Code did not start.", error);
     });
@@ -109,9 +111,6 @@ export class ClaudeBrain implements Brain {
     ...callbacks
   }: Ask): Promise<TurnOutcome> {
     if (this.#unsafe) return { kind: "failed", failure: "unsafe" };
-    if (this.#input.env === null) {
-      return { kind: "failed", failure: "not_connected" };
-    }
     if (signal.aborted) return { kind: "interrupted" };
     let session: Session;
     try {
@@ -140,7 +139,8 @@ export class ClaudeBrain implements Brain {
     };
     this.#turn = turn;
     signal.addEventListener("abort", stop, { once: true });
-    session.send(prompt());
+    session.send(this.#earlier + prompt());
+    this.#earlier = "";
     await finished.promise;
     signal.removeEventListener("abort", stop);
 
@@ -193,6 +193,7 @@ export class ClaudeBrain implements Brain {
     }
     this.#sessionId = null;
     this.#reported = NO_USAGE;
+    this.#earlier = describeHistory(this.#input.history);
     try {
       return await this.#launch(null);
     } catch (error) {
@@ -202,8 +203,7 @@ export class ClaudeBrain implements Brain {
   }
 
   async #launch(resume: string | null): Promise<Session> {
-    const { dataDir, tools, onLog, env } = this.#input;
-    if (env === null) throw new Error("Claude has nothing to sign in with.");
+    const { dataDir, tools, onLog } = this.#input;
     mkdirSync(claudeWorkDir(dataDir), { recursive: true });
     const prompts = new TransformStream<SDKUserMessage, SDKUserMessage>();
     const writer = prompts.writable.getWriter();
@@ -211,7 +211,6 @@ export class ClaudeBrain implements Brain {
       prompt: prompts.readable,
       options: buildClaudeOptions({
         ...this.#input,
-        env,
         model: this.#model,
         resume,
         // One per Claude process: a server can't be connected twice.

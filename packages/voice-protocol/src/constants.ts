@@ -17,10 +17,12 @@ export const TRANSCRIPTION_TOPIC = "lk.transcription";
 export const AGENT_STATE_ATTRIBUTE = "lk.agent.state";
 /** Participant attribute: "true" while the Developer works on a change. */
 export const DEVELOPER_BUSY_ATTRIBUTE = "specify.developer.busy";
-/** The User's participant attribute: the Claude model they chose. */
+/** The User's participant attribute: the model they chose. */
 export const MODEL_ATTRIBUTE = "specify.model";
 /** The agent's participant attribute: an `AnswerTime` as JSON, after each answer. */
 export const ANSWER_TIME_ATTRIBUTE = "specify.answer_time";
+/** The agent's participant attribute: "true" while it runs on a ChatGPT plan. */
+export const CHATGPT_PLAN_ATTRIBUTE = "specify.chatgpt_plan";
 
 export function roomNameFor(conversationId: string) {
   return `voice-${conversationId}`;

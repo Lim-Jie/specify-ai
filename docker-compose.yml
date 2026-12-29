@@ -121,7 +121,8 @@ services:
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
       WEB_INTERNAL_URL: http://app:3000
       VOICE_SERVICE_SECRET: ${VOICE_SERVICE_SECRET}
-      # Left empty, it is soniox when there is a key for it and local otherwise.
+      # Left empty, it is soniox when there is a key for it. Without one, only the
+      # organizations with a key of their own are heard.
       STT_PROVIDER: ${STT_PROVIDER:-}
       STT_MODEL: ${STT_MODEL:-}
       TTS_PROVIDER: ${TTS_PROVIDER:-local}

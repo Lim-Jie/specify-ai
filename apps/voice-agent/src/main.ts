@@ -28,6 +28,12 @@ registerLocalModels({
   tts: config.tts.provider === "local",
 });
 
+if (config.stt.provider === null) {
+  console.warn(
+    "No speech to text is set up here. Only organizations with a key of their own are heard, and the others type. Set STT_PROVIDER=local to listen on this machine.",
+  );
+}
+
 let worker: Pick<AgentServer, "close"> | undefined;
 
 const stopWatching = watchInference({
