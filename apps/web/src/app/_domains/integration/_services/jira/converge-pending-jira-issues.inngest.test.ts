@@ -120,6 +120,16 @@ describe("convergePendingJiraIssues", () => {
     });
   });
 
+  it("leaves alone a link that never was in step", async () => {
+    await run();
+
+    expect(db.feedbackJiraIssueLink.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ mirroredStatus: { not: null } }),
+      }),
+    );
+  });
+
   it("goes on after an issue that failed", async () => {
     addLink("1", "approved");
     addLink("2", "approved");
