@@ -1,3 +1,5 @@
+import { UNREADABLE_SLACK_TOKEN } from "@/app/_domains/integration/_helpers/slack/describe-slack-error";
+import { isSlackTokenReadable } from "@/app/_domains/integration/_services/slack/token-crypto";
 import { auth } from "@/server/auth";
 import { BadRequestError, ForbiddenError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
@@ -29,37 +31,28 @@ export async function getSlackInstallation(
     where: { organizationId: activeOrganization.id },
     include: {
       installedBy: { include: { user: { select: { name: true } } } },
+      _count: { select: { projectLinks: true } },
     },
   });
 
   if (!installation) return null;
 
-  // The active project is the org's first project, matching how the rest of the
-  // integration features resolve the current project.
-  const activeProject = await db.project.findFirst({
-    where: { organizationId: activeOrganization.id },
-    orderBy: { createdAt: "asc" },
-  });
-
-  const projectLink = activeProject
-    ? await db.projectSlackLink.findUnique({
-        where: { projectId: activeProject.id },
-        select: {
-          channelId: true,
-          channelName: true,
-          enabled: true,
-          linkHealthy: true,
-          healthIssue: true,
-        },
-      })
-    : null;
+  // A token this server can no longer read is as lost as a refused one.
+  const isTokenReadable = isSlackTokenReadable(installation.botToken);
+  const healthIssue = isTokenReadable
+    ? installation.healthIssue
+    : UNREADABLE_SLACK_TOKEN;
 
   return {
-    id: installation.id,
     teamName: installation.slackTeamName,
+    connectionMethod: installation.connectionMethod,
+    needsReconnect:
+      !isTokenReadable || installation.healthState === "reconnect_required",
+    healthIssue,
     installedByName: installation.installedBy?.user.name ?? null,
     createdAt: installation.createdAt,
-    projectLink,
+    linkedProjects: installation._count.projectLinks,
+    canManage: ["owner", "admin"].includes(membership.role),
   };
 }
 

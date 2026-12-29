@@ -98,6 +98,9 @@ import { linkSlackChannel } from "./settings/_services/link-slack-channel";
 import { LinkSlackChannelSchema } from "./settings/_services/link-slack-channel.schema";
 import { listAccessibleRepos } from "./settings/_services/list-accessible-repos";
 import { listSlackChannels } from "./settings/_services/list-slack-channels";
+import { ListSlackChannelsSchema } from "./settings/_services/list-slack-channels.schema";
+import { sendSlackTestMessage } from "./settings/_services/send-slack-test-message";
+import { SendSlackTestMessageSchema } from "./settings/_services/send-slack-test-message.schema";
 import { unlinkRepo } from "./settings/_services/unlink-repo";
 import { UnlinkRepoSchema } from "./settings/_services/unlink-repo.schema";
 import { updateProjectGitHubLink } from "./settings/_services/update-project-github-link";
@@ -877,20 +880,30 @@ export const projectsRouter = router({
           userId: ctx.session.user.id,
         }),
       ),
-    listChannels: protectedProcedure.query(async ({ ctx }) =>
-      listSlackChannels({
-        userId: ctx.session.user.id,
-        headers: await headers(),
-      }),
-    ),
+    listChannels: protectedProcedure
+      .input(ListSlackChannelsSchema)
+      .query(({ input, ctx }) =>
+        listSlackChannels({
+          projectId: input.projectId,
+          userId: ctx.session.user.id,
+        }),
+      ),
     linkChannel: protectedProcedure
       .input(LinkSlackChannelSchema)
       .use(enforceFeature("slackIntegration"))
       .mutation(({ input, ctx }) =>
         linkSlackChannel({
           projectId: input.projectId,
-          channelId: input.channelId,
-          channelName: input.channelName,
+          channel: input.channel,
+          userId: ctx.session.user.id,
+        }),
+      ),
+    sendTestMessage: protectedProcedure
+      .input(SendSlackTestMessageSchema)
+      .use(enforceFeature("slackIntegration"))
+      .mutation(({ input, ctx }) =>
+        sendSlackTestMessage({
+          projectId: input.projectId,
           userId: ctx.session.user.id,
         }),
       ),

@@ -15,37 +15,65 @@ import { Skeleton } from "@workspace/ui/components/skeleton";
 import { AlertTriangle } from "lucide-react";
 import { SlackConnected } from "./slack-connected.client";
 import { SlackNotConnected } from "./slack-not-connected.client";
+import { SlackReconnect } from "./slack-reconnect.client";
 
 export function SlackIntegrationSection() {
   const trpc = useTRPC();
   const { data: activeOrg } = useActiveOrganization();
 
+  const options = { enabled: !!activeOrg?.id };
   const installationQuery = useQuery(
     trpc.authenticated.integrations.slack.getInstallation.queryOptions(
       undefined,
-      { enabled: !!activeOrg?.id },
+      options,
+    ),
+  );
+  const setUpQuery = useQuery(
+    trpc.authenticated.integrations.slack.getSetUp.queryOptions(
+      undefined,
+      options,
     ),
   );
 
   return matchQueryStatus(installationQuery, {
     Loading: <Skeleton className="h-16 w-full" />,
-    Errored: (
-      <Empty className="border-none p-4">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <AlertTriangle />
-          </EmptyMedia>
-          <EmptyTitle>Failed to load integration</EmptyTitle>
-          <EmptyDescription>
-            An error occurred while loading the Slack integration. Try
-            refreshing the page.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    ),
-    Empty: <SlackNotConnected />,
+    Errored: <LoadFailure />,
+    Empty: matchQueryStatus(setUpQuery, {
+      Loading: <Skeleton className="h-64 w-full" />,
+      Errored: <LoadFailure />,
+      Empty: <LoadFailure />,
+      Success: ({ data: setUp }) => <SlackNotConnected setUp={setUp} />,
+    }),
     Success: ({ data: installation }) => (
-      <SlackConnected installation={installation} />
+      <SlackConnected installation={installation}>
+        {installation.needsReconnect
+          ? matchQueryStatus(setUpQuery, {
+              Loading: <Skeleton className="h-64 w-full" />,
+              Errored: <LoadFailure />,
+              Empty: <LoadFailure />,
+              Success: ({ data: setUp }) => (
+                <SlackReconnect installation={installation} setUp={setUp} />
+              ),
+            })
+          : null}
+      </SlackConnected>
     ),
   });
+}
+
+function LoadFailure() {
+  return (
+    <Empty className="border-none p-4">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <AlertTriangle />
+        </EmptyMedia>
+        <EmptyTitle>Failed to load integration</EmptyTitle>
+        <EmptyDescription>
+          An error occurred while loading the Slack integration. Try refreshing
+          the page.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
 }

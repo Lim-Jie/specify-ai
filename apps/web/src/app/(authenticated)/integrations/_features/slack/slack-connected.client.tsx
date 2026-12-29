@@ -14,24 +14,37 @@ import {
   AlertDialogTrigger,
 } from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
+import Link from "next/link";
 import { toast } from "sonner";
 import type { GetSlackInstallationOutput } from "../../_services/get-slack-installation";
 
+const SLACK_APPS_URL = "https://api.slack.com/apps";
+
 type SlackConnectedProps = {
   installation: NonNullable<GetSlackInstallationOutput>;
+  /** The way back, for a connection that no longer works. */
+  children?: React.ReactNode;
 };
 
-export function SlackConnected({ installation }: SlackConnectedProps) {
+export function SlackConnected({
+  installation,
+  children,
+}: SlackConnectedProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
   const disconnectMutation = useMutation(
     trpc.authenticated.integrations.slack.disconnect.mutationOptions({
       onSuccess: async () => {
-        await queryClient.invalidateQueries({
-          queryKey:
-            trpc.authenticated.integrations.slack.getInstallation.queryKey(),
-        });
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey:
+              trpc.authenticated.integrations.slack.getInstallation.queryKey(),
+          }),
+          queryClient.invalidateQueries({
+            queryKey: trpc.authenticated.projects.slack.pathKey(),
+          }),
+        ]);
         toast.success("Slack disconnected.");
       },
       onError: (error) => {
@@ -40,12 +53,14 @@ export function SlackConnected({ installation }: SlackConnectedProps) {
     }),
   );
 
+  const isTokenPasted = installation.connectionMethod === "bot_token";
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col">
         <span className="font-medium">{installation.teamName}</span>
         <span className="text-sm text-muted-foreground">
-          Connected
+          Connected {isTokenPasted ? "with a bot token" : "through Slack"}
           {installation.installedByName
             ? ` by ${installation.installedByName}`
             : ""}{" "}
@@ -55,13 +70,27 @@ export function SlackConnected({ installation }: SlackConnectedProps) {
             day: "numeric",
             year: "numeric",
           })}
+          .
         </span>
       </div>
 
-      <div className="flex gap-2">
+      {children ?? (
+        <p className="text-sm text-muted-foreground">
+          {describeLinkedProjects(installation.linkedProjects)}{" "}
+          <Link
+            href="/settings"
+            className="text-foreground underline underline-offset-4"
+          >
+            Open the project settings
+          </Link>
+          .
+        </p>
+      )}
+
+      {installation.canManage && (
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive" size="sm">
+            <Button variant="destructive" size="sm" className="self-start">
               Disconnect
             </Button>
           </AlertDialogTrigger>
@@ -69,9 +98,25 @@ export function SlackConnected({ installation }: SlackConnectedProps) {
             <AlertDialogHeader>
               <AlertDialogTitle>Disconnect Slack?</AlertDialogTitle>
               <AlertDialogDescription>
-                This will remove the connection and stop all Slack
-                notifications. Existing messages in Slack are not deleted.
+                This removes the connection and the channel of every project,
+                and stops all Slack notifications. Existing messages in Slack
+                are not deleted.
               </AlertDialogDescription>
+              {isTokenPasted && (
+                <p className="text-sm text-muted-foreground">
+                  The token itself keeps working in Slack. To delete it, delete
+                  the app on{" "}
+                  <a
+                    href={SLACK_APPS_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-foreground underline underline-offset-4"
+                  >
+                    your apps page in Slack
+                  </a>
+                  .
+                </p>
+              )}
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -81,7 +126,16 @@ export function SlackConnected({ installation }: SlackConnectedProps) {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </div>
+      )}
     </div>
   );
+}
+
+function describeLinkedProjects(count: number) {
+  if (count === 0) {
+    return "Next, choose a channel for each project in its settings. Nothing is sent before that.";
+  }
+  return count === 1
+    ? "One project is linked to a channel."
+    : `${count} projects are linked to a channel.`;
 }

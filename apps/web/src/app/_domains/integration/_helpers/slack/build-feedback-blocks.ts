@@ -16,7 +16,7 @@ const SECTION_TEXT_MAX_LENGTH = 3000;
  * Slack reads `&`, `<` and `>` as control characters in mrkdwn: unescaped, a
  * Reviewer's `<!channel>` notifies the whole channel and `<Button>` vanishes.
  */
-function escapeSlackText(text: string): string {
+export function escapeSlackText(text: string): string {
   return text
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
