@@ -16,9 +16,7 @@ export function TrelloKeyStep({ number, title, children }: TrelloKeyStepProps) {
         {number}
       </span>
       <span className="self-center text-sm font-medium">{title}</span>
-      <div className="col-start-2 flex flex-col gap-3 text-sm text-muted-foreground">
-        {children}
-      </div>
+      <div className="col-start-2 flex flex-col gap-3 text-sm">{children}</div>
     </li>
   );
 }

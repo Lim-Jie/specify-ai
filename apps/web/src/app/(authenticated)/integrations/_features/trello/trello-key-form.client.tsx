@@ -64,7 +64,7 @@ export function TrelloKeyForm() {
       >
         <ol className="flex flex-col gap-6">
           <TrelloKeyStep number={1} title="Create an app in Trello">
-            <p>
+            <p className="text-muted-foreground">
               Open{" "}
               <a
                 href={TRELLO_APPS_URL}
@@ -81,7 +81,7 @@ export function TrelloKeyForm() {
           </TrelloKeyStep>
 
           <TrelloKeyStep number={2} title="Copy the API key">
-            <p>
+            <p className="text-muted-foreground">
               In the Trello Auth tab of the app, select &ldquo;Generate a new
               API Key&rdquo;. Copy the API key, not the secret below it.
             </p>
@@ -105,7 +105,7 @@ export function TrelloKeyForm() {
           </TrelloKeyStep>
 
           <TrelloKeyStep number={3} title="Allow access">
-            <p>
+            <p className="text-muted-foreground">
               {apiKey
                 ? "Trello asks whether Specify may read and write. Select Allow, then copy the token it shows."
                 : "Paste the API key first. The page that makes the token needs it."}
