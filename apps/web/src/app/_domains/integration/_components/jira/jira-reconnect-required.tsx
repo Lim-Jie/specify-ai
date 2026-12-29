@@ -16,6 +16,8 @@ import { emailTailwindConfig } from "@/lib/mailer/templates/tailwind.config";
 export type JiraReconnectRequiredProps = {
   organizationName?: string;
   siteName?: string;
+  /** Connected with a pasted API token rather than through Atlassian's consent. */
+  usesApiToken?: boolean;
   integrationsLink?: string;
 };
 
@@ -24,6 +26,7 @@ const baseUrl = getAppUrl();
 export function JiraReconnectRequired({
   organizationName = "your organization",
   siteName = "your Jira site",
+  usesApiToken = false,
   integrationsLink = `${baseUrl}/integrations`,
 }: JiraReconnectRequiredProps) {
   return (
@@ -40,14 +43,17 @@ export function JiraReconnectRequired({
               <Text className="mt-0 mb-[24px] text-[16px] leading-[24px] text-foreground">
                 The Jira authorization for <strong>{organizationName}</strong>{" "}
                 is no longer valid, so Specify has stopped syncing with{" "}
-                <strong>{siteName}</strong>. This usually happens when the
-                person who connected Jira loses access to the site or revokes
-                the authorization.
+                <strong>{siteName}</strong>.{" "}
+                {usesApiToken
+                  ? "This happens when the API token expires or is deleted, or when its account loses access to the site."
+                  : "This usually happens when the person who connected Jira loses access to the site or revokes the authorization."}
               </Text>
 
               <Text className="mt-0 mb-[32px] text-[16px] leading-[24px] text-foreground">
-                Reconnect to resume syncing. Your linked projects and their
-                settings are preserved.
+                {usesApiToken
+                  ? "Paste a new token to resume syncing."
+                  : "Reconnect to resume syncing."}{" "}
+                Your linked projects and their settings are preserved.
               </Text>
 
               <Section className="mb-[32px] text-center">

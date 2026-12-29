@@ -11,7 +11,7 @@ const SCREENSHOT = {
 const FILE = Buffer.from("png-bytes");
 
 const INPUT = {
-  accessToken: "access-token",
+  authorization: "access-token",
   cloudId: "cloud-1",
   issueId: "10001",
   screenshot: SCREENSHOT,

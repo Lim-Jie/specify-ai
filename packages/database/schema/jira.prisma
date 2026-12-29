@@ -14,10 +14,17 @@ model JiraInstallation {
   siteUrl  String
   siteName String
 
+  // How the Organization connected: "oauth" | "api_token". A pasted API token is
+  // never renewed or revoked by Specify, and Jira gives it no webhooks.
+  connectionMethod String  @default("oauth")
+  // The Atlassian account an API token belongs to, sent with it on every
+  // request. Null for OAuth.
+  accountEmail     String?
+
   // 3LO tokens are bound to the authorizing user (ADR 0008), encrypted at rest
   // with AES-256-GCM via jira/crypto.ts (ADR 0003). Atlassian rotates the refresh
   // token on every use, so refresh must persist the new value atomically.
-  accessToken    String // ciphertext
+  accessToken    String // ciphertext, the pasted token when connected with one
   refreshToken   String? // ciphertext
   tokenScope     String
   tokenExpiresAt DateTime?
@@ -39,6 +46,13 @@ model JiraInstallation {
   // signed with the client secret. Nullable because it is minted on the first
   // registration, not at install time.
   webhookToken String? @unique
+
+  // For the scheduled check, which stands in for webhooks that cannot arrive.
+  // An issue linked before `issueChangesSince` counts only once Jira updated it
+  // after that moment, so the first check leaves old differences alone.
+  issueChangesSince DateTime  @default(now())
+  // No check before this moment. Set while one runs and after one failed.
+  nextIssueCheckAt  DateTime?
 
   installedById String?
   installedBy   Member? @relation(fields: [installedById], references: [id], onDelete: SetNull)

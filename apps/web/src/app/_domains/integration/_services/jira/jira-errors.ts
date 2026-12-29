@@ -33,6 +33,18 @@ export class JiraReauthRequiredError extends PreconditionFailedError {
   }
 }
 
+// A Jira site is chosen from an OAuth grant. A pasted API token names its own.
+export class JiraOAuthOnlyError extends PreconditionFailedError {
+  constructor() {
+    super("Jira is connected with an API token, which belongs to one site.");
+    this.name = "JiraOAuthOnlyError";
+  }
+}
+
+/** Names nobody: which organization has the site is not the caller's to know. */
+export const JIRA_SITE_TAKEN =
+  "This Jira site is already connected to another organization on this server.";
+
 export type JiraIssueConfigurationReason = "stale_issue_type" | "stale_project";
 
 const ISSUE_CONFIGURATION_COPY: Record<JiraIssueConfigurationReason, string> = {

@@ -5,6 +5,7 @@ import {
   getAccessibleResources,
   getJiraOAuthRedirectUri,
 } from "@/app/_domains/integration/_services/jira/jira-client";
+import { getJiraTokenStorageProblem } from "@/app/_domains/integration/_services/jira/token-crypto";
 import { upsertJiraInstallation } from "@/app/_domains/integration/_services/jira/upsert-jira-installation";
 import { JIRA_OAUTH_STATE_COOKIE } from "@/app/_domains/integration/_helpers/jira/oauth-state-cookie";
 import {
@@ -43,14 +44,16 @@ export async function GET(req: NextRequest) {
 
   const session = await auth.api.getSession({ headers: req.headers });
   if (!session) {
-    return NextResponse.redirect(`${integrationsUrl}?error=not_authenticated`);
+    return NextResponse.redirect(
+      `${integrationsUrl}?error=jira_not_authenticated`,
+    );
   }
 
   const activeOrganization = await auth.api.getFullOrganization({
     headers: req.headers,
   });
   if (!activeOrganization) {
-    return NextResponse.redirect(`${integrationsUrl}?error=no_active_org`);
+    return NextResponse.redirect(`${integrationsUrl}?error=jira_no_active_org`);
   }
 
   const installingMember = await findInstallingMember({
@@ -58,7 +61,16 @@ export async function GET(req: NextRequest) {
     userId: session.user.id,
   });
   if (!installingMember) {
-    return NextResponse.redirect(`${integrationsUrl}?error=insufficient_role`);
+    return NextResponse.redirect(
+      `${integrationsUrl}?error=jira_insufficient_role`,
+    );
+  }
+
+  // Asked before the code is spent: it can be exchanged only once.
+  if (getJiraTokenStorageProblem()) {
+    return NextResponse.redirect(
+      `${integrationsUrl}?error=jira_token_storage_not_configured`,
+    );
   }
 
   let tokenResponse;
@@ -83,15 +95,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(`${integrationsUrl}?error=jira_no_sites`);
   }
 
-  const { siteSelectionPending } = await upsertJiraInstallation({
+  const { status } = await upsertJiraInstallation({
     organizationId: activeOrganization.id,
     installedById: installingMember.id,
     sites,
     tokens: tokenResponse,
   });
+  if (status === "taken") {
+    return NextResponse.redirect(`${integrationsUrl}?error=jira_site_taken`);
+  }
 
   const response = NextResponse.redirect(
-    `${integrationsUrl}?jira=${siteSelectionPending ? "select_site" : "connected"}`,
+    `${integrationsUrl}?jira=${status === "site_selection_pending" ? "select_site" : "connected"}`,
   );
   clearOAuthStateCookie(response, JIRA_OAUTH_STATE_COOKIE);
   return response;

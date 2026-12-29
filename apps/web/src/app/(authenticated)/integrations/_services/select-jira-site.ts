@@ -1,10 +1,15 @@
 import { auth } from "@/server/auth";
-import { BadRequestError, ForbiddenError } from "@/server/errors/domain-errors";
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+} from "@/server/errors/domain-errors";
 import { inngest } from "@/server/inngest";
 import {
   buildEvent,
   jiraWebhooksRefreshRequestedEvent,
 } from "@/server/inngest/events";
+import { JIRA_SITE_TAKEN } from "@/app/_domains/integration/_services/jira/jira-errors";
 import { getAccessibleResources } from "@/app/_domains/integration/_services/jira/jira-client";
 import { getValidJiraAccessToken } from "@/app/_domains/integration/_services/jira/token-access";
 import { prisma } from "@workspace/db";
@@ -45,6 +50,15 @@ export async function selectJiraSite(
   if (!site) {
     throw new BadRequestError("Selected site is no longer accessible.");
   }
+
+  const taken = await db.jiraInstallation.findFirst({
+    where: {
+      cloudId: site.id,
+      organizationId: { not: activeOrganization.id },
+    },
+    select: { id: true },
+  });
+  if (taken) throw new ConflictError(JIRA_SITE_TAKEN);
 
   const installation = await db.jiraInstallation.update({
     where: { organizationId: activeOrganization.id },

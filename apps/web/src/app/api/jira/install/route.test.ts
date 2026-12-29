@@ -53,6 +53,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("BETTER_AUTH_URL", BASE_URL);
   vi.stubEnv("JIRA_CLIENT_ID", CLIENT_ID);
+  vi.stubEnv("JIRA_CLIENT_SECRET", "jira_client_secret");
   vi.stubEnv("JIRA_OAUTH_REDIRECT_URI", `${BASE_URL}/api/jira/callback`);
   getSessionDouble.mockResolvedValue({ user: { id: USER_ID } });
   getFullOrganizationDouble.mockResolvedValue({ id: ORGANIZATION_ID });
@@ -85,7 +86,7 @@ describe("GET /api/jira/install", () => {
 
     expect(response.status).toBe(307);
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=no_active_org`,
+      `${BASE_URL}/integrations?error=jira_no_active_org`,
     );
     expect(installPrisma.member.findFirst).not.toHaveBeenCalled();
   });
@@ -97,7 +98,7 @@ describe("GET /api/jira/install", () => {
 
     expect(response.status).toBe(307);
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=insufficient_role`,
+      `${BASE_URL}/integrations?error=jira_insufficient_role`,
     );
   });
 
@@ -113,16 +114,19 @@ describe("GET /api/jira/install", () => {
     });
   });
 
-  it("refuses to start when the Jira client id is not configured", async () => {
-    vi.stubEnv("JIRA_CLIENT_ID", "");
+  it.each(["JIRA_CLIENT_ID", "JIRA_CLIENT_SECRET"])(
+    "refuses to start when %s is not configured",
+    async (name) => {
+      vi.stubEnv(name, "");
 
-    const response = await GET(installRequest());
+      const response = await GET(installRequest());
 
-    expect(response.status).toBe(307);
-    expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=jira_not_configured`,
-    );
-  });
+      expect(response.status).toBe(307);
+      expect(location(response)).toBe(
+        `${BASE_URL}/integrations?error=jira_not_configured`,
+      );
+    },
+  );
 
   it("sends the caller to the Atlassian consent screen with the registered parameters", async () => {
     const response = await GET(installRequest());

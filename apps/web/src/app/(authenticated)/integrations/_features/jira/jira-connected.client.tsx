@@ -14,15 +14,26 @@ import {
   AlertDialogTrigger,
 } from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@workspace/ui/components/collapsible";
 import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
+import type { GetJiraConnectionOptionsOutput } from "../../_services/get-jira-connection-options";
 import type { GetJiraInstallationOutput } from "../../_services/get-jira-installation";
+import { JiraApiTokenForm } from "./jira-api-token-form.client";
+import { JiraApiTokensLink } from "./jira-api-tokens-link";
+import { JiraReconnect } from "./jira-reconnect.client";
 
 type JiraConnectedProps = {
   installation: NonNullable<GetJiraInstallationOutput>;
+  options: GetJiraConnectionOptionsOutput;
 };
 
-export function JiraConnected({ installation }: JiraConnectedProps) {
+export function JiraConnected({ installation, options }: JiraConnectedProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
@@ -41,12 +52,19 @@ export function JiraConnected({ installation }: JiraConnectedProps) {
     }),
   );
 
-  const needsReconnect = installation.healthState === "reconnect_required";
+  const siteHost = new URL(installation.siteUrl).host;
+  const usesApiToken = installation.connectionMethod === "api_token";
+  const needsReconnect =
+    installation.healthState === "reconnect_required" ||
+    !installation.isTokenReadable;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col">
         <span className="font-medium">{installation.siteName}</span>
+        <span className="text-sm break-words text-muted-foreground">
+          {siteHost}
+        </span>
         <span className="text-sm text-muted-foreground">
           Connected
           {installation.installedByName
@@ -57,24 +75,32 @@ export function JiraConnected({ installation }: JiraConnectedProps) {
             month: "short",
             day: "numeric",
             year: "numeric",
-          })}
+          })}{" "}
+          {usesApiToken ? "with an API token" : "with Atlassian sign-in"}
+          {installation.accountEmail ? ` of ${installation.accountEmail}` : ""}.
         </span>
       </div>
 
       {needsReconnect ? (
-        <div className="flex flex-col gap-2 rounded-md border border-destructive/50 p-3">
-          <span className="text-sm font-medium text-destructive">
-            Reconnection required
-          </span>
-          <span className="text-sm text-muted-foreground">
-            The Jira authorization is no longer valid, likely because the
-            authorizing user lost access. Reconnect to resume syncing.
-          </span>
-          <Button size="sm" className="self-start" asChild>
-            <a href="/api/jira/install">Reconnect</a>
-          </Button>
-        </div>
-      ) : null}
+        <JiraReconnect
+          installation={installation}
+          siteHost={siteHost}
+          options={options}
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {describeLinks(installation.linkedProjectCount)}{" "}
+          <Link
+            href="/settings"
+            className="underline underline-offset-4 hover:text-foreground"
+          >
+            Open project settings
+          </Link>
+          .
+          {!installation.receivesWebhooks &&
+            " Changes made in Jira arrive within two minutes."}
+        </p>
+      )}
 
       <div className="flex gap-2">
         <Button variant="outline" size="sm" asChild>
@@ -100,6 +126,16 @@ export function JiraConnected({ installation }: JiraConnectedProps) {
               <AlertDialogDescription>
                 This will remove the connection and unlink all projects from
                 this Jira site. Existing Jira issues will not be deleted.
+                {usesApiToken && (
+                  <>
+                    {" "}
+                    The API token stays valid until it expires. Delete it under{" "}
+                    <JiraApiTokensLink>
+                      API tokens in your Atlassian account
+                    </JiraApiTokensLink>
+                    .
+                  </>
+                )}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -111,6 +147,31 @@ export function JiraConnected({ installation }: JiraConnectedProps) {
           </AlertDialogContent>
         </AlertDialog>
       </div>
+
+      {usesApiToken && !needsReconnect && options.canConnect && (
+        <Collapsible className="flex flex-col gap-4">
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" size="sm" className="self-start">
+              Replace the API token
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <JiraApiTokenForm
+              current={{ siteHost, accountEmail: installation.accountEmail }}
+              submitLabel="Replace token"
+            />
+          </CollapsibleContent>
+        </Collapsible>
+      )}
     </div>
   );
+}
+
+function describeLinks(count: number) {
+  if (count === 0) {
+    return "Next, link a Jira project in the settings of a project, and new comments become issues there.";
+  }
+  return count === 1
+    ? "1 project is linked to Jira."
+    : `${count} projects are linked to Jira.`;
 }

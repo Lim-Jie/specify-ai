@@ -1,6 +1,7 @@
 import { inngest } from "@/server/inngest";
 import { addContactToSegment } from "@/app/_domains/user/_services/add-contact-to-segment.inngest";
 import { createGitHubIssue } from "@/app/_domains/integration/_services/github/create-github-issue.inngest";
+import { checkJiraIssues } from "@/app/_domains/integration/_services/jira/check-jira-issues.inngest";
 import { createJiraIssue } from "@/app/_domains/integration/_services/jira/create-jira-issue.inngest";
 import { createLinearIssue } from "@/app/_domains/integration/_services/linear/create-linear-issue.inngest";
 import { handleJiraOAuthRevoked } from "@/app/_domains/integration/_services/jira/handle-jira-oauth-revoked.inngest";
@@ -60,6 +61,7 @@ const handlers = serve({
     renewLinearTokens,
     createJiraIssue,
     syncJiraIssueStatus,
+    checkJiraIssues,
     syncFeedbackStatusToJira,
     syncFeedbackStatusToTrello,
     syncTrelloCardStatus,

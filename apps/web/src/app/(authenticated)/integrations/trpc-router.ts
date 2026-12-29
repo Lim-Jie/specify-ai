@@ -41,6 +41,7 @@ import { disconnectSlack } from "./_services/disconnect-slack";
 import { disconnectTrello } from "./_services/disconnect-trello";
 import { getGitHubAppStatus } from "./_services/get-github-app-status";
 import { getGitHubInstallation } from "./_services/get-github-installation";
+import { getJiraConnectionOptions } from "./_services/get-jira-connection-options";
 import { getJiraInstallation } from "./_services/get-jira-installation";
 import { getLinearInstallation } from "./_services/get-linear-installation";
 import { getSlackInstallation } from "./_services/get-slack-installation";
@@ -52,6 +53,8 @@ import { revokeAgentToken } from "./_services/revoke-agent-token";
 import { RevokeAgentTokenSchema } from "./_services/revoke-agent-token.schema";
 import { selectJiraSite } from "./_services/select-jira-site";
 import { SelectJiraSiteSchema } from "./_services/select-jira-site.schema";
+import { submitJiraApiToken } from "./_services/submit-jira-api-token";
+import { SubmitJiraApiTokenSchema } from "./_services/submit-jira-api-token.schema";
 
 // Every denial of this scope reads a loaded row (a membership, or the Jira site
 // list), so all of them live in their service; `protectedProcedure` answers
@@ -263,6 +266,21 @@ export const integrationsRouter = router({
         userId: ctx.session.user.id,
       }),
     ),
+    getConnectionOptions: protectedProcedure.query(async ({ ctx }) =>
+      getJiraConnectionOptions({
+        headers: await headers(),
+        userId: ctx.session.user.id,
+      }),
+    ),
+    submitApiToken: protectedProcedure
+      .input(SubmitJiraApiTokenSchema)
+      .mutation(async ({ input, ctx }) =>
+        submitJiraApiToken({
+          ...input,
+          headers: await headers(),
+          userId: ctx.session.user.id,
+        }),
+      ),
     listAccessibleSites: protectedProcedure.query(async ({ ctx }) =>
       listAccessibleJiraSites({
         headers: await headers(),

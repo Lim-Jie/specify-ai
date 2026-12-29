@@ -1,6 +1,6 @@
 import { BadRequestError } from "@/server/errors/domain-errors";
 import { findUnfulfillableRequiredFields } from "@/app/_domains/integration/_services/jira/jira-rest-client";
-import { getValidJiraAccessToken } from "@/app/_domains/integration/_services/jira/token-access";
+import { getJiraAuthorization } from "@/app/_domains/integration/_services/jira/token-access";
 import { registerProjectJiraWebhook } from "@/app/_domains/integration/_services/jira/webhook-registration";
 import { prisma } from "@workspace/db";
 import { getJiraAccess } from "./get-jira-access";
@@ -33,9 +33,9 @@ export async function linkJiraProject(
   // Checked at link time rather than at issue creation: a required custom field
   // we cannot populate would otherwise turn every mirrored Feedback into a
   // silent 400 from Jira, long after the maintainer left this screen.
-  const accessToken = await getValidJiraAccessToken(organizationId);
+  const authorization = await getJiraAuthorization(organizationId);
   const blockingFields = await findUnfulfillableRequiredFields(
-    accessToken,
+    authorization,
     installation.cloudId,
     jiraProjectId,
     issueTypeId,

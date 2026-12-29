@@ -4,6 +4,7 @@ import {
   JIRA_OAUTH_AUTHORIZE_URL,
   JIRA_OAUTH_SCOPES,
   getJiraOAuthRedirectUri,
+  isJiraOAuthConfigured,
 } from "@/app/_domains/integration/_services/jira/jira-client";
 import { JIRA_OAUTH_STATE_COOKIE } from "@/app/_domains/integration/_helpers/jira/oauth-state-cookie";
 import {
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
     headers: req.headers,
   });
   if (!activeOrganization) {
-    return NextResponse.redirect(`${integrationsUrl}?error=no_active_org`);
+    return NextResponse.redirect(`${integrationsUrl}?error=jira_no_active_org`);
   }
 
   const installingMember = await findInstallingMember({
@@ -36,11 +37,13 @@ export async function GET(req: NextRequest) {
     userId: session.user.id,
   });
   if (!installingMember) {
-    return NextResponse.redirect(`${integrationsUrl}?error=insufficient_role`);
+    return NextResponse.redirect(
+      `${integrationsUrl}?error=jira_insufficient_role`,
+    );
   }
 
   const clientId = process.env.JIRA_CLIENT_ID;
-  if (!clientId) {
+  if (!clientId || !isJiraOAuthConfigured()) {
     return NextResponse.redirect(
       `${integrationsUrl}?error=jira_not_configured`,
     );

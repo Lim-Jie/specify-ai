@@ -2,9 +2,15 @@ import { inngest } from "@/server/inngest";
 import { buildEvent, jiraOAuthRevokedEvent } from "@/server/inngest/events";
 import { prisma } from "@workspace/db";
 import { decryptToken, encryptToken } from "./token-crypto";
-import { JiraNotConnectedError, JiraReauthRequiredError } from "./jira-errors";
+import {
+  JiraNotConnectedError,
+  JiraOAuthOnlyError,
+  JiraReauthRequiredError,
+} from "./jira-errors";
+import { buildJiraBasicAuthorization } from "../../_helpers/jira/build-jira-basic-authorization";
+import { fetchJiraAccount } from "./jira-api-token-client";
 import { refreshAccessToken } from "./jira-client";
-import { JiraRequestError } from "./jira-rest-client";
+import { isJiraUnauthorizedError, JiraRequestError } from "./jira-rest-client";
 
 // Refresh slightly before the real expiry so a token isn't handed out moments
 // before it dies mid-request.
@@ -41,8 +47,94 @@ function isRefusedByAtlassian(error: unknown): boolean {
 }
 
 /**
- * Returns a valid (decrypted) Jira access token for the organization, refreshing
- * lazily when the current one is expired.
+ * The Authorization header for the Organization's Jira requests, whichever way
+ * it connected, once Atlassian is known to accept it.
+ *
+ * An API token has no expiry to read, so Atlassian is asked who it belongs to
+ * first. That answer is also what makes a "not found" that follows a fact about
+ * the issue rather than about the token.
+ */
+export async function getJiraAuthorization(
+  organizationId: string,
+): Promise<string> {
+  const installation = await findCredentials(organizationId);
+  if (installation.connectionMethod !== "api_token") {
+    return `Bearer ${await getValidJiraAccessToken(organizationId)}`;
+  }
+  // Atlassian never takes a refused token back, so it is not asked again.
+  if (installation.healthState === "reconnect_required") {
+    throw new JiraReauthRequiredError(installation.id);
+  }
+
+  const authorization = readApiTokenAuthorization(installation);
+  try {
+    await fetchJiraAccount(authorization, installation.cloudId);
+  } catch (error) {
+    if (!isJiraUnauthorizedError(error)) throw error;
+    await refuseApiToken(installation, error);
+  }
+  return authorization;
+}
+
+/**
+ * The same header without asking Atlassian about an API token first, for the
+ * scheduled check: it runs every few minutes and asks only when an answer
+ * needs it.
+ */
+export async function getUnverifiedJiraAuthorization(
+  organizationId: string,
+): Promise<string> {
+  const installation = await findCredentials(organizationId);
+  return installation.connectionMethod === "api_token"
+    ? readApiTokenAuthorization(installation)
+    : `Bearer ${await getValidJiraAccessToken(organizationId)}`;
+}
+
+async function findCredentials(organizationId: string) {
+  const installation = await prisma.jiraInstallation.findUnique({
+    where: { organizationId },
+    select: {
+      id: true,
+      cloudId: true,
+      connectionMethod: true,
+      accountEmail: true,
+      accessToken: true,
+      healthState: true,
+    },
+  });
+  if (!installation) throw new JiraNotConnectedError();
+  return installation;
+}
+
+type Credentials = Awaited<ReturnType<typeof findCredentials>>;
+
+function readApiTokenAuthorization({ accountEmail, accessToken }: Credentials) {
+  return buildJiraBasicAuthorization({
+    email: accountEmail ?? "",
+    apiToken: decryptToken(accessToken),
+  });
+}
+
+async function refuseApiToken(
+  { id, accessToken }: Credentials,
+  refusal: JiraRequestError,
+): Promise<never> {
+  // Guarded on the token that was refused: a new one pasted since then must not
+  // be marked for the old one's sake, and the caller's retry will use it.
+  const { count } = await prisma.jiraInstallation.updateMany({
+    where: { id, accessToken },
+    data: { healthState: "reconnect_required" },
+  });
+  if (count === 0) throw refusal;
+
+  await inngest.send(buildEvent(jiraOAuthRevokedEvent, { installationId: id }));
+  throw new JiraReauthRequiredError(id);
+}
+
+/**
+ * Returns a valid (decrypted) OAuth access token for the organization,
+ * refreshing lazily when the current one is expired. Never for a pasted API
+ * token, which has no expiry here and would read as expired.
  *
  * Atlassian rotates the refresh token on every refresh and invalidates the old
  * one, so two concurrent refreshes racing on the same installation would leave
@@ -56,10 +148,13 @@ export async function getValidJiraAccessToken(
 ): Promise<string> {
   const installation = await prisma.jiraInstallation.findUnique({
     where: { organizationId },
-    select: { accessToken: true, tokenExpiresAt: true },
+    select: { accessToken: true, tokenExpiresAt: true, connectionMethod: true },
   });
 
   if (!installation) throw new JiraNotConnectedError();
+  if (installation.connectionMethod === "api_token") {
+    throw new JiraOAuthOnlyError();
+  }
 
   // Fast path: still valid, no lock needed.
   if (isFresh(installation.tokenExpiresAt)) {

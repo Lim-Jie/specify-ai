@@ -1,5 +1,5 @@
 import { listJiraIssueTypes } from "@/app/_domains/integration/_services/jira/jira-rest-client";
-import { getValidJiraAccessToken } from "@/app/_domains/integration/_services/jira/token-access";
+import { getJiraAuthorization } from "@/app/_domains/integration/_services/jira/token-access";
 import { prisma } from "@workspace/db";
 import { getJiraAccess } from "./get-jira-access";
 import type { ListJiraIssueTypesForProjectInput } from "./list-jira-issue-types-for-project.schema";
@@ -17,8 +17,8 @@ export async function listJiraIssueTypesForProject(
     db,
   );
 
-  const accessToken = await getValidJiraAccessToken(organizationId);
-  return listJiraIssueTypes(accessToken, installation.cloudId, jiraProjectId);
+  const authorization = await getJiraAuthorization(organizationId);
+  return listJiraIssueTypes(authorization, installation.cloudId, jiraProjectId);
 }
 
 export type ListJiraIssueTypesForProjectOutput = Awaited<

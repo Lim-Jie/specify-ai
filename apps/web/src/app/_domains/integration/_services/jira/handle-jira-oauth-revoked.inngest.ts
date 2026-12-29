@@ -31,6 +31,7 @@ export const handleJiraOAuthRevoked = inngest.createFunction(
         id: true,
         siteName: true,
         healthState: true,
+        connectionMethod: true,
         reconnectNotifiedAt: true,
         organizationId: true,
         organization: { select: { name: true } },
@@ -39,21 +40,18 @@ export const handleJiraOAuthRevoked = inngest.createFunction(
 
     if (!installation) return { skipped: "installation_not_found" };
 
-    // The token path flips the row inside its own transaction, but a revocation
-    // detected elsewhere (the webhook refresh cron) reaches here unflipped.
+    // Whoever finds a refusal records it before sending this event. A healthy
+    // row means someone has reconnected since, which a retry must not undo.
     if (installation.healthState !== "reconnect_required") {
-      await prisma.jiraInstallation.update({
-        where: { id: installation.id },
-        data: { healthState: "reconnect_required" },
-      });
+      return { skipped: "already_reconnected" };
     }
 
     if (installation.reconnectNotifiedAt) {
       return { skipped: "already_notified" };
     }
 
-    // Only owners and admins can complete the OAuth flow (/api/jira/install
-    // rejects everyone else), so notifying members would be a dead end.
+    // Only owners and admins can connect Jira, so notifying members would be a
+    // dead end.
     const admins = await prisma.member.findMany({
       where: {
         organizationId: installation.organizationId,
@@ -78,6 +76,7 @@ export const handleJiraOAuthRevoked = inngest.createFunction(
       createElement<JiraReconnectRequiredProps>(JiraReconnectRequired, {
         organizationName: installation.organization.name,
         siteName: installation.siteName,
+        usesApiToken: installation.connectionMethod === "api_token",
         integrationsLink: `${getAppUrl()}/integrations`,
       }),
     );

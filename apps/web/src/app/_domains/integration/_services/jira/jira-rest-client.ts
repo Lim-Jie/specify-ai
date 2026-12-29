@@ -1,12 +1,15 @@
-// Authenticated Jira Cloud REST calls. OAuth 3LO tokens are not bound to a site,
-// so every resource call is routed through the api.atlassian.com gateway with the
-// installation's cloudId in the path (ADR 0008). Kept separate from jira-client.ts,
-// which only handles the auth.atlassian.com token dance.
+// Authenticated Jira Cloud REST calls. OAuth 3LO tokens and API tokens with scopes
+// are not bound to a site, so every resource call is routed through the
+// api.atlassian.com gateway with the installation's cloudId in the path (ADR 0008).
+// `authorization` is the whole header value, from `token-access.ts`. Kept separate
+// from jira-client.ts, which only handles the auth.atlassian.com token dance.
 
 import { JiraIssueConfigurationError } from "./jira-errors";
 import type { AdfDocument } from "../../_helpers/jira/format-issue-adf";
 
 const JIRA_API_GATEWAY = "https://api.atlassian.com/ex/jira";
+
+const READ_TIMEOUT_MS = 20_000;
 
 // Fields Specify populates when mirroring a Feedback. A required field
 // outside this set cannot be filled from Feedback data, so the link is blocked
@@ -26,6 +29,13 @@ const PAYLOAD_OWNED_FIELD_IDS = new Set(["summary", "description", "labels"]);
 // Jira caps project/search at 50 per page; loop rather than truncate so sites
 // with many projects still show all of them in the picker.
 const PROJECT_PAGE_SIZE = 50;
+
+// The most the create metadata returns at once. Its default of 50 would hide a
+// required field further down.
+const CREATE_META_PAGE_SIZE = 200;
+
+// The most issues one bulk read takes while it names its fields.
+export const ISSUE_STATES_LIMIT = 1000;
 
 // Only the two events inbound sync acts on. Subscribing to issue creation would
 // re-deliver every issue this app just created, for no gain.
@@ -81,6 +91,14 @@ type IssueStatusResponse = {
   fields: { status: { name: string; statusCategory: { key: string } } };
 };
 
+type BulkFetchIssuesResponse = {
+  issues: (IssueStatusResponse & {
+    id: string;
+    fields: { updated: string };
+  })[];
+  issueErrors?: { id: string; errorMessage: string }[];
+};
+
 type RegisterWebhookResponse = {
   webhookRegistrationResult?: {
     createdWebhookId?: number;
@@ -115,6 +133,8 @@ export class JiraRequestError extends Error {
     readonly status: number,
     readonly body: string,
     path: string,
+    /** How long Jira asked to wait, from the Retry-After of a 429. */
+    readonly retryAfterMs: number | null = null,
   ) {
     super(`Jira request failed (${status}) for ${path}: ${body}`);
     this.name = "JiraRequestError";
@@ -127,20 +147,30 @@ export class JiraRequestError extends Error {
  * deliberately excluded: it means the authorizing user lacks a permission, which
  * is a Jira-side configuration problem rather than a dead installation.
  */
-export function isJiraUnauthorizedError(error: unknown): boolean {
+export function isJiraUnauthorizedError(
+  error: unknown,
+): error is JiraRequestError {
   return error instanceof JiraRequestError && error.status === 401;
 }
 
-async function jiraRequest<T>(
-  accessToken: string,
+function readRetryAfterMs(headers: Headers): number | null {
+  const seconds = Number(headers.get("retry-after") ?? Number.NaN);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null;
+}
+
+export async function jiraRequest<T>(
+  authorization: string,
   cloudId: string,
   path: string,
   init?: { method: "POST" | "PUT" | "DELETE"; body: unknown },
 ): Promise<T> {
   const res = await fetch(`${JIRA_API_GATEWAY}/${cloudId}${path}`, {
     method: init?.method ?? "GET",
+    // A write is left to finish: giving up on a create that Jira completes
+    // would make the retry create the issue twice.
+    signal: init ? undefined : AbortSignal.timeout(READ_TIMEOUT_MS),
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: authorization,
       Accept: "application/json",
       ...(init ? { "Content-Type": "application/json" } : {}),
     },
@@ -148,7 +178,12 @@ async function jiraRequest<T>(
   });
 
   if (!res.ok) {
-    throw new JiraRequestError(res.status, await res.text(), path);
+    throw new JiraRequestError(
+      res.status,
+      await res.text(),
+      path,
+      readRetryAfterMs(res.headers),
+    );
   }
 
   // Transitions answer 204 with an empty body; res.json() would throw on it.
@@ -157,7 +192,7 @@ async function jiraRequest<T>(
 }
 
 export async function listJiraProjects(
-  accessToken: string,
+  authorization: string,
   cloudId: string,
 ): Promise<JiraProjectSummary[]> {
   const projects: JiraProjectSummary[] = [];
@@ -165,7 +200,7 @@ export async function listJiraProjects(
 
   for (;;) {
     const page = await jiraRequest<ProjectSearchResponse>(
-      accessToken,
+      authorization,
       cloudId,
       `/rest/api/3/project/search?startAt=${startAt}&maxResults=${PROJECT_PAGE_SIZE}&orderBy=name`,
     );
@@ -182,14 +217,14 @@ export async function listJiraProjects(
 }
 
 export async function listJiraIssueTypes(
-  accessToken: string,
+  authorization: string,
   cloudId: string,
   jiraProjectIdOrKey: string,
 ): Promise<JiraIssueTypeSummary[]> {
   const data = await jiraRequest<CreateMetaIssueTypesResponse>(
-    accessToken,
+    authorization,
     cloudId,
-    `/rest/api/3/issue/createmeta/${encodeURIComponent(jiraProjectIdOrKey)}/issuetypes`,
+    `/rest/api/3/issue/createmeta/${encodeURIComponent(jiraProjectIdOrKey)}/issuetypes?maxResults=${CREATE_META_PAGE_SIZE}`,
   );
 
   return data.issueTypes
@@ -207,15 +242,15 @@ export async function listJiraIssueTypes(
  * fulfillable — Jira fills it itself — so it is not reported.
  */
 export async function findUnfulfillableRequiredFields(
-  accessToken: string,
+  authorization: string,
   cloudId: string,
   jiraProjectIdOrKey: string,
   issueTypeId: string,
 ): Promise<string[]> {
   const data = await jiraRequest<CreateMetaFieldsResponse>(
-    accessToken,
+    authorization,
     cloudId,
-    `/rest/api/3/issue/createmeta/${encodeURIComponent(jiraProjectIdOrKey)}/issuetypes/${encodeURIComponent(issueTypeId)}`,
+    `/rest/api/3/issue/createmeta/${encodeURIComponent(jiraProjectIdOrKey)}/issuetypes/${encodeURIComponent(issueTypeId)}?maxResults=${CREATE_META_PAGE_SIZE}`,
   );
 
   return data.fields
@@ -235,12 +270,12 @@ export async function findUnfulfillableRequiredFields(
  * than cached against the link.
  */
 export async function listJiraTransitions(
-  accessToken: string,
+  authorization: string,
   cloudId: string,
   issueId: string,
 ): Promise<JiraTransition[]> {
   const data = await jiraRequest<TransitionsResponse>(
-    accessToken,
+    authorization,
     cloudId,
     `/rest/api/3/issue/${encodeURIComponent(issueId)}/transitions?expand=transitions.fields`,
   );
@@ -260,13 +295,13 @@ export async function listJiraTransitions(
 }
 
 export async function transitionJiraIssue(
-  accessToken: string,
+  authorization: string,
   cloudId: string,
   issueId: string,
   input: { transitionId: string; resolutionName?: string },
 ): Promise<void> {
   await jiraRequest<void>(
-    accessToken,
+    authorization,
     cloudId,
     `/rest/api/3/issue/${encodeURIComponent(issueId)}/transitions`,
     {
@@ -291,13 +326,13 @@ export async function transitionJiraIssue(
  * delivery from a leaked address cannot set a status (ADR 0008 / PRD #7).
  */
 export async function fetchJiraIssueStatus(
-  accessToken: string,
+  authorization: string,
   cloudId: string,
   issueId: string,
 ): Promise<{ key: string; statusName: string; statusCategory: string } | null> {
   try {
     const issue = await jiraRequest<IssueStatusResponse>(
-      accessToken,
+      authorization,
       cloudId,
       `/rest/api/3/issue/${encodeURIComponent(issueId)}?fields=status`,
     );
@@ -313,6 +348,63 @@ export async function fetchJiraIssueStatus(
   }
 }
 
+export type JiraIssueSnapshot = {
+  id: string;
+  key: string;
+  statusCategory: string;
+  updatedAt: Date;
+};
+
+/**
+ * Reads the state of up to `ISSUE_STATES_LIMIT` issues in one request. Jira
+ * leaves out an issue it cannot find or may not show, without naming it, and
+ * names in `issueErrors` one it failed to read this time.
+ */
+export async function listJiraIssueStates(
+  authorization: string,
+  cloudId: string,
+  issueIds: string[],
+): Promise<{ issues: JiraIssueSnapshot[]; unreadIds: string[] }> {
+  const data = await jiraRequest<BulkFetchIssuesResponse>(
+    authorization,
+    cloudId,
+    "/rest/api/3/issue/bulkfetch",
+    {
+      method: "POST",
+      body: { issueIdsOrKeys: issueIds, fields: ["status", "updated"] },
+    },
+  );
+
+  return {
+    issues: data.issues.map(({ id, key, fields }) => ({
+      id,
+      key,
+      statusCategory: fields.status.statusCategory.key,
+      updatedAt: new Date(fields.updated),
+    })),
+    unreadIds: (data.issueErrors ?? []).map(({ id }) => id),
+  };
+}
+
+/** Whether the account may see the Jira project: false when it is gone too. */
+export async function isJiraProjectVisible(
+  authorization: string,
+  cloudId: string,
+  jiraProjectId: string,
+): Promise<boolean> {
+  try {
+    await jiraRequest<unknown>(
+      authorization,
+      cloudId,
+      `/rest/api/3/project/${encodeURIComponent(jiraProjectId)}`,
+    );
+    return true;
+  } catch (error) {
+    if (error instanceof JiraRequestError && error.status === 404) return false;
+    throw error;
+  }
+}
+
 /**
  * Registers a dynamic webhook scoped to a single Jira project. Jira only accepts
  * a URL under the domain declared on the OAuth app, and expires registrations
@@ -320,12 +412,12 @@ export async function fetchJiraIssueStatus(
  * cron can renew them before inbound sync goes quiet.
  */
 export async function registerJiraWebhook(
-  accessToken: string,
+  authorization: string,
   cloudId: string,
   input: { url: string; jqlFilter: string },
 ): Promise<{ webhookId: string }> {
   const response = await jiraRequest<RegisterWebhookResponse>(
-    accessToken,
+    authorization,
     cloudId,
     "/rest/api/3/webhook",
     {
@@ -365,12 +457,12 @@ export async function registerJiraWebhook(
  * value tracks what Atlassian actually decided.
  */
 export async function refreshJiraWebhook(
-  accessToken: string,
+  authorization: string,
   cloudId: string,
   webhookId: string,
 ): Promise<{ expiresAt: Date }> {
   const response = await jiraRequest<RefreshWebhookResponse>(
-    accessToken,
+    authorization,
     cloudId,
     "/rest/api/3/webhook/refresh",
     { method: "PUT", body: { webhookIds: [Number(webhookId)] } },
@@ -390,11 +482,11 @@ export async function refreshJiraWebhook(
 }
 
 export async function deleteJiraWebhook(
-  accessToken: string,
+  authorization: string,
   cloudId: string,
   webhookId: string,
 ): Promise<void> {
-  await jiraRequest<void>(accessToken, cloudId, "/rest/api/3/webhook", {
+  await jiraRequest<void>(authorization, cloudId, "/rest/api/3/webhook", {
     method: "DELETE",
     body: { webhookIds: [Number(webhookId)] },
   });
@@ -421,7 +513,7 @@ function blamesOwnPayload(body: string): boolean {
  * be wrong for workflows whose initial status sits in another category.
  */
 export async function createJiraIssue(
-  accessToken: string,
+  authorization: string,
   cloudId: string,
   input: {
     jiraProjectId: string;
@@ -434,7 +526,7 @@ export async function createJiraIssue(
   let created: CreateIssueResponse;
   try {
     created = await jiraRequest<CreateIssueResponse>(
-      accessToken,
+      authorization,
       cloudId,
       "/rest/api/3/issue",
       {
@@ -468,7 +560,7 @@ export async function createJiraIssue(
   }
 
   const detail = await jiraRequest<IssueStatusResponse>(
-    accessToken,
+    authorization,
     cloudId,
     `/rest/api/3/issue/${encodeURIComponent(created.id)}?fields=status`,
   );
@@ -486,7 +578,7 @@ export async function createJiraIssue(
  * part only. A file over the site's limit answers 413.
  */
 export async function addJiraIssueAttachment(
-  accessToken: string,
+  authorization: string,
   cloudId: string,
   issueId: string,
   input: { file: Buffer; name: string; mimeType: string },
@@ -502,7 +594,7 @@ export async function addJiraIssueAttachment(
   const res = await fetch(`${JIRA_API_GATEWAY}/${cloudId}${path}`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: authorization,
       Accept: "application/json",
       "X-Atlassian-Token": "no-check",
     },

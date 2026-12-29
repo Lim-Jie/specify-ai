@@ -34,6 +34,11 @@ export type JiraAccessibleResource = {
   avatarUrl?: string;
 };
 
+/** Without both, the consent screen of Atlassian cannot be offered. */
+export function isJiraOAuthConfigured(): boolean {
+  return Boolean(process.env.JIRA_CLIENT_ID && process.env.JIRA_CLIENT_SECRET);
+}
+
 function getClientCredentials(): { clientId: string; clientSecret: string } {
   const clientId = process.env.JIRA_CLIENT_ID;
   const clientSecret = process.env.JIRA_CLIENT_SECRET;
