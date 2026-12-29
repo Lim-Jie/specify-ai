@@ -5,6 +5,7 @@ import type { GrokProgram } from "./grok-program.js";
 import type { GrokSessionInput, GrokTurn } from "./grok-session.js";
 import type { UsedTokens } from "./grok-usage.js";
 import type { Said } from "./grok-prompt.js";
+import { asData } from "../claude/claude-prompt.js";
 import { assertHeld } from "./grok-check.js";
 import { grokFailure } from "./grok-failure.js";
 import { findGrok, GrokMissingError, grokSignInFile } from "./grok-program.js";
@@ -59,7 +60,10 @@ export class GrokBrain implements Brain {
     this.#input = input;
     this.#parts = parts;
     this.#model = input.model;
-    this.#said = [...input.history];
+    this.#said = input.history.map(({ role, text }) => ({
+      role,
+      text: asData(text),
+    }));
   }
 
   /** Checks and starts the program before the first turn needs it. */
@@ -207,7 +211,9 @@ export class GrokBrain implements Brain {
 
   #remember(prompt: string, answer: string) {
     this.#said.push({ role: "user", text: prompt });
-    if (answer !== "") this.#said.push({ role: "assistant", text: answer });
+    if (answer !== "") {
+      this.#said.push({ role: "assistant", text: asData(answer) });
+    }
     this.#said = this.#said.slice(-LONGEST_HISTORY);
   }
 
