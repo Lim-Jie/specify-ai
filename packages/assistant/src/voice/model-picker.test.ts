@@ -52,6 +52,27 @@ describe("createModelPicker", () => {
     expect(rows()).toEqual(["true Fable 5.2"]);
   });
 
+  it("names a model of any provider, and shows its id where no list names it", () => {
+    picker.setOffered([{ id: "gemini-helium", name: "Gemini Helium" }]);
+    picker.setCurrent("accounts/fireworks/models/glm-5p3-flash");
+    expect(rows()).toEqual([
+      "false Gemini Helium",
+      "true accounts/fireworks/models/glm-5p3-flash",
+    ]);
+  });
+
+  it("says when a ChatGPT plan pays, and where to see its usage", () => {
+    picker.setCurrent("gpt-6.1-terra");
+    const plan = picker.element.querySelector<HTMLElement>(".model-plan");
+    expect(plan?.hidden).toBe(true);
+    picker.setPlan(true);
+    expect(plan?.hidden).toBe(false);
+    expect(plan?.textContent).toBe("Using ChatGPT plan. Manage usage");
+    const link = plan?.querySelector("a");
+    expect(link?.href).toBe("https://chatgpt.com/settings/usage");
+    expect(link?.target).toBe("_blank");
+  });
+
   it("closes on a press elsewhere", () => {
     picker.setCurrent("claude-opus-5-5");
     open();

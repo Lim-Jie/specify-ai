@@ -1,20 +1,26 @@
 import type {
-  McpSdkServerConfigWithInstance,
   Query,
   SDKAssistantMessage,
   SDKMessage,
   SDKResultMessage,
   SDKUserMessage,
 } from "@anthropic-ai/claude-agent-sdk";
-import type { Effort, RecordUsage, TurnRole } from "@workspace/voice-protocol";
+import type { RecordUsage } from "@workspace/voice-protocol";
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { TransformStream } from "node:stream/web";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 
+import type {
+  Ask,
+  Brain,
+  BrainInput,
+  TurnFailure,
+  TurnOutcome,
+} from "../brain.js";
 import type { UsageTotals } from "./claude-usage.js";
-import type { TurnFailure } from "./spoken-failure.js";
 import type { TurnText } from "./turn-text.js";
+import { createPageServer } from "../page/page-tools.js";
 import {
   assertOnlyPageTools,
   buildClaudeOptions,
@@ -26,6 +32,7 @@ import {
   usageSince,
   usageTotals,
 } from "./claude-usage.js";
+import { describeHistory } from "./claude-prompt.js";
 import { readStreamEvent, readWholeMessage } from "./turn-text.js";
 
 /** Claude Code has this long to wind down a turn before it is restarted. */
@@ -33,39 +40,12 @@ const INTERRUPT_TIMEOUT_MS = 5_000;
 /** A longer wait than this is said aloud instead of left as silence. */
 const LONGEST_RETRY_WAIT_MS = 5_000;
 
-type BrainInput = {
-  role: TurnRole;
-  /** The one it starts with. */
-  model: string;
-  effort: Effort;
-  systemPrompt: string;
-  /** One per Claude process: a server can't be connected twice. */
-  createPageServer: () => McpSdkServerConfigWithInstance;
-  pageToolNames: string[];
+type ClaudeBrainInput = BrainInput & {
   resume: string | null;
-  /** Null when Claude has nothing it may sign in with: every turn says so. */
-  env: Record<string, string | undefined> | null;
+  env: Record<string, string | undefined>;
   dataDir: string;
   onSessionId: (sessionId: string) => void;
-  onUsage: (usage: RecordUsage) => void;
-  onLog: (message: string, error?: unknown) => void;
 };
-
-export type Ask = {
-  /** Switches to it first. What was said before stays known. */
-  model: string;
-  /** Called when the turn really starts, so it holds all that was said by then. */
-  prompt: () => string;
-  signal: AbortSignal;
-  onText: (text: string) => void;
-  /** Claude stopped talking to use a tool. */
-  onToolStart: () => void;
-};
-
-export type TurnOutcome =
-  | { kind: "answered" }
-  | { kind: "interrupted" }
-  | { kind: "failed"; failure: TurnFailure };
 
 type Turn = TurnText & {
   failure: TurnFailure | null;
@@ -81,8 +61,8 @@ type Session = {
  * One Claude Code process per conversation, kept open between turns: starting
  * one takes seconds. It answers one turn at a time.
  */
-export class ClaudeBrain {
-  readonly #input: BrainInput;
+export class ClaudeBrain implements Brain {
+  readonly #input: ClaudeBrainInput;
   #session: Promise<Session> | null = null;
   #sessionId: string | null;
   #turn: Turn | null = null;
@@ -92,19 +72,21 @@ export class ClaudeBrain {
   /** The plan as Claude last reported it, until a turn sends it on. */
   #plan: RecordUsage["plan"];
   #model: string;
+  /** What a session that starts afresh is told first. */
+  #earlier: string;
   #unsafe = false;
   #closed = false;
 
-  constructor(input: BrainInput) {
+  constructor(input: ClaudeBrainInput) {
     this.#input = input;
     this.#model = input.model;
     this.#sessionId = input.resume;
     this.#reported = input.resume === null ? NO_USAGE : null;
+    this.#earlier = input.resume === null ? describeHistory(input.history) : "";
   }
 
   /** Starts Claude Code before the first turn needs it. */
   warmUp() {
-    if (this.#input.env === null) return;
     this.#open().catch((error: unknown) => {
       this.#input.onLog("Claude Code did not start.", error);
     });
@@ -129,9 +111,6 @@ export class ClaudeBrain {
     ...callbacks
   }: Ask): Promise<TurnOutcome> {
     if (this.#unsafe) return { kind: "failed", failure: "unsafe" };
-    if (this.#input.env === null) {
-      return { kind: "failed", failure: "not_connected" };
-    }
     if (signal.aborted) return { kind: "interrupted" };
     let session: Session;
     try {
@@ -160,7 +139,8 @@ export class ClaudeBrain {
     };
     this.#turn = turn;
     signal.addEventListener("abort", stop, { once: true });
-    session.send(prompt());
+    session.send(this.#earlier + prompt());
+    this.#earlier = "";
     await finished.promise;
     signal.removeEventListener("abort", stop);
 
@@ -213,6 +193,7 @@ export class ClaudeBrain {
     }
     this.#sessionId = null;
     this.#reported = NO_USAGE;
+    this.#earlier = describeHistory(this.#input.history);
     try {
       return await this.#launch(null);
     } catch (error) {
@@ -222,8 +203,7 @@ export class ClaudeBrain {
   }
 
   async #launch(resume: string | null): Promise<Session> {
-    const { dataDir, createPageServer, onLog, env } = this.#input;
-    if (env === null) throw new Error("Claude has nothing to sign in with.");
+    const { dataDir, tools, onLog } = this.#input;
     mkdirSync(claudeWorkDir(dataDir), { recursive: true });
     const prompts = new TransformStream<SDKUserMessage, SDKUserMessage>();
     const writer = prompts.writable.getWriter();
@@ -231,10 +211,11 @@ export class ClaudeBrain {
       prompt: prompts.readable,
       options: buildClaudeOptions({
         ...this.#input,
-        env,
         model: this.#model,
         resume,
-        pageServer: createPageServer(),
+        // One per Claude process: a server can't be connected twice.
+        pageServer: createPageServer(tools),
+        pageToolNames: toolNames(tools),
         onStderr: (text) => {
           onLog(`Claude Code: ${text.trim()}`);
         },
@@ -335,7 +316,7 @@ export class ClaudeBrain {
     init: Parameters<typeof assertOnlyPageTools>[0] & { session_id: string },
   ) {
     try {
-      assertOnlyPageTools(init, this.#input.pageToolNames);
+      assertOnlyPageTools(init, toolNames(this.#input.tools));
     } catch (error) {
       this.#unsafe = true;
       if (this.#turn) this.#turn.failure = "unsafe";
@@ -372,6 +353,10 @@ export class ClaudeBrain {
     this.#turn = null;
     turn.finish();
   }
+}
+
+function toolNames(tools: BrainInput["tools"]) {
+  return tools.map(({ name }) => name);
 }
 
 /** Read through a call, since the signal changes while a turn awaits. */

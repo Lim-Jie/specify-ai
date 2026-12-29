@@ -37,6 +37,42 @@ describe("WebClient", () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
+  describe("asked for the sign-in as it is now", () => {
+    const ask = (answer: Response) => {
+      const fetchFn = vi.fn(() => Promise.resolve(answer));
+      const web = new WebClient({
+        url: "http://web.test",
+        secret: "shared",
+        conversationId: "c1",
+        onError: vi.fn(),
+        fetchFn,
+      });
+      return { signIn: web.signIn(), fetchFn };
+    };
+
+    it("brings the new token, or that there is none any more", async () => {
+      const ai = {
+        kind: "subscription",
+        provider: "openai",
+        accessToken: "made-up-token",
+        expiresAt: "2026-12-30T12:00:00.000Z",
+      };
+      const { signIn, fetchFn } = ask(Response.json({ ai }));
+      expect(await signIn).toEqual(ai);
+      expect(fetchFn).toHaveBeenCalledWith(
+        "http://web.test/api/internal/voice/conversations/c1/sign-in",
+        expect.objectContaining({ method: "GET" }),
+      );
+      expect(await ask(Response.json({ ai: null })).signIn).toBeNull();
+    });
+
+    it("never repeats an answer it can't read", async () => {
+      const { signIn } = ask(new Response('{"accessToken": "made-up-token",}'));
+      await expect(signIn).rejects.toThrow("something else");
+      await expect(signIn).rejects.not.toThrow("made-up-token");
+    });
+  });
+
   it("reports a refusal once and goes on with the next write", async () => {
     const { web, fetchFn, onError } = setUp(400, 204);
     web.logMessage(MESSAGE);

@@ -50,6 +50,39 @@ importers:
 
   apps/voice-agent:
     dependencies:
+      "@ai-sdk/deepseek":
+        specifier: ^3.0.105
+        version: 3.0.105(zod@4.6.5)
+      "@ai-sdk/fireworks":
+        specifier: ^3.0.116
+        version: 3.0.116(zod@4.6.5)
+      "@ai-sdk/google":
+        specifier: ^4.0.149
+        version: 4.0.149(zod@4.6.5)
+      "@ai-sdk/groq":
+        specifier: ^4.0.102
+        version: 4.0.102(zod@4.6.5)
+      "@ai-sdk/mistral":
+        specifier: ^4.0.107
+        version: 4.0.107(livekit-client@2.26.3(@types/dom-mediacapture-record@1.0.22))(zod@4.6.5)
+      "@ai-sdk/moonshotai":
+        specifier: ^3.0.111
+        version: 3.0.111(zod@4.6.5)
+      "@ai-sdk/openai":
+        specifier: ^4.0.145
+        version: 4.0.145(zod@4.6.5)
+      "@ai-sdk/openai-compatible":
+        specifier: ^3.0.112
+        version: 3.0.112(zod@4.6.5)
+      "@ai-sdk/togetherai":
+        specifier: ^3.0.115
+        version: 3.0.115(zod@4.6.5)
+      "@ai-sdk/xai":
+        specifier: ^5.0.70
+        version: 5.0.70(zod@4.6.5)
+      "@ai-sdk/zai":
+        specifier: ^3.0.76
+        version: 3.0.76(zod@4.6.5)
       "@anthropic-ai/claude-agent-sdk":
         specifier: ^0.3.353
         version: 0.3.353(@anthropic-ai/sdk@1.23.0(zod@4.6.5))(@modelcontextprotocol/sdk@1.27.1(zod@4.6.5))(zod@4.6.5)
@@ -77,12 +110,18 @@ importers:
       "@livekit/rtc-node":
         specifier: ^1.2.4
         version: 1.2.4
+      "@openrouter/ai-sdk-provider":
+        specifier: ^3.1.0
+        version: 3.1.0(ai@7.1.22(zod@4.6.5))(zod@4.6.5)
       "@workspace/voice-protocol":
         specifier: workspace:*
         version: link:../../packages/voice-protocol
       "@workspace/widget-core":
         specifier: workspace:*
         version: link:../../packages/widget-core
+      ai:
+        specifier: ^7.1.22
+        version: 7.1.22(zod@4.6.5)
       kokoro-js:
         specifier: ^1.2.1
         version: 1.2.1
@@ -1116,6 +1155,134 @@ packages:
         optional: true
       "@vercel/sandbox":
         optional: true
+
+  "@ai-sdk/deepseek@3.0.105":
+    resolution:
+      {
+        integrity: sha512-xkqUChmDMM8yDflWNA07ZE88lzCTMPGhHJYP4glVBohuhg5Vhq8vgcqrRZECTBHaUu/1C9riUCGErM8cNEV0Xw==,
+      }
+    engines: { node: ">=22" }
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  "@ai-sdk/fireworks@3.0.116":
+    resolution:
+      {
+        integrity: sha512-KKSoelQhgArU/RH40Qvqf7MXoZacTM560eio1wU1pyb64TS7yvYAQSqV9KX3snd6ZltWJkBwofVVYmcaZ1ElcA==,
+      }
+    engines: { node: ">=22" }
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  "@ai-sdk/gateway@4.0.182":
+    resolution:
+      {
+        integrity: sha512-FXwlxw9eJyzua26fL/JGw71z/bunMIPO4gjtypjykPUHgyldMkCSNMTl+7lZs5ZWgt+fzQxKcVwtpVgEFi5yjw==,
+      }
+    engines: { node: ">=22" }
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  "@ai-sdk/google@4.0.149":
+    resolution:
+      {
+        integrity: sha512-3Ojtf8AR4fAy7beuJQAt143oUWCEByVDyEEjWGQlOvaDrXKGYDnXCPUbDhjba7NvNgnmcab1wyjPbNqk1vobBA==,
+      }
+    engines: { node: ">=22" }
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  "@ai-sdk/groq@4.0.102":
+    resolution:
+      {
+        integrity: sha512-Ix/cbHuQB3ug5igZDsjSIMWVu2vRzV8c820TLT1u+kVgIRPvePIhzgdk20qVqCwS94pXDN6xcNKMrXyu/tgReg==,
+      }
+    engines: { node: ">=22" }
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  "@ai-sdk/mistral@4.0.107":
+    resolution:
+      {
+        integrity: sha512-PhC7E2H+mKiJw3ETIPpmFDahsSUK0QTTgeQIspaEJQb+pRTIrTVr1/i+JivBJwQctmmtWBnTA72PS2iP74HT1A==,
+      }
+    engines: { node: ">=22" }
+    peerDependencies:
+      livekit-client: ^2.23.0
+      zod: ^3.25.76 || ^4.1.8
+    peerDependenciesMeta:
+      livekit-client:
+        optional: true
+
+  "@ai-sdk/moonshotai@3.0.111":
+    resolution:
+      {
+        integrity: sha512-9gpTxie6sGznuJpKX5F6TaB30OT2EG5sRE4dMGeZ5zD+UDQWg3POMEY1UvXPzhG0igANI38mfDhwQfVK1KYTqQ==,
+      }
+    engines: { node: ">=22" }
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  "@ai-sdk/openai-compatible@3.0.112":
+    resolution:
+      {
+        integrity: sha512-w64DK7qDJYzKd0blOmN3kYW1V0nN39yULNsyC2Cn7FAx4lMlIAZoP27QaME441hQbEP3m6RGPsrWJ4OepGWU1Q==,
+      }
+    engines: { node: ">=22" }
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  "@ai-sdk/openai@4.0.145":
+    resolution:
+      {
+        integrity: sha512-NpNdxt0+71Uo/AvRG0rjmybTO73aj6G8Lo1RQDqjq6sRKSECsxIfqExPNifAuqTNFMwBWqU67kI4hBiBSOSofA==,
+      }
+    engines: { node: ">=22" }
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  "@ai-sdk/provider-utils@5.0.99":
+    resolution:
+      {
+        integrity: sha512-ipq+05Rc8X9CrtCHGBi/t9HUs6BQpW7rlAKp9ddCuJufNufdcbO7adsywg/FUswF0mzap+sGDrdls1K0PoYMlg==,
+      }
+    engines: { node: ">=22" }
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  "@ai-sdk/provider@4.0.43":
+    resolution:
+      {
+        integrity: sha512-DjOYOdZ3dzi5aexmgNpea2TXVOCFqgnfpMmOovSzo8QOXwVLHI4PiG6Xm6YPL283bcPzJ/lfv1QTtdD0HnzTmg==,
+      }
+    engines: { node: ">=22" }
+
+  "@ai-sdk/togetherai@3.0.115":
+    resolution:
+      {
+        integrity: sha512-ww+ID0md3mYSDoW2GneJbuIb9WEH1TMPsd1YgWUZtjd3qSirla4T+9sCK1vfXMoZNniaNaE4FQ7/cRmHpYfxog==,
+      }
+    engines: { node: ">=22" }
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  "@ai-sdk/xai@5.0.70":
+    resolution:
+      {
+        integrity: sha512-d1dIpkwehWCsEoE9iPeJpMKuo6VHFkBoSUAYDqSOSh7q0kGYs4hBle3YtZZSsZcJ6Y2BSiwhJrB7crE5TnL5GA==,
+      }
+    engines: { node: ">=22" }
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  "@ai-sdk/zai@3.0.76":
+    resolution:
+      {
+        integrity: sha512-lx9P+2Qef58nyTUwZjs+Y17ON7XYyLZ8DIPXms3Fd2uv6+TNhewJmlnPGWo4JehH3dIB/dydUds1fxO+eD5BlA==,
+      }
+    engines: { node: ">=22" }
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
 
   "@alloc/quick-lru@5.2.0":
     resolution:
@@ -5249,6 +5416,16 @@ packages:
       {
         integrity: sha512-TUqERXGNTifZ9y2g3wPxQrw3HpHv/02DsW3D90T9x0hhonrL1ZqpSmNrU2XkoIq0fP1N6gZfVQzy2Fw1ZvGBNg==,
       }
+
+  "@openrouter/ai-sdk-provider@3.1.0":
+    resolution:
+      {
+        integrity: sha512-BQy1TA9fKrh47s9ivsO6FY5QimN7GUF0i8Qon3pkxQclEgShso0dClpcWn8OIyPLEZZPFaFKgI8TW4S/O0p0Dw==,
+      }
+    engines: { node: ">=22" }
+    peerDependencies:
+      ai: ^7.0.0
+      zod: ^3.25.76 || ^4.1.8
 
   "@opentelemetry/api-logs@0.203.0":
     resolution:
@@ -9701,6 +9878,26 @@ packages:
       vue-router:
         optional: true
 
+  "@vercel/cli-config@0.6.1":
+    resolution:
+      {
+        integrity: sha512-2hW9CjHi0Ry+94F6BKIqVJg3s5X9Pe80AOHns3lNHaM3R/GLh5xVsOi0sY2uo97Vd6F50OmKaYKYt12BdMF5Ww==,
+      }
+
+  "@vercel/cli-exec@2.0.2":
+    resolution:
+      {
+        integrity: sha512-aHF6cO0yruJlX3qAQ3PvPMmOE089gIeWCMFmfqSXOpFPtBaHkh8Tdf2+k7dFDW8qzjWNpG9i7vFNrsYO2m8ywA==,
+      }
+    engines: { node: ">= 22" }
+
+  "@vercel/oidc@6.0.4":
+    resolution:
+      {
+        integrity: sha512-hB5/ECra9GkJ4hVlw4aAglLe5B6HTMBcRAJqGUmWD3SoEuSksrKwjajAmnWguNPxMMioMuXN2H6rFlahV4AcaQ==,
+      }
+    engines: { node: ">= 22" }
+
   "@vitejs/plugin-basic-ssl@2.3.0":
     resolution:
       {
@@ -9861,6 +10058,12 @@ packages:
       "@vue/server-renderer":
         optional: true
 
+  "@workflow/serde@4.1.0":
+    resolution:
+      {
+        integrity: sha512-pav4F2BoirECWR7Nf1TKt+2eETcBj7jj4cBefQ8VXQCA6NPkaKeLfj/zMgi+3zYV5ZIBT4GuUiphsj0/b9hPQQ==,
+      }
+
   "@xstate/fsm@1.6.5":
     resolution:
       {
@@ -9946,6 +10149,15 @@ packages:
         integrity: sha512-TQf59BsZnytt8GdJKLPfUZ54g/iaUL2OWDSFCCvMOhsHduDQxO8xC4PNeyIkVcA5KwL2phPSv0douC0fgWzmnA==,
       }
     engines: { node: ">= 20" }
+
+  ai@7.1.22:
+    resolution:
+      {
+        integrity: sha512-C62cmN5EzF84hgPZ/LQk6OA8b+IUqgmiYswnQ9aksJOcLLfVKqxI8qqYngR0eWcTkyC5TWx13+Wp+aOWhNvvmw==,
+      }
+    engines: { node: ">=22" }
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
 
   ajv-formats@3.0.1:
     resolution:
@@ -11894,12 +12106,26 @@ packages:
       }
     engines: { node: ">=18.0.0" }
 
+  eventsource-parser@3.1.2:
+    resolution:
+      {
+        integrity: sha512-/5t4SYyW9BKNYLq0xUpyZlEILwcKHo60oz4fQWIUuLiWuP1rCOfEj+yKX2Yby2dgwFW+Uz3mGPN+VUKIXq+FYA==,
+      }
+    engines: { node: ">=18.0.0" }
+
   eventsource@3.0.7:
     resolution:
       {
         integrity: sha512-CRT1WTyuQoD771GW56XEZFQ/ZoSfWid1alKGDYMmkt2yl8UXrVR4pspqWNEcqKvVIzg6PAltWjxcSSPrboA4iA==,
       }
     engines: { node: ">=18.0.0" }
+
+  execa@5.1.1:
+    resolution:
+      {
+        integrity: sha512-8uSpZZocAZRBAPIEINJj3Lo9HyGitllczc27Eh5YYojjMFMn8yHMDMaUHE2Jqfq05D/wucwI4JGURyXt1vchyg==,
+      }
+    engines: { node: ">=10" }
 
   expect-type@1.4.0:
     resolution:
@@ -12394,6 +12620,13 @@ packages:
       }
     engines: { node: ">= 0.4" }
 
+  get-stream@6.0.1:
+    resolution:
+      {
+        integrity: sha512-ts6Wi+2j3jQjqi70w5AlN8DFnkSwC+MqmxEzdEALB2qXZYV3X/b1CTfgPLGJNMeAWxdPfU8FO1ms3NUfaHCPYg==,
+      }
+    engines: { node: ">=10" }
+
   get-symbol-description@1.1.0:
     resolution:
       {
@@ -12710,6 +12943,13 @@ packages:
         integrity: sha512-ag87y7cJJ9/3+GxFr8Oy4O5faDsGRGnBGsJj/YjOSsSx/5eadKLYTMPlzuR6obgoCDDm0abAAZitXXQkMOPSpA==,
       }
     engines: { node: ">= 20" }
+
+  human-signals@2.1.0:
+    resolution:
+      {
+        integrity: sha512-B4FFZ6q/T2jhhksgkbEW3HBvWIfDW85snkQgawt07S7J5QXTk6BkNV+0yAeZrM5QpMAdYlocGoljn0sJ/WQkFw==,
+      }
+    engines: { node: ">=10.17.0" }
 
   husky@9.1.7:
     resolution:
@@ -13081,6 +13321,13 @@ packages:
         integrity: sha512-ISWac8drv4ZGfwKl5slpHG9OwPNty4jOWPRIhBpxOoD+hqITiwuipOQ2bNthAzwA3B4fIjO4Nln74N0S9byq8A==,
       }
     engines: { node: ">= 0.4" }
+
+  is-stream@2.0.1:
+    resolution:
+      {
+        integrity: sha512-hFoiJiTl63nn+kstHGBtewWSKnQLpyb155KHheA1l39uvtO9nWIop1p3udqPcUd/xbF1VLMO4n7OI6p7RbngDg==,
+      }
+    engines: { node: ">=8" }
 
   is-string@1.1.1:
     resolution:
@@ -14017,6 +14264,12 @@ packages:
       }
     engines: { node: ">=18" }
 
+  merge-stream@2.0.0:
+    resolution:
+      {
+        integrity: sha512-abv/qOcuPfk3URPfDzmZU1LKmuw8kT+0nIHvKrKgFrwifol/doWcdA4ZqsWQ8ENrFKkd67Mfpo/LovbIUsbt3w==,
+      }
+
   merge2@1.4.1:
     resolution:
       {
@@ -14058,6 +14311,13 @@ packages:
         integrity: sha512-Lbgzdk0h4juoQ9fCKXW4by0UJqj+nOOrI9MJ1sSj4nI8aI2eo1qmvQEie4VD1glsS250n15LsWsYtCugiStS5A==,
       }
     engines: { node: ">=18" }
+
+  mimic-fn@2.1.0:
+    resolution:
+      {
+        integrity: sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg==,
+      }
+    engines: { node: ">=6" }
 
   mimic-function@5.0.1:
     resolution:
@@ -14458,6 +14718,13 @@ packages:
       }
     engines: { node: ^22.22.2 || ^24.15.0 || >=26.0.0 }
 
+  npm-run-path@4.0.1:
+    resolution:
+      {
+        integrity: sha512-S48WzZW777zhNIrn7gxOlISNAqi9ZC/uQFnRdbeIHhZhCA6UqpkOT8T1G7BvfdgP4Er8gF4sUbaS0i7QvIfCWw==,
+      }
+    engines: { node: ">=8" }
+
   nth-check@3.0.1:
     resolution:
       {
@@ -14585,6 +14852,13 @@ packages:
         integrity: sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==,
       }
 
+  onetime@5.1.2:
+    resolution:
+      {
+        integrity: sha512-kbpaSSGJTWdAY5KPVeMOKXSrPtr8C8C7wodJbcsd51jRnmD+GZu8Y0VoU6Dm5Z4vWr0Ig/1NKuWRKf7j5aaYSg==,
+      }
+    engines: { node: ">=6" }
+
   onetime@7.0.0:
     resolution:
       {
@@ -14690,6 +14964,13 @@ packages:
       {
         integrity: sha512-BY+qgDArmYpvvmij141xbkB4Cw8RFLBQM5Zj4MODFb1SyXBRE/xO4Xj/QWbR7aUEBxbkjuNdsFVCL2TmbYrlNg==,
       }
+
+  os-paths@4.4.0:
+    resolution:
+      {
+        integrity: sha512-wrAwOeXp1RRMFfQY8Sy7VaGVmPocaLwSFOYCGKSyo8qmJ+/yaafCl5BCA1IQZWqFSRBrKDYFeR9d/VyQzfH/jg==,
+      }
+    engines: { node: ">= 6.0" }
 
   own-keys@1.0.1:
     resolution:
@@ -16601,6 +16882,13 @@ packages:
       }
     engines: { node: ">=12" }
 
+  strip-final-newline@2.0.0:
+    resolution:
+      {
+        integrity: sha512-BrpvfNAE3dcvq7ll3xVumzjKjZQ5tI1sEUIKr3Uoks0XUl45St3FlatVqef9prk4jRDzhW6WZg+3bk93y6pLjA==,
+      }
+    engines: { node: ">=6" }
+
   strip-json-comments@3.1.1:
     resolution:
       {
@@ -17905,6 +18193,20 @@ packages:
       utf-8-validate:
         optional: true
 
+  xdg-app-paths@5.1.0:
+    resolution:
+      {
+        integrity: sha512-RAQ3WkPf4KTU1A8RtFx3gWywzVKe00tfOPFfl2NDGqbIFENQO4kqAJp7mhQjNj/33W5x5hiWWUdyfPq/5SU3QA==,
+      }
+    engines: { node: ">=6" }
+
+  xdg-portable@7.3.0:
+    resolution:
+      {
+        integrity: sha512-sqMMuL1rc0FmMBOzCpd0yuy9trqF2yTTVe+E9ogwCSWQCdDEtQUwrZPT6AxqtsFGRNxycgncbP/xmOOSPw5ZUw==,
+      }
+    engines: { node: ">= 6.0" }
+
   xhr2@0.2.1:
     resolution:
       {
@@ -18078,6 +18380,12 @@ packages:
         integrity: sha512-v5l/aFXZQeai4awLbOpSoHecE9UiMrnfx75tEXLjNonXVARxQ5mOeipTjROUchszUNCqnE+hqAMujRsRHsut2Q==,
       }
 
+  zod@4.6.7:
+    resolution:
+      {
+        integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==,
+      }
+
   zustand@5.0.10:
     resolution:
       {
@@ -18105,6 +18413,96 @@ snapshots:
   "@ai-hero/sandcastle@0.12.0":
     dependencies:
       "@clack/prompts": 1.8.1
+
+  "@ai-sdk/deepseek@3.0.105(zod@4.6.5)":
+    dependencies:
+      "@ai-sdk/provider": 4.0.43
+      "@ai-sdk/provider-utils": 5.0.99(zod@4.6.5)
+      zod: 4.6.5
+
+  "@ai-sdk/fireworks@3.0.116(zod@4.6.5)":
+    dependencies:
+      "@ai-sdk/openai-compatible": 3.0.112(zod@4.6.5)
+      "@ai-sdk/provider": 4.0.43
+      "@ai-sdk/provider-utils": 5.0.99(zod@4.6.5)
+      zod: 4.6.5
+
+  "@ai-sdk/gateway@4.0.182(zod@4.6.5)":
+    dependencies:
+      "@ai-sdk/provider": 4.0.43
+      "@ai-sdk/provider-utils": 5.0.99(zod@4.6.5)
+      "@vercel/oidc": 6.0.4
+      zod: 4.6.5
+
+  "@ai-sdk/google@4.0.149(zod@4.6.5)":
+    dependencies:
+      "@ai-sdk/provider": 4.0.43
+      "@ai-sdk/provider-utils": 5.0.99(zod@4.6.5)
+      zod: 4.6.5
+
+  "@ai-sdk/groq@4.0.102(zod@4.6.5)":
+    dependencies:
+      "@ai-sdk/provider": 4.0.43
+      "@ai-sdk/provider-utils": 5.0.99(zod@4.6.5)
+      zod: 4.6.5
+
+  "@ai-sdk/mistral@4.0.107(livekit-client@2.26.3(@types/dom-mediacapture-record@1.0.22))(zod@4.6.5)":
+    dependencies:
+      "@ai-sdk/provider": 4.0.43
+      "@ai-sdk/provider-utils": 5.0.99(zod@4.6.5)
+      zod: 4.6.5
+    optionalDependencies:
+      livekit-client: 2.26.3(@types/dom-mediacapture-record@1.0.22)
+
+  "@ai-sdk/moonshotai@3.0.111(zod@4.6.5)":
+    dependencies:
+      "@ai-sdk/provider": 4.0.43
+      "@ai-sdk/provider-utils": 5.0.99(zod@4.6.5)
+      zod: 4.6.5
+
+  "@ai-sdk/openai-compatible@3.0.112(zod@4.6.5)":
+    dependencies:
+      "@ai-sdk/provider": 4.0.43
+      "@ai-sdk/provider-utils": 5.0.99(zod@4.6.5)
+      zod: 4.6.5
+
+  "@ai-sdk/openai@4.0.145(zod@4.6.5)":
+    dependencies:
+      "@ai-sdk/provider": 4.0.43
+      "@ai-sdk/provider-utils": 5.0.99(zod@4.6.5)
+      zod: 4.6.5
+
+  "@ai-sdk/provider-utils@5.0.99(zod@4.6.5)":
+    dependencies:
+      "@ai-sdk/provider": 4.0.43
+      "@standard-schema/spec": 1.1.0
+      "@workflow/serde": 4.1.0
+      eventsource-parser: 3.1.2
+      zod: 4.6.5
+
+  "@ai-sdk/provider@4.0.43":
+    dependencies:
+      json-schema: 0.4.0
+
+  "@ai-sdk/togetherai@3.0.115(zod@4.6.5)":
+    dependencies:
+      "@ai-sdk/openai-compatible": 3.0.112(zod@4.6.5)
+      "@ai-sdk/provider": 4.0.43
+      "@ai-sdk/provider-utils": 5.0.99(zod@4.6.5)
+      zod: 4.6.5
+
+  "@ai-sdk/xai@5.0.70(zod@4.6.5)":
+    dependencies:
+      "@ai-sdk/provider": 4.0.43
+      "@ai-sdk/provider-utils": 5.0.99(zod@4.6.5)
+      zod: 4.6.5
+
+  "@ai-sdk/zai@3.0.76(zod@4.6.5)":
+    dependencies:
+      "@ai-sdk/openai-compatible": 3.0.112(zod@4.6.5)
+      "@ai-sdk/provider": 4.0.43
+      "@ai-sdk/provider-utils": 5.0.99(zod@4.6.5)
+      zod: 4.6.5
 
   "@alloc/quick-lru@5.2.0": {}
 
@@ -20587,6 +20985,11 @@ snapshots:
       "@octokit/openapi-types": 27.0.0
 
   "@one-ini/wasm@0.2.1": {}
+
+  "@openrouter/ai-sdk-provider@3.1.0(ai@7.1.22(zod@4.6.5))(zod@4.6.5)":
+    dependencies:
+      ai: 7.1.22(zod@4.6.5)
+      zod: 4.6.5
 
   "@opentelemetry/api-logs@0.203.0":
     dependencies:
@@ -23740,6 +24143,20 @@ snapshots:
       svelte: 5.57.1(@typescript-eslint/types@8.39.0)
       vue: 3.5.43(typescript@5.9.3)
 
+  "@vercel/cli-config@0.6.1":
+    dependencies:
+      xdg-app-paths: 5.1.0
+      zod: 4.6.7
+
+  "@vercel/cli-exec@2.0.2":
+    dependencies:
+      execa: 5.1.1
+
+  "@vercel/oidc@6.0.4":
+    dependencies:
+      "@vercel/cli-config": 0.6.1
+      "@vercel/cli-exec": 2.0.2
+
   "@vitejs/plugin-basic-ssl@2.3.0(vite@8.3.0(@types/node@25.0.10)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.104.1)(sass@1.104.1)(tsx@4.21.0)(yaml@2.9.1))":
     dependencies:
       vite: 8.3.0(@types/node@25.0.10)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.104.1)(sass@1.104.1)(tsx@4.21.0)(yaml@2.9.1)
@@ -23878,6 +24295,8 @@ snapshots:
     optionalDependencies:
       "@vue/server-renderer": 3.5.43
 
+  "@workflow/serde@4.1.0": {}
+
   "@xstate/fsm@1.6.5": {}
 
   abbrev@5.0.0: {}
@@ -23913,6 +24332,13 @@ snapshots:
   agent-base@7.1.4: {}
 
   agent-base@9.0.0: {}
+
+  ai@7.1.22(zod@4.6.5):
+    dependencies:
+      "@ai-sdk/gateway": 4.0.182(zod@4.6.5)
+      "@ai-sdk/provider": 4.0.43
+      "@ai-sdk/provider-utils": 5.0.99(zod@4.6.5)
+      zod: 4.6.5
 
   ajv-formats@3.0.1(ajv@8.17.1):
     optionalDependencies:
@@ -25264,9 +25690,23 @@ snapshots:
 
   eventsource-parser@3.0.6: {}
 
+  eventsource-parser@3.1.2: {}
+
   eventsource@3.0.7:
     dependencies:
       eventsource-parser: 3.0.6
+
+  execa@5.1.1:
+    dependencies:
+      cross-spawn: 7.0.6
+      get-stream: 6.0.1
+      human-signals: 2.1.0
+      is-stream: 2.0.1
+      merge-stream: 2.0.0
+      npm-run-path: 4.0.1
+      onetime: 5.1.2
+      signal-exit: 3.0.7
+      strip-final-newline: 2.0.0
 
   expect-type@1.4.0: {}
 
@@ -25574,6 +26014,8 @@ snapshots:
       dunder-proto: 1.0.1
       es-object-atoms: 1.1.1
 
+  get-stream@6.0.1: {}
+
   get-symbol-description@1.1.0:
     dependencies:
       call-bound: 1.0.4
@@ -25774,6 +26216,8 @@ snapshots:
     transitivePeerDependencies:
       - kerberos
       - supports-color
+
+  human-signals@2.1.0: {}
 
   husky@9.1.7: {}
 
@@ -25982,6 +26426,8 @@ snapshots:
   is-shared-array-buffer@1.0.4:
     dependencies:
       call-bound: 1.0.4
+
+  is-stream@2.0.1: {}
 
   is-string@1.1.1:
     dependencies:
@@ -26512,6 +26958,8 @@ snapshots:
 
   merge-descriptors@2.0.0: {}
 
+  merge-stream@2.0.0: {}
+
   merge2@1.4.1: {}
 
   micromatch@4.0.8:
@@ -26530,6 +26978,8 @@ snapshots:
   mime-types@3.0.2:
     dependencies:
       mime-db: 1.54.0
+
+  mimic-fn@2.1.0: {}
 
   mimic-function@5.0.1: {}
 
@@ -26742,6 +27192,10 @@ snapshots:
       semver: 7.8.6
       validate-npm-package-name: 8.0.0
 
+  npm-run-path@4.0.1:
+    dependencies:
+      path-key: 3.1.1
+
   nth-check@3.0.1:
     dependencies:
       boolbase: 2.0.0
@@ -26817,6 +27271,10 @@ snapshots:
     dependencies:
       wrappy: 1.0.2
 
+  onetime@5.1.2:
+    dependencies:
+      mimic-fn: 2.1.0
+
   onetime@7.0.0:
     dependencies:
       mimic-function: 5.0.1
@@ -26888,6 +27346,8 @@ snapshots:
 
   ordered-binary@1.6.2:
     optional: true
+
+  os-paths@4.4.0: {}
 
   own-keys@1.0.1:
     dependencies:
@@ -28234,6 +28694,8 @@ snapshots:
     dependencies:
       ansi-regex: 6.2.2
 
+  strip-final-newline@2.0.0: {}
+
   strip-json-comments@3.1.1: {}
 
   strip-json-comments@5.0.3: {}
@@ -29047,6 +29509,14 @@ snapshots:
 
   ws@8.23.4: {}
 
+  xdg-app-paths@5.1.0:
+    dependencies:
+      xdg-portable: 7.3.0
+
+  xdg-portable@7.3.0:
+    dependencies:
+      os-paths: 4.4.0
+
   xhr2@0.2.1: {}
 
   xlsx@0.18.5:
@@ -29138,6 +29608,8 @@ snapshots:
   zod@3.25.76: {}
 
   zod@4.6.5: {}
+
+  zod@4.6.7: {}
 
   zustand@5.0.10(@types/react@19.3.0)(react@19.3.0)(use-sync-external-store@1.6.0(react@19.3.0)):
     optionalDependencies:

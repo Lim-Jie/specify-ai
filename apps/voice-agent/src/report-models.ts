@@ -17,13 +17,15 @@ const SEND_TIMEOUT_MS = 5_000;
 /**
  * Tells the dashboard which models the sign-ins that only this service holds
  * can use, for as long as the service runs: Claude adds models and takes them
- * away. Only the models are told, never whose sign-in it is.
+ * away. Only the models are told, never whose sign-in it is. And what this
+ * service listens with for an Organization that has no key of its own.
  */
 export async function reportModels(config: Config): Promise<never> {
   for (;;) {
-    const report = await listModels(config);
+    const models = await listModels(config);
+    const report = { ...models, speech: config.stt.provider };
     while (!(await sendReport(config, report))) await sleep(RESEND_MS);
-    const lists = Object.values(report);
+    const lists = Object.values(models);
     const isComplete = lists.every(Boolean) && lists.some((one) => one?.length);
     await sleep(isComplete ? REFRESH_MS : RETRY_MS);
   }

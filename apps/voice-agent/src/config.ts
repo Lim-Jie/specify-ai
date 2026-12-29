@@ -58,12 +58,13 @@ const EnvSchema = z
   })
   .transform((env) => ({
     ...env,
-    STT_PROVIDER: env.STT_PROVIDER ?? (env.SONIOX_API_KEY ? "soniox" : "local"),
+    // The keys of the others may be there for the voice alone.
+    STT_PROVIDER: env.STT_PROVIDER ?? (env.SONIOX_API_KEY ? "soniox" : null),
   }))
   .superRefine((env, ctx) => {
     for (const variable of ["STT_PROVIDER", "TTS_PROVIDER"] as const) {
       const provider = env[variable];
-      if (provider === "local") continue;
+      if (provider === null || provider === "local") continue;
       const key = PROVIDER_KEYS[provider];
       if (env[key]) continue;
       ctx.addIssue({
@@ -83,7 +84,11 @@ export type Config = {
   /** Absolute: Claude files a session under the folder it ran in. */
   dataDir: string;
   port: number;
-  stt: { provider: SttProvider; model: string | undefined };
+  /**
+   * What listens for an Organization without a key of its own. Null when nobody
+   * does: speech on this machine has to be asked for.
+   */
+  stt: { provider: SttProvider | null; model: string | undefined };
   soniox: {
     model: string;
     languageHints: string[];

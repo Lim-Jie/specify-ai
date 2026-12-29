@@ -14,6 +14,17 @@
     "smoke": "tsx --env-file-if-exists=.env.local test/smoke.ts"
   },
   "dependencies": {
+    "@ai-sdk/deepseek": "^3.0.105",
+    "@ai-sdk/fireworks": "^3.0.116",
+    "@ai-sdk/google": "^4.0.149",
+    "@ai-sdk/groq": "^4.0.102",
+    "@ai-sdk/mistral": "^4.0.107",
+    "@ai-sdk/moonshotai": "^3.0.111",
+    "@ai-sdk/openai": "^4.0.145",
+    "@ai-sdk/openai-compatible": "^3.0.112",
+    "@ai-sdk/togetherai": "^3.0.115",
+    "@ai-sdk/xai": "^5.0.70",
+    "@ai-sdk/zai": "^3.0.76",
     "@anthropic-ai/claude-agent-sdk": "^0.3.353",
     "@anthropic-ai/sdk": "^1.23.0",
     "@huggingface/transformers": "^4.3.2",
@@ -23,8 +34,10 @@
     "@livekit/agents-plugin-openai": "^1.12.1",
     "@livekit/agents-plugin-soniox": "^1.12.1",
     "@livekit/rtc-node": "^1.2.4",
+    "@openrouter/ai-sdk-provider": "^3.1.0",
     "@workspace/voice-protocol": "workspace:*",
     "@workspace/widget-core": "workspace:*",
+    "ai": "^7.1.22",
     "kokoro-js": "^1.2.1",
     "zod": "^4.6.5"
   },

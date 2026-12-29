@@ -51,7 +51,9 @@ afterEach(() => {
 describe("reportModels", () => {
   it("tells the dashboard what each sign-in offers, and again every hour", async () => {
     await report({ ANTHROPIC_API_KEY: "sk-ant-server" });
-    expect(sent()).toEqual([{ subscription: [OPUS], server: [HAIKU] }]);
+    expect(sent()).toEqual([
+      { subscription: [OPUS], server: [HAIKU], speech: null },
+    ]);
     expect(send).toHaveBeenCalledWith(
       "http://web.test/api/internal/voice/models",
       expect.objectContaining({
@@ -69,17 +71,27 @@ describe("reportModels", () => {
 
   it("asks for no subscription in production, and for no key without one", async () => {
     await report({ NODE_ENV: "production" });
-    expect(sent()).toEqual([{ subscription: [], server: [] }]);
+    expect(sent()).toEqual([{ subscription: [], server: [], speech: null }]);
     expect(claude.listSubscriptionModels).not.toHaveBeenCalled();
     expect(claude.listApiModels).not.toHaveBeenCalled();
+  });
+
+  it("says what it listens with, and never the key", async () => {
+    await report({ SONIOX_API_KEY: "made-up-key" });
+    expect(sent()).toMatchObject([{ speech: "soniox" }]);
+    expect(JSON.stringify(sent())).not.toContain("made-up-key");
   });
 
   it("says when Claude does not answer, and asks again soon", async () => {
     claude.listSubscriptionModels.mockRejectedValueOnce(new Error("No start."));
     await report();
-    expect(sent()).toEqual([{ subscription: null, server: [] }]);
+    expect(sent()).toEqual([{ subscription: null, server: [], speech: null }]);
     await vi.advanceTimersByTimeAsync(5 * MINUTE_MS);
-    expect(sent()[1]).toEqual({ subscription: [OPUS], server: [] });
+    expect(sent()[1]).toEqual({
+      subscription: [OPUS],
+      server: [],
+      speech: null,
+    });
   });
 
   it("waits for the dashboard, and asks Claude only once", async () => {

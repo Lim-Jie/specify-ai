@@ -19,7 +19,7 @@ type Conversation = {
 };
 
 const ROUTE =
-  /^\/api\/internal\/voice\/conversations\/([^/]+)(\/messages|\/usage)?$/;
+  /^\/api\/internal\/voice\/conversations\/([^/]+)(\/messages|\/usage|\/sign-in)?$/;
 
 /** The dashboard's side of the contract, kept in memory. */
 export class FakeWebServer {
@@ -80,6 +80,9 @@ export class FakeWebServer {
       return { status: 401 };
     }
     if (!conversation) return { status: 404 };
+    if (part === "/sign-in") {
+      return { status: 200, body: { ai: conversation.bootstrap.ai ?? null } };
+    }
     if (request.method === "GET") {
       return { status: 200, body: conversation.bootstrap };
     }
