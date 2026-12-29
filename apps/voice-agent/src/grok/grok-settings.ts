@@ -1,14 +1,8 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { PAGE_SERVER_NAME } from "../claude/claude-options.js";
+import { makeTempFolder } from "./temp-folder.js";
 
 /** The one function the model is given. Our page tools run through it. */
 export const USE_TOOL = "use_tool";
@@ -133,8 +127,7 @@ export function createGrokFolder({
   signInFile,
   titleUrl,
 }: GrokFolderInput) {
-  // The program refuses to start its sandbox in a folder behind a link.
-  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "specify-grok-")));
+  const root = makeTempFolder();
   const inside = (name: string) => path.join(root, name);
   for (const name of ["home", "grok", "work", "tmp"]) mkdirSync(inside(name));
   writeFileSync(

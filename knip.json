@@ -20,7 +20,7 @@
       ]
     },
     "apps/voice-agent": {
-      "ignoreBinaries": ["say", "ffmpeg"]
+      "ignoreBinaries": ["cc", "say", "ffmpeg"]
     },
     "packages/assistant": {
       "ignoreDependencies": ["@floating-ui/dom", "zod"]

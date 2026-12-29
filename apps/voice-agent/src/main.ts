@@ -5,6 +5,7 @@ import { AGENT_NAME } from "@workspace/voice-protocol";
 
 import type { Config } from "./config.js";
 import { ConfigError, readConfig } from "./config.js";
+import { removeLeftFolders } from "./grok/temp-folder.js";
 import { watchInference } from "./inference-watch.js";
 import { reportModels } from "./report-models.js";
 import { siblingModule } from "./sibling-module.js";
@@ -54,7 +55,8 @@ process.once("SIGINT", stopWatching);
 // would otherwise end the process before it has closed.
 process.on("SIGTERM", stopWatching);
 
-void reportModels(config);
+if (config.canUseLocalLogin) removeLeftFolders();
+reportModels(config);
 
 cli.runApp(
   new ServerOptions({

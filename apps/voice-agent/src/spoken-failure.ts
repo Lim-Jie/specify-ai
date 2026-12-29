@@ -95,7 +95,12 @@ const CHATGPT_PLAN: Spoken = {
 /** The programs that hold a sign-in of their own on this machine. */
 const PROGRAMS = {
   anthropic: onProgram("Claude", "claude auth login"),
-  xai: onProgram("Grok", "grok login"),
+  xai: {
+    ...onProgram("Grok", "grok login"),
+    not_connected:
+      "The Grok program isn't installed on the computer running Specify. Install it there and run grok login, then try again.",
+    unsafe: `This version of the Grok program could not be verified, so I can't run on it. Please use an xAI API key or another AI provider on ${PAGE}.`,
+  },
 };
 
 function onProgram(name: string, command: string): Spoken {

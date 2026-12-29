@@ -1,12 +1,5 @@
-import {
-  existsSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
@@ -19,6 +12,7 @@ import { stampOf } from "./grok-program.js";
 import { GrokSession, UnsafeGrokError } from "./grok-session.js";
 import { HELD, PAGE_TOOL_PREFIX, USE_TOOL } from "./grok-settings.js";
 import { openStandInXai, standInSignIn } from "./stand-in-xai.js";
+import { makeTempFolder } from "./temp-folder.js";
 
 const TURNS_TIMEOUT_MS = 30_000;
 const NOTE = "note";
@@ -64,9 +58,7 @@ export async function checkGrok(
   program: GrokProgram,
   settings: GrokSettings = HELD,
 ) {
-  const folder = realpathSync(
-    mkdtempSync(path.join(tmpdir(), "specify-grok-check-")),
-  );
+  const folder = makeTempFolder();
   const signInFile = path.join(folder, "auth.json");
   const secretFile = path.join(folder, "secret.json");
   const markFile = path.join(folder, "mark");

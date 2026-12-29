@@ -16,7 +16,7 @@ const BodySchema = z.object({
   ),
   tools: z.array(z.object({ function: z.object({ name: z.string() }) })),
 });
-type Message = z.infer<typeof BodySchema>["messages"][number];
+type Message = { role: string; content?: string | null | undefined };
 
 /** Between two words, as a quick model has it. */
 const WORD_MS = 40;
@@ -72,7 +72,8 @@ async function write(response: ServerResponse, { body }: Response) {
   response.end();
 }
 
-function decide(messages: Message[]): Answer {
+/** What the model says next in the talk. */
+export function decide(messages: Message[]): Answer {
   const last = messages.at(-1);
   if (last?.role === "tool") return afterTool(last.content ?? "");
   const said = /<user_said>\n(.*)\n<\/user_said>/s.exec(last?.content ?? "");

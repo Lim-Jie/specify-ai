@@ -4,6 +4,7 @@ import type { Brain, BrainInput } from "./brain.js";
 import type { Login } from "./login.js";
 import { ClaudeBrain } from "./claude/claude-brain.js";
 import { buildClaudeEnv } from "./claude/claude-options.js";
+import { GrokBrain } from "./grok/grok-brain.js";
 import { ProviderBrain } from "./providers/provider-brain.js";
 import { ProviderModels } from "./providers/provider-models.js";
 
@@ -38,7 +39,9 @@ export function brainsOf({
     const env = buildClaudeEnv({ env: process.env, login, dataDir });
     return (input) => new ClaudeBrain({ ...shared, ...input, env });
   }
-  if (login.kind === "local") return () => NOT_CONNECTED;
+  if (login.kind === "local") {
+    return (input) => new GrokBrain({ ...shared, ...input });
+  }
   const models = new ProviderModels({ ...shared, login, askAgain });
   return (input) => new ProviderBrain({ ...shared, ...input, models });
 }
