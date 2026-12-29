@@ -1,8 +1,8 @@
 import type { PageContext, SuggestedChange } from "@workspace/voice-protocol";
 import { PAGE_RPC } from "@workspace/voice-protocol";
 
+import type { Ask, Brain } from "../brain.js";
 import type { PageClient } from "../page/page-client.js";
-import type { Ask, ClaudeBrain } from "./claude-brain.js";
 import type { ClaudeLogin } from "./claude-options.js";
 import { buildTaskPrompt } from "./developer-prompt.js";
 import { spokenFailure } from "./spoken-failure.js";
@@ -17,7 +17,7 @@ export type DeveloperAnswer =
   | { kind: "failed"; message: string };
 
 type DeveloperInput = {
-  brain: Pick<ClaudeBrain, "ask" | "warmUp" | "close">;
+  brain: Brain;
   /** How its Claude signs in, which decides what a failure is called. */
   login: ClaudeLogin["kind"] | null;
   page: Pick<PageClient, "request">;

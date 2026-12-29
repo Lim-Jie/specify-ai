@@ -1,12 +1,5 @@
-import type { SDKAssistantMessageError } from "@anthropic-ai/claude-agent-sdk";
-
+import type { TurnFailure } from "../brain.js";
 import type { ClaudeLogin } from "./claude-options.js";
-
-/**
- * Why a turn gave no answer. `unsafe` is our own refusal to run, and
- * `not_connected` means Claude has nothing it may sign in with.
- */
-export type TurnFailure = SDKAssistantMessageError | "unsafe" | "not_connected";
 
 const OTHER_PROBLEM = "Something went wrong on my side. Please say that again.";
 const BUSY_PROBLEM =

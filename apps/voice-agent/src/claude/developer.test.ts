@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { Ask, TurnOutcome } from "./claude-brain.js";
+import type { Ask, TurnOutcome } from "../brain.js";
 import { Developer } from "./developer.js";
 
 const MODEL = "claude-sonnet-5-5";

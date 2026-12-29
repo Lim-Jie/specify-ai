@@ -24,6 +24,7 @@ import {
   userIdentityFor,
 } from "@workspace/voice-protocol";
 
+import type { Brain } from "./brain.js";
 import type { Config } from "./config.js";
 import type { Reply } from "./page-agent.js";
 import type { Allowance, LoggedMessage } from "./web-client.js";
@@ -49,7 +50,7 @@ import { PageClient } from "./page/page-client.js";
 import type { Tools } from "./page/page-tools.js";
 import type { ToolUse } from "./page/tool-replies.js";
 import { createDeveloperTools } from "./page/developer-tools.js";
-import { createPageServer, createPageTools } from "./page/page-tools.js";
+import { createPageTools } from "./page/page-tools.js";
 import { MeteredStt } from "./speech/metered-stt.js";
 import { STT_SAMPLE_RATE } from "./speech/model-messages.js";
 import { createStt, createTts } from "./speech/speech-providers.js";
@@ -114,7 +115,7 @@ class Conversation {
   readonly #page: PageClient;
   readonly #drafts = new DraftGuard();
   readonly #login: ClaudeLogin | null;
-  readonly #brain: ClaudeBrain;
+  readonly #brain: Brain;
   readonly #developer: Developer;
   /** Aborted when the User speaks over the answer, which stops both Claudes. */
   #turnSignal = new AbortController().signal;
@@ -222,23 +223,18 @@ class Conversation {
   }
 
   /** Both Claudes sign in the same way, and count toward the same bill. */
-  #createBrain({
-    tools,
-    ...input
-  }: {
+  #createBrain(input: {
     role: TurnRole;
     systemPrompt: string;
     tools: Tools;
     resume: string | null;
     onSessionId: (sessionId: string) => void;
-  }) {
+  }): Brain {
     const { config, web, bootstrap } = this.#parts;
     return new ClaudeBrain({
       ...input,
       model: bootstrap.model,
       effort: bootstrap.effort,
-      createPageServer: () => createPageServer(tools),
-      pageToolNames: tools.map((tool) => tool.name),
       env:
         this.#login &&
         buildClaudeEnv({
