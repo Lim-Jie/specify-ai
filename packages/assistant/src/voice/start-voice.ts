@@ -531,6 +531,7 @@ export function startVoice({
         onConnection: (state) => !isOver() && connection.setRoom(state),
         onDeveloper: (busy) => !isOver() && setDeveloperBusy(busy),
         onAnswerTime: (time) => !isOver() && log.model.setTime(time),
+        onChatGptPlan: (isUsed) => !isOver() && log.model.setPlan(isUsed),
         onLine: (line) => !isOver() && addLine(line),
         onMicrophone: (state) => !isOver() && showMicrophone(state),
         onTrack: (role, track) => listenTo(role, isOver() ? null : track),

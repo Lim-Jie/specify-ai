@@ -96,6 +96,7 @@ async function join() {
     onState: vi.fn(),
     onDeveloper: vi.fn(),
     onAnswerTime: vi.fn(),
+    onChatGptPlan: vi.fn(),
     onLine: vi.fn(),
     onMicrophone: (state) => shown.push(state),
     onAudioBlocked: vi.fn(),

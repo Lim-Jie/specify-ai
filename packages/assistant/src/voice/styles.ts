@@ -81,11 +81,11 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   .panel-change:has(> :not([hidden])) { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
   h2, p, ol, ul { margin: 0; }
 
-  .model { position: relative; width: fit-content; margin-top: 6px; text-align: left; }
+  .model { position: relative; width: fit-content; max-width: 100%; margin-top: 6px; overflow-wrap: anywhere; text-align: left; }
   .model button { margin: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-  .model .model-open { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 9px; border-radius: 10px; color: var(--muted); font-size: 13px; }
-  .model-name { font-weight: 500; }
-  .model-time { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .model .model-open { display: flex; max-width: 100%; align-items: center; gap: 6px; height: 32px; padding: 0 9px; border-radius: 10px; color: var(--muted); font-size: 13px; }
+  .model-name { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+  .model-time { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .model-time:empty { display: none; }
   .model .model-open:hover, .model .model-open:focus-visible, .model .model-open[aria-expanded="true"] { background: var(--fill); color: var(--text); }
   .model-list { position: absolute; z-index: 2; bottom: calc(100% + 4px); left: 0; width: 216px; max-height: min(340px, 50vh); overflow-y: auto; padding: 5px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: var(--soft-shadow); }
@@ -96,6 +96,8 @@ export function voiceCss(position: WidgetPosition, hasOldButtons: boolean) {
   .model-row[aria-checked="true"] { font-weight: 600; }
   .model-row[aria-checked="true"] svg { visibility: visible; }
   .model-row .model-time { font-weight: 400; }
+  .model-plan { padding: 0 9px; color: var(--muted); font-size: 12px; line-height: 16px; }
+  .model-plan a { color: inherit; }
 
   /* Room for one more, who comes back before the next one leaves. */
   .crew { display: grid; flex: 1; align-content: start; justify-items: center; gap: 8px; min-height: 84px; padding: 0; list-style: none; }
