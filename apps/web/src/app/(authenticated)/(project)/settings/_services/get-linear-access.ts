@@ -1,21 +1,30 @@
+import { auth } from "@/server/auth";
 import { BadRequestError, ForbiddenError } from "@/server/errors/domain-errors";
-import { getValidLinearAccessToken } from "@/app/_domains/integration/_services/linear/token-access";
-import { getLinearClient } from "@/app/_domains/integration/_services/linear/linear-client";
 import { prisma } from "@workspace/db";
 
 /**
- * Resolves the Organization the caller administrates, and returns a Linear
- * client authenticated with that Organization's installation. The two team
- * lookups of the link form need this same preamble; unlike the Jira twin it
- * starts from the caller's privileged membership, because the pickers run
- * before any team is attached to a Project.
+ * Resolves the active Organization, provided the caller administrates it and it
+ * has a Linear connection. The two team lookups of the link form need this same
+ * preamble. The active Organization rather than any the caller administrates:
+ * somebody with two would otherwise read the teams of one with the connection
+ * of the other.
  */
 export async function getLinearAccess(
-  { userId }: { userId: string },
+  { userId, headers }: { userId: string; headers: Headers },
   db: typeof prisma = prisma,
 ) {
+  const activeOrganization = await auth.api.getFullOrganization({ headers });
+
+  if (!activeOrganization) {
+    throw new BadRequestError("No active organization.");
+  }
+
   const member = await db.member.findFirst({
-    where: { userId, role: { in: ["owner", "admin"] } },
+    where: {
+      organizationId: activeOrganization.id,
+      userId,
+      role: { in: ["owner", "admin"] },
+    },
     select: { organizationId: true },
   });
 
@@ -32,12 +41,7 @@ export async function getLinearAccess(
     throw new BadRequestError("Linear is not connected.");
   }
 
-  return {
-    organizationId: member.organizationId,
-    client: getLinearClient(
-      await getValidLinearAccessToken(member.organizationId),
-    ),
-  };
+  return { organizationId: member.organizationId };
 }
 
 export type GetLinearAccessOutput = Awaited<ReturnType<typeof getLinearAccess>>;

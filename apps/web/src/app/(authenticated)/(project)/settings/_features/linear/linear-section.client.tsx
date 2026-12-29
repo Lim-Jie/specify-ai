@@ -13,6 +13,7 @@ import {
 } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import Link from "next/link";
 import { TeamPicker } from "./link-team/team-picker.client";
 import { LinkedTeamView } from "./linked-team-view.client";
 
@@ -74,21 +75,47 @@ function LinearSectionInner({ orgId, projectId }: LinearSectionInnerProps) {
         </Button>
       </div>
     ),
-    Success: ({ data: installation }) => (
-      <LinkOrPickTeam
-        projectId={projectId}
-        workspaceUrlKey={installation.linearOrgUrlKey}
-      />
-    ),
+    Success: ({ data: installation }) => {
+      const needsReconnect = installation.healthState === "reconnect_required";
+      return (
+        <div className="flex flex-col gap-4">
+          {needsReconnect && (
+            <Alert variant="destructive">
+              <AlertTitle>Linear is no longer connected</AlertTitle>
+              <AlertDescription>
+                New comments do not reach Linear until it is reconnected.
+                <Link
+                  href="/integrations"
+                  className="underline underline-offset-4"
+                >
+                  Go to integrations
+                </Link>
+              </AlertDescription>
+            </Alert>
+          )}
+          <LinkOrPickTeam
+            projectId={projectId}
+            workspaceUrlKey={installation.linearOrgUrlKey}
+            needsReconnect={needsReconnect}
+          />
+        </div>
+      );
+    },
   });
 }
 
 type LinkOrPickTeamProps = {
   projectId: string;
   workspaceUrlKey: string;
+  /** Linear lists no teams until then, but an existing link can be changed. */
+  needsReconnect: boolean;
 };
 
-function LinkOrPickTeam({ projectId, workspaceUrlKey }: LinkOrPickTeamProps) {
+function LinkOrPickTeam({
+  projectId,
+  workspaceUrlKey,
+  needsReconnect,
+}: LinkOrPickTeamProps) {
   const trpc = useTRPC();
 
   const linkQuery = useQuery(
@@ -97,7 +124,7 @@ function LinkOrPickTeam({ projectId, workspaceUrlKey }: LinkOrPickTeamProps) {
 
   const teamsQuery = useQuery(
     trpc.authenticated.projects.linear.listTeams.queryOptions(undefined, {
-      enabled: !linkQuery.data,
+      enabled: !linkQuery.data && !needsReconnect,
     }),
   );
 
@@ -110,26 +137,36 @@ function LinkOrPickTeam({ projectId, workspaceUrlKey }: LinkOrPickTeamProps) {
         </AlertDescription>
       </Alert>
     ),
-    Success: ({ data: link }) =>
-      link ? (
-        <LinkedTeamView
-          projectId={projectId}
-          link={link}
-          workspaceUrlKey={workspaceUrlKey}
-        />
-      ) : (
-        matchQueryStatus(teamsQuery, {
-          Loading: <Skeleton className="h-32 w-full" />,
-          Errored: (error) => (
-            <Alert variant="destructive">
-              <AlertTitle>Failed to load your Linear teams</AlertTitle>
-              <AlertDescription>{getErrorMessage(error)}</AlertDescription>
-            </Alert>
-          ),
-          Success: ({ data: teams }) => (
-            <TeamPicker projectId={projectId} teams={teams ?? []} />
-          ),
-        })
-      ),
+    Success: ({ data: link }) => {
+      if (link) {
+        return (
+          <LinkedTeamView
+            projectId={projectId}
+            link={link}
+            workspaceUrlKey={workspaceUrlKey}
+            needsReconnect={needsReconnect}
+          />
+        );
+      }
+      if (needsReconnect) {
+        return (
+          <p className="text-sm text-muted-foreground">
+            Reconnect it to link a team.
+          </p>
+        );
+      }
+      return matchQueryStatus(teamsQuery, {
+        Loading: <Skeleton className="h-32 w-full" />,
+        Errored: (error) => (
+          <Alert variant="destructive">
+            <AlertTitle>Failed to load your Linear teams</AlertTitle>
+            <AlertDescription>{getErrorMessage(error)}</AlertDescription>
+          </Alert>
+        ),
+        Success: ({ data: teams }) => (
+          <TeamPicker projectId={projectId} teams={teams ?? []} />
+        ),
+      });
+    },
   });
 }

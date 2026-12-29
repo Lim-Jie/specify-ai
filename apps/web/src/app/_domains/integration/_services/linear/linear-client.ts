@@ -6,8 +6,19 @@ import { LinearRequestError } from "./linear-request-error";
 const LINEAR_OAUTH_TOKEN_URL = "https://api.linear.app/oauth/token";
 const LINEAR_OAUTH_REVOKE_URL = "https://api.linear.app/oauth/revoke";
 
-export function getLinearClient(accessToken: string): LinearClient {
-  return new LinearClient({ accessToken });
+/** What a request to Linear is signed with: the app's token, or a person's API key. */
+export type LinearCredential = { accessToken: string } | { apiKey: string };
+
+export function getLinearClient(
+  credential: LinearCredential,
+  { signal }: { signal?: AbortSignal } = {},
+): LinearClient {
+  return new LinearClient({ ...credential, ...(signal && { signal }) });
+}
+
+/** Whether this server has its own OAuth app at Linear. */
+export function isLinearOAuthConfigured(): boolean {
+  return !!process.env.LINEAR_CLIENT_ID && !!process.env.LINEAR_CLIENT_SECRET;
 }
 
 /** The token payload Linear returns from an OAuth code exchange or refresh. */

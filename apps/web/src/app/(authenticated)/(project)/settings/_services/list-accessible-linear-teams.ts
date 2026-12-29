@@ -1,7 +1,6 @@
 import { auth } from "@/server/auth";
 import { BadRequestError, ForbiddenError } from "@/server/errors/domain-errors";
-import { getValidLinearAccessToken } from "@/app/_domains/integration/_services/linear/token-access";
-import { getLinearClient } from "@/app/_domains/integration/_services/linear/linear-client";
+import { runWithLinearClient } from "@/app/_domains/integration/_services/linear/run-with-linear-client";
 import { prisma } from "@workspace/db";
 
 export async function listAccessibleLinearTeams(
@@ -37,10 +36,11 @@ export async function listAccessibleLinearTeams(
   // renders its connect prompt instead of an error.
   if (!installation) return [];
 
-  const client = getLinearClient(
-    await getValidLinearAccessToken(activeOrganization.id),
+  const teams = await runWithLinearClient(
+    activeOrganization.id,
+    (client) => client.teams({ first: 250 }),
+    db,
   );
-  const teams = await client.teams();
   return teams.nodes.map((t) => ({
     id: t.id,
     key: t.key,

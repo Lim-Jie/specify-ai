@@ -77,7 +77,7 @@ describe("GET /api/linear/install", () => {
 
     expect(response.status).toBe(307);
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=no_active_org`,
+      `${BASE_URL}/integrations?error=linear_no_active_org`,
     );
   });
 

@@ -18,6 +18,7 @@ const allTypes: LinearStateType[] = [
   "started",
   "completed",
   "canceled",
+  "duplicate",
 ];
 
 const fullTeam: LinearTeamState[] = [
@@ -148,6 +149,7 @@ describe("feedbackStatusFromLinearStateType", () => {
     { type: "started", status: "in_progress" },
     { type: "completed", status: "resolved" },
     { type: "canceled", status: "closed" },
+    { type: "duplicate", status: "closed" },
     { type: "a type Linear adds later", status: "new" },
   ];
 
@@ -169,6 +171,7 @@ describe("isLinearStateTypeMirroring", () => {
     started: ["in_progress"],
     completed: ["resolved"],
     canceled: ["rejected", "closed"],
+    duplicate: ["rejected", "closed"],
   };
   const rows = allTypes.flatMap((type) =>
     FeedbackStatusEnum.options.map((status) => ({

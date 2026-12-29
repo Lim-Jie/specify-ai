@@ -10,6 +10,9 @@ import { createTrelloCard } from "@/app/_domains/integration/_services/trello/cr
 import { refreshTrelloCardRecording } from "@/app/_domains/integration/_services/trello/refresh-trello-card-recording.inngest";
 import { handleLinearOAuthRevoked } from "@/app/_domains/integration/_services/linear/handle-linear-oauth-revoked.inngest";
 import { renewLinearTokens } from "@/app/_domains/integration/_services/linear/renew-linear-tokens.inngest";
+import { requestLinearIssueChecks } from "@/app/_domains/integration/_services/linear/request-linear-issue-checks.inngest";
+import { checkLinearIssues } from "@/app/_domains/integration/_services/linear/check-linear-issues.inngest";
+import { convergeLinearInstallation } from "@/app/_domains/integration/_services/linear/converge-linear-installation.inngest";
 import { notifySlackFeedbackCreated } from "@/app/_domains/integration/_services/slack/notify-slack-feedback-created.inngest";
 import { refreshJiraInstallationWebhooks } from "@/app/_domains/integration/_services/jira/refresh-jira-installation-webhooks.inngest";
 import { refreshJiraWebhooks } from "@/app/_domains/integration/_services/jira/refresh-jira-webhooks.inngest";
@@ -58,6 +61,9 @@ const handlers = serve({
     syncFeedbackStatusToLinear,
     handleLinearOAuthRevoked,
     renewLinearTokens,
+    requestLinearIssueChecks,
+    checkLinearIssues,
+    convergeLinearInstallation,
     createJiraIssue,
     syncJiraIssueStatus,
     syncFeedbackStatusToJira,

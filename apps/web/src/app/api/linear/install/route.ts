@@ -1,4 +1,5 @@
 import { auth } from "@/server/auth";
+import type { LinearConnectError } from "@/app/_domains/integration/_types/linear-connect-error";
 import { getLinearOAuthRedirectUri } from "@/app/_domains/integration/_services/linear/linear-client";
 import { LINEAR_OAUTH_STATE_COOKIE } from "@/app/_domains/integration/_helpers/linear/oauth-state-cookie";
 import {
@@ -12,7 +13,8 @@ const LINEAR_OAUTH_AUTHORIZE_URL = "https://linear.app/oauth/authorize";
 
 export async function GET(req: NextRequest) {
   const baseUrl = getAuthBaseUrl();
-  const integrationsUrl = `${baseUrl}/integrations`;
+  const refuse = (error: LinearConnectError) =>
+    NextResponse.redirect(`${baseUrl}/integrations?error=${error}`);
 
   const session = await auth.api.getSession({ headers: req.headers });
   if (!session) {
@@ -25,14 +27,12 @@ export async function GET(req: NextRequest) {
     headers: req.headers,
   });
   if (!activeOrganization) {
-    return NextResponse.redirect(`${integrationsUrl}?error=no_active_org`);
+    return refuse("linear_no_active_org");
   }
 
   const clientId = process.env.LINEAR_CLIENT_ID;
   if (!clientId) {
-    return NextResponse.redirect(
-      `${integrationsUrl}?error=linear_not_configured`,
-    );
+    return refuse("linear_not_configured");
   }
 
   const state = createOAuthState();

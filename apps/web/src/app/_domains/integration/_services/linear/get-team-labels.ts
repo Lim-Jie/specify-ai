@@ -12,11 +12,18 @@ const teamLabelCache = new Map<
 >();
 const CACHE_TTL_MS = 60_000;
 
-export async function getTeamLabels(
-  client: LinearClient,
-  teamId: string,
-): Promise<TeamLabel[]> {
-  const cached = teamLabelCache.get(teamId);
+export async function getTeamLabels({
+  client,
+  organizationId,
+  teamId,
+}: {
+  client: LinearClient;
+  /** Whose client it is: what one Organization read is never served to another. */
+  organizationId: string;
+  teamId: string;
+}): Promise<TeamLabel[]> {
+  const cacheKey = `${organizationId}:${teamId}`;
+  const cached = teamLabelCache.get(cacheKey);
   if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
     return cached.labels;
   }
@@ -27,7 +34,7 @@ export async function getTeamLabels(
     name: l.name,
     color: l.color,
   }));
-  teamLabelCache.set(teamId, { fetchedAt: Date.now(), labels: mapped });
+  teamLabelCache.set(cacheKey, { fetchedAt: Date.now(), labels: mapped });
   return mapped;
 }
 

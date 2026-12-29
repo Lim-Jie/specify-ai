@@ -2,7 +2,7 @@ import type { FeedbackStatus } from "@/app/_domains/feedback";
 import { toTrackerStatus, type TrackerStatus } from "../tracker-status";
 
 // Linear workflow state types are user-customizable in name but the type taxonomy
-// (triage|backlog|unstarted|started|completed|canceled) is fixed by Linear's API.
+// (triage|backlog|unstarted|started|completed|canceled|duplicate) is fixed by Linear's API.
 // Always map by type, never by name.
 export type LinearStateType =
   | "triage"
@@ -10,7 +10,8 @@ export type LinearStateType =
   | "unstarted"
   | "started"
   | "completed"
-  | "canceled";
+  | "canceled"
+  | "duplicate";
 
 export type LinearTeamState = { id: string; type: LinearStateType };
 
@@ -28,6 +29,7 @@ export function feedbackStatusFromLinearStateType(
     case "completed":
       return "resolved";
     case "canceled":
+    case "duplicate":
       return "closed";
     case "started":
       return "in_progress";
@@ -36,8 +38,8 @@ export function feedbackStatusFromLinearStateType(
   }
 }
 
-// A not-started state mirrors `new` and a decision to do the work, canceled
-// mirrors Rejected and Archived (ADR-0025).
+// A not-started state mirrors `new` and a decision to do the work, canceled and
+// duplicate mirror Rejected and Archived (ADR-0025).
 export function isLinearStateTypeMirroring(
   type: string,
   status: FeedbackStatus,

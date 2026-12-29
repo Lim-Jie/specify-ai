@@ -26,8 +26,10 @@ const CODE = "oauth_code";
 
 const callbackPrisma = {
   member: { findFirst: vi.fn() },
-  linearInstallation: { upsert: vi.fn() },
+  linearInstallation: { upsert: vi.fn(), findUnique: vi.fn() },
+  projectLinearLink: { updateMany: vi.fn() },
 };
+const sendDouble = vi.fn();
 
 const getSessionDouble = vi.fn();
 const getFullOrganizationDouble = vi.fn();
@@ -43,6 +45,7 @@ const linearOrganizationDouble =
   vi.fn<() => Promise<{ id: string; name: string; urlKey: string }>>();
 
 vi.mock("@workspace/db", () => ({ prisma: callbackPrisma }));
+vi.mock("@/server/inngest", () => ({ inngest: { send: sendDouble } }));
 
 vi.mock("@/server/auth", () => ({
   auth: {
@@ -105,7 +108,10 @@ beforeEach(() => {
   getSessionDouble.mockResolvedValue({ user: { id: USER_ID } });
   getFullOrganizationDouble.mockResolvedValue({ id: ORGANIZATION_ID });
   callbackPrisma.member.findFirst.mockResolvedValue({ id: MEMBER_ID });
-  callbackPrisma.linearInstallation.upsert.mockResolvedValue({});
+  callbackPrisma.linearInstallation.upsert.mockResolvedValue({
+    id: "installation_1",
+  });
+  sendDouble.mockResolvedValue(undefined);
   exchangeOAuthCodeDouble.mockResolvedValue({
     access_token: "access_token_value",
     refresh_token: "refresh_token_value",
@@ -173,7 +179,7 @@ describe("GET /api/linear/callback", () => {
 
     expect(response.status).toBe(307);
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=not_authenticated`,
+      `${BASE_URL}/integrations?error=linear_not_authenticated`,
     );
     expect(callbackPrisma.linearInstallation.upsert).not.toHaveBeenCalled();
   });
@@ -185,7 +191,7 @@ describe("GET /api/linear/callback", () => {
 
     expect(response.status).toBe(307);
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=no_active_org`,
+      `${BASE_URL}/integrations?error=linear_no_active_org`,
     );
     expect(callbackPrisma.member.findFirst).not.toHaveBeenCalled();
   });
@@ -197,7 +203,7 @@ describe("GET /api/linear/callback", () => {
 
     expect(response.status).toBe(307);
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=insufficient_role`,
+      `${BASE_URL}/integrations?error=linear_insufficient_role`,
     );
     expect(exchangeOAuthCodeDouble).not.toHaveBeenCalled();
     expect(callbackPrisma.linearInstallation.upsert).not.toHaveBeenCalled();
@@ -253,19 +259,54 @@ describe("GET /api/linear/callback", () => {
       linearOrgId: "linear_org_1",
       linearOrgName: "Acme",
       linearOrgUrlKey: "acme",
+      connectedWith: "oauth",
+      keyOwnerName: null,
       accessToken: "encrypted:access_token_value",
       refreshToken: "encrypted:refresh_token_value",
       tokenScope: "read,write",
       tokenExpiresAt: new Date("2026-01-01T01:00:00.000Z"),
       healthState: "connected",
+      issueChecksPausedUntil: null,
       installedById: MEMBER_ID,
     };
 
     expect(callbackPrisma.linearInstallation.upsert).toHaveBeenCalledWith({
       where: { organizationId: ORGANIZATION_ID },
       update: installationColumns,
-      create: { organizationId: ORGANIZATION_ID, ...installationColumns },
+      create: {
+        organizationId: ORGANIZATION_ID,
+        ...installationColumns,
+        issuesSeenUntil: new Date("2026-01-01T00:00:00.000Z"),
+      },
+      select: { id: true },
     });
+  });
+
+  it("refuses a workspace that another Organization has connected", async () => {
+    callbackPrisma.linearInstallation.upsert.mockRejectedValue(
+      new Error("Unique constraint failed"),
+    );
+    callbackPrisma.linearInstallation.findUnique.mockResolvedValue({
+      organizationId: "org_2",
+    });
+
+    const response = await GET(callbackRequest());
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(
+      `${BASE_URL}/integrations?error=linear_workspace_taken`,
+    );
+  });
+
+  it("asks for the statuses that waited for the connection to be sent", async () => {
+    await GET(callbackRequest());
+
+    expect(sendDouble).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        name: "linear/installation.connected",
+        data: { installationId: "installation_1" },
+      }),
+    );
   });
 
   it("exchanges the code against the registered redirect uri", async () => {

@@ -10,15 +10,28 @@ model LinearInstallation {
   linearOrgName   String
   linearOrgUrlKey String
 
+  // "oauth" | "api_key": a person authorized the app, or pasted their own API
+  // key, which is then `accessToken` and is never renewed or revoked from here.
+  connectedWith String  @default("oauth")
+  // Whose key it is: Linear shows this person as the author of each issue.
+  keyOwnerName  String?
+
   accessToken    String // ciphertext, AES-256-GCM via crypto.ts
   refreshToken   String? // ciphertext
   tokenScope     String
   tokenExpiresAt DateTime?
 
   // "connected" | "reconnect_required". reconnect_required: Linear refused to
-  // renew the token (access revoked, or the refresh token lapsed), so the
-  // Installation needs re-authorization. Mirrors JiraInstallation.healthState.
+  // renew the token (access revoked, or the refresh token lapsed) or no longer
+  // accepts the API key, so the Installation needs re-authorization. Mirrors
+  // JiraInstallation.healthState.
   healthState String @default("connected")
+
+  // Where the scheduled look at Linear's changes goes on from, on Linear's
+  // clock, for a connection its webhooks do not reach. Null before the first.
+  issuesSeenUntil        DateTime?
+  // Set when Linear limits or fails the look, which then waits until this time.
+  issueChecksPausedUntil DateTime?
 
   installedById String?
   installedBy   Member? @relation(fields: [installedById], references: [id], onDelete: SetNull)
@@ -49,7 +62,7 @@ model ProjectLinearLink {
   defaultPriority  Int      @default(0)
   defaultStateId   String
 
-  linkHealthIssue String? // null=healthy, "stale_default_state" | "stale_label" | "stale_team"
+  linkHealthIssue String? // null=healthy, "stale_default_state" | "stale_label" | "stale_team" | "missing_permission"
 
   feedbackIssueLinks FeedbackLinearIssueLink[]
 

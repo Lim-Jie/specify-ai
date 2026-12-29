@@ -15,7 +15,7 @@ export type LinearOrganizationSummary = {
  */
 export async function findLinearOrganization(accessToken: string) {
   try {
-    const organization = await getLinearClient(accessToken).organization;
+    const organization = await getLinearClient({ accessToken }).organization;
 
     return {
       id: organization.id,

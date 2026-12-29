@@ -1,4 +1,4 @@
-import { InvalidInputLinearError } from "@linear/sdk";
+import type { LinearClient } from "@linear/sdk";
 import { rethrowDomainErrorsAsNonRetriable } from "@/server/errors/non-retriable";
 import { prisma } from "@workspace/db";
 import {
@@ -8,113 +8,125 @@ import {
 import type { TrackerAdapter } from "../apply-observed-issue-state";
 import type { TrackerWriter } from "../converge-tracker";
 import { getFeedbackStateId } from "./get-feedback-state-id";
-import { getLinearClient } from "./linear-client";
+import { isLinearNotFoundError } from "./linear-errors";
 import { LinearRequestError } from "./linear-request-error";
-import { getValidLinearAccessToken } from "./token-access";
+import { runWithLinearClient } from "./run-with-linear-client";
+import { updateLinearLinkHealth } from "./update-linear-link-health";
 
 /** Linear behind Status convergence: a state type may mirror several Statuses (ADR-0025). */
 export function linearTrackerAdapter(
   db: typeof prisma = prisma,
 ): TrackerAdapter<"linear"> & TrackerWriter<"linear"> {
-  async function readAccess(id: string) {
-    const link = await db.feedbackLinearIssueLink.findUniqueOrThrow({
-      where: { id },
-      select: {
-        issueId: true,
-        projectLinearLink: {
-          select: {
-            id: true,
-            teamId: true,
-            defaultStateId: true,
-            linearInstallation: { select: { organizationId: true } },
+  async function readLink(id: string) {
+    const { issueId, projectLinearLink } =
+      await db.feedbackLinearIssueLink.findUniqueOrThrow({
+        where: { id },
+        select: {
+          issueId: true,
+          projectLinearLink: {
+            select: {
+              id: true,
+              teamId: true,
+              defaultStateId: true,
+              linearInstallation: { select: { organizationId: true } },
+            },
           },
         },
-      },
-    });
-    // A disconnected or refused Installation is a fact about the data, so the
-    // next attempt reads the same row; a Linear outage still retries.
-    const accessToken = await getValidLinearAccessToken(
-      link.projectLinearLink.linearInstallation.organizationId,
-    ).catch(rethrowDomainErrorsAsNonRetriable);
-    const client = getLinearClient(accessToken);
+      });
+    const { organizationId } = projectLinearLink.linearInstallation;
 
-    return { link, client };
+    return {
+      issueId,
+      organizationId,
+      projectLinearLink,
+      // A disconnected or refused Installation is a fact about the data, so the
+      // next attempt reads the same row; a Linear outage still retries.
+      run: <T>(request: (client: LinearClient) => Promise<T>) =>
+        runWithLinearClient(organizationId, request, db).catch(
+          async (error: unknown) => {
+            await updateLinearLinkHealth(
+              { projectLinearLinkId: projectLinearLink.id, error },
+              db,
+            );
+            return rethrowDomainErrorsAsNonRetriable(error);
+          },
+        ),
+    };
   }
 
   return {
     tracker: "linear",
     async readIssue({ id }) {
-      const { link, client } = await readAccess(id);
+      const { issueId, run } = await readLink(id);
 
-      try {
-        const issue = await client.issue(link.issueId);
-        // Deleting an issue in Linear moves it to the trash, where it stays readable.
-        if (issue.trashed) return "missing";
+      return run(async (client) => {
+        try {
+          const issue = await client.issue(issueId);
+          // Deleting an issue in Linear moves it to the trash, where it stays readable.
+          if (issue.trashed) return "missing";
 
-        const state = await issue.state;
-        if (!state) {
-          throw new LinearRequestError(
-            `Linear issue ${link.issueId} has no workflow state.`,
-          );
+          const state = await issue.state;
+          if (!state) {
+            throw new LinearRequestError(
+              `Linear issue ${issueId} has no workflow state.`,
+            );
+          }
+          return {
+            state: { issueStateId: state.id, issueStateType: state.type },
+          };
+        } catch (error) {
+          if (isLinearNotFoundError(error)) return "missing";
+          throw error;
         }
-        return {
-          state: { issueStateId: state.id, issueStateType: state.type },
-        };
-      } catch (error) {
-        if (isNotFoundError(error)) return "missing";
-        throw error;
-      }
+      });
     },
     async writeStatus({ id, issueState }, status) {
       if (isLinearStateTypeMirroring(issueState.issueStateType, status)) {
         return "nothing_to_write";
       }
 
-      const { link, client } = await readAccess(id);
-      const resolved = await getFeedbackStateId({
-        client,
-        link: link.projectLinearLink,
-        feedbackStatus: status,
-      });
-      if (!resolved) return "cannot_write";
-      // A team with no state of the Status's type falls back to one that may
-      // already be the Issue's.
-      if (resolved.stateId === issueState.issueStateId) {
-        return "nothing_to_write";
-      }
+      const { issueId, organizationId, projectLinearLink, run } =
+        await readLink(id);
 
-      try {
-        await client.updateIssue(link.issueId, { stateId: resolved.stateId });
-      } catch (error) {
-        if (isNotFoundError(error)) return "missing";
-        throw error;
-      }
-
-      if (resolved.fellBack) {
-        await db.projectLinearLink.update({
-          where: { id: link.projectLinearLink.id },
-          data: { linkHealthIssue: "stale_default_state" },
+      return run(async (client) => {
+        const resolved = await getFeedbackStateId({
+          client,
+          organizationId,
+          link: projectLinearLink,
+          feedbackStatus: status,
         });
-      }
+        if (!resolved) return "cannot_write";
+        // A team with no state of the Status's type falls back to one that may
+        // already be the Issue's.
+        if (resolved.stateId === issueState.issueStateId) {
+          return "nothing_to_write";
+        }
 
-      return {
-        state: {
-          issueStateId: resolved.stateId,
-          issueStateType: resolved.stateType,
-        },
-      };
+        try {
+          await client.updateIssue(issueId, { stateId: resolved.stateId });
+        } catch (error) {
+          if (isLinearNotFoundError(error)) return "missing";
+          throw error;
+        }
+
+        if (resolved.fellBack) {
+          await db.projectLinearLink.update({
+            where: { id: projectLinearLink.id },
+            data: { linkHealthIssue: "stale_default_state" },
+          });
+        }
+
+        return {
+          state: {
+            issueStateId: resolved.stateId,
+            issueStateType: resolved.stateType,
+          },
+        };
+      });
     },
     isMirroring: (state, status) =>
       isLinearStateTypeMirroring(state.issueStateType, status),
     getImpliedStatus: (state) =>
       feedbackStatusFromLinearStateType(state.issueStateType),
   };
-}
-
-// Linear answers a purged issue with an invalid input error, "Entity not found".
-function isNotFoundError(error: unknown) {
-  return (
-    error instanceof InvalidInputLinearError &&
-    /entity not found/i.test(error.message)
-  );
 }

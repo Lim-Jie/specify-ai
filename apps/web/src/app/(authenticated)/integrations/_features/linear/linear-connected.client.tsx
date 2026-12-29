@@ -1,86 +1,109 @@
 "use client";
 
-import { useTRPC } from "@/lib/trpc/trpc-client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@workspace/ui/components/alert-dialog";
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@workspace/ui/components/collapsible";
 import { ExternalLink } from "lucide-react";
-import { toast } from "sonner";
+import Link from "next/link";
+import type { GetLinearConnectOptionsOutput } from "../../_services/get-linear-connect-options";
 import type { GetLinearInstallationOutput } from "../../_services/get-linear-installation";
+import { LinearApiKeyForm } from "./linear-api-key-form.client";
+import { LINEAR_API_KEYS_URL } from "./linear-api-keys-url";
+import { LinearConnectMethods } from "./linear-connect-methods.client";
+import { LinearDisconnectButton } from "./linear-disconnect-button.client";
+
+type Installation = NonNullable<GetLinearInstallationOutput>;
 
 type LinearConnectedProps = {
-  installation: NonNullable<GetLinearInstallationOutput>;
+  installation: Installation;
+  /** Absent until known: only what helps to connect again waits for it. */
+  options: GetLinearConnectOptionsOutput | undefined;
 };
 
-export function LinearConnected({ installation }: LinearConnectedProps) {
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
-
-  const disconnectMutation = useMutation(
-    trpc.authenticated.integrations.linear.disconnect.mutationOptions({
-      onSuccess: async () => {
-        await queryClient.invalidateQueries({
-          queryKey:
-            trpc.authenticated.integrations.linear.getInstallation.queryKey(),
-        });
-        toast.success("Linear disconnected.");
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
-
+export function LinearConnected({
+  installation,
+  options,
+}: LinearConnectedProps) {
+  const { connectedWithApiKey, linkedProjects, lacksPermission } = installation;
   const needsReconnect = installation.healthState === "reconnect_required";
+  const canReplaceKey =
+    connectedWithApiKey && !!options?.canConnect && options.canStoreToken;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col">
         <span className="font-medium">{installation.linearOrgName}</span>
         <span className="text-sm text-muted-foreground">
-          Connected
-          {installation.installedByName
-            ? ` by ${installation.installedByName}`
-            : ""}{" "}
-          on{" "}
-          {new Date(installation.createdAt).toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })}
+          {describeConnection(installation)}
         </span>
       </div>
 
-      {needsReconnect ? (
-        <div className="flex flex-col gap-2 rounded-md border border-destructive/50 p-3">
-          <span className="text-sm font-medium text-destructive">
-            Reconnection required
-          </span>
-          <span className="text-sm text-muted-foreground">
-            Linear refused to renew the authorization, likely because access was
-            revoked or it went unused for 30 days. Reconnect to resume syncing.
-            Your linked projects are kept.
-          </span>
-          <Button size="sm" className="self-start" asChild>
-            <a href="/api/linear/install">Reconnect</a>
-          </Button>
-        </div>
-      ) : null}
+      {needsReconnect && (
+        <>
+          <Alert variant="destructive">
+            <AlertTitle>Reconnection required</AlertTitle>
+            <AlertDescription>
+              {connectedWithApiKey
+                ? "Linear no longer accepts the API key: it was deleted, or its owner lost access to the workspace. Paste a new one to resume. Your linked projects are kept, and statuses changed in the meantime are sent. Comments that arrived in the meantime are not: send each one with Create Linear issue."
+                : "Linear refused to renew the authorization, likely because access was revoked or it went unused for 30 days. Reconnect to resume syncing. Your linked projects are kept."}
+            </AlertDescription>
+          </Alert>
+          {options && (
+            <LinearConnectMethods options={options} submitLabel="Reconnect" />
+          )}
+        </>
+      )}
 
-      <div className="flex gap-2">
+      {!needsReconnect && lacksPermission && (
+        <Alert variant="destructive">
+          <AlertTitle>The API key lacks a permission</AlertTitle>
+          <AlertDescription>
+            Linear refused to create or update an issue with it. Replace it with
+            a key that has the permission Create and update issues.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {!needsReconnect && connectedWithApiKey && (
+        <p className="text-sm text-muted-foreground">
+          Issues appear in Linear under the name of {installation.keyOwnerName}.
+          Changes made there arrive here within about a minute.
+        </p>
+      )}
+
+      {!needsReconnect && (
+        <p className="text-sm text-muted-foreground">
+          {describeLinkedProjects(linkedProjects)}
+        </p>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        {!needsReconnect && (
+          <Button
+            variant={linkedProjects === 0 ? "default" : "outline"}
+            size="sm"
+            asChild
+          >
+            <Link href="/settings">
+              {linkedProjects === 0 ? "Link a team" : "Project settings"}
+            </Link>
+          </Button>
+        )}
         <Button variant="outline" size="sm" asChild>
           <a
-            href={`https://linear.app/${installation.linearOrgUrlKey}/settings/api/applications`}
+            href={
+              connectedWithApiKey
+                ? LINEAR_API_KEYS_URL
+                : `https://linear.app/${installation.linearOrgUrlKey}/settings/api/applications`
+            }
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -88,30 +111,51 @@ export function LinearConnected({ installation }: LinearConnectedProps) {
             <ExternalLink className="ml-1 size-3" />
           </a>
         </Button>
-
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="destructive" size="sm">
-              Disconnect
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Disconnect Linear?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This will remove the connection and unlink all teams from your
-                projects. Existing Linear issues will not be deleted.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={() => disconnectMutation.mutate()}>
-                Disconnect
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <LinearDisconnectButton connectedWithApiKey={connectedWithApiKey} />
       </div>
+
+      {!needsReconnect && canReplaceKey && (
+        <Collapsible
+          // Open when replacing the key is what the alert above asks for.
+          defaultOpen={lacksPermission}
+          className="flex flex-col gap-4"
+        >
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" size="sm" className="self-start">
+              Replace the API key
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <LinearApiKeyForm submitLabel="Replace key" />
+          </CollapsibleContent>
+        </Collapsible>
+      )}
     </div>
   );
+}
+
+function describeConnection({
+  installedByName,
+  createdAt,
+  connectedWithApiKey,
+}: Installation) {
+  const by = installedByName ? ` by ${installedByName}` : "";
+  const on = new Date(createdAt).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  const how = connectedWithApiKey
+    ? "with an API key"
+    : "through Linear's authorization";
+  return `Connected${by} on ${on}, ${how}.`;
+}
+
+function describeLinkedProjects(count: number) {
+  if (count === 0) {
+    return "Next, link a Linear team in the settings of a project. Its new comments then become issues.";
+  }
+  return count === 1
+    ? "1 project is linked to a Linear team."
+    : `${count} projects are linked to a Linear team.`;
 }

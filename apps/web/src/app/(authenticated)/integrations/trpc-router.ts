@@ -43,6 +43,9 @@ import { getGitHubAppStatus } from "./_services/get-github-app-status";
 import { getGitHubInstallation } from "./_services/get-github-installation";
 import { getJiraInstallation } from "./_services/get-jira-installation";
 import { getLinearInstallation } from "./_services/get-linear-installation";
+import { getLinearConnectOptions } from "./_services/get-linear-connect-options";
+import { addLinearApiKey } from "./_services/add-linear-api-key";
+import { AddLinearApiKeySchema } from "./_services/add-linear-api-key.schema";
 import { getSlackInstallation } from "./_services/get-slack-installation";
 import { getTrelloInstallation } from "./_services/get-trello-installation";
 import { listAccessibleJiraSites } from "./_services/list-accessible-jira-sites";
@@ -249,6 +252,22 @@ export const integrationsRouter = router({
         userId: ctx.session.user.id,
       }),
     ),
+    getConnectOptions: protectedProcedure.query(async ({ ctx }) =>
+      getLinearConnectOptions({
+        headers: await headers(),
+        userId: ctx.session.user.id,
+      }),
+    ),
+    // Waits for Linear to say which workspace the key opens, at most 10 seconds.
+    addApiKey: protectedProcedure
+      .input(AddLinearApiKeySchema)
+      .mutation(async ({ input, ctx }) =>
+        addLinearApiKey({
+          apiKey: input.apiKey,
+          headers: await headers(),
+          userId: ctx.session.user.id,
+        }),
+      ),
     disconnect: protectedProcedure.mutation(async ({ ctx }) =>
       disconnectLinear({
         headers: await headers(),
