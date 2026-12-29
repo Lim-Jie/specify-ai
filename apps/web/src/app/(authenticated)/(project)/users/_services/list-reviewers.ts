@@ -53,15 +53,20 @@ export async function listReviewers(
       by: ["conversationId"],
       where: { projectId },
       _sum: { apiEquivalentUsd: true },
+      _count: { _all: true, apiEquivalentUsd: true },
     }),
   ]);
 
   const activity = summarizeReviewerActivity(
     conversations,
     new Map(
-      usage.map(({ conversationId, _sum }) => [
+      usage.map(({ conversationId, _sum, _count }) => [
         conversationId,
-        _sum.apiEquivalentUsd ?? 0,
+        {
+          cost: _sum.apiEquivalentUsd ?? 0,
+          turns: _count._all,
+          unpricedTurns: _count._all - _count.apiEquivalentUsd,
+        },
       ]),
     ),
   );
@@ -82,7 +87,9 @@ export async function listReviewers(
       createdAt: r.createdAt,
       feedbackCount: r._count.feedback,
       conversationCount: talks?.conversationCount ?? 0,
-      cost: talks?.apiEquivalentUsd ?? 0,
+      cost: talks?.cost ?? 0,
+      turns: talks?.turns ?? 0,
+      unpricedTurns: talks?.unpricedTurns ?? 0,
       lastActiveAt: getLatestDate(lastFeedbackAt, lastTalkAt),
       openConversationAt: talks?.openConversationAt ?? null,
     };

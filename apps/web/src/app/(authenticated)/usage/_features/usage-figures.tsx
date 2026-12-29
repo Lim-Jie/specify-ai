@@ -1,5 +1,7 @@
 import { InfoTip } from "@/app/_components/info-tip.client";
 import {
+  describeUnpriced,
+  formatCost,
   formatTokens,
   formatUsd,
 } from "@/app/_domains/voice/_helpers/format-usage";
@@ -26,12 +28,14 @@ export function UsageFigures({ usage, limits }: UsageFiguresProps) {
           <>
             Estimated cost
             <InfoTip label="How the cost is estimated">
-              Each answer&apos;s cost at Claude API prices, in US dollars. On a
-              Claude subscription, it is what an API key would have cost.
+              Each answer&apos;s cost at the prices of its provider&apos;s API,
+              in US dollars. On a subscription, it is what an API key would have
+              cost.
             </InfoTip>
           </>
         }
-        value={formatUsd(usage.cost)}
+        value={formatCost(usage)}
+        detail={describeUnpriced(usage)}
         limit={
           month &&
           limits.limits.costUsd !== null && {
@@ -87,7 +91,7 @@ type Limit = {
 type FigureProps = {
   label: ReactNode;
   value: string;
-  detail?: string | false;
+  detail?: string | false | null;
   limit?: Limit | false | null;
 };
 

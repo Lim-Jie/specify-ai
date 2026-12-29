@@ -1,14 +1,12 @@
 "use client";
 
+import { ConnectionIcon } from "@/app/_domains/voice/assistant-setup/connection-icon";
 import { useTRPC } from "@/lib/trpc/trpc-client";
-import { isCloud } from "@/utils/environment/env";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
-import { ClaudeCodeIcon } from "@workspace/ui/components/icons/claude-code-icon";
-import { ClaudeIcon } from "@workspace/ui/components/icons/claude-icon";
 import {
   Item,
   ItemActions,
@@ -18,71 +16,61 @@ import {
   ItemTitle,
 } from "@workspace/ui/components/item";
 import { cn } from "@workspace/ui/lib/utils";
-import { AlertTriangle, KeyRound } from "lucide-react";
+import { AlertTriangle, KeyRound, Server } from "lucide-react";
 import Link from "next/link";
 import { CONSOLE_GRID } from "../_components/console-grid";
 import {
-  type ClaudeStatusLine,
-  describeClaudeStatus,
-} from "../_helpers/describe-claude-status";
-import { ClaudeStatusSkeleton } from "./console-skeleton";
-
-// The connection is set up in one place only.
-const CLAUDE_CONNECTION_PAGE = "/account/settings#claude-connection";
+  type AssistantStatusLine,
+  describeAssistantStatus,
+} from "../_helpers/describe-assistant-status";
+import { AssistantStatusSkeleton } from "./console-skeleton";
 
 const AMBER_ICON = "text-amber-700 dark:text-amber-300";
 
-const ICONS: Record<ClaudeStatusLine["icon"], React.ReactNode> = {
-  apiKey: <ClaudeIcon />,
-  subscription: <ClaudeCodeIcon />,
-  noKey: <KeyRound />,
-  warning: <AlertTriangle className={AMBER_ICON} />,
-};
-
-type ClaudeStatusProps = {
+type AssistantStatusProps = {
   organizationId: string;
 };
 
 /**
  * What the voice assistant runs on, in a card as wide as a Project's. It is
- * tinted only while Claude has to be connected, in Account settings.
+ * tinted only while something has to be connected, on the Integrations page.
  */
-export function ClaudeStatus({ organizationId }: ClaudeStatusProps) {
+export function AssistantStatus({ organizationId }: AssistantStatusProps) {
   const trpc = useTRPC();
-  const connectionQuery = useQuery(
-    trpc.authenticated.account.claudeConnection.get.queryOptions({
+  const setupQuery = useQuery(
+    trpc.authenticated.integrations.assistant.getSetup.queryOptions({
       organizationId,
     }),
   );
 
-  return matchQueryStatus(connectionQuery, {
-    Loading: <ClaudeStatusSkeleton />,
+  return matchQueryStatus(setupQuery, {
+    Loading: <AssistantStatusSkeleton />,
     Errored: (error) => (
-      <ClaudeStatusCard
+      <AssistantStatusCard
         icon="warning"
-        title="Failed to load the Claude connection"
+        title="Failed to load the voice assistant"
         description={getErrorMessage(error)}
         action="Manage"
+        anchor="ai"
         needsAction={false}
       />
     ),
-    Empty: <ClaudeStatusSkeleton />,
-    Success: ({ data: connection }) => (
-      <ClaudeStatusCard
-        {...describeClaudeStatus({ connection, isCloud: isCloud() })}
-      />
+    Empty: <AssistantStatusSkeleton />,
+    Success: ({ data: setup }) => (
+      <AssistantStatusCard {...describeAssistantStatus(setup)} />
     ),
   });
 }
 
-function ClaudeStatusCard({
+function AssistantStatusCard({
   icon,
   title,
   plan,
   description,
   action,
+  anchor,
   needsAction,
-}: ClaudeStatusLine) {
+}: AssistantStatusLine) {
   return (
     <div className={CONSOLE_GRID}>
       <Item
@@ -100,7 +88,7 @@ function ClaudeStatusCard({
             needsAction && ["border-amber-500/30 bg-card", AMBER_ICON],
           )}
         >
-          {ICONS[icon]}
+          <StatusIcon icon={icon} />
         </ItemMedia>
         {/* Too narrow for this text beside it, the button takes its own line. */}
         <ItemContent className="basis-36">
@@ -118,10 +106,19 @@ function ClaudeStatusCard({
             size="sm"
             variant={needsAction ? "default" : "outline"}
           >
-            <Link href={CLAUDE_CONNECTION_PAGE}>{action}</Link>
+            <Link href={`/integrations#${anchor}`}>{action}</Link>
           </Button>
         </ItemActions>
       </Item>
     </div>
   );
+}
+
+type StatusIconProps = Pick<AssistantStatusLine, "icon">;
+
+function StatusIcon({ icon }: StatusIconProps) {
+  if (icon === "warning") return <AlertTriangle className={AMBER_ICON} />;
+  if (icon === "server") return <Server />;
+  if (icon === "none") return <KeyRound />;
+  return <ConnectionIcon connection={icon} />;
 }

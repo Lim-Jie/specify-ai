@@ -2,6 +2,8 @@
 
 import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
 import type { BillingPeriod } from "@/app/_domains/voice/_helpers/billing-periods";
+import { ChatGptPlanNote } from "@/app/_domains/voice/assistant-setup/chatgpt-plan-note";
+import { useAssistantSetup } from "@/app/_domains/voice/assistant-setup/use-assistant-setup";
 import { BillingPeriodSelect } from "@/app/_domains/voice/usage/billing-period-select.client";
 import { useBillingPeriod } from "@/app/_domains/voice/usage/use-billing-period";
 import { useUsageSettings } from "@/app/_domains/voice/usage/use-usage-settings";
@@ -104,6 +106,11 @@ function UsageBody({
 }: UsageBodyProps) {
   const { periods, period, setPeriod } = useBillingPeriod(settings);
   const isCurrentMonth = isSamePeriod(period, periods[0]);
+  // The note adds to the figures, so the page neither waits for it nor fails with it.
+  const { setupQuery } = useAssistantSetup();
+  const inUse = setupQuery.data?.inUse;
+  const isOnChatGptPlan =
+    inUse?.kind === "subscription" && inUse.provider === "openai";
 
   return (
     <div className="flex flex-col gap-8">
@@ -141,6 +148,7 @@ function UsageBody({
           canUpdate={limits.canUpdate}
         />
       )}
+      {isCurrentMonth && isOnChatGptPlan && <ChatGptPlanNote />}
       <UsageOverview
         organizationId={organizationId}
         period={period}

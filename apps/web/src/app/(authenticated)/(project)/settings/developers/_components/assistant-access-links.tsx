@@ -1,31 +1,25 @@
+import Link from "next/link";
 import { GUIDE_LINK } from "./guide-text";
 
-/** Where Anthropic makes the API keys that Cloud and Self-hosted run on. */
-const API_KEYS_URL = "https://platform.claude.com/settings/keys";
 /** Anthropic's rules on running Claude Code and the Agent SDK on a subscription. */
 const SUBSCRIPTION_TERMS_URL =
   "https://code.claude.com/docs/en/legal-and-compliance";
 
-type ClaudeAccessLinkProps = {
+type AccessLinkProps = {
   children: React.ReactNode;
 };
 
-/** Names an Anthropic API key as what the voice assistant runs on. */
-export function ApiKeyLink({ children }: ClaudeAccessLinkProps) {
+/** Names what the voice assistant runs on, linked to where it is connected. */
+export function IntegrationsLink({ children }: AccessLinkProps) {
   return (
-    <a
-      href={API_KEYS_URL}
-      target="_blank"
-      rel="noreferrer"
-      className={GUIDE_LINK}
-    >
+    <Link href="/integrations#ai" className={GUIDE_LINK}>
       {children}
-    </a>
+    </Link>
   );
 }
 
 /** Names the Claude subscription, linked to the terms it runs under. */
-export function ClaudeSubscriptionLink({ children }: ClaudeAccessLinkProps) {
+export function ClaudeSubscriptionLink({ children }: AccessLinkProps) {
   return (
     <a
       href={SUBSCRIPTION_TERMS_URL}

@@ -1,6 +1,8 @@
 import { loginUrl, onboardingUrl } from "@/app/_constants/routes";
 import { ActiveProjectProvider } from "@/app/_domains/project/active-project/active-project-provider.client";
 import { hasCompletedOnboarding } from "@/app/_domains/user/_services/has-completed-onboarding";
+import { hasPendingAssistantSetup } from "@/app/_domains/voice/_services/has-pending-assistant-setup";
+import { ChatGptWelcome } from "@/app/_domains/voice/assistant-setup/chatgpt-welcome.client";
 import { auth } from "@/server/auth";
 import { isCloud } from "@/utils/environment/env";
 import type { LayoutParams } from "@/types/next";
@@ -14,6 +16,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { BreadcrumbProvider } from "../_components/dashboard/breadcrumb-provider.client";
 import { ThemeToggle } from "../_components/theme-toggle.client";
+import { AssistantSetupDialog } from "./_features/assistant-setup-dialog.client";
 import { FeedbackButton } from "./_features/feedback/feedback-button.client";
 import { HeaderPath } from "./_features/header/header-path.client";
 import { ProjectLiveUpdates } from "./_features/live-updates/project-live-updates.client";
@@ -39,10 +42,15 @@ export default async function AuthenticatedLayout({ children }: LayoutParams) {
     redirect(onboardingUrl);
   }
 
+  const needsAssistantSetup = await hasPendingAssistantSetup(session.user.id);
+
   return (
     <SidebarProvider>
       <ActiveProjectProvider>
         <ProjectLiveUpdates />
+        {needsAssistantSetup && <AssistantSetupDialog />}
+        {/* After the set-up, to lie over it. */}
+        <ChatGptWelcome />
         <BreadcrumbProvider>
           <AuthenticatedSidebar />
 

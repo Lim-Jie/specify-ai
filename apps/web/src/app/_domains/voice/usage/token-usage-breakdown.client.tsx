@@ -29,7 +29,7 @@ export function TokenUsageBreakdown({ usage }: TokenUsageBreakdownProps) {
         <dl className="flex min-w-56 flex-1 flex-col gap-3 text-sm">
           <UsageRow usage={usage} direction="input" />
           <UsageRow usage={usage} direction="output" />
-          <EstimatedCostRow cost={usage.cost} />
+          <EstimatedCostRow usage={usage} />
         </dl>
       </div>
 

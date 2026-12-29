@@ -8,11 +8,11 @@ import {
   GuideSteps,
   GuideTerms,
 } from "../_components/guide-text";
-import { ApiKeyLink } from "../_components/claude-access-links";
+import { IntegrationsLink } from "../_components/assistant-access-links";
 import { GuidePage } from "../_components/guide-page";
 import { CLONE_COMMAND } from "../_helpers/clone-command";
 import type { GuideProject } from "../_types/guide-project";
-import { AnthropicApiKeyStep } from "./anthropic-api-key-step";
+import { ConnectAssistantStep } from "./connect-assistant-step";
 import { DevelopmentGuide } from "./development-guide.client";
 import { EnvironmentTabs } from "./environment-tabs.client";
 import { OtherDashboardNotice } from "./other-dashboard-notice";
@@ -47,8 +47,9 @@ export function SelfHostedGuide({
       intro={
         <>
           Run Specify on your own server with Docker. The voice assistant runs
-          on each organization&apos;s <ApiKeyLink>Anthropic API key</ApiKeyLink>
-          , or on one server key for all of them.
+          on each organization&apos;s own{" "}
+          <IntegrationsLink>API keys</IntegrationsLink>, or on the server&apos;s
+          keys for all of them.
         </>
       }
     >
@@ -101,18 +102,21 @@ export function SelfHostedGuide({
             />
           </GuideStep>
           <GuideStep
-            title="Add Anthropic API keys"
+            title="Add API keys"
             sentence={
               <>
-                Each organization adds its own in Account settings. For
-                organizations without one, set a server key in <Code>.env</Code>{" "}
-                and run the start command again.
+                Each organization adds its own on the Integrations page, for any
+                AI provider and for speech to text. For organizations without
+                them, set the server&apos;s keys in <Code>.env</Code> and run
+                the start command again.
               </>
             }
           >
             <CodeSnippet
               language="Shell"
-              code={'ANTHROPIC_API_KEY="sk-ant-api03-..."'}
+              code={
+                'ANTHROPIC_API_KEY="sk-ant-api03-..."\nSONIOX_API_KEY="..."'
+              }
             />
           </GuideStep>
           <GuideStep
@@ -133,7 +137,7 @@ export function SelfHostedGuide({
             <DevelopmentGuide
               project={project}
               origin={origin}
-              claudeStep={<AnthropicApiKeyStep />}
+              assistantStep={<ConnectAssistantStep />}
             />
           }
           production={
@@ -141,7 +145,7 @@ export function SelfHostedGuide({
               project={project}
               origin={origin}
               voiceAddress={voiceAddress}
-              claudeStep={<AnthropicApiKeyStep />}
+              assistantStep={<ConnectAssistantStep />}
             />
           }
         />

@@ -99,7 +99,7 @@ describe("getProjectUsage", () => {
       cost: 3,
     });
     expect(days).toHaveLength(31);
-    expect(days.filter((day) => day.inputTokens > 0)).toEqual([
+    expect(days.filter((day) => day.inputTokens > 0)).toMatchObject([
       { day: "2026-12-19", cost: 2, inputTokens: 200, outputTokens: 20 },
       { day: "2026-12-20", cost: 1, inputTokens: 100, outputTokens: 10 },
     ]);

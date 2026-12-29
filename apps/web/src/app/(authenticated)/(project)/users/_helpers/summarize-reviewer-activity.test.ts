@@ -27,8 +27,8 @@ describe("summarizeReviewerActivity", () => {
         },
       ],
       new Map([
-        ["a", 0.5],
-        ["b", 0.25],
+        ["a", { cost: 0.5, turns: 2, unpricedTurns: 0 }],
+        ["b", { cost: 0.25, turns: 3, unpricedTurns: 1 }],
       ]),
     );
 
@@ -36,13 +36,17 @@ describe("summarizeReviewerActivity", () => {
       conversationCount: 2,
       lastActivityAt: day(20),
       openConversationAt: day(19),
-      apiEquivalentUsd: 0.75,
+      cost: 0.75,
+      turns: 5,
+      unpricedTurns: 1,
     });
     expect(activity.get("adam")).toEqual({
       conversationCount: 1,
       lastActivityAt: day(18),
       openConversationAt: null,
-      apiEquivalentUsd: 0,
+      cost: 0,
+      turns: 0,
+      unpricedTurns: 0,
     });
   });
 });

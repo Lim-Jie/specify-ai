@@ -99,8 +99,15 @@ describe("buildLocalAgentPrompt", () => {
       );
     });
 
-    it("never has the agent handle a Claude credential", () => {
-      expect(prompt).toContain("Never ask me for a token or a password.");
+    it("never has the agent handle a credential", () => {
+      expect(prompt).toContain(
+        "Never ask me for a token, a key or a password.",
+      );
+    });
+
+    it("points to the page where another AI provider and the speech key go", () => {
+      expect(prompt).toContain("/integrations");
+      expect(prompt).toContain("a speech-to-text key, which I add there");
     });
   });
 

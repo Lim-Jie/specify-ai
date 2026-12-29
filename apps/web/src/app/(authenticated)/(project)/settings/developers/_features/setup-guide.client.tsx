@@ -34,8 +34,8 @@ type SetupGuideProps = {
   usage: string;
   visitTitle: string;
   address: React.ReactNode;
-  /** How the voice assistant gets Claude, when the site's owner sets it. */
-  claudeStep?: React.ReactNode;
+  /** What the voice assistant runs on, when the site's owner connects it. */
+  assistantStep?: React.ReactNode;
   /** What to look up, folded away under the steps. */
   children: React.ReactNode;
 };
@@ -49,7 +49,7 @@ export function SetupGuide({
   usage,
   visitTitle,
   address,
-  claudeStep,
+  assistantStep,
   children,
 }: SetupGuideProps) {
   const url = new URL(getSpecifyUrl(siteUrl || LOCAL_SITE_URL));
@@ -69,7 +69,7 @@ export function SetupGuide({
             dashboardHost={dashboardHost}
           />
         </GuideStep>
-        {claudeStep}
+        {assistantStep}
         <GuideStep title="Install the npm package">
           <CodeSnippet language="Shell" code={SPECIFY_INSTALL_COMMAND} />
         </GuideStep>

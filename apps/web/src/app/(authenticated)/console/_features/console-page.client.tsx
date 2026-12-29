@@ -11,7 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CreateProjectDialog } from "@/app/(authenticated)/_features/sidebar/project/create-project-dialog.client";
 import { Button } from "@workspace/ui/components/button";
 import { Plus } from "lucide-react";
-import { ClaudeStatus } from "./claude-status.client";
+import { AssistantStatus } from "./assistant-status.client";
 import { ConsoleError } from "./console-error";
 import { ConsoleSkeleton, ProjectsSkeleton } from "./console-skeleton";
 import { NoProjects } from "./no-projects";
@@ -64,7 +64,7 @@ function Console({ organizationId, settings }: ConsoleProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <ClaudeStatus organizationId={organizationId} />
+      <AssistantStatus organizationId={organizationId} />
       {matchQueryStatus(projectsQuery, {
         Loading: <ProjectsSkeleton />,
         Errored: (error) => <ConsoleError error={error} />,

@@ -1,8 +1,8 @@
 "use client";
 
 import {
+  formatCost,
   formatTokens,
-  formatUsd,
 } from "@/app/_domains/voice/_helpers/format-usage";
 import type { DailyUsage } from "@/app/_domains/voice/_helpers/sum-usage-by-day";
 import { ChartContainer, ChartTooltip } from "@workspace/ui/components/chart";
@@ -65,7 +65,7 @@ function DayTooltip({ day }: DayTooltipProps) {
       <p className="text-muted-foreground">
         {format(parseISO(day.day), "EEEE, MMM d")}
       </p>
-      <p className="font-medium tabular-nums">{formatUsd(day.cost)}</p>
+      <p className="font-medium tabular-nums">{formatCost(day)}</p>
       <p className="text-muted-foreground tabular-nums">
         {formatTokens(day.inputTokens)} tokens in,{" "}
         {formatTokens(day.outputTokens)} out

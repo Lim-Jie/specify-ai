@@ -92,8 +92,8 @@ export function buildLocalAgentPrompt({
     "## 1. Check that Specify runs",
     `Fetch each of these. If the dashboard does not answer, stop and ask me to start Specify with \`pnpm dev:all\` in ${specifyFolder}. If a voice service does not answer, tell me what that means and go on: the rest of Specify works without it.`,
     buildServiceChecks(origin, voiceAddress),
-    "## 2. Check the Claude Code sign-in",
-    "The voice assistant runs on this computer's Claude Code sign-in. Run `claude auth status`. If I am not signed in, ask me to run `claude auth login`, which signs in through the browser. Never ask me for a token or a password.",
+    "## 2. Check what the voice assistant runs on",
+    `The voice assistant runs on this computer's Claude Code sign-in, unless I connected another AI provider on ${origin}/integrations. Run \`claude auth status\`. If I am not signed in, ask me to run \`claude auth login\`, which signs in through the browser, or to connect another provider on that page. To hear me, it also needs a speech-to-text key, which I add there. Never ask me for a token, a key or a password.`,
     "## 3. Ask me before you change anything",
     "Look at the site first. Then ask me both of these at once, and wait for my answers.",
     [

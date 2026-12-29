@@ -1,10 +1,10 @@
 "use client";
 
-import { ApiKeyLink } from "../_components/claude-access-links";
+import { IntegrationsLink } from "../_components/assistant-access-links";
 import { GuideSection } from "../_components/guide-text";
 import { GuidePage } from "../_components/guide-page";
 import type { GuideProject } from "../_types/guide-project";
-import { AnthropicApiKeyStep } from "./anthropic-api-key-step";
+import { ConnectAssistantStep } from "./connect-assistant-step";
 import { DevelopmentGuide } from "./development-guide.client";
 import { EnvironmentTabs } from "./environment-tabs.client";
 import { OtherDashboardNotice } from "./other-dashboard-notice";
@@ -30,7 +30,8 @@ export function CloudGuide({
       intro={
         <>
           Use the hosted dashboard. The voice assistant runs on your
-          organization&apos;s <ApiKeyLink>Anthropic API key</ApiKeyLink>.
+          organization&apos;s own <IntegrationsLink>API keys</IntegrationsLink>,
+          one for an AI provider and one for speech to text.
         </>
       }
     >
@@ -41,7 +42,7 @@ export function CloudGuide({
             <DevelopmentGuide
               project={project}
               origin={origin}
-              claudeStep={<AnthropicApiKeyStep />}
+              assistantStep={<ConnectAssistantStep />}
             />
           }
           production={
@@ -49,7 +50,7 @@ export function CloudGuide({
               project={project}
               origin={origin}
               voiceAddress={voiceAddress}
-              claudeStep={<AnthropicApiKeyStep />}
+              assistantStep={<ConnectAssistantStep />}
             />
           }
         />

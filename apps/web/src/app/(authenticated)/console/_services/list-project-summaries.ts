@@ -2,6 +2,8 @@ import { ForbiddenError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 import type { ListProjectSummariesInput } from "./list-project-summaries.schema";
 
+const NO_USAGE = { tokens: 0, cost: 0, turns: 0, unpricedTurns: 0 };
+
 /**
  * Every Project of an Organization, with its comments, its users, and what
  * the assistant used in a billing month.
@@ -54,11 +56,12 @@ export async function listProjectSummaries(
         cacheCreationTokens: true,
         apiEquivalentUsd: true,
       },
+      _count: { _all: true, apiEquivalentUsd: true },
     }),
   ]);
 
   const usageByProject = new Map(
-    usage.map(({ projectId, _sum }) => [
+    usage.map(({ projectId, _sum, _count }) => [
       projectId,
       {
         // Cached tokens count, as on the Usage page.
@@ -68,6 +71,8 @@ export async function listProjectSummaries(
           (_sum.cacheCreationTokens ?? 0) +
           (_sum.outputTokens ?? 0),
         cost: _sum.apiEquivalentUsd ?? 0,
+        turns: _count._all,
+        unpricedTurns: _count._all - _count.apiEquivalentUsd,
       },
     ]),
   );
@@ -78,8 +83,7 @@ export async function listProjectSummaries(
     siteUrl,
     feedbackCount: _count.feedback,
     reviewerCount: _count.reviewers,
-    tokens: usageByProject.get(id)?.tokens ?? 0,
-    cost: usageByProject.get(id)?.cost ?? 0,
+    ...(usageByProject.get(id) ?? NO_USAGE),
   }));
 }
 

@@ -129,13 +129,31 @@ describe("listReviewers", () => {
         conversations: [
           { id: "talk_1", reviewerId: "talker", lastActivityAt: talkedAt },
         ],
-        usage: [{ conversationId: "talk_1", _sum: { apiEquivalentUsd: 1.5 } }],
+        usage: [
+          {
+            conversationId: "talk_1",
+            _sum: { apiEquivalentUsd: 1.5 },
+            _count: { _all: 3, apiEquivalentUsd: 2 },
+          },
+        ],
       },
     );
 
     await expect(listReviewers(input, db)).resolves.toMatchObject([
-      { id: "talker", conversationCount: 1, cost: 1.5, lastActiveAt: talkedAt },
-      { id: "silent", conversationCount: 0, cost: 0, lastActiveAt: null },
+      {
+        id: "talker",
+        conversationCount: 1,
+        cost: 1.5,
+        unpricedTurns: 1,
+        lastActiveAt: talkedAt,
+      },
+      {
+        id: "silent",
+        conversationCount: 0,
+        cost: 0,
+        unpricedTurns: 0,
+        lastActiveAt: null,
+      },
     ]);
   });
 });

@@ -5,7 +5,7 @@ import { SiteUrlLink } from "@/app/_domains/project/_components/site-url-link";
 import { useActiveProject } from "@/app/_domains/project/active-project/active-project-provider.client";
 import {
   formatTokens,
-  formatUsd,
+  formatCost,
 } from "@/app/_domains/voice/_helpers/format-usage";
 import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -72,7 +72,7 @@ function ProjectCard({ project, onOpen }: ProjectCardProps) {
         <CardMetric label="Comments" value={project.feedbackCount} />
         <CardMetric label="Users" value={project.reviewerCount} />
         <CardMetric label="Tokens" value={formatTokens(project.tokens)} />
-        <CardMetric label="Cost" value={formatUsd(project.cost)} />
+        <CardMetric label="Cost" value={formatCost(project)} />
       </span>
     </div>
   );
