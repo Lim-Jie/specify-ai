@@ -5,6 +5,7 @@ import { holdsPrivateText, isMasked, MASKED } from "@workspace/widget-core";
 import { toHex } from "./colour.js";
 import { labelOf } from "./element-summary.js";
 import { isInline, readText, styleOf } from "./element-text.js";
+import { addedWith } from "./new-elements.js";
 import { PageError } from "./rpc-reply.js";
 import { buildTrialElements, isSafeValue } from "./trial-html.js";
 
@@ -19,10 +20,19 @@ export type Step = {
   after: string;
   /** A look as it was given, where `after` is what it comes to. */
   written?: string;
+  /** How something hidden was laid out, in case it is shown again. */
+  display?: string | null;
   apply: () => void;
   revert: () => void;
   /** Whether its old place is gone, so that it cannot go back there. */
   isAdrift?: () => boolean;
+  /** Set when it takes out what the assistant had added itself. */
+  cut?: {
+    /** Keeps the place, for what comes instead. */
+    mark: Comment;
+    /** What was done to it, and in it, which counts for nothing now. */
+    voids: ReadonlySet<Step>;
+  };
 };
 
 type Place = Extract<TrialEdit, { kind: "move" }>["place"];
@@ -31,6 +41,16 @@ type Place = Extract<TrialEdit, { kind: "move" }>["place"];
 export function backwards<T>(items: readonly T[]) {
   return [...items].reverse();
 }
+
+/** What makes a difference in the end, without what was taken out again. */
+export function standing(steps: readonly Step[]) {
+  const cuts = steps.flatMap(({ cut }) => cut ?? []);
+  if (cuts.length === 0) return steps;
+  return steps.filter(
+    (step) => !step.cut && !cuts.some(({ voids }) => voids.has(step)),
+  );
+}
+
 type Styled = HTMLElement | SVGElement;
 
 const MAX_WORDS_LENGTH = 40;
@@ -215,9 +235,15 @@ function textStep(element: Element, text: string): Step {
   };
 }
 
-function put(nodes: Node[], place: Place, target: Element) {
+/** Where something goes: at an element, or at the mark of one taken out. */
+type Target = Element | Comment;
+
+const isElement = (target: Target): target is Element => "prepend" in target;
+
+function put(nodes: Node[], place: Place, target: Target) {
   if (place === "before") target.before(...nodes);
   if (place === "after") target.after(...nodes);
+  if (!isElement(target)) return;
   if (place === "first_in") target.prepend(...nodes);
   if (place === "last_in") target.append(...nodes);
 }
@@ -357,9 +383,7 @@ export function standInStep(stand: Element, element: Element): Step {
   };
 }
 
-function addStep(html: string, place: Place, target: Element): Step[] {
-  requirePlace(place, target);
-  const elements = buildTrialElements(html, target.ownerDocument);
+function addSteps(elements: Element[], place: Place, target: Target): Step[] {
   const added =
     place === "after" || place === "first_in"
       ? // Each one goes to the same spot, so the last one ends up first.
@@ -367,7 +391,8 @@ function addStep(html: string, place: Place, target: Element): Step[] {
       : elements;
   return added.map((element) => ({
     element,
-    target,
+    // Of a mark, what it stands in says as much.
+    target: isElement(target) ? target : (target.parentElement ?? undefined),
     kind: "add",
     property: null,
     before: null,
@@ -386,41 +411,132 @@ function hideStep(element: Element): Step {
     before: "Shown",
     after: "Hidden",
     written: undefined,
+    display: step.before,
   };
 }
 
-function plan(
-  edit: Extract<TrialEdit, { kind: "text" | "move" | "add" }>,
-  find: (ref: string) => Element,
-) {
-  if (edit.kind === "text") return [textStep(find(edit.ref), edit.text)];
-  if (edit.kind === "add") {
-    return addStep(edit.html, edit.place, find(edit.target));
+/**
+ * Takes out what the assistant has added, or a part of that. An element of the
+ * site in it goes back to where it was before.
+ */
+function cutStep(element: Element, done: readonly Step[]): Step {
+  const mark = element.ownerDocument.createComment("");
+  const sentHome: Step[] = [];
+  for (const step of backwards(done)) {
+    if (step.kind !== "move" || !element.contains(step.element)) continue;
+    if (addedWith(step.element, done)) continue;
+    step.revert();
+    sentHome.push(step);
   }
-  return [moveStep(find(edit.ref), edit.place, find(edit.target))];
+  const inside = done.filter((step) => element.contains(step.element));
+  element.replaceWith(mark);
+  return {
+    element,
+    kind: "hide",
+    property: null,
+    before: "Shown",
+    after: "Hidden",
+    cut: { mark, voids: new Set([...sentHome, ...inside]) },
+    apply() {
+      sentHome.forEach((step) => step.revert());
+      element.replaceWith(mark);
+    },
+    revert() {
+      mark.replaceWith(element);
+      backwards(sentHome).forEach((step) => step.apply());
+    },
+  };
 }
 
-/** Does one edit to the page and answers the steps it took. */
+/**
+ * What the assistant has added goes when it is hidden: nobody is to be told of
+ * something that was only tried.
+ */
+function removeStep(element: Element, done: readonly Step[]) {
+  return addedWith(element, done) ? cutStep(element, done) : hideStep(element);
+}
+
+function replaceSteps(html: string, old: Element, done: readonly Step[]) {
+  requirePlace("after", old);
+  const elements = buildTrialElements(html, old.ownerDocument);
+  const out = removeStep(old, done);
+  const added = addSteps(elements, "after", out.cut?.mark ?? old);
+  added.forEach((step) => step.apply());
+  return [out, ...added];
+}
+
+function styleSteps(
+  element: Element,
+  styles: Extract<TrialEdit, { kind: "style" }>["styles"],
+) {
+  const steps: Step[] = [];
+  try {
+    for (const [property, value] of Object.entries(styles)) {
+      steps.push(styleStep(element, property, value));
+    }
+  } catch (error) {
+    backwards(steps).forEach((step) => step.revert());
+    throw error;
+  }
+  return steps;
+}
+
+/**
+ * Does one edit to the page and answers the steps it took. `done` is what was
+ * tried before it, which tells the assistant's own elements from the site's.
+ */
 export function applyEdit(
   edit: TrialEdit,
   find: (ref: string) => Element,
+  done: readonly Step[] = [],
 ): Step[] {
-  // A style shows its new value only once it is in.
-  if (edit.kind === "hide") return [hideStep(find(edit.ref))];
-  if (edit.kind === "style") {
-    const element = find(edit.ref);
-    const steps: Step[] = [];
-    try {
-      for (const [property, value] of Object.entries(edit.styles)) {
-        steps.push(styleStep(element, property, value));
-      }
-    } catch (error) {
-      backwards(steps).forEach((step) => step.revert());
-      throw error;
-    }
-    return steps;
+  const cutWith = (element: Element) =>
+    done.find((step) => step.cut && step.element.contains(element));
+
+  function look(ref: string) {
+    const element = find(ref);
+    if (!cutWith(element)) return element;
+    throw new PageError("refused", `${ref} was taken out before this edit.`);
   }
-  const steps = plan(edit, find);
-  steps.forEach((step) => step.apply());
-  return steps;
+
+  /** What was taken out still says where its successor goes. */
+  function lookBeside(ref: string, place: Place): Target {
+    const element = find(ref);
+    const gone = done.find((step) => step.cut && step.element === element);
+    const isBeside = place === "before" || place === "after";
+    return (isBeside ? gone?.cut?.mark : undefined) ?? look(ref);
+  }
+
+  switch (edit.kind) {
+    case "hide":
+      return [removeStep(look(edit.ref), done)];
+    case "replace":
+      return replaceSteps(edit.html, look(edit.ref), done);
+    case "style": {
+      const element = look(edit.ref);
+      if (edit.styles.display?.trim().toLowerCase() === "none") {
+        return [removeStep(element, done)];
+      }
+      // A style shows its new value only once it is in.
+      return styleSteps(element, edit.styles);
+    }
+    case "text": {
+      const step = textStep(look(edit.ref), edit.text);
+      step.apply();
+      return [step];
+    }
+    case "add": {
+      const target = lookBeside(edit.target, edit.place);
+      if (isElement(target)) requirePlace(edit.place, target);
+      const elements = buildTrialElements(edit.html, target.ownerDocument);
+      const steps = addSteps(elements, edit.place, target);
+      steps.forEach((step) => step.apply());
+      return steps;
+    }
+    case "move": {
+      const step = moveStep(look(edit.ref), edit.place, look(edit.target));
+      step.apply();
+      return [step];
+    }
+  }
 }

@@ -11,7 +11,7 @@ import type { TryOut } from "./try-out.js";
 afterEach(() => vi.restoreAllMocks());
 
 /** A page whose part further down is shown once it is scrolled to. */
-function setUp() {
+function setUp({ screenshot }: Partial<CommentSubject> = {}) {
   showPage('<main><h2 id="late">Shown on scroll</h2></main>');
   const steps: string[] = [];
   vi.spyOn(window, "scrollBy").mockImplementation(() => steps.push("scroll"));
@@ -26,13 +26,22 @@ function setUp() {
   const tryOut = {
     requireBase: () => steps.push("hold"),
     inspect() {
-      steps.push("picture");
+      steps.push("inspect");
       return { description: "", truncated: false };
     },
-    prepare: () => Promise.resolve(steps.push("picture")),
-    try: () => ({ subject: null, changes: [], added: [] }),
+    try() {
+      steps.push("try");
+      return { subject: null, changes: [], added: [] };
+    },
+    drawAhead: () => steps.push("draw"),
+    settle: () => undefined,
+    firstChanged: () => null,
+    hasChanges: () => true,
+    describe: () => ({ screenshot, suggestion: null, element: null }),
   } as unknown as TryOut;
-  const drafts = {} as ReturnType<typeof createDrafts<CommentSubject>>;
+  const drafts = {
+    open: () => ({ id: "d1" }),
+  } as unknown as ReturnType<typeof createDrafts<CommentSubject>>;
   return { steps, handlers: createPageHandlers({ spectator, drafts, tryOut }) };
 }
 
@@ -71,19 +80,45 @@ describe("what the assistant can press", () => {
   });
 });
 
-describe("the picture before a change", () => {
-  it("is taken with the element in view when the Developer looks closer", async () => {
+describe("a change that is about to be made", () => {
+  it("has its element in view when the Developer looks closer", async () => {
     const { steps, handlers } = setUp();
     await handlers.inspect({ ref: "e1" }, 5000);
-    expect(steps).toEqual(["hold", "scroll", "picture"]);
+    expect(steps).toEqual(["hold", "scroll", "inspect"]);
   });
 
-  it("is taken with the element in view when a change is tried", async () => {
+  it("has its element in view before it is tried, and is drawn after", async () => {
     const { steps, handlers } = setUp();
     await handlers.tryChanges(
       { edits: [{ kind: "text", ref: "e1", text: "Soon" }] },
       5000,
     );
-    expect(steps).toEqual(["hold", "scroll", "picture"]);
+    expect(steps).toEqual(["hold", "scroll", "try", "draw"]);
+  });
+});
+
+describe("a comment that is drafted", () => {
+  function draftWith(screenshot: Promise<Blob | null>) {
+    const { handlers } = setUp({ screenshot });
+    const said = { originalRequest: "", requestType: "frontend" } as const;
+    return handlers.draftComment(
+      { title: "Title", comment: "Comment", ...said },
+      20,
+    );
+  }
+
+  it("says whether it has a picture", async () => {
+    expect(await draftWith(Promise.resolve(new Blob()))).toMatchObject({
+      hasScreenshot: true,
+    });
+    expect(await draftWith(Promise.resolve(null))).toMatchObject({
+      hasScreenshot: false,
+    });
+  });
+
+  it("counts on a picture that takes long", async () => {
+    expect(await draftWith(new Promise(() => undefined))).toMatchObject({
+      hasScreenshot: true,
+    });
   });
 });

@@ -20,7 +20,7 @@ const TIMEOUTS_MS: Partial<Record<string, number>> = {
   "page.goTo": 20_000,
   "page.goToUser": 20_000,
   "page.inspect": 15_000,
-  // Takes a picture of the page before it changes it.
+  // Goes there before it changes anything.
   "page.tryChanges": 30_000,
   // Takes the screenshot.
   "comment.draft": 30_000,

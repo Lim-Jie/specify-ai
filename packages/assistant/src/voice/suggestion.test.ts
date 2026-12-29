@@ -9,13 +9,55 @@ import { createTrials } from "./trials.js";
 vi.mock("modern-screenshot", () => ({
   createContext: vi.fn(() => Promise.resolve({})),
   destroyContext: vi.fn(),
-  domToCanvas: vi.fn(() => Promise.resolve(document.createElement("canvas"))),
+  domToCanvas: vi.fn(),
 }));
 
-function setUp({ isPictureFocused = false } = {}) {
-  showPage('<main><h2 id="first">One</h2><h2 id="late">Two</h2></main>');
-  // What the capture asks of a browser and jsdom lacks.
+/** Where each element is, by its id. All else has no size. */
+const PLACES: Record<string, DOMRect> = {
+  card: DOMRect.fromRect({ x: 100, y: 100, width: 300, height: 400 }),
+  name: DOMRect.fromRect({ x: 120, y: 120, width: 200, height: 30 }),
+  price: DOMRect.fromRect({ x: 120, y: 200, width: 100, height: 30 }),
+  badge: DOMRect.fromRect({ x: 240, y: 200, width: 80, height: 30 }),
+};
+/** Red, green, blue and how opaque, of the one pixel two pictures differ in. */
+const UNLIKE = [9, 0, 0, 255];
+const ALIKE = [0, 0, 0, 255];
+
+type SetUp = { isPictureFocused?: boolean; difference?: number[] };
+
+function setUp({ isPictureFocused = false, difference = UNLIKE }: SetUp = {}) {
+  showPage(
+    '<article id="card"><h2 id="name">Tea</h2><b id="price">4</b></article>',
+  );
+  vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(
+    function (this: Element) {
+      return PLACES[this.id] ?? new DOMRect();
+    },
+  );
+  // What a browser has and jsdom lacks.
   Object.assign(document, { adoptedStyleSheets: [] });
+  Object.assign(Element.prototype, { getAnimations: () => [] });
+
+  const drawn = new Map<HTMLCanvasElement, unknown[][]>();
+  const getContext = function (this: HTMLCanvasElement) {
+    const calls = drawn.get(this) ?? [];
+    drawn.set(this, calls);
+    const note = (...call: unknown[]) => void calls.push(call.slice(-4));
+    return {
+      fillRect: note,
+      drawImage: (...call: unknown[]) => {
+        if (call.length === 9) note(...call);
+      },
+      getImageData: () => ({ data: difference }),
+    };
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+    getContext as unknown as HTMLCanvasElement["getContext"],
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((onBlob) =>
+    onBlob(new Blob(["picture"])),
+  );
+
   const container = document
     .createElement("div")
     .attachShadow({ mode: "open" });
@@ -24,125 +66,107 @@ function setUp({ isPictureFocused = false } = {}) {
     queueMicrotask(() => frame.dispatchEvent(new Event("load")));
     return append(frame);
   });
+
+  const words: (string | null)[] = [];
+  vi.mocked(domToCanvas).mockImplementation(() => {
+    words.push(pick("#card").textContent);
+    const canvas = document.createElement("canvas");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    return Promise.resolve(canvas);
+  });
+
   const trials = createTrials();
+  const suggestions = createSuggestions({
+    container,
+    trials,
+    isPictureFocused: () => isPictureFocused,
+  });
   return {
     trials,
-    suggestions: createSuggestions({
-      container,
-      trials,
-      isPictureFocused: () => isPictureFocused,
-    }),
+    words,
+    attempt: (edits: Parameters<typeof trials.try>[0]) =>
+      trials.try(edits, document, (ref) => pick(`#${ref}`)),
+    async picturesOf(subject: Element | null = null) {
+      const suggestion = suggestions.make(document, subject);
+      return {
+        before: await suggestion?.before,
+        after: await suggestion?.after,
+      };
+    },
+    readDrawn: () => [...drawn.values()].filter((calls) => calls.length > 0),
   };
 }
 
-const scrollTo = (top: number) => {
-  document.documentElement.scrollTop = top;
-};
+const RENAME = { kind: "text", ref: "name", text: "Green tea" } as const;
 
-beforeEach(() => scrollTo(0));
+beforeEach(() => vi.spyOn(console, "warn").mockReturnValue());
 afterEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
 
-describe("the picture of the page before a change", () => {
-  it("is taken again once another part was scrolled to", async () => {
-    const { suggestions } = setUp();
-    await suggestions.prepare(document);
-    await suggestions.prepare(document);
-    const taken = vi.mocked(domToCanvas).mock.calls.length;
-    scrollTo(600);
-    await suggestions.prepare(document);
-    expect(taken).toBe(1);
-    expect(domToCanvas).toHaveBeenCalledTimes(2);
+describe("the pictures before and after a change", () => {
+  it("are of the page without it and with it, which it keeps in between", async () => {
+    const { attempt, picturesOf, words } = setUp();
+    attempt([RENAME]);
+    const { before, after } = await picturesOf();
+    expect(words).toEqual(["Tea4", "Green tea4"]);
+    expect(before).toBeInstanceOf(Blob);
+    expect(after).toBeInstanceOf(Blob);
+    expect(pick("#card").textContent).toBe("Green tea4");
   });
 
-  it("stays the one before the first change while one is on show", async () => {
-    const { suggestions, trials } = setUp();
-    await suggestions.prepare(document);
-    trials.try([{ kind: "text", ref: "first", text: "Uno" }], document, () =>
-      pick("#first"),
-    );
-    scrollTo(600);
-    await suggestions.prepare(document);
-    expect(domToCanvas).toHaveBeenCalledTimes(1);
+  it("are drawn once, until something on them is different", async () => {
+    const { trials, attempt, picturesOf, words } = setUp();
+    attempt([{ kind: "style", ref: "price", styles: { color: "red" } }]);
+    const pictures = await picturesOf();
+    expect(await picturesOf(pick("#price"))).toEqual(pictures);
+    expect(words).toHaveLength(2);
+
+    trials.pick(pick("#price"), "color", "blue");
+    await picturesOf();
+    expect(words).toHaveLength(4);
   });
-});
-
-describe("the pictures before and after many changes in one card", () => {
-  const PLACES: Record<string, DOMRect> = {
-    card: DOMRect.fromRect({ x: 100, y: 100, width: 300, height: 400 }),
-    name: DOMRect.fromRect({ x: 120, y: 120, width: 200, height: 30 }),
-    price: DOMRect.fromRect({ x: 120, y: 200, width: 100, height: 30 }),
-    badge: DOMRect.fromRect({ x: 240, y: 200, width: 80, height: 30 }),
-  };
-
-  /** Follows what is drawn on each canvas, as jsdom draws nothing. */
-  function watchCanvases() {
-    const drawn = new Map<HTMLCanvasElement, unknown[][]>();
-    const getContext = function (this: HTMLCanvasElement) {
-      const calls = drawn.get(this) ?? [];
-      drawn.set(this, calls);
-      const note = (...call: unknown[]) => void calls.push(call.slice(-4));
-      return {
-        fillRect: note,
-        drawImage: (...call: unknown[]) => {
-          if (call.length === 9) note(...call);
-        },
-      };
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      getContext as unknown as HTMLCanvasElement["getContext"],
-    );
-    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(
-      (onBlob) => onBlob(new Blob(["picture"])),
-    );
-    return () => [...drawn.values()].filter((calls) => calls.length > 0);
-  }
 
   it("have the whole card clear and no line on it", async () => {
-    const { suggestions, trials } = setUp({ isPictureFocused: true });
-    document.body.innerHTML =
-      '<article id="card"><h2 id="name">Tea</h2><b id="price">4</b></article>';
-    Object.defineProperty(document.body, "scrollHeight", {
-      configurable: true,
-      value: window.innerHeight,
+    const { attempt, picturesOf, readDrawn } = setUp({
+      isPictureFocused: true,
     });
-    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(
-      function (this: Element) {
-        return PLACES[this.id] ?? new DOMRect();
-      },
-    );
-    vi.mocked(domToCanvas).mockImplementation(() => {
-      const canvas = document.createElement("canvas");
-      canvas.width = window.innerWidth;
-      return Promise.resolve(canvas);
-    });
-    const readDrawn = watchCanvases();
-
-    await suggestions.prepare(document);
-    trials.try(
-      [
-        { kind: "text", ref: "name", text: "Green tea" },
-        { kind: "style", ref: "price", styles: { color: "red" } },
-        {
-          kind: "add",
-          html: '<i id="badge">New</i>',
-          place: "after",
-          target: "price",
-        },
-      ],
-      document,
-      (ref) => pick(`#${ref}`),
-    );
-    const suggestion = suggestions.make(document, null);
-    await Promise.all([suggestion?.before, suggestion?.after]);
-
+    attempt([
+      RENAME,
+      { kind: "style", ref: "price", styles: { color: "red" } },
+      { kind: "add", html: "<i>New</i>", place: "after", target: "price" },
+    ]);
+    await picturesOf();
     const shade = [0, 0, window.innerWidth, window.innerHeight];
     const card = [100, 100, 300, 400];
     expect(readDrawn()).toEqual([
       [shade, card],
       [shade, card],
     ]);
+  });
+
+  it("are left out, both of them, when the change is on neither", async () => {
+    const { attempt, picturesOf } = setUp({ difference: ALIKE });
+    attempt([RENAME]);
+    expect(await picturesOf()).toEqual({ before: null, after: null });
+  });
+
+  it("are left out when nothing that changed has a size", async () => {
+    const { attempt, picturesOf } = setUp();
+    pick("#name").id = "";
+    pick("h2").id = "empty";
+    attempt([{ kind: "text", ref: "empty", text: "Green tea" }]);
+    expect(await picturesOf()).toEqual({ before: null, after: null });
+    expect(domToCanvas).not.toHaveBeenCalled();
+  });
+
+  it("are left out when one of them can't be drawn", async () => {
+    const { attempt, picturesOf } = setUp();
+    attempt([RENAME]);
+    vi.mocked(domToCanvas).mockRejectedValue(new Error("Out of memory."));
+    expect(await picturesOf()).toEqual({ before: null, after: null });
+    expect(pick("#card").textContent).toBe("Green tea4");
   });
 });

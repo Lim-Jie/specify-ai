@@ -90,6 +90,15 @@ export const TrialEditSchema = z.discriminatedUnion("kind", [
     target: RefSchema,
     html: z.string().min(1).max(MAX_ADDED_HTML_LENGTH),
   }),
+  /**
+   * Puts new HTML in the place of an element. One that was tried before is gone
+   * then, and one of the site is hidden.
+   */
+  z.object({
+    kind: z.literal("replace"),
+    ref: RefSchema,
+    html: z.string().min(1).max(MAX_ADDED_HTML_LENGTH),
+  }),
 ]);
 export type TrialEdit = z.infer<typeof TrialEditSchema>;
 

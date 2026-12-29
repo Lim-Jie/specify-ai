@@ -37,6 +37,9 @@ export function createChangeQuestion(
 ) {
   let current: Draft<CommentSubject> | null = null;
   let problem: string | null = null;
+  /** What was looked at for a picture last, and whether it goes without. */
+  let looked: CommentSubject | null = null;
+  let isBare = false;
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
   function send() {
@@ -78,11 +81,23 @@ export function createChangeQuestion(
     isCovered: actions.isCovered,
   });
 
+  function lookForPicture(subject: CommentSubject) {
+    if (looked === subject) return;
+    looked = subject;
+    isBare = false;
+    void subject.screenshot.then((picture) => {
+      if (picture || looked !== subject) return;
+      isBare = true;
+      if (current) show(current);
+    });
+  }
+
   function show(draft: Draft<CommentSubject>) {
     const title = TITLES[draft.status];
     const isOpen = draft.status === "open";
+    const hint = isBare ? "No picture could be made." : "See the whole change";
     row.render(draft, {
-      text: isOpen ? (problem ?? "See the whole change") : title,
+      text: isOpen ? (problem ?? hint) : title,
       isError: isOpen && problem !== null,
     });
     sheet.render(draft, { title, problem });
@@ -104,6 +119,7 @@ export function createChangeQuestion(
       if (current?.id !== draft.id) problem = null;
       current = draft;
       row.element.hidden = false;
+      lookForPicture(draft.subject);
       show(draft);
       if (draft.status !== "saved" && draft.status !== "discarded") return;
       if (draft.status === "discarded") sheet.setOpen(false);

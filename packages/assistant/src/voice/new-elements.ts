@@ -53,7 +53,8 @@ export function writeHtml(root: Element, movedFrom: Map<Element, string>) {
     stand.setAttribute(MOVED_FROM_ATTRIBUTE, selector);
     copies[index]?.replaceWith(stand);
   });
-  return copy.outerHTML.replaceAll(' style=""', "");
+  // Where something of it was taken out again, a mark is left.
+  return copy.outerHTML.replaceAll(' style=""', "").replaceAll("<!---->", "");
 }
 
 /** The selectors of the elements of the site that such HTML points at. */

@@ -60,11 +60,11 @@ function pinPointOn({ left, top, width, height }: DOMRect): Point {
 
 /**
  * Where the element sits on the screenshot. `band` is the part of the page on
- * that when it is not the window.
+ * that, or null for the window.
  */
 export function readSelection(
   element: Element | null,
-  band?: Band,
+  band: Band | null,
 ): ElementSelectionGeometry | null {
   const view = element?.ownerDocument.defaultView;
   if (!element || !view) return null;

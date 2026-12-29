@@ -52,7 +52,8 @@ export function InstallReference({ origin }: InstallReferenceProps) {
               The recording keeps the text of the page, but never the value of a
               field. Add this to an element whose text is private: the recording
               shows <Code>*</Code> in its place and the assistant never gets it.
-              The screenshot still shows it.
+              The screenshot still shows it, but the pictures the assistant
+              takes do not.
             </>
           ),
         },

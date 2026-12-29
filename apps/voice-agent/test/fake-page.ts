@@ -47,11 +47,13 @@ function toChanges(edit: TrialEdit): SuggestedChange[] {
   }
   const after = {
     text: () => (edit.kind === "text" ? edit.text : ""),
-    add: () => (edit.kind === "add" ? edit.html : ""),
+    add: () => ("html" in edit ? edit.html : ""),
+    replace: () => ("html" in edit ? edit.html : ""),
     move: () => `${"place" in edit ? edit.place : ""} ${ref}`,
     hide: () => "Hidden",
   }[edit.kind]();
-  return [{ ...change, kind: edit.kind, property: null, after }];
+  const kind = edit.kind === "replace" ? "add" : edit.kind;
+  return [{ ...change, kind, property: null, after }];
 }
 
 function describeUpClose(outline: string, ref: string) {
