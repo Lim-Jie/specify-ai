@@ -72,6 +72,6 @@ export const SpeechKeySchema = z.object({
   provider: SpeechProviderSchema,
   apiKey: z.string(),
   /** A Soniox key works only in the region of its project. */
-  region: z.enum(["us", "eu", "jp"]).nullable(),
+  region: z.enum(["us", "eu", "jp", "in"]).nullable(),
 });
 export type SpeechKey = z.infer<typeof SpeechKeySchema>;

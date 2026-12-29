@@ -29,7 +29,9 @@ export async function reportModels(config: Config): Promise<never> {
   }
 }
 
-async function listModels(config: Config): Promise<ReportModels> {
+async function listModels(
+  config: Config,
+): Promise<Pick<ReportModels, "subscription" | "server">> {
   const { anthropicApiKey, canUseLocalLogin, dataDir } = config;
   const [subscription, server] = await Promise.all([
     canUseLocalLogin

@@ -12,6 +12,8 @@ const tokens = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 
+const count = new Intl.NumberFormat("en-US");
+
 const SMALLEST_AMOUNT = 0.01;
 
 /** As in "$12.30". A cost under one cent is not shown as nothing. */
@@ -20,6 +22,32 @@ export function formatUsd(amount: number): string {
     return `< ${dollars.format(SMALLEST_AMOUNT)}`;
   }
   return dollars.format(amount);
+}
+
+/** What some answers cost, and how many of them have no known price. */
+export type UsageCost = {
+  cost: number;
+  turns: number;
+  unpricedTurns: number;
+};
+
+/**
+ * As in "$12.30", "$12.30+" while the price of some answers is not known, and
+ * "Unknown" while none is.
+ */
+export function formatCost({ cost, turns, unpricedTurns }: UsageCost): string {
+  if (unpricedTurns === 0) return formatUsd(cost);
+  return unpricedTurns === turns ? "Unknown" : `${formatUsd(cost)}+`;
+}
+
+/** What a cost leaves out, or null when it holds everything. */
+export function describeUnpriced({
+  unpricedTurns,
+}: Pick<UsageCost, "unpricedTurns">): string | null {
+  if (unpricedTurns === 0) return null;
+  return unpricedTurns === 1
+    ? "Leaves out 1 answer, whose cost is not known."
+    : `Leaves out ${count.format(unpricedTurns)} answers, whose cost is not known.`;
 }
 
 /** A price per million tokens, as in "$4" or "$0.20". */

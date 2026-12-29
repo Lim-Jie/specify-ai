@@ -43,14 +43,13 @@ function fakeDb({ stored = 1, turnsToday = 1, isKnown = true } = {}) {
       findUnique: vi.fn().mockResolvedValue(null),
     },
     usageSettings: { findUnique: vi.fn().mockResolvedValue(null) },
-    anthropicApiKey: { findUnique: vi.fn().mockResolvedValue(null) },
     organization: { findUnique: vi.fn().mockResolvedValue(null) },
     $transaction: (run: (tx: unknown) => unknown) => run(client),
   };
   return client;
 }
-const run = (client: ReturnType<typeof fakeDb>) =>
-  createVoiceUsage(turn, client as unknown as Db);
+const run = (client: ReturnType<typeof fakeDb>, usage = {}) =>
+  createVoiceUsage({ ...turn, ...usage }, client as unknown as Db);
 
 describe("createVoiceUsage", () => {
   it("counts a turn under the conversation's Project", async () => {
@@ -69,6 +68,17 @@ describe("createVoiceUsage", () => {
       skipDuplicates: true,
     });
     expect(db.voiceSettings.upsert).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a cost that is not known as such, and not as nothing", async () => {
+    const db = fakeDb();
+    await run(db, { model: "gpt-6.1", apiEquivalentUsd: null, plan: null });
+    expect(db.voiceUsage.createMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: [expect.objectContaining({ apiEquivalentUsd: null })],
+      }),
+    );
+    expect(db.voiceSettings.upsert).not.toHaveBeenCalled();
   });
 
   it("does not store the plan again for a turn sent twice", async () => {

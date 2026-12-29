@@ -6,8 +6,9 @@ import {
 } from "@workspace/voice-protocol";
 
 /**
- * Keeps what the voice agent's own sign-ins offer, for `getVoiceModels`. The
- * last list of a sign-in stands while Claude gives no new one.
+ * Keeps what the voice agent says of its own sign-ins, for `getAgentReport`. The
+ * last list of a sign-in stands while its provider gives no new one, and so does
+ * all that an older agent does not mention.
  */
 export async function updateAgentModels(
   report: ReportModels,
@@ -22,9 +23,13 @@ export async function updateAgentModels(
       select: { agentModels: true },
     });
     const known = ReportModelsSchema.safeParse(settings?.agentModels).data;
-    const agentModels = {
+    const agentModels: ReportModels = {
       subscription: report.subscription ?? known?.subscription ?? null,
       server: report.server ?? known?.server ?? null,
+      grok: report.grok ?? known?.grok ?? null,
+      // Null is an answer here: the agent has nothing to listen with.
+      speech: report.speech === undefined ? known?.speech : report.speech,
+      grokRefused: report.grokRefused ?? known?.grokRefused,
     };
     await tx.voiceSettings.upsert({
       where: { id: VOICE_SETTINGS_ID },

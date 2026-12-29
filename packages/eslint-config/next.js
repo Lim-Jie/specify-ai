@@ -38,6 +38,9 @@ const schemaPurityOptions = {
     // The Webhook event type catalogue (a Zod enum) and the webhook limits (bare
     // constants): neither module imports anything but `zod`.
     "/_domains/webhooks/_helpers/(webhook-event-type|webhook-limits)$",
+    // The provider lists and the shape of a model id of the voice contract: the
+    // package is Zod and constants, and imports nothing else.
+    "^@workspace/voice-protocol$",
     // The plan and status vocabulary of the subscription domain, read through
     // that domain's barrel, which is the only sanctioned cross-domain
     // specifier. The values are enums; the barrel's other exports are client

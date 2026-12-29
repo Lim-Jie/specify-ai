@@ -29,9 +29,30 @@ describe("sumUsageByDay", () => {
     });
 
     expect(days).toEqual([
-      { day: "2026-12-19", cost: 1, inputTokens: 10, outputTokens: 1 },
-      { day: "2026-12-20", cost: 5, inputTokens: 20, outputTokens: 2 },
-      { day: "2026-12-21", cost: 0, inputTokens: 0, outputTokens: 0 },
+      {
+        day: "2026-12-19",
+        cost: 1,
+        turns: 1,
+        unpricedTurns: 0,
+        inputTokens: 10,
+        outputTokens: 1,
+      },
+      {
+        day: "2026-12-20",
+        cost: 5,
+        turns: 2,
+        unpricedTurns: 0,
+        inputTokens: 20,
+        outputTokens: 2,
+      },
+      {
+        day: "2026-12-21",
+        cost: 0,
+        turns: 0,
+        unpricedTurns: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+      },
     ]);
   });
 

@@ -75,6 +75,20 @@ describe("summarizeTokenUsage", () => {
     expect(usage.inputCost + usage.outputCost).toBeCloseTo(6);
   });
 
+  it("counts the turns that a cost leaves out", () => {
+    const usage = summarizeTokenUsage([
+      opus,
+      { ...opus, model: "gpt-6.1", turns: 1, apiEquivalentUsd: null },
+      { ...opus, model: "gpt-6.1", turns: 5, unpricedTurns: 2 },
+    ]);
+
+    expect(usage).toMatchObject({ turns: 7, unpricedTurns: 3 });
+    expect(usage.models).toMatchObject([
+      { model: "claude-opus-5-5", unpricedTurns: 0 },
+      { model: "gpt-6.1", turns: 6, unpricedTurns: 3 },
+    ]);
+  });
+
   it("is all zeros without usage", () => {
     expect(summarizeTokenUsage([])).toMatchObject({
       cost: 0,

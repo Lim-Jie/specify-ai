@@ -17,14 +17,21 @@ model Organization {
   narratedRecordingUsages       NarratedRecordingUsage[]
   narratedRecordingLimitNotices NarratedRecordingLimitNotice[]
 
-  projects        Project[]
-  agentTokens     AgentToken[]
-  usageSettings   UsageSettings?
-  anthropicApiKey AnthropicApiKey?
+  projects      Project[]
+  agentTokens   AgentToken[]
+  usageSettings UsageSettings?
 
+  aiConnections         AiConnection[]
+  chatGptSignIn         ChatGptSignIn?
+  chatGptSignInAttempts ChatGptSignInAttempt[]
+  speechKey             SpeechKey?
+
+  // What the voice assistant runs on, as in `api_key:openai`. Null while nobody
+  // chose: a Claude API key first, then the subscription below.
+  aiConnectionInUse           String?
   // When an owner or admin stopped the voice assistant from running on the
   // Claude subscription of the computer Specify runs on. Null: a local
-  // instance uses it while the Organization has no API key.
+  // instance uses it while the Organization has nothing else.
   claudeSubscriptionRemovedAt DateTime?
 
   gitHubInstallations GitHubInstallation[]

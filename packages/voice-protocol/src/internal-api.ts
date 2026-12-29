@@ -2,8 +2,8 @@ import { z } from "zod";
 
 import {
   AiSignInSchema,
+  SPEECH_PROVIDERS,
   SpeechKeySchema,
-  SpeechProviderSchema,
 } from "./ai-connection.js";
 import { isClaudeModel, OfferedModelSchema } from "./models.js";
 import { RequestTypeSchema } from "./request-type.js";
@@ -176,6 +176,11 @@ export const ReportModelsSchema = z.object({
   /** The Grok sign-in of the agent's machine. */
   grok: ReportedModelsSchema.optional(),
   /** What the agent listens with on a key of its own, null without one. */
-  speech: SpeechProviderSchema.nullable().optional(),
+  speech: z
+    .enum([...SPEECH_PROVIDERS, "local"])
+    .nullable()
+    .optional(),
+  /** Whether the `grok` program of that machine failed the agent's own check. */
+  grokRefused: z.boolean().optional(),
 });
 export type ReportModels = z.infer<typeof ReportModelsSchema>;

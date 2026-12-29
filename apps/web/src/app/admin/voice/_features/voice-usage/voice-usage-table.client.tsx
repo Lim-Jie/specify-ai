@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
+import { formatCost } from "@/app/_domains/voice/_helpers/format-usage";
 import type { VoiceUsageTotals } from "../../_helpers/sum-voice-usage";
 import type { GetVoiceUsageOverviewOutput } from "../../_services/get-voice-usage-overview";
 import { NumberCell } from "./number-cell";
@@ -60,10 +61,6 @@ const tokens = new Intl.NumberFormat("en-US", {
   notation: "compact",
   maximumFractionDigits: 1,
 });
-const dollars = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
 
 type UsageCellsProps = {
   totals: VoiceUsageTotals;
@@ -76,7 +73,7 @@ function UsageCells({ totals }: UsageCellsProps) {
       <NumberCell>{count.format(totals.turns)}</NumberCell>
       <NumberCell>{tokens.format(totals.inputTokens)}</NumberCell>
       <NumberCell>{tokens.format(totals.outputTokens)}</NumberCell>
-      <NumberCell>{dollars.format(totals.apiEquivalentUsd)}</NumberCell>
+      <NumberCell>{formatCost(totals)}</NumberCell>
     </>
   );
 }

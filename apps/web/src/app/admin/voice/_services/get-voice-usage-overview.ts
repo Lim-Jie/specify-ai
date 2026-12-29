@@ -18,7 +18,7 @@ export async function getVoiceUsageOverview(
     db.voiceUsage.groupBy({
       by: ["projectId"],
       where: { createdAt },
-      _count: { _all: true },
+      _count: { _all: true, apiEquivalentUsd: true },
       _sum: {
         inputTokens: true,
         outputTokens: true,
@@ -67,7 +67,8 @@ export async function getVoiceUsageOverview(
         (_sum.cacheReadTokens ?? 0) +
         (_sum.cacheCreationTokens ?? 0),
       outputTokens: _sum.outputTokens ?? 0,
-      apiEquivalentUsd: _sum.apiEquivalentUsd ?? 0,
+      cost: _sum.apiEquivalentUsd ?? 0,
+      unpricedTurns: _count._all - _count.apiEquivalentUsd,
     }))
     .sort((a, b) => b.turns - a.turns);
 

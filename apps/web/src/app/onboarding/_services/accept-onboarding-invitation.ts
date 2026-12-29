@@ -41,9 +41,10 @@ export async function acceptOnboardingInvitation(
     throw new BadRequestError("This invitation is no longer valid.");
   }
 
-  await deps.completeOnboarding({ userId });
+  const { organizationId } = accepted.invitation;
+  await deps.completeOnboarding({ userId, organizationId });
 
-  return { organizationId: accepted.invitation.organizationId };
+  return { organizationId };
 }
 
 export type AcceptOnboardingInvitationOutput = Awaited<

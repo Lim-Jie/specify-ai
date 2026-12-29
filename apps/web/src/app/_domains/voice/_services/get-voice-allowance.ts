@@ -9,7 +9,7 @@ import {
   VOICE_SETTINGS_DEFAULTS,
   VOICE_SETTINGS_ID,
 } from "../_helpers/voice-settings-defaults";
-import { getClaudeSignIn } from "./get-claude-sign-in";
+import { getAiConnectionInUse } from "./get-ai-connection-in-use";
 import { getUsageLimitStatus } from "./get-usage-limit-status";
 
 /**
@@ -20,22 +20,18 @@ export async function getVoiceAllowance(
   { organizationId }: { organizationId: string },
   db: Pick<
     typeof prisma,
-    | "voiceSettings"
-    | "voiceUsage"
-    | "usageSettings"
-    | "anthropicApiKey"
-    | "organization"
+    "voiceSettings" | "voiceUsage" | "usageSettings" | "organization"
   > = prisma,
 ): Promise<VoiceAllowance> {
   const now = new Date();
-  const [settings, turnsToday, usageLimit, signIn] = await Promise.all([
+  const [settings, turnsToday, usageLimit, connection] = await Promise.all([
     db.voiceSettings.findUnique({
       where: { id: VOICE_SETTINGS_ID },
       select: { dailyTurnLimit: true, planUsage: true },
     }),
     db.voiceUsage.count({ where: { createdAt: { gte: startOfUtcDay(now) } } }),
     getUsageLimitStatus({ organizationId }, db),
-    getClaudeSignIn({ organizationId }, db),
+    getAiConnectionInUse({ organizationId }, db),
   ]);
 
   return decideVoiceAllowance({
@@ -43,10 +39,12 @@ export async function getVoiceAllowance(
       ? settings.dailyTurnLimit
       : VOICE_SETTINGS_DEFAULTS.dailyTurnLimit,
     turnsToday,
-    // The plan's limit holds back only who runs on the plan: an Organization
-    // with a key of its own answers even while the subscription is full.
+    // Claude's plan holds back only who runs on it: an Organization with a key
+    // or another plan answers even while that one is full.
     planUsage:
-      signIn === "subscription" ? readPlanUsage(settings?.planUsage) : null,
+      connection?.kind === "subscription" && connection.provider === "anthropic"
+        ? readPlanUsage(settings?.planUsage)
+        : null,
     usageLimit,
     now,
   });

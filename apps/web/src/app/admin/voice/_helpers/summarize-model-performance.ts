@@ -6,10 +6,11 @@ type Turn = {
   role: string;
   firstTextMs: number | null;
   durationMs: number;
-  apiEquivalentUsd: number;
+  /** Null when the price of the model is not known. */
+  apiEquivalentUsd: number | null;
 };
 
-/** Times are null while nothing was measured. */
+/** Null while nothing was measured, or no price is known. */
 export type ModelPerformance = {
   model: string;
   answers: number;
@@ -49,7 +50,8 @@ export function summarizeModelPerformance(
     const firstTexts = answers.flatMap(({ firstTextMs }) =>
       firstTextMs === null ? [] : [firstTextMs],
     );
-    const usd = own.reduce((sum, turn) => sum + turn.apiEquivalentUsd, 0);
+    const prices = own.flatMap(({ apiEquivalentUsd: usd }) => usd ?? []);
+    const usd = prices.reduce((sum, price) => sum + price, 0);
     return {
       model,
       answers: answers.length,
@@ -64,7 +66,7 @@ export function summarizeModelPerformance(
         liveEdits.map(({ durationMs }) => durationMs),
         0.5,
       ),
-      usdPerTurn: own.length > 0 ? usd / own.length : null,
+      usdPerTurn: prices.length > 0 ? usd / prices.length : null,
     };
   });
 }

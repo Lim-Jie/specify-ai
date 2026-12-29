@@ -23,8 +23,6 @@ export async function listPastConversations(
       projectId,
       reviewerId,
       messages: { some: { role: "user" } },
-      // Without it the assistant would know nothing of what the User reads.
-      claudeSessionId: { not: null },
       lastActivityAt: { gt: new Date(now - REMEMBERED_FOR_MS) },
       OR: [
         { status: "ended" },

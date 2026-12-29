@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatTokenPrice, formatTokens, formatUsd } from "./format-usage";
+import {
+  describeUnpriced,
+  formatCost,
+  formatTokenPrice,
+  formatTokens,
+  formatUsd,
+} from "./format-usage";
 
 describe("formatUsd", () => {
   it("writes two decimals and thousands", () => {
@@ -9,6 +15,27 @@ describe("formatUsd", () => {
 
   it("does not round a tiny cost to nothing", () => {
     expect(formatUsd(0.004)).toBe("< $0.01");
+  });
+});
+
+describe("formatCost", () => {
+  it.each([
+    [{ cost: 2, turns: 3, unpricedTurns: 0 }, "$2.00"],
+    [{ cost: 2, turns: 3, unpricedTurns: 1 }, "$2.00+"],
+    [{ cost: 0, turns: 3, unpricedTurns: 3 }, "Unknown"],
+    [{ cost: 0, turns: 0, unpricedTurns: 0 }, "$0.00"],
+  ])("writes %j as %s", (usage, expected) => {
+    expect(formatCost(usage)).toBe(expected);
+  });
+});
+
+describe("describeUnpriced", () => {
+  it("says how much a cost leaves out, and nothing for a full one", () => {
+    expect(describeUnpriced({ unpricedTurns: 0 })).toBeNull();
+    expect(describeUnpriced({ unpricedTurns: 1 })).toContain("1 answer,");
+    expect(describeUnpriced({ unpricedTurns: 1200 })).toContain(
+      "1,200 answers,",
+    );
   });
 });
 
