@@ -59,7 +59,7 @@ export function JiraNotConnected({ options }: JiraNotConnectedProps) {
       {acceptsOAuth && acceptsApiToken && (
         <Collapsible className="flex flex-col gap-4">
           <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="sm" className="self-start">
+            <Button variant="outline" size="sm" className="self-start">
               Use an API token instead
             </Button>
           </CollapsibleTrigger>

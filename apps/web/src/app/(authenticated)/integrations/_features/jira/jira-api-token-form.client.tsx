@@ -167,5 +167,9 @@ export function JiraApiTokenForm({
 type ScopeProps = { children: string };
 
 function Scope({ children }: ScopeProps) {
-  return <code className="font-mono text-xs text-foreground">{children}</code>;
+  return (
+    <code className="font-mono text-xs whitespace-nowrap text-foreground">
+      {children}
+    </code>
+  );
 }

@@ -151,7 +151,7 @@ export function JiraConnected({ installation, options }: JiraConnectedProps) {
       {usesApiToken && !needsReconnect && options.canConnect && (
         <Collapsible className="flex flex-col gap-4">
           <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="sm" className="self-start">
+            <Button variant="outline" size="sm" className="self-start">
               Replace the API token
             </Button>
           </CollapsibleTrigger>
