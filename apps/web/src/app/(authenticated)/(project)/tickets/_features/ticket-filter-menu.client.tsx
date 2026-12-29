@@ -1,22 +1,20 @@
 "use client";
 
-import { Button } from "@workspace/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
-import { cn } from "@workspace/ui/lib/utils";
-import { ChevronDown } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { getColumnSelectionState } from "../../inbox/_helpers/column-selection-state";
 import {
-  listChosenLabels,
   type TicketFilterOption,
   toggleFilterOption,
 } from "../_helpers/ticket-filter-options";
+import { TicketFilterButton } from "./ticket-filter-button.client";
 
 /** `label` names an option on the button, `content` shows it in the menu. */
 export type TicketFilterMenuOption<T extends string> = TicketFilterOption<T> & {
@@ -32,6 +30,8 @@ type TicketFilterMenuProps<T extends string> = {
   /** Empty for all of them. */
   values: T[];
   onChange: (values: T[]) => void;
+  /** Said in the menu when there is nothing to choose. */
+  emptyMessage?: string;
 };
 
 /** A filter that takes several values, and says which on its button. */
@@ -40,34 +40,19 @@ export function TicketFilterMenu<T extends string>({
   options,
   values,
   onChange,
+  emptyMessage,
 }: TicketFilterMenuProps<T>) {
-  const [firstLabel, ...otherLabels] = listChosenLabels(options, values);
   const chosen = new Set<string>(values);
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className={cn(
-            "max-w-64",
-            values.length > 0 && "border-foreground/30 bg-accent",
-          )}
-        >
-          <span className="truncate">
-            {label}
-            {firstLabel !== undefined && `: ${firstLabel}`}
-          </span>
-          {otherLabels.length > 0 && (
-            <span className="text-muted-foreground tabular-nums">
-              +{otherLabels.length}
-            </span>
-          )}
-          <ChevronDown className="opacity-60" />
-        </Button>
+        <TicketFilterButton label={label} options={options} values={values} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-w-72">
+        {options.length === 0 && (
+          <DropdownMenuItem disabled>{emptyMessage}</DropdownMenuItem>
+        )}
         {options.map((option) => (
           <Fragment key={option.values.join()}>
             {option.isAfterSeparator && <DropdownMenuSeparator />}

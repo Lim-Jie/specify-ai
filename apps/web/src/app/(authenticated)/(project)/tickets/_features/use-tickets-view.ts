@@ -19,6 +19,7 @@ const viewParsers = {
   status: parseAsArrayOf(
     parseAsStringLiteral(FeedbackStatusEnum.options),
   ).withDefault([]),
+  reporter: parseAsArrayOf(parseAsString).withDefault([]),
   type: parseAsArrayOf(parseAsStringLiteral(TICKET_TYPES)).withDefault([]),
   assignee: parseAsArrayOf(parseAsString).withDefault([]),
   sort: parseAsStringLiteral(TICKET_SORTS).withDefault("created"),
@@ -42,12 +43,14 @@ export function useTicketsView() {
     isFiltered:
       view.q.trim() !== "" ||
       view.status.length > 0 ||
+      view.reporter.length > 0 ||
       view.type.length > 0 ||
       view.assignee.length > 0,
     clearFilters: () =>
       void setView({
         q: null,
         status: null,
+        reporter: null,
         type: null,
         assignee: null,
         page: null,

@@ -13,6 +13,7 @@ const input: ListTicketsInput & { userId: string } = {
   page: 1,
   search: "",
   statuses: [],
+  reporters: [],
   types: [],
   assignees: [],
   sort: "created",
@@ -154,6 +155,22 @@ describe("listTickets", () => {
         { assigneeId: null },
       ],
     });
+  });
+
+  it("filters by reporter inside this project alone, beside the others", async () => {
+    // `readFilters` holds the Project to its own id, so the id of a Reviewer of
+    // another one, or of nobody, finds nothing.
+    const filters = await readFilters({
+      reporters: ["reviewer_1", "made-up"],
+      assignees: ["member_1"],
+    });
+    expect(filters).toContainEqual({
+      reviewerId: { in: ["reviewer_1", "made-up"] },
+    });
+    expect(filters).toContainEqual({
+      OR: [{ assigneeId: { in: ["member_1"] } }],
+    });
+    expect(JSON.stringify(await readFilters({}))).not.toContain("reviewerId");
   });
 
   it("answers a page past the end with the last one", async () => {

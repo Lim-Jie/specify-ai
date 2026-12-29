@@ -43,6 +43,7 @@ function LiveUpdates({ projectId }: LiveUpdatesProps) {
       projects.feedback.listSources.queryKey({ projectId }),
       projects.feedback.listArchived.queryKey({ projectId }),
       projects.feedback.listTickets.queryKey({ projectId }),
+      projects.feedback.listTicketReporters.queryKey({ projectId }),
       // The one an open comment shows beside its Status.
       projects.feedback.getTimeline.pathKey(),
       // A conversation shows the Feedback it produced.
