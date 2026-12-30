@@ -8,9 +8,7 @@
  *
  * A test here that has to change is a broken contract: the callback URL is
  * registered in the Slack app and its redirect targets are what the
- * integrations screen reads back to tell the User what happened. Slack answers
- * every refusal with the same `?slack=error`, which is why so many cases below
- * assert the same target: telling them apart is out of scope here.
+ * integrations screen reads back to tell the User what happened.
  */
 
 import { NextRequest } from "next/server";
@@ -36,7 +34,12 @@ const INSTALLATION = {
 
 const callbackPrisma = {
   member: { findFirst: vi.fn() },
-  slackInstallation: { upsert: vi.fn() },
+  slackInstallation: {
+    findUnique: vi.fn(),
+    findFirst: vi.fn(),
+    upsert: vi.fn(),
+  },
+  $transaction: vi.fn(),
 };
 
 const getSessionDouble = vi.fn();
@@ -95,7 +98,8 @@ function location(response: Response) {
   return response.headers.get("location");
 }
 
-const errorTarget = `${BASE_URL}/integrations?slack=error`;
+const errorTarget = (error: string) =>
+  `${BASE_URL}/integrations?error=${error}`;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -103,9 +107,15 @@ beforeEach(() => {
   getSessionDouble.mockResolvedValue({ user: { id: USER_ID } });
   getFullOrganizationDouble.mockResolvedValue({ id: ORGANIZATION_ID });
   callbackPrisma.member.findFirst.mockResolvedValue({ id: MEMBER_ID });
+  callbackPrisma.slackInstallation.findUnique.mockResolvedValue(null);
+  callbackPrisma.slackInstallation.findFirst.mockResolvedValue(null);
   callbackPrisma.slackInstallation.upsert.mockResolvedValue({
     id: "slack_installation_1",
   });
+  callbackPrisma.$transaction.mockImplementation(
+    (run: (tx: typeof callbackPrisma) => Promise<unknown>) =>
+      run(callbackPrisma),
+  );
   exchangeOAuthCodeDouble.mockResolvedValue(INSTALLATION);
 });
 
@@ -118,15 +128,21 @@ describe("GET /api/slack/callback", () => {
     const response = await GET(callbackRequest({ error: "access_denied" }));
 
     expect(response.status).toBe(307);
-    expect(location(response)).toBe(errorTarget);
+    expect(location(response)).toBe(errorTarget("slack_cancelled"));
     expect(exchangeOAuthCodeDouble).not.toHaveBeenCalled();
+  });
+
+  it("tells a failure at Slack from a refusal by the User", async () => {
+    const response = await GET(callbackRequest({ error: "server_error" }));
+
+    expect(location(response)).toBe(errorTarget("slack_failed"));
   });
 
   it("refuses a callback with no code", async () => {
     const response = await GET(callbackRequest({ code: null }));
 
     expect(response.status).toBe(307);
-    expect(location(response)).toBe(errorTarget);
+    expect(location(response)).toBe(errorTarget("slack_failed"));
     expect(exchangeOAuthCodeDouble).not.toHaveBeenCalled();
   });
 
@@ -134,7 +150,7 @@ describe("GET /api/slack/callback", () => {
     const response = await GET(callbackRequest({ state: null }));
 
     expect(response.status).toBe(307);
-    expect(location(response)).toBe(errorTarget);
+    expect(location(response)).toBe(errorTarget("slack_failed"));
     expect(exchangeOAuthCodeDouble).not.toHaveBeenCalled();
   });
 
@@ -142,7 +158,7 @@ describe("GET /api/slack/callback", () => {
     const response = await GET(callbackRequest({ cookieState: "other_state" }));
 
     expect(response.status).toBe(307);
-    expect(location(response)).toBe(errorTarget);
+    expect(location(response)).toBe(errorTarget("slack_expired"));
     expect(getSessionDouble).not.toHaveBeenCalled();
   });
 
@@ -150,7 +166,7 @@ describe("GET /api/slack/callback", () => {
     const response = await GET(callbackRequest({ cookieState: null }));
 
     expect(response.status).toBe(307);
-    expect(location(response)).toBe(errorTarget);
+    expect(location(response)).toBe(errorTarget("slack_expired"));
     expect(getSessionDouble).not.toHaveBeenCalled();
   });
 
@@ -160,7 +176,7 @@ describe("GET /api/slack/callback", () => {
     const response = await GET(callbackRequest());
 
     expect(response.status).toBe(307);
-    expect(location(response)).toBe(errorTarget);
+    expect(location(response)).toBe(errorTarget("slack_expired"));
     expect(exchangeOAuthCodeDouble).not.toHaveBeenCalled();
   });
 
@@ -170,7 +186,7 @@ describe("GET /api/slack/callback", () => {
     const response = await GET(callbackRequest());
 
     expect(response.status).toBe(307);
-    expect(location(response)).toBe(errorTarget);
+    expect(location(response)).toBe(errorTarget("slack_no_organization"));
     expect(callbackPrisma.member.findFirst).not.toHaveBeenCalled();
   });
 
@@ -180,7 +196,7 @@ describe("GET /api/slack/callback", () => {
     const response = await GET(callbackRequest());
 
     expect(response.status).toBe(307);
-    expect(location(response)).toBe(errorTarget);
+    expect(location(response)).toBe(errorTarget("slack_forbidden"));
     expect(exchangeOAuthCodeDouble).not.toHaveBeenCalled();
     expect(callbackPrisma.slackInstallation.upsert).not.toHaveBeenCalled();
   });
@@ -212,7 +228,7 @@ describe("GET /api/slack/callback", () => {
     const response = await GET(callbackRequest());
 
     expect(response.status).toBe(307);
-    expect(location(response)).toBe(errorTarget);
+    expect(location(response)).toBe(errorTarget("slack_failed"));
     expect(callbackPrisma.slackInstallation.upsert).not.toHaveBeenCalled();
   });
 
@@ -229,6 +245,9 @@ describe("GET /api/slack/callback", () => {
       botUserId: INSTALLATION.botUserId,
       scope: INSTALLATION.scope,
       installedById: MEMBER_ID,
+      connectionMethod: "oauth",
+      healthState: "connected",
+      healthIssue: null,
     };
 
     expect(callbackPrisma.slackInstallation.upsert).toHaveBeenCalledWith({
@@ -236,6 +255,20 @@ describe("GET /api/slack/callback", () => {
       update: installationColumns,
       create: { organizationId: ORGANIZATION_ID, ...installationColumns },
     });
+  });
+
+  it("says that the workspace belongs to another Organization, and not which", async () => {
+    callbackPrisma.slackInstallation.upsert.mockRejectedValue(
+      new Error("Unique constraint failed"),
+    );
+    callbackPrisma.slackInstallation.findFirst.mockResolvedValue({
+      id: "slack_installation_2",
+    });
+
+    const response = await GET(callbackRequest());
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(errorTarget("slack_workspace_taken"));
   });
 
   it("clears the state cookie once the Installation is recorded", async () => {

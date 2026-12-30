@@ -4,6 +4,8 @@ import {
   readFeedbackTitle,
 } from "@/app/_domains/feedback";
 import { describeVideoLocation } from "../github/format-issue-body";
+import { buildSlackLinkBlock, formatSlackLinks } from "./build-slack-links";
+import { escapeSlackText } from "./escape-slack-text";
 
 // Block Kit blocks are loosely typed; we model only the shapes we emit rather
 // than depending on the full Block Kit type surface.
@@ -11,17 +13,6 @@ type SlackBlock = Record<string, unknown>;
 
 // Slack refuses a section whose text is longer, and the message with it.
 const SECTION_TEXT_MAX_LENGTH = 3000;
-
-/**
- * Slack reads `&`, `<` and `>` as control characters in mrkdwn: unescaped, a
- * Reviewer's `<!channel>` notifies the whole channel and `<Button>` vanishes.
- */
-function escapeSlackText(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
 
 // Cut to `maxLength` with an ellipsis, never through an entity the escape
 // wrote or through an emoji: the message links to the full Feedback.
@@ -108,7 +99,10 @@ type BuildFeedbackBlocksParams = {
 
 type BuildFeedbackBlocksResult = {
   blocks: SlackBlock[];
+  /** What a notification shows of the message. */
   text: string;
+  /** The whole message without blocks, for when Slack refuses them. */
+  plainText: string;
 };
 
 /**
@@ -143,22 +137,18 @@ export function buildFeedbackBlocks({
     },
   ];
 
-  const contextElements: SlackBlock[] = [];
+  let place = "";
+  const details: string[] = [];
 
   // A video Feedback names the Video, the time and the position on the frame
   // where a page Feedback links its page.
   if (feedback.videoId) {
-    contextElements.push({
-      type: "mrkdwn",
-      text: describeVideoLocation(feedback).map(escapeSlackText).join(" · "),
-    });
+    place = describeVideoLocation(feedback).map(escapeSlackText).join(" · ");
+    details.push(place);
   } else if (feedback.pageUrl) {
+    place = escapeSlackText(feedback.pageUrl);
     // A `|` would end the address and start the link's label.
-    const address = escapeSlackText(feedback.pageUrl.replace(/\|/g, "%7C"));
-    contextElements.push({
-      type: "mrkdwn",
-      text: `<${address}|${escapeSlackText(feedback.pageUrl)}>`,
-    });
+    details.push(`<${place.replace(/\|/g, "%7C")}|${place}>`);
   }
 
   const environment = [feedback.browserName, feedback.os]
@@ -166,21 +156,19 @@ export function buildFeedbackBlocks({
     .map(escapeSlackText)
     .join(" · ");
 
-  if (environment) {
-    contextElements.push({ type: "mrkdwn", text: environment });
-  }
+  if (environment) details.push(environment);
 
   // The duration is cleared with a removed Recording, so it goes with it.
   if (narrated && feedback.recordingDurationMs) {
-    contextElements.push({
-      type: "mrkdwn",
-      text: formatNarratedRecordingDuration(feedback.recordingDurationMs),
-    });
+    details.push(formatNarratedRecordingDuration(feedback.recordingDurationMs));
   }
 
   // Slack rejects a context block without elements.
-  if (contextElements.length > 0) {
-    blocks.push({ type: "context", elements: contextElements });
+  if (details.length > 0) {
+    blocks.push({
+      type: "context",
+      elements: details.map((text) => ({ type: "mrkdwn", text })),
+    });
   }
 
   if (screenshotUrl) {
@@ -191,50 +179,31 @@ export function buildFeedbackBlocks({
     });
   }
 
+  const statusLine = `*Status:* ${statusBadge(status, actor)}`;
   blocks.push({
     type: "section",
-    text: {
-      type: "mrkdwn",
-      text: `*Status:* ${statusBadge(status, actor)}`,
-    },
+    text: { type: "mrkdwn", text: statusLine },
   });
 
-  const openButton = {
-    type: "button",
-    text: { type: "plain_text", text: "Open in Specify" },
-    url: dashboardUrl,
-  };
-
-  // A section holds a single accessory, so two buttons need an actions block.
+  const links = [{ label: "Open in Specify", url: dashboardUrl }];
   if (playerUrl) {
-    blocks.push({
-      type: "actions",
-      elements: [
-        openButton,
-        {
-          type: "button",
-          text: {
-            type: "plain_text",
-            text: narrated ? "Play narrated recording" : "Play recording",
-          },
-          url: playerUrl,
-        },
-      ],
-    });
-  } else {
-    blocks.push({
-      type: "section",
-      text: {
-        type: "mrkdwn",
-        text: `<${dashboardUrl}|Open in Specify>`,
-      },
-      accessory: openButton,
+    links.push({
+      label: narrated ? "Play narrated recording" : "Play recording",
+      url: playerUrl,
     });
   }
+  blocks.push(buildSlackLinkBlock(links));
 
-  const text = `New feedback from ${reviewerName}: ${comment}`;
-
-  return { blocks, text };
+  return {
+    blocks,
+    text: `New feedback from ${reviewerName}: ${comment}`,
+    plainText: [
+      `${heading}${comment}`,
+      ...(place ? [place] : []),
+      statusLine,
+      formatSlackLinks(links),
+    ].join("\n"),
+  };
 }
 
 /**

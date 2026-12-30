@@ -1,21 +1,22 @@
 "use client";
 
-import { Button } from "@workspace/ui/components/button";
-import { SlackIcon } from "@workspace/ui/components/icons/slack-icon";
+import type { GetSlackSetUpOutput } from "../../_services/get-slack-set-up";
+import { SlackConnectOptions } from "./slack-connect-options.client";
+import { SlackReturnNotice } from "./slack-return-notice.client";
 
-export function SlackNotConnected() {
+type SlackNotConnectedProps = {
+  setUp: GetSlackSetUpOutput;
+};
+
+export function SlackNotConnected({ setUp }: SlackNotConnectedProps) {
   return (
     <div className="flex flex-col gap-4">
+      <SlackReturnNotice />
       <p className="text-sm text-muted-foreground">
-        No Slack workspace connected. Add Specify to Slack to get notified when
-        feedback arrives or changes.
+        No Slack workspace connected. Connect one to get a message in a channel
+        when feedback arrives. The message is updated when the status changes.
       </p>
-      <Button asChild>
-        <a href="/api/slack/install">
-          <SlackIcon className="size-4" />
-          Add to Slack
-        </a>
-      </Button>
+      <SlackConnectOptions setUp={setUp} />
     </div>
   );
 }

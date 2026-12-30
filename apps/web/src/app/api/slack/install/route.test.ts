@@ -52,6 +52,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("BETTER_AUTH_URL", BASE_URL);
   vi.stubEnv("SLACK_CLIENT_ID", CLIENT_ID);
+  vi.stubEnv("SLACK_CLIENT_SECRET", "slack_client_secret");
+  vi.stubEnv("SLACK_TOKEN_ENCRYPTION_KEY", "a".repeat(64));
   // Plan enforcement only reads a Subscription on the cloud deployment; a
   // self-hosted instance is granted every feature without a query.
   vi.stubEnv("NEXT_PUBLIC_IS_CLOUD", "true");
@@ -91,7 +93,7 @@ describe("GET /api/slack/install", () => {
 
     expect(response.status).toBe(307);
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=no_active_org`,
+      `${BASE_URL}/integrations?error=slack_no_organization`,
     );
     expect(installPrisma.subscription.findFirst).not.toHaveBeenCalled();
   });
@@ -103,7 +105,7 @@ describe("GET /api/slack/install", () => {
 
     expect(response.status).toBe(307);
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=upgrade_required`,
+      `${BASE_URL}/integrations?error=slack_upgrade_required`,
     );
   });
 
@@ -116,8 +118,12 @@ describe("GET /api/slack/install", () => {
     });
   });
 
-  it("refuses to start when the Slack client id is not configured", async () => {
-    vi.stubEnv("SLACK_CLIENT_ID", "");
+  it.each([
+    "SLACK_CLIENT_ID",
+    "SLACK_CLIENT_SECRET",
+    "SLACK_TOKEN_ENCRYPTION_KEY",
+  ])("refuses to start when %s is not configured", async (name) => {
+    vi.stubEnv(name, "");
 
     const response = await GET(installRequest());
 

@@ -1,48 +1,44 @@
-import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
+import { rethrowSlackErrorAsDomainError } from "@/app/_domains/integration/_helpers/slack/rethrow-slack-error";
+import { readSlackChannelId } from "@/app/_domains/integration/_helpers/slack/read-slack-channel-id";
+import { getChannel } from "@/app/_domains/integration/_services/slack/slack-client";
+import { updateSlackHealth } from "@/app/_domains/integration/_services/slack/update-slack-health";
+import { BadRequestError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
+import { getSlackAccess } from "./get-slack-access";
 import type { LinkSlackChannelInput } from "./link-slack-channel.schema";
 
 export async function linkSlackChannel(
-  {
-    projectId,
-    channelId,
-    channelName,
-    userId,
-  }: LinkSlackChannelInput & { userId: string },
+  { projectId, channel, userId }: LinkSlackChannelInput & { userId: string },
   db: typeof prisma = prisma,
 ) {
-  const project = await db.project.findUnique({
-    where: { id: projectId },
-    select: { organizationId: true },
-  });
-
-  if (!project) {
-    throw new NotFoundError("Project not found.");
-  }
-
-  // Privileged membership in the Project's Organization needs the loaded
-  // Project, so the denial lives here rather than at the transport edge.
-  const membership = await db.member.findFirst({
-    where: {
-      organizationId: project.organizationId,
+  const { installation, botToken } = await getSlackAccess(
+    {
+      projectId,
       userId,
-      role: { in: ["owner", "admin"] },
+      deniedMessage: "Only owners and admins can set the Slack channel.",
     },
-  });
+    db,
+  );
 
-  if (!membership) {
-    throw new ForbiddenError(
-      "Only owners and admins can set the Slack channel.",
+  const channelId = readSlackChannelId(channel);
+  if (!channelId) {
+    throw new BadRequestError(
+      "This is not a Slack channel. Paste the link of a channel, or its ID, such as C012AB3CD.",
     );
   }
 
-  const installation = await db.slackInstallation.findUnique({
-    where: { organizationId: project.organizationId },
-    select: { id: true },
-  });
-
-  if (!installation) {
-    throw new NotFoundError("No Slack workspace connected.");
+  // Asked for every choice, so the name stored is Slack's own.
+  const found = await getChannel({ botToken, channelId }).catch(
+    async (error: unknown) => {
+      await updateSlackHealth({ error, installation }, db);
+      return rethrowSlackErrorAsDomainError(error);
+    },
+  );
+  if (!found.name) {
+    throw new BadRequestError("Choose a channel, not a direct message.");
+  }
+  if (found.isArchived) {
+    throw new BadRequestError("This channel is archived. Choose another one.");
   }
 
   await db.projectSlackLink.upsert({
@@ -50,18 +46,18 @@ export async function linkSlackChannel(
     create: {
       projectId,
       slackInstallationId: installation.id,
-      channelId,
-      channelName,
+      channelId: found.id,
+      channelName: found.name,
     },
     // Changing the channel revalidates the link: a previously failing binding
     // may now point at a reachable channel, so the stale health failure clears.
     update: {
-      channelId,
-      channelName,
+      channelId: found.id,
+      channelName: found.name,
       linkHealthy: true,
       healthIssue: null,
     },
   });
 
-  return { success: true };
+  return { channelName: found.name };
 }

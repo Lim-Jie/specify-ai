@@ -37,6 +37,8 @@ import { DeleteAgentTokenSchema } from "./_services/delete-agent-token.schema";
 import { disconnectGitHub } from "./_services/disconnect-github";
 import { disconnectJira } from "./_services/disconnect-jira";
 import { disconnectLinear } from "./_services/disconnect-linear";
+import { createSlackConnection } from "./_services/create-slack-connection";
+import { CreateSlackConnectionSchema } from "./_services/create-slack-connection.schema";
 import { disconnectSlack } from "./_services/disconnect-slack";
 import { disconnectTrello } from "./_services/disconnect-trello";
 import { getGitHubAppStatus } from "./_services/get-github-app-status";
@@ -44,6 +46,7 @@ import { getGitHubInstallation } from "./_services/get-github-installation";
 import { getJiraInstallation } from "./_services/get-jira-installation";
 import { getLinearInstallation } from "./_services/get-linear-installation";
 import { getSlackInstallation } from "./_services/get-slack-installation";
+import { getSlackSetUp } from "./_services/get-slack-set-up";
 import { getTrelloInstallation } from "./_services/get-trello-installation";
 import { listAccessibleJiraSites } from "./_services/list-accessible-jira-sites";
 import { listAgentTokens } from "./_services/list-agent-tokens";
@@ -306,6 +309,21 @@ export const integrationsRouter = router({
         userId: ctx.session.user.id,
       }),
     ),
+    getSetUp: protectedProcedure.query(async ({ ctx }) =>
+      getSlackSetUp({
+        headers: await headers(),
+        userId: ctx.session.user.id,
+      }),
+    ),
+    createConnection: protectedProcedure
+      .input(CreateSlackConnectionSchema)
+      .mutation(async ({ input, ctx }) =>
+        createSlackConnection({
+          botToken: input.botToken,
+          headers: await headers(),
+          userId: ctx.session.user.id,
+        }),
+      ),
     disconnect: protectedProcedure.mutation(async ({ ctx }) =>
       disconnectSlack({
         headers: await headers(),

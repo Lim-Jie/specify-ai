@@ -1,18 +1,10 @@
-import { buildFeedbackBlocks } from "../../_helpers/slack/build-feedback-blocks";
-import { buildFeedbackDashboardUrl } from "../../_helpers/build-feedback-dashboard-url";
-import { decryptSlackToken } from "./token-crypto";
-import { matchUnhealthySlackError } from "../../_helpers/slack/match-unhealthy-error";
-import { getFreshScreenshotUrl } from "./get-fresh-screenshot-url";
-import { postMessage } from "./slack-client";
-import { findAwaitedFeedback } from "../../_helpers/find-awaited-feedback";
-import {
-  FEEDBACK_TITLE_TRANSCRIPT_SELECT,
-  readTicketId,
-  readTitleFirstSentence,
-} from "@/app/_domains/feedback";
-import { prisma } from "@workspace/db";
+import { FeedbackStatusEnum } from "@/app/_domains/feedback";
 import { inngest } from "@/server/inngest";
 import { feedbackCreatedEvent } from "@/server/inngest/events";
+import { findAwaitedFeedback } from "../../_helpers/find-awaited-feedback";
+import { rethrowSlackRateLimitAsRetryAfter } from "../../_helpers/slack/rethrow-slack-error";
+import { findSlackFeedback } from "./find-slack-feedback";
+import { syncSlackFeedbackMessage } from "./sync-slack-feedback-message";
 
 export const notifySlackFeedbackCreated = inngest.createFunction(
   {
@@ -24,114 +16,29 @@ export const notifySlackFeedbackCreated = inngest.createFunction(
   async ({ event, step }) => {
     const { feedbackId } = event.data;
 
-    const found = await readFeedback(feedbackId);
-
+    const found = await findSlackFeedback(feedbackId);
     if (!found) return { skipped: "feedback_not_found" };
-
-    // Idempotency: never post twice for the same feedback.
-    if (found.slackMessage) {
-      return { skipped: "slack_message_already_exists" };
-    }
-
-    const link = found.project.slackLink;
-    if (!link) return { skipped: "no_slack_link" };
-    if (!link.enabled) return { skipped: "slack_link_disabled" };
-    if (!link.linkHealthy) return { skipped: "slack_link_unhealthy" };
+    if (!found.project.slackLink) return { skipped: "no_slack_link" };
 
     const feedback = await findAwaitedFeedback({
       event,
       step,
       feedback: found,
-      readFeedback: () => readFeedback(feedbackId),
+      readFeedback: () => findSlackFeedback(feedbackId),
     });
     if (!feedback) return { skipped: "feedback_not_found" };
+
+    // Idempotency: never post twice for the same feedback.
     if (feedback.slackMessage) {
       return { skipped: "slack_message_already_exists" };
     }
 
-    const botToken = decryptSlackToken(link.installation.botToken);
-    const screenshotUrl = await getFreshScreenshotUrl(feedback);
-
-    const { blocks, text } = buildFeedbackBlocks({
-      feedback: {
-        ticketId: readTicketId(feedback),
-        reviewerName: feedback.reviewer.name,
-        comment: feedback.comment,
-        recordingDurationMs: feedback.recordingDurationMs,
-        recordingForm: feedback.recordingForm,
-        firstSentence: readTitleFirstSentence(feedback.transcript),
-        pageUrl: feedback.pageUrl,
-        browserName: feedback.browserName,
-        os: feedback.os,
-        videoId: feedback.videoId,
-        videoTitle: feedback.video?.title,
-        startMs: feedback.startMs,
-        endMs: feedback.endMs,
-        frameX: feedback.frameX,
-        frameY: feedback.frameY,
-        frameWidth: feedback.frameWidth,
-        frameHeight: feedback.frameHeight,
-      },
-      status: "new",
-      // A freshly submitted feedback has no automated action yet.
+    return syncSlackFeedbackMessage({
+      feedback,
+      // The Status may have changed while the message waited for its picture:
+      // that change found no message to update.
+      status: FeedbackStatusEnum.parse(feedback.status),
       actor: "human",
-      dashboardUrl: buildFeedbackDashboardUrl(feedback),
-      // Read at each build, so a rebuild drops the button after a removal and
-      // adds it for a Recording that came in late.
-      playerUrl: feedback.recordingId
-        ? buildFeedbackDashboardUrl(feedback, { player: true })
-        : null,
-      screenshotUrl,
-    });
-
-    let result: { ts: string; channel: string };
-    try {
-      result = await postMessage({
-        botToken,
-        channel: link.channelId,
-        blocks,
-        text,
-      });
-    } catch (error) {
-      const healthIssue = matchUnhealthySlackError(error);
-      if (!healthIssue) throw error; // transient: let Inngest retry
-
-      await prisma.projectSlackLink.update({
-        where: { id: link.id },
-        data: { linkHealthy: false, healthIssue },
-      });
-      return { skipped: "slack_link_marked_unhealthy" };
-    }
-
-    await prisma.feedbackSlackMessage.create({
-      data: {
-        feedbackId: feedback.id,
-        projectSlackLinkId: link.id,
-        channelId: result.channel,
-        messageTs: result.ts,
-      },
-    });
-
-    return { posted: true, messageTs: result.ts };
+    }).catch(rethrowSlackRateLimitAsRetryAfter);
   },
 );
-
-function readFeedback(feedbackId: string) {
-  return prisma.feedback.findUnique({
-    where: { id: feedbackId },
-    include: {
-      reviewer: { select: { name: true } },
-      video: { select: { title: true } },
-      screenshot: { select: { key: true, bucket: true, provider: true } },
-      // The title reads the stored first sentence, never the sentences.
-      transcript: { select: FEEDBACK_TITLE_TRANSCRIPT_SELECT },
-      recording: { select: { id: true } },
-      slackMessage: { select: { id: true } },
-      project: {
-        include: {
-          slackLink: { include: { installation: true } },
-        },
-      },
-    },
-  });
-}

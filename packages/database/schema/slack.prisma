@@ -16,6 +16,16 @@ model SlackInstallation {
   botUserId String
   scope     String?
 
+  // "oauth" (through this server's Slack app) | "bot_token" (pasted by an owner
+  // or an admin).
+  connectionMethod String @default("oauth")
+
+  // "connected" | "reconnect_required". reconnect_required is set only when
+  // Slack explicitly refuses the token, never on a transient failure.
+  healthState String  @default("connected")
+  // The Slack error code behind reconnect_required.
+  healthIssue String?
+
   installedById String?
   installedBy   Member? @relation(fields: [installedById], references: [id], onDelete: SetNull)
 

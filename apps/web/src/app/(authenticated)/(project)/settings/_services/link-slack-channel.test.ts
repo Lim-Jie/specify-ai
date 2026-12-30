@@ -1,70 +1,104 @@
-import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
-import { describe, expect, it, vi } from "vitest";
+import { createSlackDouble } from "@/app/_domains/integration/_helpers/slack/slack-test-double";
+import { encryptSlackToken } from "@/app/_domains/integration/_services/slack/token-crypto";
+import { BadRequestError } from "@/server/errors/domain-errors";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { linkSlackChannel } from "./link-slack-channel";
+
+vi.mock("@workspace/db", () => ({ prisma: {} }));
 
 type FakeDb = NonNullable<Parameters<typeof linkSlackChannel>[1]>;
 
-function fakeDb(
-  project: { organizationId: string } | null,
-  membership: { id: string } | null,
-  installation: { id: string } | null = null,
-  upsert = vi.fn().mockResolvedValue({ id: "link_1" }),
-) {
-  return {
-    project: { findUnique: vi.fn().mockResolvedValue(project) },
-    member: { findFirst: vi.fn().mockResolvedValue(membership) },
-    slackInstallation: { findUnique: vi.fn().mockResolvedValue(installation) },
+const botToken = "xoxb-1-2-made-up";
+const upsert = vi.fn();
+const updateInstallation = vi.fn();
+
+let slack: ReturnType<typeof createSlackDouble>;
+let storedToken: string;
+
+function link(channel: string) {
+  const db = {
+    project: { findUnique: () => ({ organizationId: "org_1", name: "Shop" }) },
+    member: { findFirst: () => ({ id: "member_1" }) },
+    slackInstallation: {
+      findUnique: () => ({
+        id: "installation_1",
+        botToken: storedToken,
+        healthState: "connected",
+      }),
+      updateMany: updateInstallation,
+    },
     projectSlackLink: { upsert },
   } as unknown as FakeDb;
+  return linkSlackChannel(
+    { projectId: "project_1", channel, userId: "user_1" },
+    db,
+  );
 }
 
-const project = { organizationId: "org_1" };
-const member = { id: "member_1" };
-
-const input = {
-  projectId: "project_1",
-  channelId: "C123",
-  channelName: "feedback",
-  userId: "user_1",
-};
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubEnv("SLACK_TOKEN_ENCRYPTION_KEY", "a".repeat(64));
+  storedToken = encryptSlackToken(botToken);
+  slack = createSlackDouble();
+  slack.addToken(botToken);
+  slack.channels.push(
+    { id: "C0GENERAL", name: "general" },
+    { id: "C0DESIGN", name: "design", isPrivate: true },
+    { id: "C0OLDSHOP", name: "old-shop", isArchived: true },
+  );
+  vi.stubGlobal("fetch", slack.fetch);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe("linkSlackChannel", () => {
-  it("reports an unknown project as not found", async () => {
-    await expect(linkSlackChannel(input, fakeDb(null, null))).rejects.toThrow(
-      new NotFoundError("Project not found."),
-    );
-  });
+  it.each(["C0GENERAL", "https://acme.slack.com/archives/C0GENERAL"])(
+    "links %s under the name Slack gives, and clears a stale failure",
+    async (channel) => {
+      await expect(link(channel)).resolves.toEqual({ channelName: "general" });
 
-  it("refuses a caller who is not an owner or an admin", async () => {
-    await expect(
-      linkSlackChannel(input, fakeDb(project, null)),
-    ).rejects.toThrow(
-      new ForbiddenError("Only owners and admins can set the Slack channel."),
-    );
-  });
-
-  it("reports an organization with no connected workspace as not found", async () => {
-    await expect(
-      linkSlackChannel(input, fakeDb(project, member)),
-    ).rejects.toThrow(new NotFoundError("No Slack workspace connected."));
-  });
-
-  it("clears a stale health failure when the channel changes", async () => {
-    const upsert = vi.fn().mockResolvedValue({ id: "link_1" });
-    const db = fakeDb(project, member, { id: "installation_1" }, upsert);
-
-    await expect(linkSlackChannel(input, db)).resolves.toEqual({
-      success: true,
-    });
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
+      expect(upsert).toHaveBeenCalledWith({
+        where: { projectId: "project_1" },
+        create: {
+          projectId: "project_1",
+          slackInstallationId: "installation_1",
+          channelId: "C0GENERAL",
+          channelName: "general",
+        },
         update: {
-          channelId: "C123",
-          channelName: "feedback",
+          channelId: "C0GENERAL",
+          channelName: "general",
           linkHealthy: true,
           healthIssue: null,
         },
-      }),
-    );
+      });
+    },
+  );
+
+  it.each([
+    ["general", "This is not a Slack channel."],
+    ["C0UNKNOWN", "Slack cannot find this channel."],
+    ["C0DESIGN", "type /invite @Specify in it"],
+    ["C0OLDSHOP", "This channel is archived."],
+  ])("refuses %s in words", async (channel, reason) => {
+    await expect(link(channel)).rejects.toThrow(reason);
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it("asks Slack nothing for what is no channel", async () => {
+    await expect(link("general")).rejects.toThrow(BadRequestError);
+    expect(slack.calls).toHaveLength(0);
+  });
+
+  it("marks the connection when Slack refuses the token", async () => {
+    slack.refuseToken(botToken, "token_revoked");
+
+    await expect(link("C0GENERAL")).rejects.toThrow("The token was revoked");
+    expect(updateInstallation).toHaveBeenCalledWith({
+      where: { id: "installation_1", botToken: storedToken },
+      data: { healthState: "reconnect_required", healthIssue: "token_revoked" },
+    });
   });
 });
