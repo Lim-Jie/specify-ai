@@ -18,8 +18,13 @@ export const renewLinearTokens = inngest.createFunction(
   async ({ step }) => {
     const installations = await step.run("list-installations", () =>
       prisma.linearInstallation.findMany({
-        // A refused Installation has no grant left to renew.
-        where: { healthState: "connected", refreshToken: { not: null } },
+        // A refused Installation has no grant left to renew, and an API key
+        // never had one.
+        where: {
+          healthState: "connected",
+          connectedWith: "oauth",
+          refreshToken: { not: null },
+        },
         select: { organizationId: true },
       }),
     );

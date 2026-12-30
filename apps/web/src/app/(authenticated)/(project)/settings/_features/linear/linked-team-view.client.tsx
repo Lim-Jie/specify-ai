@@ -10,21 +10,22 @@ type LinkedTeamViewProps = {
   projectId: string;
   link: NonNullable<GetProjectLinearLinkOutput>;
   workspaceUrlKey: string;
+  /** The lost connection is already explained above, and comes first. */
+  needsReconnect: boolean;
 };
 
 export function LinkedTeamView({
   projectId,
   link,
   workspaceUrlKey,
+  needsReconnect,
 }: LinkedTeamViewProps) {
   return (
     <div className="flex flex-col gap-4">
-      {link.linkHealthIssue && (
+      {link.linkHealthIssue && !needsReconnect && (
         <Alert>
           <AlertDescription>
-            Some Linear settings reference deleted states or labels. Re-pick
-            them in the team settings on Linear, then save again to clear this
-            warning.
+            {describeLinkIssue(link.linkHealthIssue)}
           </AlertDescription>
         </Alert>
       )}
@@ -49,4 +50,15 @@ export function LinkedTeamView({
       <UnlinkTeamButton projectId={projectId} />
     </div>
   );
+}
+
+function describeLinkIssue(issue: string) {
+  switch (issue) {
+    case "missing_permission":
+      return "Linear refused the API key that connects it: the permission Create and update issues is missing. Replace the key on the Integrations page.";
+    case "stale_team":
+      return "This team can no longer be reached. It was deleted, or the connection on the Integrations page has no access to it.";
+    default:
+      return "Some Linear settings reference deleted states or labels. Re-pick them in the team settings on Linear, then save again to clear this warning.";
+  }
 }

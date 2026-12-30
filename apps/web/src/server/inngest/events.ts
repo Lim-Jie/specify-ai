@@ -131,6 +131,21 @@ export const linearOAuthRevokedEvent = eventType("linear/oauth.revoked", {
   schema: z.object({ organizationId: z.string(), installationId: z.string() }),
 });
 
+// Emitted each time a Linear workspace is connected or connected again, so the
+// Statuses that waited for the connection are sent.
+export const linearInstallationConnectedEvent = eventType(
+  "linear/installation.connected",
+  { schema: z.object({ installationId: z.string() }) },
+);
+
+// Asks for one look at what changed in the workspace of a connection that gets
+// no webhooks. `everyIssue` reads each linked Issue, which is how a deleted one
+// is found.
+export const linearIssuesCheckRequestedEvent = eventType(
+  "linear/issues.check-requested",
+  { schema: z.object({ installationId: z.string(), everyIssue: z.boolean() }) },
+);
+
 export const jiraWebhookIssueEvent = eventType("jira/webhook.issue", {
   schema: z.object({
     installationId: z.string(),

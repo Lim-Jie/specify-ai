@@ -11,11 +11,16 @@ type ProjectLinearLinkLite = {
 
 export async function getFeedbackStateId(args: {
   client: LinearClient;
+  organizationId: string;
   link: ProjectLinearLinkLite;
   feedbackStatus: FeedbackStatus;
 }) {
-  const { client, link, feedbackStatus } = args;
-  const states = await getTeamStates(client, link.teamId);
+  const { client, organizationId, link, feedbackStatus } = args;
+  const states = await getTeamStates({
+    client,
+    organizationId,
+    teamId: link.teamId,
+  });
   return resolveLinearStateToWrite({
     states,
     defaultStateId: link.defaultStateId,

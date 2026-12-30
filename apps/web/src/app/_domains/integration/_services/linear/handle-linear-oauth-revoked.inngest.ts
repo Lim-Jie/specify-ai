@@ -13,7 +13,9 @@ export const handleLinearOAuthRevoked = inngest.createFunction(
     if (!installationId) return { skipped: "no_installation_id" };
 
     await prisma.linearInstallation.deleteMany({
-      where: { id: installationId },
+      // Removing the app from a workspace says nothing about an API key that has
+      // taken its place since.
+      where: { id: installationId, connectedWith: "oauth" },
     });
 
     return { deletedInstallation: installationId };

@@ -28,13 +28,14 @@ export async function disconnectLinear(
 
   const installation = await db.linearInstallation.findUnique({
     where: { organizationId: activeOrganization.id },
-    select: { accessToken: true },
+    select: { accessToken: true, connectedWith: true },
   });
 
   // Revoke on Linear's side first so the workspace admin's "Connected apps" list
   // clears and reconnect doesn't hit Linear's "already installed" short-circuit.
   // Failing local cleanup if revoke errors would strand the user; log and proceed.
-  if (installation) {
+  // An API key is its owner's: it may serve other tools, and only they delete it.
+  if (installation && installation.connectedWith !== "api_key") {
     try {
       const accessToken = decryptToken(installation.accessToken);
       await revokeAccessToken(accessToken);

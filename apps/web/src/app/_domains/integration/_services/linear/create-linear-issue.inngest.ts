@@ -3,8 +3,8 @@ import {
   formatIssueTitle,
 } from "../../_helpers/github/format-issue-body";
 import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
-import { getValidLinearAccessToken } from "./token-access";
-import { getLinearClient } from "./linear-client";
+import { runWithLinearClient } from "./run-with-linear-client";
+import { updateLinearLinkHealth } from "./update-linear-link-health";
 import { getFeedbackStateId } from "./get-feedback-state-id";
 import { isLinearStateTypeMirroring } from "../../_helpers/linear/state-mapping";
 import { getValidLabelIds } from "./get-valid-label-ids";
@@ -77,29 +77,8 @@ export const createLinearIssue = inngest.createFunction(
       return { skipped: "linear_issue_already_exists" };
     }
 
-    // A disconnected or refused Installation is a fact about the data, so the
-    // next attempt reads the same row; a Linear outage still retries.
-    const accessToken = await getValidLinearAccessToken(
-      link.linearInstallation.organizationId,
-    ).catch(rethrowDomainErrorsAsNonRetriable);
-    const client = getLinearClient(accessToken);
-
+    const { organizationId } = link.linearInstallation;
     const status = FeedbackStatusEnum.parse(feedback.status);
-    const resolved = await getFeedbackStateId({
-      client,
-      link,
-      feedbackStatus: status,
-    });
-
-    if (!resolved) {
-      return { skipped: "no_team_states_available" };
-    }
-
-    const { valid: validLabels, droppedCount } = await getValidLabelIds(
-      client,
-      link.teamId,
-      link.defaultLabelIds,
-    );
 
     // Lasting links rather than signed URLs, which stop opening after an hour.
     const screenshotUrl = feedback.screenshot
@@ -154,30 +133,71 @@ export const createLinearIssue = inngest.createFunction(
       narratedRecordingRemoved: isNarratedRecordingRemoved(feedback),
     });
 
-    const created = await client.createIssue({
-      teamId: link.teamId,
-      title,
-      description,
-      labelIds: validLabels.length > 0 ? validLabels : undefined,
-      priority: link.defaultPriority,
-      stateId: resolved.stateId,
+    // A disconnected or refused Installation is a fact about the data, so the
+    // next attempt reads the same row; a Linear outage still retries.
+    const written = await runWithLinearClient(
+      organizationId,
+      async (client) => {
+        const resolved = await getFeedbackStateId({
+          client,
+          organizationId,
+          link,
+          feedbackStatus: status,
+        });
+        if (!resolved) return null;
+
+        const { valid: validLabels, droppedCount } = await getValidLabelIds({
+          client,
+          organizationId,
+          teamId: link.teamId,
+          candidateIds: link.defaultLabelIds,
+        });
+
+        const created = await client.createIssue({
+          teamId: link.teamId,
+          title,
+          description,
+          labelIds: validLabels.length > 0 ? validLabels : undefined,
+          priority: link.defaultPriority,
+          stateId: resolved.stateId,
+        });
+
+        const issue = await created.issue;
+        if (!issue) {
+          throw new LinearRequestError(
+            "Linear createIssue did not return an issue.",
+          );
+        }
+
+        return {
+          issue,
+          state: await issue.state,
+          resolved,
+          droppedLabels: droppedCount > 0,
+        };
+      },
+    ).catch(async (error: unknown) => {
+      await updateLinearLinkHealth({ projectLinearLinkId: link.id, error });
+      return rethrowDomainErrorsAsNonRetriable(error);
     });
 
-    const issue = await created.issue;
-    if (!issue) {
-      throw new LinearRequestError(
-        "Linear createIssue did not return an issue.",
-      );
-    }
+    if (!written) return { skipped: "no_team_states_available" };
 
-    const stateRef = await issue.state;
-    const stateType = stateRef?.type ?? resolved.stateType;
+    const { issue, state, resolved, droppedLabels } = written;
+    const stateType = state?.type ?? resolved.stateType;
 
     const mirrored = isLinearStateTypeMirroring(stateType, status);
 
-    const healthUpdate: { linkHealthIssue?: string } = {};
+    const healthUpdate: { linkHealthIssue?: string | null } = {};
     if (resolved.fellBack) healthUpdate.linkHealthIssue = "stale_default_state";
-    else if (droppedCount > 0) healthUpdate.linkHealthIssue = "stale_label";
+    else if (droppedLabels) healthUpdate.linkHealthIssue = "stale_label";
+    // The Issue exists, so what stopped earlier ones is over.
+    else if (
+      link.linkHealthIssue === "missing_permission" ||
+      link.linkHealthIssue === "stale_team"
+    ) {
+      healthUpdate.linkHealthIssue = null;
+    }
 
     await prisma.$transaction([
       prisma.feedbackLinearIssueLink.create({
@@ -187,14 +207,14 @@ export const createLinearIssue = inngest.createFunction(
           issueId: issue.id,
           issueIdentifier: issue.identifier,
           issueUrl: issue.url,
-          issueStateId: stateRef?.id ?? resolved.stateId,
+          issueStateId: state?.id ?? resolved.stateId,
           issueStateType: stateType,
           // A Feedback whose state the team cannot express starts pending
           // (ADR-0025).
           mirroredStatus: mirrored ? status : null,
         },
       }),
-      ...(healthUpdate.linkHealthIssue
+      ...(healthUpdate.linkHealthIssue !== undefined
         ? [
             prisma.projectLinearLink.update({
               where: { id: link.id },

@@ -1,21 +1,20 @@
 "use client";
 
-import { Button } from "@workspace/ui/components/button";
-import { LinearIcon } from "@workspace/ui/components/icons/linear-icon";
+import type { GetLinearConnectOptionsOutput } from "../../_services/get-linear-connect-options";
+import { LinearConnectMethods } from "./linear-connect-methods.client";
 
-export function LinearNotConnected() {
+type LinearNotConnectedProps = {
+  options: GetLinearConnectOptionsOutput;
+};
+
+export function LinearNotConnected({ options }: LinearNotConnectedProps) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        No Linear workspace connected. Authorize Specify to mirror feedback into
-        Linear as issues with bidirectional status sync.
+        No Linear workspace connected. Once connected, new comments become
+        Linear issues, and a status changed on one side changes on the other.
       </p>
-      <Button asChild>
-        <a href="/api/linear/install">
-          <LinearIcon className="size-4" />
-          Connect to Linear
-        </a>
-      </Button>
+      <LinearConnectMethods options={options} submitLabel="Connect Linear" />
     </div>
   );
 }

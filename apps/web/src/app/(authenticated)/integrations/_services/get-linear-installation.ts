@@ -29,6 +29,7 @@ export async function getLinearInstallation(
     where: { organizationId: activeOrganization.id },
     include: {
       installedBy: { include: { user: { select: { name: true } } } },
+      projectLinks: { select: { linkHealthIssue: true } },
     },
   });
 
@@ -40,6 +41,13 @@ export async function getLinearInstallation(
     linearOrgName: installation.linearOrgName,
     linearOrgUrlKey: installation.linearOrgUrlKey,
     healthState: installation.healthState,
+    connectedWithApiKey: installation.connectedWith === "api_key",
+    keyOwnerName: installation.keyOwnerName,
+    linkedProjects: installation.projectLinks.length,
+    // Only a refused write tells it: Linear says of no key what it may do.
+    lacksPermission: installation.projectLinks.some(
+      ({ linkHealthIssue }) => linkHealthIssue === "missing_permission",
+    ),
     installedByName: installation.installedBy?.user.name ?? null,
     createdAt: installation.createdAt,
   };

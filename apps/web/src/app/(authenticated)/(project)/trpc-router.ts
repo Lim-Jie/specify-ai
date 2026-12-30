@@ -727,18 +727,20 @@ export const projectsRouter = router({
     ),
     listTeamStates: protectedProcedure
       .input(ListLinearTeamStatesSchema)
-      .query(({ input, ctx }) =>
+      .query(async ({ input, ctx }) =>
         listLinearTeamStates({
           teamId: input.teamId,
           userId: ctx.session.user.id,
+          headers: await headers(),
         }),
       ),
     listTeamLabels: protectedProcedure
       .input(ListLinearTeamLabelsSchema)
-      .query(({ input, ctx }) =>
+      .query(async ({ input, ctx }) =>
         listLinearTeamLabels({
           teamId: input.teamId,
           userId: ctx.session.user.id,
+          headers: await headers(),
         }),
       ),
     linkTeam: protectedProcedure
