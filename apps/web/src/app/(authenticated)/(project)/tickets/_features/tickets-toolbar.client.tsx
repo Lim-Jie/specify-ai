@@ -20,6 +20,7 @@ import {
   TicketFilterMenu,
   type TicketFilterMenuOption,
 } from "./ticket-filter-menu.client";
+import { TicketReporterFilter } from "./ticket-reporter-filter.client";
 import { TicketSearch } from "./ticket-search.client";
 import type { TicketsView } from "./use-tickets-view";
 
@@ -68,9 +69,12 @@ const TYPE_OPTIONS = TICKET_TYPES.map((type) => {
 type TicketsToolbarProps = Pick<
   TicketsView,
   "view" | "setView" | "isFiltered" | "clearFilters"
->;
+> & {
+  projectId: string;
+};
 
 export function TicketsToolbar({
+  projectId,
   view,
   setView,
   isFiltered,
@@ -107,6 +111,11 @@ export function TicketsToolbar({
         options={STATUS_OPTIONS}
         values={view.status}
         onChange={(status) => void setView({ status, page: null })}
+      />
+      <TicketReporterFilter
+        projectId={projectId}
+        values={view.reporter}
+        onChange={(reporter) => void setView({ reporter, page: null })}
       />
       <TicketFilterMenu
         label="Type"

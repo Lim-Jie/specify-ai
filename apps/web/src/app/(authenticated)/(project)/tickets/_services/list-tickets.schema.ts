@@ -29,6 +29,8 @@ export const ListTicketsSchema = z.object({
   search: z.string().max(TICKET_SEARCH_MAX_LENGTH),
   // An empty list narrows nothing, except that Archived has to be asked for.
   statuses: z.array(FeedbackStatusEnum),
+  // Ids of Reviewers. One of another Project, or of nobody, matches no ticket.
+  reporters: z.array(z.string()).max(100),
   types: z.array(z.enum(TICKET_TYPES)),
   assignees: z.array(z.string()).max(100),
   sort: z.enum(TICKET_SORTS),

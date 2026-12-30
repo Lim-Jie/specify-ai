@@ -41,6 +41,7 @@ export function TicketsList({ projectId }: TicketsListProps) {
         page: Math.max(1, view.page),
         search: view.q.trim(),
         statuses: view.status,
+        reporters: view.reporter,
         types: view.type,
         assignees: view.assignee,
         sort,
@@ -64,7 +65,7 @@ export function TicketsList({ projectId }: TicketsListProps) {
   return (
     // As tall as the window under the header, so the rows scroll under theirs.
     <div className="flex h-[calc(100svh-5rem)] min-h-96 flex-col gap-3">
-      <TicketsToolbar {...ticketsView} />
+      <TicketsToolbar projectId={projectId} {...ticketsView} />
 
       {feedbackId !== null && (
         <TicketDetail

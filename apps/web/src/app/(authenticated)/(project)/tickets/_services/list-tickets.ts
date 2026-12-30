@@ -69,6 +69,9 @@ export async function listTickets(
       filters.statuses.length > 0
         ? { status: { in: filters.statuses } }
         : { status: { not: "closed" } },
+      filters.reporters.length > 0
+        ? { reviewerId: { in: filters.reporters } }
+        : {},
       typesWhere(filters.types),
       assigneesWhere(filters.assignees),
     ],
