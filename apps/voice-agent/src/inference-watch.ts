@@ -12,10 +12,12 @@ type Watch = {
 /**
  * LiveKit starts the process that holds the voice once. When it dies, as it
  * does after the machine slept, the service goes on without a voice for good.
+ * The health check answers only once that process has started (the test holds
+ * LiveKit to it), so a process it misses has died, also when no check ever
+ * found it running.
  * Returns what stops the watch.
  */
 export function watchInference({ url, everyMs = CHECK_MS, onGone }: Watch) {
-  let hasRun = false;
   let hasStopped = false;
   const stop = () => {
     hasStopped = true;
@@ -23,13 +25,7 @@ export function watchInference({ url, everyMs = CHECK_MS, onGone }: Watch) {
   };
   const check = async () => {
     const health = await readHealth(url);
-    if (health === null) return;
-    if (health !== GONE) {
-      hasRun = true;
-      return;
-    }
-    // It says so too before the process was first started.
-    if (!hasRun || hasStopped) return;
+    if (health !== GONE || hasStopped) return;
     stop();
     onGone();
   };
