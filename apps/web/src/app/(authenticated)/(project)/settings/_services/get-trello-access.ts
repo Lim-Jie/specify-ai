@@ -49,7 +49,7 @@ export async function getTrelloAccess(
 
   const installation = await db.trelloInstallation.findUnique({
     where: { organizationId: project.organizationId },
-    select: { id: true, healthState: true },
+    select: { id: true, healthState: true, connectionMethod: true },
   });
 
   if (!installation) {

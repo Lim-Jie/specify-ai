@@ -1,11 +1,15 @@
 import type { prisma } from "@workspace/db";
 import { describe, expect, it, vi } from "vitest";
+import { TrelloRequestError } from "./trello-request-error";
 
 vi.mock("@workspace/db", () => ({ prisma: {} }));
 
 const updateCardDouble = vi.fn();
+const getCardDouble = vi.fn();
+const getBoardWithListsDouble = vi.fn();
 vi.mock("@/app/_domains/integration/_services/trello/trello-client", () => ({
-  getCard: vi.fn(),
+  getCard: getCardDouble,
+  getBoardWithLists: getBoardWithListsDouble,
   updateCard: updateCardDouble,
 }));
 vi.mock("@/app/_domains/integration/_services/trello/token-access", () => ({
@@ -15,7 +19,8 @@ vi.mock("@/app/_domains/integration/_services/trello/token-access", () => ({
   ) => Promise.resolve(run("token")),
 }));
 
-const { trelloTrackerWriter } = await import("./_trello-tracker-adapter");
+const { trelloTrackerAdapter, trelloTrackerWriter } =
+  await import("./_trello-tracker-adapter");
 
 const db = {
   feedbackTrelloIssueLink: {
@@ -63,5 +68,37 @@ describe("trelloTrackerWriter", () => {
       closed: false,
       dueComplete: false,
     });
+  });
+});
+
+describe("trelloTrackerAdapter", () => {
+  const adapter = trelloTrackerAdapter(
+    {
+      boardId: "board_1",
+      organizationId: "organization_1",
+      newListId: "list_new",
+      inProgressListId: "list_doing",
+      resolvedListId: "list_done",
+    },
+    db,
+  );
+  const refusal = new TrelloRequestError(
+    401,
+    "unauthorized card permission requested",
+    "/cards/card_1",
+  );
+
+  it("lets go of a card moved to a board the member cannot open", async () => {
+    getCardDouble.mockRejectedValue(refusal);
+    getBoardWithListsDouble.mockResolvedValue({ id: "board_1" });
+
+    await expect(adapter.readIssue(cardInQa("new"))).resolves.toBe("missing");
+  });
+
+  it("keeps the card while the linked board itself is out of reach", async () => {
+    getCardDouble.mockRejectedValue(refusal);
+    getBoardWithListsDouble.mockRejectedValue(refusal);
+
+    await expect(adapter.readIssue(cardInQa("new"))).rejects.toBe(refusal);
   });
 });

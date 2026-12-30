@@ -29,6 +29,8 @@ import { syncFeedbackStatusToGitHub } from "@/app/_domains/integration/_services
 import { syncFeedbackStatusToJira } from "@/app/_domains/integration/_services/jira/sync-feedback-status-to-jira.inngest";
 import { syncFeedbackStatusToTrello } from "@/app/_domains/integration/_services/trello/sync-feedback-status-to-trello.inngest";
 import { syncTrelloCardStatus } from "@/app/_domains/integration/_services/trello/sync-trello-card-status.inngest";
+import { requestTrelloBoardSyncs } from "@/app/_domains/integration/_services/trello/request-trello-board-syncs.inngest";
+import { syncTrelloBoards } from "@/app/_domains/integration/_services/trello/sync-trello-boards.inngest";
 import { syncFeedbackStatusToLinear } from "@/app/_domains/integration/_services/linear/sync-feedback-status-to-linear.inngest";
 import { syncGitHubIssueStatus } from "@/app/_domains/integration/_services/github/sync-github-issue-status.inngest";
 import { syncJiraIssueStatus } from "@/app/_domains/integration/_services/jira/sync-jira-issue-status.inngest";
@@ -73,6 +75,8 @@ const handlers = serve({
     syncFeedbackStatusToJira,
     syncFeedbackStatusToTrello,
     syncTrelloCardStatus,
+    requestTrelloBoardSyncs,
+    syncTrelloBoards,
     handleJiraOAuthRevoked,
     refreshJiraWebhooks,
     refreshJiraInstallationWebhooks,

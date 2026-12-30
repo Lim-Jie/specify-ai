@@ -29,7 +29,11 @@ export function TrelloIntegrationSection({
   const installationQuery = useQuery(
     trpc.authenticated.integrations.trello.getInstallation.queryOptions(
       undefined,
-      { enabled: !!activeOrg?.id },
+      {
+        enabled: !!activeOrg?.id,
+        // Linking a project elsewhere changes what this section says is next.
+        refetchOnMount: "always",
+      },
     ),
   );
 

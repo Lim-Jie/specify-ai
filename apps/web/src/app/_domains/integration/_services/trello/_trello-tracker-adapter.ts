@@ -9,8 +9,8 @@ import {
 } from "../../_helpers/trello/status-mapping";
 import type { TrackerAdapter } from "../apply-observed-issue-state";
 import type { TrackerWriter } from "../converge-tracker";
-import { getCard, updateCard } from "./trello-client";
-import { TrelloRequestError } from "./trello-request-error";
+import { getBoardWithLists, getCard, updateCard } from "./trello-client";
+import { isOutOfReach, TrelloRequestError } from "./trello-request-error";
 import { withTrelloAccessToken } from "./token-access";
 
 type TrelloProjectLink = TrelloListMapping & {
@@ -27,6 +27,19 @@ export function trelloTrackerAdapter(
   { boardId, organizationId, ...mapping }: TrelloProjectLink,
   db: typeof prisma = prisma,
 ): TrackerAdapter<"trello"> {
+  // A card moved to a board the member cannot open is refused, and so is every
+  // card of a linked board they lost. Only the first has left for good.
+  async function canReachBoard() {
+    try {
+      await withTrelloAccessToken(organizationId, (token) =>
+        getBoardWithLists(token, boardId),
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   return {
     tracker: "trello",
     async readIssue({ id }) {
@@ -38,10 +51,11 @@ export function trelloTrackerAdapter(
       // Only the card itself knows the list it was archived from.
       const card = await withTrelloAccessToken(organizationId, (token) =>
         getCard(token, cardId),
-      ).catch((error: unknown) => {
+      ).catch(async (error: unknown) => {
         if (error instanceof TrelloRequestError && error.status === 404) {
           return null;
         }
+        if (isOutOfReach(error) && (await canReachBoard())) return null;
         return rethrowDomainErrorsAsNonRetriable(error);
       });
 

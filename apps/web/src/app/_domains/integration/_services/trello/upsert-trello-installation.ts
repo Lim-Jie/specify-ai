@@ -1,6 +1,10 @@
 import { prisma } from "@workspace/db";
 
-import type { TrelloMember, TrelloTokenResponse } from "./trello-client";
+import type {
+  TrelloKeyAccess,
+  TrelloMember,
+  TrelloTokenResponse,
+} from "./trello-client";
 import { encryptToken } from "./token-crypto";
 
 /**
@@ -21,11 +25,39 @@ export async function upsertTrelloInstallation({
   organizationId: string;
   installedById: string;
   member: TrelloMember;
-  tokens: TrelloTokenResponse;
+  /** What Atlassian issued, or the API key and token a User pasted. */
+  tokens: TrelloTokenResponse | TrelloKeyAccess;
 }) {
   const installationColumns = {
     trelloMemberId: member.id,
     memberDisplayName: member.fullName || member.username,
+    ...("apiKey" in tokens ? keyColumns(tokens) : oauthColumns(tokens)),
+    healthState: "connected",
+    // Reconnecting re-arms the Reconnect required email for the next refusal.
+    reconnectNotifiedAt: null,
+    installedById,
+  };
+
+  // Trello deletes a webhook with the grant that registered it, so the ones of
+  // the previous connection are not counted on. The board sync registers new
+  // ones where they can be received, and looks at the boards itself elsewhere.
+  await prisma.projectTrelloLink.updateMany({
+    where: { trelloInstallation: { organizationId }, webhookId: { not: null } },
+    data: { webhookId: null, watchedSince: null },
+  });
+
+  return prisma.trelloInstallation.upsert({
+    where: { organizationId },
+    update: installationColumns,
+    create: { organizationId, ...installationColumns },
+    select: { id: true },
+  });
+}
+
+function oauthColumns(tokens: TrelloTokenResponse) {
+  return {
+    connectionMethod: "oauth",
+    apiKey: null,
     accessToken: encryptToken(tokens.access_token),
     refreshToken: tokens.refresh_token
       ? encryptToken(tokens.refresh_token)
@@ -34,16 +66,18 @@ export async function upsertTrelloInstallation({
     tokenExpiresAt: tokens.expires_in
       ? new Date(Date.now() + tokens.expires_in * 1000)
       : null,
-    healthState: "connected",
-    // Reconnecting re-arms the Reconnect required email for the next refusal.
-    reconnectNotifiedAt: null,
-    installedById,
   };
+}
 
-  await prisma.trelloInstallation.upsert({
-    where: { organizationId },
-    update: installationColumns,
-    create: { organizationId, ...installationColumns },
-    select: { id: true },
-  });
+function keyColumns({ apiKey, token }: TrelloKeyAccess) {
+  return {
+    connectionMethod: "api_key",
+    apiKey: encryptToken(apiKey),
+    accessToken: encryptToken(token),
+    refreshToken: null,
+    // What the link that makes the token asks for.
+    tokenScope: "read,write",
+    // The token says nothing of its end: only a refused call can tell.
+    tokenExpiresAt: null,
+  };
 }

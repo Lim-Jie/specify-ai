@@ -1,7 +1,7 @@
 // Trello OAuth 2.0 (3LO) runs on Atlassian's authorization server, but every
 // resource call goes to trello.com with a Bearer token, unlike Jira's
 // api.atlassian.com gateway. The flow requires PKCE even from a confidential
-// client.
+// client. An API key and its token, pasted by a User, reach the same resources.
 import { createHash, randomBytes } from "crypto";
 import { IntegrationConfigurationError } from "../integration-configuration-error";
 import { TrelloRequestError } from "./trello-request-error";
@@ -25,6 +25,12 @@ export type TrelloTokenResponse = {
   expires_in?: number;
   scope: string;
 };
+
+/** An API key, and the token a member allowed for it. */
+export type TrelloKeyAccess = { apiKey: string; token: string };
+
+/** What authorizes a request: the access token of an OAuth grant, or a pasted key. */
+export type TrelloAccess = string | TrelloKeyAccess;
 
 export type TrelloMember = {
   id: string;
@@ -108,15 +114,36 @@ export type TrelloList = {
   name: string;
 };
 
+// Long enough for a board of 1,000 cards. A read that hangs is asked again
+// later, while a write may have gone through, so writes have no limit.
+const READ_TIMEOUT_MS = 15_000;
+
+/**
+ * Always a header, never the address, which proxies and servers write to their
+ * logs. The values are quoted in it, so they may hold letters and digits only.
+ */
+function getAuthorizationHeader(access: TrelloAccess): string {
+  if (typeof access === "string") return `Bearer ${access}`;
+
+  const { apiKey, token } = access;
+  if (![apiKey, token].every((value) => /^[A-Za-z0-9]+$/.test(value))) {
+    throw new IntegrationConfigurationError(
+      "The Trello API key and token may hold letters and digits only.",
+    );
+  }
+  return `OAuth oauth_consumer_key="${apiKey}", oauth_token="${token}"`;
+}
+
 async function getTrelloResource<T>(
-  accessToken: string,
+  access: TrelloAccess,
   path: string,
 ): Promise<T> {
   const res = await fetch(`${TRELLO_API_BASE_URL}${path}`, {
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: getAuthorizationHeader(access),
       Accept: "application/json",
     },
+    signal: AbortSignal.timeout(READ_TIMEOUT_MS),
   });
 
   if (!res.ok) {
@@ -127,14 +154,14 @@ async function getTrelloResource<T>(
 }
 
 async function postTrelloResource<T>(
-  accessToken: string,
+  access: TrelloAccess,
   path: string,
   body: Record<string, unknown>,
 ): Promise<T> {
   const res = await fetch(`${TRELLO_API_BASE_URL}${path}`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: getAuthorizationHeader(access),
       Accept: "application/json",
       "Content-Type": "application/json",
     },
@@ -149,14 +176,14 @@ async function postTrelloResource<T>(
 }
 
 async function putTrelloResource<T>(
-  accessToken: string,
+  access: TrelloAccess,
   path: string,
   body: Record<string, unknown>,
 ): Promise<T> {
   const res = await fetch(`${TRELLO_API_BASE_URL}${path}`, {
     method: "PUT",
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: getAuthorizationHeader(access),
       Accept: "application/json",
       "Content-Type": "application/json",
     },
@@ -171,13 +198,13 @@ async function putTrelloResource<T>(
 }
 
 async function deleteTrelloResource(
-  accessToken: string,
+  access: TrelloAccess,
   path: string,
 ): Promise<void> {
   const res = await fetch(`${TRELLO_API_BASE_URL}${path}`, {
     method: "DELETE",
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: getAuthorizationHeader(access),
       Accept: "application/json",
     },
   });
@@ -188,29 +215,26 @@ async function deleteTrelloResource(
 }
 
 export function getAuthorizedMember(
-  accessToken: string,
+  access: TrelloAccess,
 ): Promise<TrelloMember> {
-  return getTrelloResource(
-    accessToken,
-    "/members/me?fields=id,fullName,username",
-  );
+  return getTrelloResource(access, "/members/me?fields=id,fullName,username");
 }
 
 // The boards of the authorizing member, which are every board the Installation
 // can reach. Closed boards cannot take new cards, so they are never offered.
-export function listOpenBoards(accessToken: string): Promise<TrelloBoard[]> {
+export function listOpenBoards(access: TrelloAccess): Promise<TrelloBoard[]> {
   return getTrelloResource(
-    accessToken,
+    access,
     "/members/me/boards?filter=open&fields=id,name,url",
   );
 }
 
 export function listOpenBoardLists(
-  accessToken: string,
+  access: TrelloAccess,
   boardId: string,
 ): Promise<TrelloList[]> {
   return getTrelloResource(
-    accessToken,
+    access,
     `/boards/${encodeURIComponent(boardId)}/lists?filter=open&fields=id,name`,
   );
 }
@@ -224,11 +248,11 @@ export type TrelloBoardWithLists = {
 // One call for the board and every list, archived included, so the link health
 // check can tell an archived list from a deleted one at no extra cost.
 export function getBoardWithLists(
-  accessToken: string,
+  access: TrelloAccess,
   boardId: string,
 ): Promise<TrelloBoardWithLists> {
   return getTrelloResource(
-    accessToken,
+    access,
     `/boards/${encodeURIComponent(boardId)}?fields=id,closed&lists=all&list_fields=id,closed`,
   );
 }
@@ -241,11 +265,11 @@ export type TrelloLabel = {
 };
 
 export function listBoardLabels(
-  accessToken: string,
+  access: TrelloAccess,
   boardId: string,
 ): Promise<TrelloLabel[]> {
   return getTrelloResource(
-    accessToken,
+    access,
     `/boards/${encodeURIComponent(boardId)}/labels?fields=id,name,color`,
   );
 }
@@ -259,7 +283,7 @@ export type TrelloCard = {
 };
 
 export function createCard(
-  accessToken: string,
+  access: TrelloAccess,
   input: {
     listId: string;
     name: string;
@@ -267,7 +291,7 @@ export function createCard(
     labelIds: string[];
   },
 ): Promise<TrelloCard> {
-  return postTrelloResource(accessToken, "/cards", {
+  return postTrelloResource(access, "/cards", {
     idList: input.listId,
     name: input.name,
     desc: input.description,
@@ -284,42 +308,55 @@ export type TrelloCardPosition = {
 };
 
 export function getCard(
-  accessToken: string,
+  access: TrelloAccess,
   cardId: string,
 ): Promise<TrelloCardPosition> {
   return getTrelloResource(
-    accessToken,
+    access,
     `/cards/${encodeURIComponent(cardId)}?fields=id,idBoard,idList,closed`,
+  );
+}
+
+/** The most cards Trello returns at once. */
+export const TRELLO_CARD_PAGE_SIZE = 1000;
+
+/**
+ * Every card of a board, archived ones included, newest first. `before` is the
+ * id of a card: an id opens with its creation time.
+ */
+export function listBoardCards(
+  access: TrelloAccess,
+  boardId: string,
+  { before }: { before?: string } = {},
+): Promise<Omit<TrelloCardPosition, "idBoard">[]> {
+  const page = before ? `&before=${encodeURIComponent(before)}` : "";
+  return getTrelloResource(
+    access,
+    `/boards/${encodeURIComponent(boardId)}/cards?filter=all&fields=id,idList,closed&limit=${TRELLO_CARD_PAGE_SIZE}${page}`,
   );
 }
 
 // JSON drops an undefined field, so an absent write leaves it as it is.
 export function updateCard(
-  accessToken: string,
+  access: TrelloAccess,
   cardId: string,
   input: { listId?: string; closed: boolean; dueComplete?: boolean },
 ): Promise<TrelloCard> {
-  return putTrelloResource(
-    accessToken,
-    `/cards/${encodeURIComponent(cardId)}`,
-    {
-      idList: input.listId,
-      closed: input.closed,
-      dueComplete: input.dueComplete,
-    },
-  );
+  return putTrelloResource(access, `/cards/${encodeURIComponent(cardId)}`, {
+    idList: input.listId,
+    closed: input.closed,
+    dueComplete: input.dueComplete,
+  });
 }
 
 export function updateCardDescription(
-  accessToken: string,
+  access: TrelloAccess,
   cardId: string,
   description: string,
 ): Promise<TrelloCard> {
-  return putTrelloResource(
-    accessToken,
-    `/cards/${encodeURIComponent(cardId)}`,
-    { desc: description },
-  );
+  return putTrelloResource(access, `/cards/${encodeURIComponent(cardId)}`, {
+    desc: description,
+  });
 }
 
 // Trello refuses a file over 10 MB on a free Workspace, the lowest limit any
@@ -332,7 +369,7 @@ export type TrelloAttachment = {
 
 // Multipart, unlike every other write: Trello reads the file from a `file` part.
 export async function createCardAttachment(
-  accessToken: string,
+  access: TrelloAccess,
   cardId: string,
   input: { file: Buffer; name: string; mimeType: string; setCover: boolean },
 ): Promise<TrelloAttachment> {
@@ -350,7 +387,7 @@ export async function createCardAttachment(
   const res = await fetch(`${TRELLO_API_BASE_URL}${path}`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: getAuthorizationHeader(access),
       Accept: "application/json",
     },
     body: form,
@@ -370,10 +407,10 @@ export type TrelloWebhook = {
 // Trello sends a HEAD request to `callbackURL` before it accepts the webhook,
 // so the route must already answer it.
 export function createWebhook(
-  accessToken: string,
+  access: TrelloAccess,
   input: { callbackUrl: string; boardId: string },
 ): Promise<TrelloWebhook> {
-  return postTrelloResource(accessToken, "/webhooks", {
+  return postTrelloResource(access, "/webhooks", {
     callbackURL: input.callbackUrl,
     idModel: input.boardId,
     description: "Specify",
@@ -381,11 +418,11 @@ export function createWebhook(
 }
 
 export function deleteWebhook(
-  accessToken: string,
+  access: TrelloAccess,
   webhookId: string,
 ): Promise<void> {
   return deleteTrelloResource(
-    accessToken,
+    access,
     `/webhooks/${encodeURIComponent(webhookId)}`,
   );
 }

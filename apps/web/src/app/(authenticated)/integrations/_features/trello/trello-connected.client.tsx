@@ -1,46 +1,17 @@
 "use client";
 
-import { useTRPC } from "@/lib/trpc/trpc-client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
-import { toast } from "sonner";
+import Link from "next/link";
 import type { GetTrelloInstallationOutput } from "../../_services/get-trello-installation";
+import { DisconnectTrelloButton } from "./disconnect-trello-button.client";
+import { TrelloReconnect } from "./trello-reconnect.client";
 
 type TrelloConnectedProps = {
   installation: NonNullable<GetTrelloInstallationOutput>;
 };
 
 export function TrelloConnected({ installation }: TrelloConnectedProps) {
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
-
-  const disconnectMutation = useMutation(
-    trpc.authenticated.integrations.trello.disconnect.mutationOptions({
-      onSuccess: async () => {
-        await queryClient.invalidateQueries({
-          queryKey:
-            trpc.authenticated.integrations.trello.getInstallation.queryKey(),
-        });
-        toast.success("Trello disconnected.");
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
-
-  const needsReconnect = installation.healthState === "reconnect_required";
+  const isHealthy = installation.healthState === "connected";
 
   return (
     <div className="flex flex-col gap-4">
@@ -49,64 +20,57 @@ export function TrelloConnected({ installation }: TrelloConnectedProps) {
           Authorized as {installation.memberDisplayName}
         </span>
         <span className="text-sm text-muted-foreground">
-          Connected
-          {installation.installedByName
-            ? ` by ${installation.installedByName}`
-            : ""}{" "}
-          on{" "}
-          {new Date(installation.createdAt).toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })}
-          . Specify reaches the boards this Trello member can reach.
+          {describeConnection(installation)}
         </span>
       </div>
 
-      {needsReconnect ? (
-        <div className="flex flex-col gap-2 rounded-md border border-destructive/50 p-3">
-          <span className="text-sm font-medium text-destructive">
-            Reconnection required
-          </span>
-          <span className="text-sm text-muted-foreground">
-            Trello refused the authorization, likely because the authorizing
-            member revoked it or lost access. Reconnect to resume syncing. Your
-            linked projects are kept.
-          </span>
-          <Button size="sm" className="self-start" asChild>
-            <a href="/api/trello/install">Reconnect</a>
-          </Button>
-        </div>
-      ) : null}
+      {isHealthy ? (
+        <NextStep linkedProjects={installation.linkedProjects} />
+      ) : (
+        <TrelloReconnect usesApiKey={installation.usesApiKey} />
+      )}
 
       {installation.canDisconnect ? (
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="destructive" size="sm" className="self-start">
-              Disconnect
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Disconnect Trello?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This will remove the connection and unlink all projects from
-                their Trello boards. Existing Trello cards will not be deleted.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={() => disconnectMutation.mutate()}>
-                Disconnect
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <DisconnectTrelloButton usesApiKey={installation.usesApiKey} />
       ) : (
         <p className="text-sm text-muted-foreground">
           Only the organization owner can disconnect Trello.
         </p>
       )}
+    </div>
+  );
+}
+
+function describeConnection({
+  usesApiKey,
+  installedByName,
+  createdAt,
+}: TrelloConnectedProps["installation"]) {
+  const method = usesApiKey ? "with an API key" : "with an Atlassian account";
+  const person = installedByName ? ` by ${installedByName}` : "";
+  const date = new Date(createdAt).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return `Connected ${method}${person} on ${date}. Specify reaches the boards this Trello member can reach.`;
+}
+
+type NextStepProps = {
+  linkedProjects: number;
+};
+
+function NextStep({ linkedProjects }: NextStepProps) {
+  return (
+    <div className="flex flex-col gap-2 text-sm">
+      <p>
+        {linkedProjects === 0
+          ? "Next, link a project to a Trello board in its settings. Its comments then become cards."
+          : `${linkedProjects} ${linkedProjects === 1 ? "project is" : "projects are"} linked to a Trello board. A card moved in Trello changes the comment within about a minute.`}
+      </p>
+      <Button variant="outline" size="sm" className="w-fit" asChild>
+        <Link href="/settings">Open project settings</Link>
+      </Button>
     </div>
   );
 }

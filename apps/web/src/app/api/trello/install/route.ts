@@ -1,5 +1,7 @@
 import { auth } from "@/server/auth";
+import { isTrelloOAuthConfigured } from "@/app/_domains/integration/_helpers/trello/is-trello-oauth-configured";
 import { findInstallingMember } from "@/app/_domains/integration/_services/find-installing-member";
+import { isTrelloTokenStorageConfigured } from "@/app/_domains/integration/_services/trello/token-crypto";
 import {
   TRELLO_OAUTH_AUTHORIZE_URL,
   TRELLO_OAUTH_SCOPES,
@@ -32,7 +34,9 @@ export async function GET(req: NextRequest) {
     headers: req.headers,
   });
   if (!activeOrganization) {
-    return NextResponse.redirect(`${integrationsUrl}?error=no_active_org`);
+    return NextResponse.redirect(
+      `${integrationsUrl}?error=trello_no_active_org`,
+    );
   }
 
   const installingMember = await findInstallingMember({
@@ -40,15 +44,23 @@ export async function GET(req: NextRequest) {
     userId: session.user.id,
   });
   if (!installingMember) {
-    return NextResponse.redirect(`${integrationsUrl}?error=insufficient_role`);
+    return NextResponse.redirect(
+      `${integrationsUrl}?error=trello_insufficient_role`,
+    );
   }
 
   // The secret is only read at the callback, but without it the consent screen
   // would lead to an exchange that cannot succeed.
   const clientId = process.env.TRELLO_CLIENT_ID;
-  if (!clientId || !process.env.TRELLO_CLIENT_SECRET) {
+  if (!clientId || !isTrelloOAuthConfigured()) {
     return NextResponse.redirect(
       `${integrationsUrl}?error=trello_not_configured`,
+    );
+  }
+
+  if (!isTrelloTokenStorageConfigured()) {
+    return NextResponse.redirect(
+      `${integrationsUrl}?error=trello_storage_not_configured`,
     );
   }
 

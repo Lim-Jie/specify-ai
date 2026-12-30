@@ -6,6 +6,10 @@ model TrelloInstallation {
   organizationId String       @unique
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
+  // "oauth" | "api_key": the member's OAuth grant, or an API key and a token
+  // pasted by a User. A pasted pair is never renewed and registers no webhook.
+  connectionMethod String @default("oauth")
+
   // The Trello member who authorized. The token is bound to that member's grant:
   // there is no Workspace selection step, so the Installation reaches every
   // board that member can reach.
@@ -13,7 +17,8 @@ model TrelloInstallation {
   memberDisplayName String
 
   // Encrypted at rest with AES-256-GCM via trello/token-crypto.ts, under a key
-  // dedicated to Trello (ADR 0003).
+  // dedicated to Trello when the server has one (ADR 0003).
+  apiKey         String? // ciphertext, set for "api_key" only
   accessToken    String // ciphertext
   refreshToken   String? // ciphertext
   tokenScope     String
@@ -62,8 +67,13 @@ model ProjectTrelloLink {
   defaultLabelIds  String[] @default([])
 
   // The id of the webhook Specify registered on the board, so unlinking
-  // and disconnecting can remove it.
+  // and disconnecting can remove it. Null when Trello has none for this link:
+  // Specify then looks at the board itself, on a schedule.
   webhookId String?
+
+  // Since when Specify looks at the board itself. Null before the first look,
+  // which only records where the cards are, so an old move changes no Status.
+  watchedSince DateTime?
 
   linkHealthIssue String? // null=healthy
 

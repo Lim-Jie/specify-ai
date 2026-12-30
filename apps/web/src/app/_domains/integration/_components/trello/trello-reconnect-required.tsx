@@ -16,6 +16,7 @@ import { emailTailwindConfig } from "@/lib/mailer/templates/tailwind.config";
 export type TrelloReconnectRequiredProps = {
   organizationName?: string;
   memberDisplayName?: string;
+  usesApiKey?: boolean;
   integrationsLink?: string;
 };
 
@@ -24,6 +25,7 @@ const baseUrl = getAppUrl();
 export function TrelloReconnectRequired({
   organizationName = "your organization",
   memberDisplayName = "the authorizing Trello member",
+  usesApiKey = false,
   integrationsLink = `${baseUrl}/integrations`,
 }: TrelloReconnectRequiredProps) {
   return (
@@ -41,9 +43,10 @@ export function TrelloReconnectRequired({
                 Trello refused the authorization for{" "}
                 <strong>{organizationName}</strong>, so Specify has stopped
                 syncing with Trello. The connection relied on{" "}
-                <strong>{memberDisplayName}</strong>. This usually happens when
-                that member revokes the authorization or loses access to the
-                boards.
+                <strong>{memberDisplayName}</strong>.{" "}
+                {usesApiKey
+                  ? "This happens when the token is revoked, or its API key is deleted."
+                  : "This usually happens when that member revokes the authorization or loses access to the boards."}
               </Text>
 
               <Text className="mt-0 mb-[32px] text-[16px] leading-[24px] text-foreground">

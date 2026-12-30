@@ -72,14 +72,18 @@ export async function GET(req: NextRequest) {
 
   const session = await auth.api.getSession({ headers: req.headers });
   if (!session) {
-    return NextResponse.redirect(`${integrationsUrl}?error=not_authenticated`);
+    return NextResponse.redirect(
+      `${integrationsUrl}?error=trello_not_authenticated`,
+    );
   }
 
   const activeOrganization = await auth.api.getFullOrganization({
     headers: req.headers,
   });
   if (!activeOrganization) {
-    return NextResponse.redirect(`${integrationsUrl}?error=no_active_org`);
+    return NextResponse.redirect(
+      `${integrationsUrl}?error=trello_no_active_org`,
+    );
   }
 
   const installingMember = await findInstallingMember({
@@ -87,7 +91,9 @@ export async function GET(req: NextRequest) {
     userId: session.user.id,
   });
   if (!installingMember) {
-    return NextResponse.redirect(`${integrationsUrl}?error=insufficient_role`);
+    return NextResponse.redirect(
+      `${integrationsUrl}?error=trello_insufficient_role`,
+    );
   }
 
   let tokens;

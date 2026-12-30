@@ -40,6 +40,8 @@ import { disconnectLinear } from "./_services/disconnect-linear";
 import { createSlackConnection } from "./_services/create-slack-connection";
 import { CreateSlackConnectionSchema } from "./_services/create-slack-connection.schema";
 import { disconnectSlack } from "./_services/disconnect-slack";
+import { createTrelloKeyConnection } from "./_services/create-trello-key-connection";
+import { CreateTrelloKeyConnectionSchema } from "./_services/create-trello-key-connection.schema";
 import { disconnectTrello } from "./_services/disconnect-trello";
 import { getGitHubAppStatus } from "./_services/get-github-app-status";
 import { getGitHubInstallation } from "./_services/get-github-installation";
@@ -52,6 +54,7 @@ import { AddLinearApiKeySchema } from "./_services/add-linear-api-key.schema";
 import { getSlackInstallation } from "./_services/get-slack-installation";
 import { getSlackSetUp } from "./_services/get-slack-set-up";
 import { getTrelloInstallation } from "./_services/get-trello-installation";
+import { getTrelloSetUp } from "./_services/get-trello-set-up";
 import { listAccessibleJiraSites } from "./_services/list-accessible-jira-sites";
 import { listAgentTokens } from "./_services/list-agent-tokens";
 import { ListAgentTokensSchema } from "./_services/list-agent-tokens.schema";
@@ -332,6 +335,23 @@ export const integrationsRouter = router({
         userId: ctx.session.user.id,
       }),
     ),
+    getSetUp: protectedProcedure.query(async ({ ctx }) =>
+      getTrelloSetUp({
+        headers: await headers(),
+        userId: ctx.session.user.id,
+      }),
+    ),
+    // Waits for the one request that checks the key at Trello.
+    createKeyConnection: protectedProcedure
+      .input(CreateTrelloKeyConnectionSchema)
+      .mutation(async ({ input, ctx }) =>
+        createTrelloKeyConnection({
+          apiKey: input.apiKey,
+          token: input.token,
+          headers: await headers(),
+          userId: ctx.session.user.id,
+        }),
+      ),
     disconnect: protectedProcedure.mutation(async ({ ctx }) =>
       disconnectTrello({
         headers: await headers(),
