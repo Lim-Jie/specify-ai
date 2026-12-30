@@ -25,6 +25,9 @@ import { encryptToken } from "./token-crypto";
  * Tokens are encrypted here rather than by the caller: a route that handled
  * them in clear would be one place too many for them to leak from.
  *
+ * Answers `taken`, and records nothing, when every site of the grant is already
+ * connected to another Organization.
+ *
  * `sites` must carry at least one site; a grant that covers none is a refusal
  * the caller answers before recording anything.
  */
@@ -40,12 +43,26 @@ export async function upsertJiraInstallation({
   tokens: JiraTokenResponse;
 }) {
   const siteSelectionPending = sites.length > 1;
-  const [provisional] = sites;
-  if (!provisional) {
+  if (sites.length === 0) {
     throw new BadRequestError("The Jira grant does not cover any site.");
   }
 
+  // A site belongs to one Organization, so one that another Organization
+  // connected is passed over.
+  const taken = await prisma.jiraInstallation.findMany({
+    where: {
+      cloudId: { in: sites.map((site) => site.id) },
+      organizationId: { not: organizationId },
+    },
+    select: { cloudId: true },
+  });
+  const takenIds = new Set(taken.map(({ cloudId }) => cloudId));
+  const provisional = sites.find((site) => !takenIds.has(site.id));
+  if (!provisional) return { status: "taken" } as const;
+
   const installationColumns = {
+    connectionMethod: "oauth",
+    accountEmail: null,
     cloudId: provisional.id,
     siteUrl: provisional.url,
     siteName: provisional.name,
@@ -60,6 +77,7 @@ export async function upsertJiraInstallation({
     healthState: siteSelectionPending ? "pending_site_selection" : "connected",
     // Reconnecting re-arms the revocation email for the next time it happens.
     reconnectNotifiedAt: null,
+    nextIssueCheckAt: null,
     installedById,
   };
 
@@ -84,5 +102,7 @@ export async function upsertJiraInstallation({
     );
   }
 
-  return { siteSelectionPending };
+  return {
+    status: siteSelectionPending ? "site_selection_pending" : "connected",
+  } as const;
 }

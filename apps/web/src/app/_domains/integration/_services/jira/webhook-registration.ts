@@ -6,7 +6,8 @@ import {
   refreshJiraWebhook,
   registerJiraWebhook,
 } from "./jira-rest-client";
-import { getValidJiraAccessToken } from "./token-access";
+import { getJiraAuthorization } from "./token-access";
+import { isReachableByJira } from "../../_helpers/jira/is-reachable-by-jira";
 import { IntegrationConfigurationError } from "../integration-configuration-error";
 
 // Jira expires dynamic webhook registrations 30 days after creation and does not
@@ -24,10 +25,7 @@ const WEBHOOK_TTL_MS = 30 * 24 * 60 * 60 * 1000;
  * falls through to the app's own public URL.
  */
 export function getJiraWebhookUrl(webhookToken: string): string {
-  const base =
-    process.env.JIRA_WEBHOOK_BASE_URL ??
-    process.env.BETTER_AUTH_URL ??
-    process.env.BASE_URL;
+  const base = readWebhookBaseUrl();
 
   if (!base) {
     throw new IntegrationConfigurationError(
@@ -36,6 +34,31 @@ export function getJiraWebhookUrl(webhookToken: string): string {
   }
 
   return `${base.replace(/\/$/, "")}/api/webhooks/jira/${webhookToken}`;
+}
+
+// An empty value counts as unset, as `.env.example` leaves the override empty.
+function readWebhookBaseUrl(): string | undefined {
+  return [
+    process.env.JIRA_WEBHOOK_BASE_URL,
+    process.env.BETTER_AUTH_URL,
+    process.env.BASE_URL,
+  ].find(Boolean);
+}
+
+/**
+ * Whether Jira tells this server about changes to the issues of a connection.
+ * It never does for a pasted API token, which may not register webhooks, nor on
+ * an address it cannot reach: the scheduled check reads those issues instead.
+ */
+export function receivesJiraWebhooks({
+  connectionMethod,
+}: {
+  connectionMethod: string;
+}): boolean {
+  return (
+    connectionMethod !== "api_token" &&
+    isReachableByJira(readWebhookBaseUrl() ?? "")
+  );
 }
 
 // Minted on first use rather than at install time so existing installations pick
@@ -60,6 +83,8 @@ async function ensureWebhookToken(installation: {
  * registration. Registration is scoped by JQL so an Organization mirroring into
  * several Jira projects gets one registration per Project link.
  *
+ * Does nothing for a connection that gets no webhooks: `receivesJiraWebhooks`.
+ *
  * Throws on failure — callers decide whether an unregistered webhook is fatal.
  * It generally is not: outbound mirroring keeps working, only inbound sync is
  * missing, and the health cron re-registers later.
@@ -75,15 +100,15 @@ export async function registerProjectJiraWebhook(
   if (!link) return;
 
   const { jiraInstallation: installation } = link;
-  const accessToken = await getValidJiraAccessToken(
-    installation.organizationId,
-  );
+  if (!receivesJiraWebhooks(installation)) return;
+
+  const authorization = await getJiraAuthorization(installation.organizationId);
 
   // A re-link may point at a different Jira project, which would leave the old
   // JQL-scoped registration delivering issues we no longer mirror.
   if (link.webhookRegistrationId) {
     await deleteJiraWebhook(
-      accessToken,
+      authorization,
       installation.cloudId,
       link.webhookRegistrationId,
     ).catch((error: unknown) => {
@@ -99,7 +124,7 @@ export async function registerProjectJiraWebhook(
   // Filter on the project id, not the key: Jira reissues keys when a project is
   // renamed, which would silently narrow the filter to nothing.
   const { webhookId } = await registerJiraWebhook(
-    accessToken,
+    authorization,
     installation.cloudId,
     {
       url: getJiraWebhookUrl(webhookToken),
@@ -137,14 +162,14 @@ export async function refreshProjectJiraWebhook(
     webhookRegistrationId: string;
     linkHealthIssue: string | null;
   },
-  accessToken: string,
+  authorization: string,
   cloudId: string,
 ): Promise<void> {
   let expiresAt: Date;
 
   try {
     ({ expiresAt } = await refreshJiraWebhook(
-      accessToken,
+      authorization,
       cloudId,
       link.webhookRegistrationId,
     ));
@@ -185,11 +210,11 @@ export async function deregisterProjectJiraWebhook(link: {
   if (!link.webhookRegistrationId) return;
 
   try {
-    const accessToken = await getValidJiraAccessToken(
+    const authorization = await getJiraAuthorization(
       link.jiraInstallation.organizationId,
     );
     await deleteJiraWebhook(
-      accessToken,
+      authorization,
       link.jiraInstallation.cloudId,
       link.webhookRegistrationId,
     );

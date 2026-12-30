@@ -8,7 +8,7 @@ type ScreenshotForIssue = {
 };
 
 type CreateJiraIssueScreenshotInput = {
-  accessToken: string;
+  authorization: string;
   cloudId: string;
   issueId: string;
   screenshot: ScreenshotForIssue | null;
@@ -31,7 +31,12 @@ const defaultDeps: CreateJiraIssueScreenshotDeps = {
  * a file over the site's limit) must not fail or retry the issue.
  */
 export async function createJiraIssueScreenshot(
-  { accessToken, cloudId, issueId, screenshot }: CreateJiraIssueScreenshotInput,
+  {
+    authorization,
+    cloudId,
+    issueId,
+    screenshot,
+  }: CreateJiraIssueScreenshotInput,
   deps: CreateJiraIssueScreenshotDeps = defaultDeps,
 ) {
   if (!screenshot) return { attached: false, reason: "no_screenshot" } as const;
@@ -42,7 +47,7 @@ export async function createJiraIssueScreenshot(
       return { attached: false, reason: "screenshot_missing" } as const;
     }
 
-    await deps.uploadAttachment(accessToken, cloudId, issueId, {
+    await deps.uploadAttachment(authorization, cloudId, issueId, {
       file,
       name: screenshot.filename,
       mimeType: screenshot.mimeType,

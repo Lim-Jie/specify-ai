@@ -13,7 +13,7 @@ import {
   listJiraTransitions,
   transitionJiraIssue,
 } from "./jira-rest-client";
-import { getValidJiraAccessToken } from "./token-access";
+import { getJiraAuthorization } from "./token-access";
 
 /** Jira behind Status convergence: two states, Done or not Done (ADR-0025). */
 export function jiraTrackerAdapter(
@@ -32,20 +32,20 @@ export function jiraTrackerAdapter(
 
     // A disconnected or refused Installation is a fact about the data, so the
     // next attempt reads the same row; an Atlassian outage still retries.
-    const accessToken = await getValidJiraAccessToken(
+    const authorization = await getJiraAuthorization(
       installation.organizationId,
     ).catch(rethrowDomainErrorsAsNonRetriable);
 
-    return { link, installation, accessToken };
+    return { link, installation, authorization };
   }
 
   return {
     tracker: "jira",
     async readIssue({ id }) {
-      const { link, installation, accessToken } = await readAccess(id);
+      const { link, installation, authorization } = await readAccess(id);
 
       const issue = await fetchJiraIssueStatus(
-        accessToken,
+        authorization,
         installation.cloudId,
         link.issueId,
       );
@@ -76,11 +76,11 @@ export function jiraTrackerAdapter(
         return "nothing_to_write";
       }
 
-      const { link, installation, accessToken } = await readAccess(id);
+      const { link, installation, authorization } = await readAccess(id);
 
       try {
         const transitions = await listJiraTransitions(
-          accessToken,
+          authorization,
           installation.cloudId,
           link.issueId,
         );
@@ -93,7 +93,7 @@ export function jiraTrackerAdapter(
         if (!resolved) return "cannot_write";
 
         await transitionJiraIssue(
-          accessToken,
+          authorization,
           installation.cloudId,
           link.issueId,
           {

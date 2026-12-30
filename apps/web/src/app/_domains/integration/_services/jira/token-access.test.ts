@@ -7,6 +7,10 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  fakeJiraBasicAuthorization,
+  jiraSiteTestDouble,
+} from "../../_helpers/jira/jira-site-test-double";
 
 // Read at module load by the Jira cipher and per call by the token endpoint, so
 // they are stubbed before `token-access` is imported below.
@@ -15,6 +19,7 @@ vi.stubEnv("JIRA_CLIENT_ID", "jira-client-id");
 vi.stubEnv("JIRA_CLIENT_SECRET", "jira-client-secret");
 
 const installationUpdate = vi.fn();
+const installationUpdateMany = vi.fn();
 const installationFindUnique = vi.fn();
 const queryRaw = vi.fn();
 
@@ -22,6 +27,7 @@ type PrismaDouble = {
   jiraInstallation: {
     findUnique: typeof installationFindUnique;
     update: typeof installationUpdate;
+    updateMany: typeof installationUpdateMany;
   };
   $queryRaw: typeof queryRaw;
   $transaction: <T>(run: (tx: PrismaDouble) => Promise<T>) => Promise<T>;
@@ -31,6 +37,7 @@ const prismaDouble: PrismaDouble = {
   jiraInstallation: {
     findUnique: installationFindUnique,
     update: installationUpdate,
+    updateMany: installationUpdateMany,
   },
   $queryRaw: queryRaw,
   // Like Postgres: a write made inside the transaction is kept only when the
@@ -59,7 +66,8 @@ vi.mock("@/server/inngest", () => ({ inngest: { send: inngestSend } }));
 const { encryptToken } = await import("./token-crypto");
 const { JiraNotConnectedError, JiraReauthRequiredError } =
   await import("./jira-errors");
-const { getValidJiraAccessToken } = await import("./token-access");
+const { getJiraAuthorization, getValidJiraAccessToken } =
+  await import("./token-access");
 
 const ORGANIZATION_ID = "organization_1";
 const INSTALLATION_ID = "jira_installation_1";
@@ -232,5 +240,99 @@ describe("getValidJiraAccessToken", () => {
       "token-written-by-the-winner",
     );
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("getJiraAuthorization", () => {
+  const authorization = fakeJiraBasicAuthorization("bot@acme.com", "api-token");
+  let site: ReturnType<typeof jiraSiteTestDouble>;
+
+  function seedApiToken(healthState = "connected") {
+    installationFindUnique.mockResolvedValue({
+      id: INSTALLATION_ID,
+      cloudId: site.cloudId,
+      connectionMethod: "api_token",
+      accountEmail: "bot@acme.com",
+      accessToken: encryptToken("api-token"),
+      healthState,
+    });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    site = jiraSiteTestDouble();
+    site.accept(authorization);
+    vi.stubGlobal("fetch", site.fetch);
+    installationUpdateMany.mockResolvedValue({ count: 1 });
+    seedApiToken();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("hands out a Bearer header for an OAuth connection", async () => {
+    seedInstallation(FRESH);
+
+    await expect(getJiraAuthorization(ORGANIZATION_ID)).resolves.toBe(
+      `Bearer ${ACCESS_TOKEN}`,
+    );
+  });
+
+  it("hands out a Basic header once Atlassian accepts the API token", async () => {
+    await expect(getJiraAuthorization(ORGANIZATION_ID)).resolves.toBe(
+      authorization,
+    );
+    expect(site.requests).toHaveLength(1);
+  });
+
+  it("never renews an API token", async () => {
+    await expect(getValidJiraAccessToken(ORGANIZATION_ID)).rejects.toThrow(
+      "Jira is connected with an API token",
+    );
+    expect(queryRaw).not.toHaveBeenCalled();
+  });
+
+  it("asks for a reconnect and notifies when the API token is dead", async () => {
+    site.refuse(authorization);
+
+    await expect(getJiraAuthorization(ORGANIZATION_ID)).rejects.toBeInstanceOf(
+      JiraReauthRequiredError,
+    );
+    expect(installationUpdateMany).toHaveBeenCalledWith({
+      where: { id: INSTALLATION_ID, accessToken: expect.any(String) },
+      data: { healthState: "reconnect_required" },
+    });
+    expect(inngestSend).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a token pasted in the meantime alone", async () => {
+    site.refuse(authorization);
+    installationUpdateMany.mockResolvedValue({ count: 0 });
+
+    const failure = await getJiraAuthorization(ORGANIZATION_ID).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).not.toBeInstanceOf(JiraReauthRequiredError);
+    expect(inngestSend).not.toHaveBeenCalled();
+  });
+
+  it("asks Atlassian nothing about a token it already refused", async () => {
+    seedApiToken("reconnect_required");
+
+    await expect(getJiraAuthorization(ORGANIZATION_ID)).rejects.toBeInstanceOf(
+      JiraReauthRequiredError,
+    );
+    expect(site.requests).toHaveLength(0);
+    expect(inngestSend).not.toHaveBeenCalled();
+  });
+
+  it("keeps the connection through an outage", async () => {
+    site.breakDown(503);
+
+    await expect(getJiraAuthorization(ORGANIZATION_ID)).rejects.toMatchObject({
+      status: 503,
+    });
+    expect(installationUpdateMany).not.toHaveBeenCalled();
   });
 });

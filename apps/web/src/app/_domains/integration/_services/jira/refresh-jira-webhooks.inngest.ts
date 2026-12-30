@@ -26,10 +26,13 @@ export const refreshJiraWebhooks = inngest.createFunction(
   async () => {
     const installations = await prisma.jiraInstallation.findMany({
       // An installation already awaiting reconnection has no working token; its
-      // webhooks are re-registered by the link flow once the user comes back.
+      // webhooks are renewed once the user comes back. One connected with an API
+      // token has none. A link without a registration is included: the first
+      // attempt failed, or it was made while the API token was in use.
       where: {
         healthState: "connected",
-        projectLinks: { some: { webhookRegistrationId: { not: null } } },
+        connectionMethod: "oauth",
+        projectLinks: { some: {} },
       },
       select: { id: true },
     });

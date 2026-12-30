@@ -6,7 +6,7 @@ import {
 } from "../../_helpers/jira/format-issue-adf";
 import { createJiraIssue as createIssue } from "./jira-rest-client";
 import { isJiraStatusCategoryMirroring } from "../../_helpers/jira/transition-mapping";
-import { getValidJiraAccessToken } from "./token-access";
+import { getJiraAuthorization } from "./token-access";
 import { buildScreenshotLink } from "../../_helpers/screenshot-link";
 import { createJiraIssueScreenshot } from "./create-jira-issue-screenshot";
 import { buildFeedbackDashboardUrl } from "../../_helpers/build-feedback-dashboard-url";
@@ -82,7 +82,7 @@ export const createJiraIssue = inngest.createFunction(
     const installation = link.jiraInstallation;
     // A disconnected or refused Installation is a fact about the data, so the
     // next attempt reads the same row; an Atlassian outage still retries.
-    const accessToken = await getValidJiraAccessToken(
+    const authorization = await getJiraAuthorization(
       installation.organizationId,
     ).catch(rethrowDomainErrorsAsNonRetriable);
 
@@ -130,7 +130,7 @@ export const createJiraIssue = inngest.createFunction(
 
     let issue;
     try {
-      issue = await createIssue(accessToken, installation.cloudId, {
+      issue = await createIssue(authorization, installation.cloudId, {
         jiraProjectId: link.jiraProjectId,
         issueTypeId: link.issueTypeId,
         summary: formatJiraSummary(
@@ -180,7 +180,7 @@ export const createJiraIssue = inngest.createFunction(
     // twice. The description links to the pictures either way.
     for (const screenshot of [feedback.screenshot, feedback.screenshotAfter]) {
       await createJiraIssueScreenshot({
-        accessToken,
+        authorization,
         cloudId: installation.cloudId,
         issueId: issue.id,
         screenshot,

@@ -1,5 +1,5 @@
 import { listJiraProjects } from "@/app/_domains/integration/_services/jira/jira-rest-client";
-import { getValidJiraAccessToken } from "@/app/_domains/integration/_services/jira/token-access";
+import { getJiraAuthorization } from "@/app/_domains/integration/_services/jira/token-access";
 import { prisma } from "@workspace/db";
 import { getJiraAccess } from "./get-jira-access";
 import type { ListAccessibleJiraProjectsInput } from "./list-accessible-jira-projects.schema";
@@ -13,8 +13,8 @@ export async function listAccessibleJiraProjects(
     db,
   );
 
-  const accessToken = await getValidJiraAccessToken(organizationId);
-  return listJiraProjects(accessToken, installation.cloudId);
+  const authorization = await getJiraAuthorization(organizationId);
+  return listJiraProjects(authorization, installation.cloudId);
 }
 
 export type ListAccessibleJiraProjectsOutput = Awaited<

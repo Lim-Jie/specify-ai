@@ -1,7 +1,11 @@
 import { JiraNotConnectedError, JiraReauthRequiredError } from "./jira-errors";
 import { isJiraUnauthorizedError } from "./jira-rest-client";
-import { getValidJiraAccessToken } from "./token-access";
-import { refreshProjectJiraWebhook } from "./webhook-registration";
+import { getJiraAuthorization } from "./token-access";
+import {
+  receivesJiraWebhooks,
+  refreshProjectJiraWebhook,
+  registerProjectJiraWebhook,
+} from "./webhook-registration";
 import { prisma } from "@workspace/db";
 import { inngest } from "@/server/inngest";
 import {
@@ -28,8 +32,8 @@ export const refreshJiraInstallationWebhooks = inngest.createFunction(
         cloudId: true,
         organizationId: true,
         healthState: true,
+        connectionMethod: true,
         projectLinks: {
-          where: { webhookRegistrationId: { not: null } },
           select: {
             id: true,
             webhookRegistrationId: true,
@@ -43,13 +47,16 @@ export const refreshJiraInstallationWebhooks = inngest.createFunction(
     if (installation.healthState !== "connected") {
       return { skipped: "installation_unhealthy" };
     }
+    if (!receivesJiraWebhooks(installation)) {
+      return { skipped: "no_webhooks_for_connection" };
+    }
     if (installation.projectLinks.length === 0) {
-      return { skipped: "no_registered_webhooks" };
+      return { skipped: "no_project_links" };
     }
 
-    let accessToken: string;
+    let authorization: string;
     try {
-      accessToken = await getValidJiraAccessToken(installation.organizationId);
+      authorization = await getJiraAuthorization(installation.organizationId);
     } catch (error) {
       // Both are terminal for this run and already surfaced: the token path flips
       // the installation and emits jira/oauth.revoked itself. Retrying would only
@@ -67,25 +74,31 @@ export const refreshJiraInstallationWebhooks = inngest.createFunction(
     const failedLinkIds: string[] = [];
 
     for (const link of installation.projectLinks) {
-      // Always set: the query keeps only links with a registration.
       const { webhookRegistrationId } = link;
-      if (!webhookRegistrationId) continue;
       try {
-        await refreshProjectJiraWebhook(
-          {
-            id: link.id,
-            webhookRegistrationId,
-            linkHealthIssue: link.linkHealthIssue,
-          },
-          accessToken,
-          installation.cloudId,
-        );
+        if (webhookRegistrationId) {
+          await refreshProjectJiraWebhook(
+            {
+              id: link.id,
+              webhookRegistrationId,
+              linkHealthIssue: link.linkHealthIssue,
+            },
+            authorization,
+            installation.cloudId,
+          );
+        } else {
+          await registerProjectJiraWebhook(link.id);
+        }
         refreshed += 1;
       } catch (error) {
         // A 401 mid-loop means the grant died between the token check and now.
         // Nothing else on this site can succeed, so report it once and stop
         // rather than flagging every remaining link with a misleading reason.
         if (isJiraUnauthorizedError(error)) {
+          await prisma.jiraInstallation.update({
+            where: { id: installation.id },
+            data: { healthState: "reconnect_required" },
+          });
           await inngest.send(
             buildEvent(jiraOAuthRevokedEvent, {
               installationId: installation.id,

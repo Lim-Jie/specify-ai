@@ -49,7 +49,7 @@ const TWO_SITES = [
 
 const callbackPrisma = {
   member: { findFirst: vi.fn() },
-  jiraInstallation: { upsert: vi.fn() },
+  jiraInstallation: { findMany: vi.fn(), upsert: vi.fn() },
 };
 
 const getSessionDouble = vi.fn();
@@ -61,6 +61,7 @@ const exchangeOAuthCodeDouble =
   >();
 const getAccessibleResourcesDouble = vi.fn<typeof getAccessibleResources>();
 const inngestSendDouble = vi.fn<(event: unknown) => Promise<void>>();
+const getJiraTokenStorageProblemDouble = vi.fn<() => string | null>();
 
 vi.mock("@workspace/db", () => ({ prisma: callbackPrisma }));
 
@@ -85,6 +86,7 @@ vi.mock("@/app/_domains/integration/_services/jira/jira-client", () => ({
 
 vi.mock("@/app/_domains/integration/_services/jira/token-crypto", () => ({
   encryptToken: (plain: string) => `encrypted:${plain}`,
+  getJiraTokenStorageProblem: getJiraTokenStorageProblemDouble,
 }));
 
 const { GET } = await import("./route");
@@ -128,6 +130,8 @@ beforeEach(() => {
   callbackPrisma.jiraInstallation.upsert.mockResolvedValue({
     id: INSTALLATION_ID,
   });
+  callbackPrisma.jiraInstallation.findMany.mockResolvedValue([]);
+  getJiraTokenStorageProblemDouble.mockReturnValue(null);
   exchangeOAuthCodeDouble.mockResolvedValue({
     access_token: "access_token_value",
     refresh_token: "refresh_token_value",
@@ -192,7 +196,7 @@ describe("GET /api/jira/callback", () => {
 
     expect(response.status).toBe(307);
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=not_authenticated`,
+      `${BASE_URL}/integrations?error=jira_not_authenticated`,
     );
     expect(callbackPrisma.jiraInstallation.upsert).not.toHaveBeenCalled();
   });
@@ -204,7 +208,7 @@ describe("GET /api/jira/callback", () => {
 
     expect(response.status).toBe(307);
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=no_active_org`,
+      `${BASE_URL}/integrations?error=jira_no_active_org`,
     );
     expect(callbackPrisma.member.findFirst).not.toHaveBeenCalled();
   });
@@ -216,7 +220,7 @@ describe("GET /api/jira/callback", () => {
 
     expect(response.status).toBe(307);
     expect(location(response)).toBe(
-      `${BASE_URL}/integrations?error=insufficient_role`,
+      `${BASE_URL}/integrations?error=jira_insufficient_role`,
     );
     expect(exchangeOAuthCodeDouble).not.toHaveBeenCalled();
     expect(callbackPrisma.jiraInstallation.upsert).not.toHaveBeenCalled();
@@ -276,6 +280,49 @@ describe("GET /api/jira/callback", () => {
     expect(callbackPrisma.jiraInstallation.upsert).not.toHaveBeenCalled();
   });
 
+  it("spends no code on a server that cannot store the connection", async () => {
+    getJiraTokenStorageProblemDouble.mockReturnValue("Set a key.");
+
+    const response = await GET(callbackRequest());
+
+    expect(location(response)).toBe(
+      `${BASE_URL}/integrations?error=jira_token_storage_not_configured`,
+    );
+    expect(exchangeOAuthCodeDouble).not.toHaveBeenCalled();
+  });
+
+  it("refuses a site that another Organization has connected", async () => {
+    callbackPrisma.jiraInstallation.findMany.mockResolvedValue([
+      { cloudId: "cloud_1" },
+    ]);
+
+    const response = await GET(callbackRequest());
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(
+      `${BASE_URL}/integrations?error=jira_site_taken`,
+    );
+    expect(callbackPrisma.jiraInstallation.upsert).not.toHaveBeenCalled();
+  });
+
+  it("passes over a taken site when the grant covers another one", async () => {
+    getAccessibleResourcesDouble.mockResolvedValue(TWO_SITES);
+    callbackPrisma.jiraInstallation.findMany.mockResolvedValue([
+      { cloudId: "cloud_1" },
+    ]);
+
+    await GET(callbackRequest());
+
+    expect(callbackPrisma.jiraInstallation.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          cloudId: "cloud_2",
+          healthState: "pending_site_selection",
+        }),
+      }),
+    );
+  });
+
   it("records the only accessible site as connected and lands back on the integrations screen", async () => {
     vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
 
@@ -285,6 +332,8 @@ describe("GET /api/jira/callback", () => {
     expect(location(response)).toBe(`${BASE_URL}/integrations?jira=connected`);
 
     const installationColumns = {
+      connectionMethod: "oauth",
+      accountEmail: null,
       cloudId: "cloud_1",
       siteUrl: "https://acme.atlassian.net",
       siteName: "Acme",
@@ -294,6 +343,7 @@ describe("GET /api/jira/callback", () => {
       tokenExpiresAt: new Date("2026-01-01T01:00:00.000Z"),
       healthState: "connected",
       reconnectNotifiedAt: null,
+      nextIssueCheckAt: null,
       installedById: MEMBER_ID,
     };
 
