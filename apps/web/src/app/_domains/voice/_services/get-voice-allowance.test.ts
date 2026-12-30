@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@workspace/db", () => ({ prisma: {} }));
 
+import { connectionRow } from "../_helpers/assistant-db-test-double";
 import { getVoiceAllowance } from "./get-voice-allowance";
 
 type Db = NonNullable<Parameters<typeof getVoiceAllowance>[1]>;
@@ -21,7 +22,7 @@ const FULL_PLAN = {
 };
 
 function fakeDb({
-  apiKey = null as object | null,
+  connections = [] as object[],
   subscriptionRemovedAt = null as Date | null,
 } = {}) {
   return {
@@ -32,10 +33,11 @@ function fakeDb({
     },
     voiceUsage: { count: vi.fn().mockResolvedValue(0) },
     usageSettings: { findUnique: vi.fn().mockResolvedValue(null) },
-    anthropicApiKey: { findUnique: vi.fn().mockResolvedValue(apiKey) },
     organization: {
       findUnique: vi.fn().mockResolvedValue({
+        aiConnectionInUse: null,
         claudeSubscriptionRemovedAt: subscriptionRemovedAt,
+        aiConnections: connections,
       }),
     },
   } as unknown as Db;
@@ -61,12 +63,20 @@ describe("getVoiceAllowance", () => {
     });
   });
 
-  it("lets an Organization with its own key answer while the subscription is full", async () => {
-    const db = fakeDb({ apiKey: { organizationId: "org_1" } });
-    expect(await getVoiceAllowance(input, db)).toMatchObject({
-      allowed: true,
-    });
-  });
+  it.each([
+    ["api_key", "anthropic"],
+    ["api_key", "openai"],
+    ["subscription", "openai"],
+    ["subscription", "xai"],
+  ])(
+    "lets an Organization on %s:%s answer meanwhile",
+    async (kind, provider) => {
+      const db = fakeDb({ connections: [connectionRow(kind, provider)] });
+      expect(await getVoiceAllowance(input, db)).toMatchObject({
+        allowed: true,
+      });
+    },
+  );
 
   it("lets an Organization that removed the subscription answer on the server's key", async () => {
     const db = fakeDb({ subscriptionRemovedAt: new Date("2026-12-21") });

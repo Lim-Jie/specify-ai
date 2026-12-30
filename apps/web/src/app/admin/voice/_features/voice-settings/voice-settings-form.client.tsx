@@ -70,7 +70,12 @@ export function VoiceSettingsForm() {
 
 /** Why there is no other model to pick. */
 const MODELS_NOTE = {
-  ready: <></>,
+  ready: (
+    <FormDescription>
+      For organizations that run on Claude. The model of every other provider is
+      picked on the Integrations page.
+    </FormDescription>
+  ),
   unavailable: (
     <FormDescription>
       Claude did not list its models. Try again in a minute.
@@ -78,7 +83,7 @@ const MODELS_NOTE = {
   ),
   not_connected: (
     <FormDescription>
-      Connect Claude in your account settings to pick another model.
+      Connect Claude on the Integrations page to pick another model.
     </FormDescription>
   ),
 };
@@ -134,7 +139,7 @@ function VoiceSettingsFields({ settings }: VoiceSettingsFieldsProps) {
           name="model"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Model</FormLabel>
+              <FormLabel>Claude model</FormLabel>
               <Select
                 value={field.value}
                 onValueChange={field.onChange}

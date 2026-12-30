@@ -5,6 +5,7 @@ import { AGENT_NAME } from "@workspace/voice-protocol";
 
 import type { Config } from "./config.js";
 import { ConfigError, readConfig } from "./config.js";
+import { removeLeftFolders } from "./grok/temp-folder.js";
 import { watchInference } from "./inference-watch.js";
 import { reportModels } from "./report-models.js";
 import { siblingModule } from "./sibling-module.js";
@@ -28,6 +29,12 @@ registerLocalModels({
   tts: config.tts.provider === "local",
 });
 
+if (config.stt.provider === null) {
+  console.warn(
+    "No speech to text is set up here. Only organizations with a key of their own are heard, and the others type. Set STT_PROVIDER=local to listen on this machine.",
+  );
+}
+
 let worker: Pick<AgentServer, "close"> | undefined;
 
 const stopWatching = watchInference({
@@ -48,7 +55,8 @@ process.once("SIGINT", stopWatching);
 // would otherwise end the process before it has closed.
 process.on("SIGTERM", stopWatching);
 
-void reportModels(config);
+if (config.canUseLocalLogin) removeLeftFolders();
+reportModels(config);
 
 cli.runApp(
   new ServerOptions({

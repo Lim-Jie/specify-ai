@@ -6,16 +6,16 @@ import type {
   RecordUsage,
   RpcErrorCode,
   RpcReply,
-  TurnRole,
 } from "@workspace/voice-protocol";
 import type { z } from "zod";
 import { randomUUID } from "node:crypto";
-import { inference, log, voice } from "@livekit/agents";
+import { APIStatusError, inference, log, voice } from "@livekit/agents";
 import { DisconnectReason, RoomEvent, RpcError } from "@livekit/rtc-node";
 import {
   AGENT_RPC,
   ANSWER_TIME_ATTRIBUTE,
   CHAT_TOPIC,
+  CHATGPT_PLAN_ATTRIBUTE,
   DEVELOPER_BUSY_ATTRIBUTE,
   MODEL_ATTRIBUTE,
   PAGE_RPC,
@@ -24,16 +24,13 @@ import {
   userIdentityFor,
 } from "@workspace/voice-protocol";
 
+import type { Brain } from "./brain.js";
 import type { Config } from "./config.js";
 import type { Reply } from "./page-agent.js";
 import type { Allowance, LoggedMessage } from "./web-client.js";
-import { ClaudeBrain } from "./claude/claude-brain.js";
+import type { Login } from "./login.js";
+import type { Ears } from "./speech/speech-providers.js";
 import { keepOffered } from "./claude/claude-models.js";
-import {
-  buildClaudeEnv,
-  chooseClaudeLogin,
-  type ClaudeLogin,
-} from "./claude/claude-options.js";
 import {
   asData,
   buildSystemPrompt,
@@ -41,19 +38,20 @@ import {
 } from "./claude/claude-prompt.js";
 import { buildDeveloperPrompt } from "./claude/developer-prompt.js";
 import { Developer } from "./claude/developer.js";
-import { spokenFailure } from "./claude/spoken-failure.js";
 import { describeCutOff, describePress } from "./claude/turn-notes.js";
+import { brainsOf } from "./create-brain.js";
+import { chooseLogin } from "./login.js";
 import { PageAgent, UnusedLlm } from "./page-agent.js";
 import { DraftGuard } from "./page/draft-guard.js";
 import { PageClient } from "./page/page-client.js";
-import type { Tools } from "./page/page-tools.js";
 import type { ToolUse } from "./page/tool-replies.js";
 import { createDeveloperTools } from "./page/developer-tools.js";
-import { createPageServer, createPageTools } from "./page/page-tools.js";
+import { createPageTools } from "./page/page-tools.js";
 import { MeteredStt } from "./speech/metered-stt.js";
 import { STT_SAMPLE_RATE } from "./speech/model-messages.js";
-import { createStt, createTts } from "./speech/speech-providers.js";
+import { chooseEars, createStt, createTts } from "./speech/speech-providers.js";
 import { followSpokenText } from "./speech/spoken-text.js";
+import { spokenFailure } from "./spoken-failure.js";
 import { INTERRUPTION, Replies } from "./turn/replies.js";
 import { UnansweredLines } from "./turn/unanswered-lines.js";
 import { WholeTurns } from "./turn/whole-turns.js";
@@ -75,6 +73,7 @@ const ANSWER_MS = 500;
 /** A page that is still loading has not registered its handlers yet. */
 const HANDLER_RETRY_MS = 500;
 const HANDLER_RETRIES = 10;
+const SPEECH_KEY_PAGE = "the Integrations page of the Specify dashboard";
 
 type ConversationInput = {
   ctx: JobContext;
@@ -113,10 +112,11 @@ class Conversation {
   readonly #presence: UserPresence;
   readonly #page: PageClient;
   readonly #drafts = new DraftGuard();
-  readonly #login: ClaudeLogin | null;
-  readonly #brain: ClaudeBrain;
+  readonly #login: Login | null;
+  readonly #ears: Ears | null;
+  readonly #brain: Brain;
   readonly #developer: Developer;
-  /** Aborted when the User speaks over the answer, which stops both Claudes. */
+  /** Aborted when the User speaks over the answer, which stops both brains. */
   #turnSignal = new AbortController().signal;
   readonly #session: voice.AgentSession;
   readonly #replies: Replies;
@@ -128,7 +128,7 @@ class Conversation {
   });
   /** Said by the User, not yet logged. */
   readonly #unanswered = new UnansweredLines();
-  /** Said by the User, not yet sent to Claude. */
+  /** Said by the User, not yet asked. */
   #said: string[] = [];
   #recentComments: ConversationBootstrap["recentComments"];
   #userUrl: string | undefined;
@@ -141,12 +141,8 @@ class Conversation {
   constructor(parts: Parts) {
     const { ctx, config, conversationId, web, bootstrap } = parts;
     this.#parts = parts;
-    this.#login = chooseClaudeLogin({
-      organizationKey: bootstrap.anthropicApiKey,
-      claudeSubscription: bootstrap.claudeSubscription,
-      serverKey: config.anthropicApiKey,
-      canUseLocalLogin: config.canUseLocalLogin,
-    });
+    this.#login = chooseLogin(bootstrap, config);
+    this.#ears = chooseEars(bootstrap.speech, config);
     this.#identity = userIdentityFor(conversationId);
     this.#allowance = bootstrap.allowance;
     this.#recentComments = bootstrap.recentComments;
@@ -164,24 +160,45 @@ class Conversation {
       this.#logUnanswered();
       this.#log({ role: "tool", toolName: name, text });
     };
+    const createBrain = brainsOf({
+      login: this.#login,
+      effort: bootstrap.effort,
+      dataDir: config.dataDir,
+      askAgain: () => web.signIn(),
+      onLog: (message, error) => {
+        log().warn({ error: error && describeError(error) }, message);
+      },
+    });
+    const { model } = bootstrap;
+    const onUsage = (usage: RecordUsage) => {
+      web.recordUsage(usage, (allowance) => {
+        this.#allowance = allowance;
+      });
+      this.#showAnswerTime(usage);
+    };
     this.#developer = new Developer({
-      login: this.#login?.kind ?? null,
+      login: this.#login,
       page: this.#page,
-      brain: this.#createBrain({
+      brain: createBrain({
         role: "developer",
+        model,
+        onUsage,
         systemPrompt: buildDeveloperPrompt({
           projectName: bootstrap.project.name,
         }),
         tools: createDeveloperTools({ page: this.#page, onToolUsed }),
         // It starts afresh with each visit: what it tried is gone by then.
         resume: null,
+        history: [],
         onSessionId: () => undefined,
       }),
       onBusy: (busy) =>
         void this.#show({ [DEVELOPER_BUSY_ATTRIBUTE]: String(busy) }),
     });
-    this.#brain = this.#createBrain({
+    this.#brain = createBrain({
       role: "consultant",
+      model,
+      onUsage,
       systemPrompt: buildSystemPrompt({
         projectName: bootstrap.project.name,
         reviewerName: bootstrap.reviewerName,
@@ -197,11 +214,13 @@ class Conversation {
         onToolUsed,
       }),
       resume: bootstrap.claudeSessionId,
+      history: bootstrap.history,
       onSessionId: (claudeSessionId) => {
         web.update({ claudeSessionId });
       },
     });
     this.#session = createSession({
+      ears: this.#ears,
       config,
       models: ctx.inferenceExecutor,
       projectName: bootstrap.project.name,
@@ -212,50 +231,12 @@ class Conversation {
             { error: describeError(error) },
             "The speech recogniser does not work.",
           );
-          void this.#askToType();
+          void this.#askToType(error);
         },
       },
     });
     this.#replies = new Replies(this.#session, () => {
       this.#logUnanswered();
-    });
-  }
-
-  /** Both Claudes sign in the same way, and count toward the same bill. */
-  #createBrain({
-    tools,
-    ...input
-  }: {
-    role: TurnRole;
-    systemPrompt: string;
-    tools: Tools;
-    resume: string | null;
-    onSessionId: (sessionId: string) => void;
-  }) {
-    const { config, web, bootstrap } = this.#parts;
-    return new ClaudeBrain({
-      ...input,
-      model: bootstrap.model,
-      effort: bootstrap.effort,
-      createPageServer: () => createPageServer(tools),
-      pageToolNames: tools.map((tool) => tool.name),
-      env:
-        this.#login &&
-        buildClaudeEnv({
-          env: process.env,
-          login: this.#login,
-          dataDir: config.dataDir,
-        }),
-      dataDir: config.dataDir,
-      onUsage: (usage) => {
-        web.recordUsage(usage, (allowance) => {
-          this.#allowance = allowance;
-        });
-        this.#showAnswerTime(usage);
-      },
-      onLog: (message, error) => {
-        log().warn({ error: error && describeError(error) }, message);
-      },
     });
   }
 
@@ -305,16 +286,20 @@ class Conversation {
         closeOnDisconnect: false,
         // See `#hearTypedMessages`.
         textEnabled: false,
+        audioEnabled: this.#ears !== null,
       },
       outputOptions: { queueSizeMs: AUDIO_AHEAD_MS },
     });
     this.#tellRecogniserWhatIsSaid();
+    if (this.#login?.kind === "plan") {
+      void this.#show({ [CHATGPT_PLAN_ATTRIBUTE]: "true" });
+    }
     if (!(await this.#presence.waitForUser(USER_ABSENCE_TIMEOUT_MS))) return;
     // Someone who began at once would take a greeting for not being heard.
     if (!this.#hasHeard) {
       this.#session.say(
         this.#allowance.allowed
-          ? greeting(bootstrap)
+          ? greeting(bootstrap, this.#ears)
           : limitReached(this.#allowance),
       );
     }
@@ -327,7 +312,7 @@ class Conversation {
   #tellRecogniserWhatIsSaid() {
     const { stt, output } = this.#session;
     const { config } = this.#parts;
-    if (config.stt.provider !== "soniox") return;
+    if (this.#ears?.provider !== "soniox") return;
     if (!config.soniox.enableAgentTextInput) return;
     if (!(stt instanceof MeteredStt) || !output.audio) return;
     followSpokenText(output.audio, stt.pushAgentText);
@@ -356,15 +341,18 @@ class Conversation {
     });
   }
 
-  async #askToType() {
+  async #askToType(error: Error) {
     await this.#greeted.promise;
     if (this.#over) return;
+    const isTheirKey = this.#ears?.key && isRefusedKey(error);
     this.#session.say(
-      "I can't hear you right now. Please type your message instead.",
+      isTheirKey
+        ? `I can't hear you, because the speech-to-text key was refused. Please type your message instead, and ask the site's owner to check the key on ${SPEECH_KEY_PAGE}.`
+        : "I can't hear you right now. Please type your message instead.",
     );
   }
 
-  /** One turn: what the User said goes to Claude, and its words come back. */
+  /** One turn: what the User said goes to the AI, and its words come back. */
   async #think(chatCtx: llm.ChatContext, reply: Reply, signal: AbortSignal) {
     this.#turnSignal = signal;
     const say = this.#replies.takeDown(reply.say);
@@ -386,7 +374,7 @@ class Conversation {
       onToolStart: reply.flush,
     });
     if (outcome.kind !== "failed") return;
-    say(` ${spokenFailure(outcome.failure, this.#login?.kind ?? null)}`);
+    say(` ${spokenFailure(outcome.failure, this.#login)}`);
   }
 
   async #readPage() {
@@ -508,7 +496,7 @@ class Conversation {
     });
   }
 
-  /** Says so, and has Claude go on with what else the User asked for. */
+  /** Says so, and has the assistant go on with what else the User asked for. */
   #confirmPress() {
     const press = this.#drafts.lastPress;
     // Right after a question about the next draft, it would seem to answer it.
@@ -626,9 +614,13 @@ class Conversation {
   }
 }
 
-function createSession(input: Parameters<typeof createStt>[0]) {
+type SessionInput = Omit<Parameters<typeof createStt>[0], "ears"> & {
+  ears: Ears | null;
+};
+
+function createSession({ ears, ...input }: SessionInput) {
   return new voice.AgentSession({
-    stt: createStt(input),
+    ...(ears && { stt: createStt({ ...input, ears }) }),
     tts: createTts(input.config, input.models),
     llm: new UnusedLlm(),
     // Both run inside this process. LiveKit's other choices need its cloud.
@@ -636,7 +628,7 @@ function createSession(input: Parameters<typeof createStt>[0]) {
     turnHandling: {
       turnDetection: new inference.TurnDetector({ version: "v1-mini" }),
       interruption: INTERRUPTION,
-      // It would send Claude the same words twice.
+      // It would ask the same thing twice.
       preemptiveGeneration: { enabled: false },
     },
     ttsReadIdleTimeout: SILENT_TOOLS_MS,
@@ -645,10 +637,27 @@ function createSession(input: Parameters<typeof createStt>[0]) {
   });
 }
 
-function greeting({ reviewerName, claudeSessionId }: ConversationBootstrap) {
-  if (claudeSessionId !== null) return "Welcome back.";
+function greeting(
+  { reviewerName, claudeSessionId, history = [] }: ConversationBootstrap,
+  ears: Ears | null,
+) {
+  if (claudeSessionId !== null || history.length > 0) {
+    return ears
+      ? "Welcome back."
+      : "Welcome back. I still can't hear you, so please type your message.";
+  }
   const firstName = reviewerName.trim().split(/\s+/)[0];
-  return `Hi${firstName ? ` ${firstName}` : ""}. What would you like to change?`;
+  const hello = `Hi${firstName ? ` ${firstName}` : ""}.`;
+  return ears
+    ? `${hello} What would you like to change?`
+    : `${hello} I can't hear you yet, because there is no speech-to-text key. Please type what you would like to change, and ask the site's owner to add a key on ${SPEECH_KEY_PAGE}.`;
+}
+
+/** Rather than a connection that broke, which may work in a moment. */
+function isRefusedKey(error: Error) {
+  return (
+    error instanceof APIStatusError && [401, 403].includes(error.statusCode)
+  );
 }
 
 function limitReached({ reason }: Allowance) {

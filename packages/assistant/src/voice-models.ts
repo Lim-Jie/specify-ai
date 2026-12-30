@@ -21,8 +21,8 @@ function isVoiceModels(body: unknown): body is VoiceModels {
 }
 
 /**
- * The Claude models the Reviewer can choose from, for the settings and the
- * conversation alike. Null when there is nothing to choose: Claude is not
+ * The models the Reviewer can choose from, for the settings and the
+ * conversation alike. Null when there is nothing to choose: no AI provider is
  * connected, the assistant is off, or the dashboard is older than this.
  */
 export async function fetchVoiceModels({

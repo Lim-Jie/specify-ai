@@ -1,6 +1,6 @@
 type GuidePageProps = {
   title: string;
-  /** Who runs Specify in this guide, and what Claude runs on. */
+  /** Who runs Specify in this guide, and what the voice assistant runs on. */
   intro: React.ReactNode;
   children: React.ReactNode;
 };

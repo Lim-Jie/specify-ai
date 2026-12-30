@@ -1,5 +1,5 @@
 import { cn } from "@workspace/ui/lib/utils";
-import { formatTokens, formatUsd } from "../_helpers/format-usage";
+import { formatCost, formatTokens } from "../_helpers/format-usage";
 import type { TokenUsageTotals } from "../_helpers/summarize-token-usage";
 import { USAGE_SWATCHES } from "./usage-colors";
 
@@ -34,7 +34,10 @@ export function UsageRow({ usage, direction }: UsageRowProps) {
         {formatTokens(isInput ? usage.inputTokens : usage.outputTokens)}
       </dd>
       <dd className="text-right text-muted-foreground tabular-nums">
-        {formatUsd(isInput ? usage.inputCost : usage.outputCost)}
+        {formatCost({
+          ...usage,
+          cost: isInput ? usage.inputCost : usage.outputCost,
+        })}
       </dd>
     </div>
   );

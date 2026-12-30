@@ -4,14 +4,14 @@ import { CONSOLE_GRID } from "../_components/console-grid";
 export function ConsoleSkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <ClaudeStatusSkeleton />
+      <AssistantStatusSkeleton />
       <ProjectsSkeleton />
     </div>
   );
 }
 
 // As tall as the card itself, so the projects stay where they are.
-export function ClaudeStatusSkeleton() {
+export function AssistantStatusSkeleton() {
   return (
     <div className={CONSOLE_GRID}>
       <Skeleton className="h-26 w-full rounded-[0.75rem]" />

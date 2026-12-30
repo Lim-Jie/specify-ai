@@ -141,6 +141,7 @@ function UsageLimitsForm({
           {...fieldProps}
           name="costUsd"
           label="Estimated cost"
+          hint="Leaves out answers of models without a known price. To cap those, limit the tokens."
           prefix="$"
         />
         <LimitField

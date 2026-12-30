@@ -41,8 +41,9 @@ export function sumUsageByDay({
   for (const row of rows) byDay.get(format.format(row.createdAt))?.push(row);
 
   return [...byDay].map(([day, usage]) => {
-    const { cost, inputTokens, outputTokens } = summarizeTokenUsage(usage);
-    return { day, cost, inputTokens, outputTokens };
+    const { cost, turns, unpricedTurns, inputTokens, outputTokens } =
+      summarizeTokenUsage(usage);
+    return { day, cost, turns, unpricedTurns, inputTokens, outputTokens };
   });
 }
 

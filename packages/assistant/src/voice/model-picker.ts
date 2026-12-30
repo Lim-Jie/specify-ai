@@ -14,7 +14,7 @@ export function formatTime(ms: number) {
 }
 
 /**
- * Says which Claude model answers and how long its last answer took to begin,
+ * Says which model answers and how long its last answer took to begin,
  * and switches to another one, also in the middle of a conversation.
  */
 export function createModelPicker({ onPick }: PickerInput) {
@@ -37,7 +37,27 @@ export function createModelPicker({ onPick }: PickerInput) {
     attributes: { role: "menu", "aria-label": "Model" },
   });
   list.hidden = true;
-  const element = createElement("div", { className: "model" }, [button, list]);
+  // OpenAI asks for both of an app that runs on somebody's ChatGPT plan.
+  const plan = createElement(
+    "div",
+    { className: "model-plan", text: "Using ChatGPT plan. " },
+    [
+      createElement("a", {
+        text: "Manage usage",
+        attributes: {
+          href: "https://chatgpt.com/settings/usage",
+          target: "_blank",
+          rel: "noreferrer",
+        },
+      }),
+    ],
+  );
+  plan.hidden = true;
+  const element = createElement("div", { className: "model" }, [
+    button,
+    list,
+    plan,
+  ]);
   element.hidden = true;
 
   // On the window: a press stops there before it reaches anything in here.
@@ -136,6 +156,10 @@ export function createModelPicker({ onPick }: PickerInput) {
       if (model === current) return;
       current = model;
       render();
+    },
+    /** Whether a ChatGPT plan pays for the answers. */
+    setPlan(isUsed: boolean) {
+      plan.hidden = !isUsed;
     },
     /** How long an answer took to begin. */
     setTime({ model, firstTextMs }: AnswerTime) {

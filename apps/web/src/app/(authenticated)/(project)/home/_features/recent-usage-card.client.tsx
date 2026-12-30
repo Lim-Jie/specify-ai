@@ -1,7 +1,8 @@
 "use client";
 
 import { getModelLabel } from "@/app/_domains/voice/_helpers/claude-models";
-import { formatUsd } from "@/app/_domains/voice/_helpers/format-usage";
+import { formatCost } from "@/app/_domains/voice/_helpers/format-usage";
+import { ModelIcon } from "@/app/_domains/voice/usage/model-icon";
 import type { TokenUsageSummary } from "@/app/_domains/voice/_helpers/summarize-token-usage";
 import { useNow } from "@/app/_hooks/use-now";
 import { useTRPC } from "@/lib/trpc/trpc-client";
@@ -9,7 +10,6 @@ import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
-import { ClaudeIcon } from "@workspace/ui/components/icons/claude-icon";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
   ToggleGroup,
@@ -122,7 +122,7 @@ function UsageCosts({ usage, rangeLabel }: UsageCostsProps) {
       <p className="flex flex-col gap-1 px-2">
         <span className="text-2xl font-semibold tabular-nums">
           <span className="sr-only">Total cost: </span>
-          {formatUsd(usage.cost)}
+          {formatCost(usage)}
         </span>
         <span className="text-xs text-muted-foreground">{rangeLabel}</span>
       </p>
@@ -131,13 +131,13 @@ function UsageCosts({ usage, rangeLabel }: UsageCostsProps) {
           <p className="text-muted-foreground">No tokens used.</p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {usage.models.map(({ model, cost }) => (
-              <li key={model} className="flex items-center gap-2">
-                <ClaudeIcon className="size-4 shrink-0" aria-hidden />
+            {usage.models.map((row) => (
+              <li key={row.model} className="flex items-center gap-2">
+                <ModelIcon model={row.model} />
                 <span className="min-w-0 break-words">
-                  {getModelLabel(model)}
+                  {getModelLabel(row.model)}
                 </span>
-                <span className="ml-auto tabular-nums">{formatUsd(cost)}</span>
+                <span className="ml-auto tabular-nums">{formatCost(row)}</span>
               </li>
             ))}
           </ul>

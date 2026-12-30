@@ -219,8 +219,8 @@ function UpdateProjectFields({ projectId, project }: UpdateProjectFieldsProps) {
                     <FieldTitle>Voice assistant enabled</FieldTitle>
                     <FieldDescription>
                       Let reviewers talk to an assistant that writes their
-                      comments. It needs the widget and your Claude
-                      subscription.
+                      comments. It needs the widget, and an AI provider and a
+                      speech-to-text key on the Integrations page.
                     </FieldDescription>
                   </FieldContent>
                   <FormControl>

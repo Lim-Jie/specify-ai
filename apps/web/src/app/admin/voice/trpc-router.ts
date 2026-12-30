@@ -13,10 +13,13 @@ export const voiceRouter = router({
   getUsage: adminProcedure
     .input(GetVoiceUsageOverviewSchema)
     .query(({ input }) => getVoiceUsageOverview(input)),
-  // Offered to the Organization the admin works in: each has its own Claude.
+  // Offered to the Organization the admin works in: each has its own Claude, and
+  // the model set here is for Claude alone.
   listModels: adminProcedure.query(({ ctx }) => {
     const organizationId = ctx.session.session.activeOrganizationId;
-    return organizationId ? getVoiceModels({ organizationId }) : null;
+    return organizationId
+      ? getVoiceModels({ organizationId, isClaudeOnly: true })
+      : null;
   }),
   updateSettings: adminProcedure
     .input(UpdateVoiceSettingsSchema)

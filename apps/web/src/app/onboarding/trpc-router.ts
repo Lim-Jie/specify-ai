@@ -18,7 +18,7 @@ export const onboardingRouter = router({
       }),
     ),
   complete: protectedProcedure.mutation(({ ctx }) =>
-    completeOnboarding({ userId: ctx.session.user.id }),
+    completeOnboarding({ userId: ctx.session.user.id, organizationId: null }),
   ),
   listInvitations: protectedProcedure.query(({ ctx }) =>
     listOnboardingInvitations({ email: ctx.session.user.email }),

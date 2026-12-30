@@ -14,14 +14,14 @@ type DevelopmentGuideProps = {
   project: GuideProject;
   /** Where the dashboard runs, as the site reaches it. */
   origin: string;
-  claudeStep?: React.ReactNode;
+  assistantStep?: React.ReactNode;
 };
 
 /** Specify on a site that runs on localhost. */
 export function DevelopmentGuide({
   project,
   origin,
-  claudeStep,
+  assistantStep,
 }: DevelopmentGuideProps) {
   const isLocal = isLocalhostOrigin(project.siteUrl);
 
@@ -49,7 +49,7 @@ export function DevelopmentGuide({
           url={getSpecifyUrl(isLocal ? project.siteUrl : LOCAL_SITE_URL)}
         />
       }
-      claudeStep={claudeStep}
+      assistantStep={assistantStep}
     >
       <InstallReference
         origin={

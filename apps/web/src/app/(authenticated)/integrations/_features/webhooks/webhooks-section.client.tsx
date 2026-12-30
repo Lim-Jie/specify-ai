@@ -14,9 +14,11 @@ export function WebhooksSection() {
 
   return (
     <DashboardSection
+      id="webhooks"
+      headingLevel={3}
       title={
         <span className="flex items-center gap-2.5">
-          <Webhook className="size-6 shrink-0" />
+          <Webhook className="size-5 shrink-0" />
           Webhooks
         </span>
       }

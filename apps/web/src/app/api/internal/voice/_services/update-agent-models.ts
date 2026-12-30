@@ -1,13 +1,12 @@
 import { VOICE_SETTINGS_ID } from "@/app/_domains/voice";
+import { readAgentReport } from "@/app/_domains/voice/_helpers/read-agent-report";
 import { prisma } from "@workspace/db";
-import {
-  type ReportModels,
-  ReportModelsSchema,
-} from "@workspace/voice-protocol";
+import type { ReportModels } from "@workspace/voice-protocol";
 
 /**
- * Keeps what the voice agent's own sign-ins offer, for `getVoiceModels`. The
- * last list of a sign-in stands while Claude gives no new one.
+ * Keeps what the voice agent says of its own sign-ins, for `getAgentReport`. The
+ * last list of a sign-in stands while its provider gives no new one, and so does
+ * all that an older agent does not mention.
  */
 export async function updateAgentModels(
   report: ReportModels,
@@ -21,10 +20,14 @@ export async function updateAgentModels(
       where: { id: VOICE_SETTINGS_ID },
       select: { agentModels: true },
     });
-    const known = ReportModelsSchema.safeParse(settings?.agentModels).data;
-    const agentModels = {
+    const known = readAgentReport(settings?.agentModels);
+    const agentModels: ReportModels = {
       subscription: report.subscription ?? known?.subscription ?? null,
       server: report.server ?? known?.server ?? null,
+      grok: report.grok ?? known?.grok ?? null,
+      // Null is an answer here: the agent has nothing to listen with.
+      speech: report.speech,
+      grokRefused: report.grokRefused ?? known?.grokRefused,
     };
     await tx.voiceSettings.upsert({
       where: { id: VOICE_SETTINGS_ID },

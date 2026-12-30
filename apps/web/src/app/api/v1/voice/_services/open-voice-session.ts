@@ -1,8 +1,10 @@
 import {
+  decideAssistantModel,
   isVoiceEnabled,
   VOICE_SETTINGS_DEFAULTS,
   VOICE_SETTINGS_ID,
 } from "@/app/_domains/voice";
+import { getAiConnectionInUse } from "@/app/_domains/voice/_services/get-ai-connection-in-use";
 import { getVoiceAllowance } from "@/app/_domains/voice/_services/get-voice-allowance";
 import { getVoiceModels } from "@/app/_domains/voice/_services/get-voice-models";
 import { NotFoundError } from "@/server/errors/domain-errors";
@@ -99,7 +101,7 @@ export async function openVoiceSession(
 
   const model = chosenModel
     ? await keepOffered({ organizationId, chosenModel }, db)
-    : await getDefaultModel(db);
+    : await getDefaultModel({ organizationId }, db);
   return {
     session: {
       conversationId: id,
@@ -118,7 +120,7 @@ export async function openVoiceSession(
 
 /**
  * A Reviewer's choice is paid for by the Organization, and is theirs only while
- * Claude offers it: the default takes its place otherwise.
+ * its provider offers it: the default takes its place otherwise.
  */
 async function keepOffered(
   {
@@ -132,12 +134,26 @@ async function keepOffered(
   return isOffered ? chosenModel : defaultModel;
 }
 
-async function getDefaultModel(db: typeof prisma) {
-  const settings = await db.voiceSettings.findUnique({
-    where: { id: VOICE_SETTINGS_ID },
-    select: { model: true },
+/** Without asking a provider for its list, which the Reviewer would wait for. */
+async function getDefaultModel(
+  { organizationId }: { organizationId: string },
+  db: typeof prisma,
+) {
+  const [settings, connection] = await Promise.all([
+    db.voiceSettings.findUnique({
+      where: { id: VOICE_SETTINGS_ID },
+      select: { model: true },
+    }),
+    getAiConnectionInUse({ organizationId }, db),
+  ]);
+  const model = decideAssistantModel({
+    connection,
+    claudeModel: settings?.model ?? VOICE_SETTINGS_DEFAULTS.model,
   });
-  return settings?.model ?? VOICE_SETTINGS_DEFAULTS.model;
+  if (model) return model;
+  // None was chosen for the connection: only its list tells the first one.
+  const { defaultModel } = await getVoiceModels({ organizationId }, db);
+  return defaultModel;
 }
 
 type ContinueConversationInput = {

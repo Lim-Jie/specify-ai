@@ -19,6 +19,7 @@ const SECRET = "service-secret";
 const REPORT = {
   subscription: [{ id: "claude-opus-5-5", name: "Opus 5.5" }],
   server: null,
+  speech: null,
 };
 
 function put(
@@ -49,7 +50,9 @@ describe("PUT /api/internal/voice/models", () => {
     const body = JSON.stringify({ ...REPORT, account: "ada@acme.test" });
     expect((await put({ body })).status).toBe(204);
     expect(voiceSettings.upsert).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ update: { agentModels: REPORT } }),
+      expect.objectContaining({
+        update: { agentModels: { ...REPORT, grok: null } },
+      }),
     );
   });
 
@@ -58,12 +61,43 @@ describe("PUT /api/internal/voice/models", () => {
     voiceSettings.findUnique.mockResolvedValue({
       agentModels: { subscription: [haiku], server: [haiku] },
     });
-    await put({ body: JSON.stringify({ subscription: [], server: null }) });
+    await put({ body: JSON.stringify({ ...REPORT, subscription: [] }) });
     expect(voiceSettings.upsert).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
-        update: { agentModels: { subscription: [], server: [haiku] } },
+        update: {
+          agentModels: {
+            ...REPORT,
+            subscription: [],
+            server: [haiku],
+            grok: null,
+          },
+        },
       }),
     );
+  });
+
+  it("keeps what it said of Grok until it says otherwise", async () => {
+    const grok = [{ id: "grok-5", name: "Grok 5" }];
+    voiceSettings.findUnique.mockResolvedValue({
+      agentModels: {
+        ...REPORT,
+        grok,
+        speech: "deepgram",
+        grokRefused: true,
+      },
+    });
+    await put({ body: JSON.stringify(REPORT) });
+    await put({ body: JSON.stringify({ ...REPORT, grokRefused: false }) });
+    for (const [index, kept] of [
+      // Nothing to listen with is an answer, not a gap.
+      { ...REPORT, grok, speech: null, grokRefused: true },
+      { ...REPORT, grok, speech: null, grokRefused: false },
+    ].entries()) {
+      expect(voiceSettings.upsert).toHaveBeenNthCalledWith(
+        index + 1,
+        expect.objectContaining({ update: { agentModels: kept } }),
+      );
+    }
   });
 
   it("refuses anyone but the voice agent", async () => {

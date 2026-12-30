@@ -3,8 +3,8 @@
 import { SiteUrlLink } from "@/app/_domains/project/_components/site-url-link";
 import { useActiveProject } from "@/app/_domains/project/active-project/active-project-provider.client";
 import {
+  formatCost,
   formatTokens,
-  formatUsd,
 } from "@/app/_domains/voice/_helpers/format-usage";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -59,9 +59,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
             <TableCell className="text-right">
               {formatTokens(project.tokens)}
             </TableCell>
-            <TableCell className="text-right">
-              {formatUsd(project.cost)}
-            </TableCell>
+            <TableCell className="text-right">{formatCost(project)}</TableCell>
           </TableRow>
         ))}
       </TableBody>

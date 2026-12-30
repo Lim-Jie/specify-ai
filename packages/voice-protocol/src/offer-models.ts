@@ -1,6 +1,6 @@
 import { EFFORT_LEVELS } from "./internal-api.js";
 import type { Effort } from "./internal-api.js";
-import { OfferedModelSchema } from "./models.js";
+import { isClaudeModel, OfferedModelSchema } from "./models.js";
 import type { OfferedModel } from "./models.js";
 
 type Support = { supported: boolean };
@@ -21,6 +21,7 @@ type ListedModel = {
 export function offerModels(listed: readonly ListedModel[]): OfferedModel[] {
   return listed.flatMap(({ id, display_name, lifecycle, capabilities }) => {
     const effort = capabilities?.effort;
+    if (!isClaudeModel(id)) return [];
     if (lifecycle !== "active" || !effort?.supported) return [];
     if (!EFFORT_LEVELS.every((level) => effort[level]?.supported)) return [];
     const { data } = OfferedModelSchema.safeParse({

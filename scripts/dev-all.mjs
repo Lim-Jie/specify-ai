@@ -116,7 +116,7 @@ function describeClaudeSignIn() {
   } catch {
     // No Claude Code, or an answer it cannot give: the same advice holds.
   }
-  return "not signed in. Run claude auth login, or save an API key in Account settings";
+  return "not signed in. Run claude auth login, or connect another AI provider on the Integrations page";
 }
 
 function readEnvFile(file) {

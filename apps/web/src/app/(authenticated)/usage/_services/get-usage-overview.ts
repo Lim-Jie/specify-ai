@@ -32,7 +32,7 @@ export async function getUsageOverview(
     throw new ForbiddenError("Access denied.");
   }
 
-  const [turns, projects] = await Promise.all([
+  const [answers, projects] = await Promise.all([
     db.voiceUsage.findMany({
       where: {
         project: { organizationId },
@@ -56,21 +56,22 @@ export async function getUsageOverview(
     }),
   ]);
 
-  const rows = turns.map((turn) => ({ ...turn, turns: 1 }));
+  const rows = answers.map((turn) => ({ ...turn, turns: 1 }));
 
   return {
     usage: summarizeTokenUsage(rows),
     days: sumUsageByDay({ rows, from, to, timeZone }),
     projects: projects.map(({ id, name, siteUrl }) => {
-      const { inputTokens, outputTokens, cost } = summarizeTokenUsage(
-        rows.filter((row) => row.projectId === id),
-      );
+      const { inputTokens, outputTokens, cost, turns, unpricedTurns } =
+        summarizeTokenUsage(rows.filter((row) => row.projectId === id));
       return {
         id,
         name,
         siteUrl,
         tokens: inputTokens + outputTokens,
         cost,
+        turns,
+        unpricedTurns,
       };
     }),
   };

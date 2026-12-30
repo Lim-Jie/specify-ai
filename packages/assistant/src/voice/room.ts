@@ -2,6 +2,7 @@ import {
   AGENT_RPC,
   AGENT_STATE_ATTRIBUTE,
   ANSWER_TIME_ATTRIBUTE,
+  CHATGPT_PLAN_ATTRIBUTE,
   AnswerTimeSchema,
   CHAT_TOPIC,
   DEVELOPER_BUSY_ATTRIBUTE,
@@ -52,6 +53,8 @@ type RoomInput = {
   onDeveloper: (busy: boolean) => void;
   /** How long the assistant took for its last answer, told more than once. */
   onAnswerTime: (time: AnswerTime) => void;
+  /** Whether it runs on a ChatGPT plan. */
+  onChatGptPlan: (isUsed: boolean) => void;
   /** Comes again with the same id while the words are being said. */
   onLine: (line: TranscriptLine) => void;
   onMicrophone: (state: MicrophoneState) => void;
@@ -69,7 +72,7 @@ export type VoiceRoom = {
   /** Goes to the outbox when the assistant has not joined yet. */
   sendText: (text: string) => void;
   startAudio: () => Promise<void>;
-  /** The next answer comes from this Claude model. */
+  /** The next answer comes from this model. */
   setModel: (model: string) => void;
   interrupt: () => void;
   tellDecision: (decision: {
@@ -110,6 +113,7 @@ export async function joinRoom({
   onConnection,
   onDeveloper,
   onAnswerTime,
+  onChatGptPlan,
   onLine,
   onMicrophone,
   onAudioBlocked,
@@ -151,6 +155,7 @@ export async function joinRoom({
     onDeveloper(attributes[DEVELOPER_BUSY_ATTRIBUTE] === "true");
     const answerTime = readAnswerTime(attributes[ANSWER_TIME_ATTRIBUTE]);
     if (answerTime) onAnswerTime(answerTime);
+    onChatGptPlan(attributes[CHATGPT_PLAN_ATTRIBUTE] === "true");
     if (reconnecting) {
       onState("reconnecting");
       return;

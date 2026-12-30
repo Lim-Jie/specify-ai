@@ -17,7 +17,7 @@ type ProductionGuideProps = {
   origin: string;
   /** Where browsers reach the voice server, or null when there is none. */
   voiceAddress: string | null;
-  claudeStep?: React.ReactNode;
+  assistantStep?: React.ReactNode;
 };
 
 // Stands in while the Project only knows localhost.
@@ -28,7 +28,7 @@ export function ProductionGuide({
   project,
   origin,
   voiceAddress,
-  claudeStep,
+  assistantStep,
 }: ProductionGuideProps) {
   const isOnline = !isLocalhostOrigin(project.siteUrl);
   const settings = (
@@ -65,7 +65,7 @@ export function ProductionGuide({
           <Code>{getSpecifyUrl(EXAMPLE_SITE_URL)}</Code>
         )
       }
-      claudeStep={claudeStep}
+      assistantStep={assistantStep}
     >
       <InstallReference
         origin={

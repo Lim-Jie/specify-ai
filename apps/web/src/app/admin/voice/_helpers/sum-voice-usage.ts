@@ -4,7 +4,9 @@ export type VoiceUsageTotals = {
   /** Cached tokens included. */
   inputTokens: number;
   outputTokens: number;
-  apiEquivalentUsd: number;
+  cost: number;
+  /** Turns that `cost` leaves out: their price is not known. */
+  unpricedTurns: number;
 };
 
 const NO_USAGE: VoiceUsageTotals = {
@@ -12,7 +14,8 @@ const NO_USAGE: VoiceUsageTotals = {
   turns: 0,
   inputTokens: 0,
   outputTokens: 0,
-  apiEquivalentUsd: 0,
+  cost: 0,
+  unpricedTurns: 0,
 };
 
 export function sumVoiceUsage(rows: VoiceUsageTotals[]): VoiceUsageTotals {
@@ -22,7 +25,8 @@ export function sumVoiceUsage(rows: VoiceUsageTotals[]): VoiceUsageTotals {
       turns: sum.turns + row.turns,
       inputTokens: sum.inputTokens + row.inputTokens,
       outputTokens: sum.outputTokens + row.outputTokens,
-      apiEquivalentUsd: sum.apiEquivalentUsd + row.apiEquivalentUsd,
+      cost: sum.cost + row.cost,
+      unpricedTurns: sum.unpricedTurns + row.unpricedTurns,
     }),
     NO_USAGE,
   );

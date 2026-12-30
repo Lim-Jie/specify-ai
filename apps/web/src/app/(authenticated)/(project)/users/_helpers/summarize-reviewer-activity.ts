@@ -1,3 +1,4 @@
+import type { UsageCost } from "@/app/_domains/voice/_helpers/format-usage";
 import { getLatestDate } from "./get-latest-date";
 
 type Conversation = {
@@ -7,22 +8,22 @@ type Conversation = {
   lastActivityAt: Date;
 };
 
-type ReviewerActivity = {
+type ReviewerActivity = UsageCost & {
   conversationCount: number;
   lastActivityAt: Date | null;
   /** The latest activity in a conversation that nobody ended. */
   openConversationAt: Date | null;
-  apiEquivalentUsd: number;
 };
 
 /** What each Reviewer did with the assistant, by the id of the Reviewer. */
 export function summarizeReviewerActivity(
   conversations: readonly Conversation[],
-  usdByConversation: ReadonlyMap<string, number>,
+  costByConversation: ReadonlyMap<string, UsageCost>,
 ): Map<string, ReviewerActivity> {
   const activity = new Map<string, ReviewerActivity>();
   for (const { id, reviewerId, status, lastActivityAt } of conversations) {
     const sofar = activity.get(reviewerId);
+    const added = costByConversation.get(id);
     activity.set(reviewerId, {
       conversationCount: (sofar?.conversationCount ?? 0) + 1,
       lastActivityAt: getLatestDate(
@@ -33,8 +34,9 @@ export function summarizeReviewerActivity(
         sofar?.openConversationAt ?? null,
         status === "active" ? lastActivityAt : null,
       ),
-      apiEquivalentUsd:
-        (sofar?.apiEquivalentUsd ?? 0) + (usdByConversation.get(id) ?? 0),
+      cost: (sofar?.cost ?? 0) + (added?.cost ?? 0),
+      turns: (sofar?.turns ?? 0) + (added?.turns ?? 0),
+      unpricedTurns: (sofar?.unpricedTurns ?? 0) + (added?.unpricedTurns ?? 0),
     });
   }
   return activity;

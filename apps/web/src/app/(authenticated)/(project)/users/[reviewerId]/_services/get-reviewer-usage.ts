@@ -33,7 +33,7 @@ export async function getReviewerUsage(
       conversation: { reviewerId },
       ...(period && { createdAt: { gte: period.from, lt: period.to } }),
     },
-    _count: { _all: true },
+    _count: { _all: true, apiEquivalentUsd: true },
     _sum: {
       inputTokens: true,
       outputTokens: true,
@@ -52,7 +52,8 @@ export async function getReviewerUsage(
         outputTokens: _sum.outputTokens ?? 0,
         cacheReadTokens: _sum.cacheReadTokens ?? 0,
         cacheCreationTokens: _sum.cacheCreationTokens ?? 0,
-        apiEquivalentUsd: _sum.apiEquivalentUsd ?? 0,
+        apiEquivalentUsd: _sum.apiEquivalentUsd,
+        unpricedTurns: _count._all - _count.apiEquivalentUsd,
       })),
     ),
   };

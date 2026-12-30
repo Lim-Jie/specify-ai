@@ -10,9 +10,9 @@ import {
   GuideSteps,
 } from "../_components/guide-text";
 import {
-  ApiKeyLink,
   ClaudeSubscriptionLink,
-} from "../_components/claude-access-links";
+  IntegrationsLink,
+} from "../_components/assistant-access-links";
 import { GuidePage } from "../_components/guide-page";
 import { buildLocalAgentPrompt } from "../_helpers/build-local-agent-prompt";
 import { CLONE_COMMAND } from "../_helpers/clone-command";
@@ -49,7 +49,11 @@ export function LocalGuide({
           Run all of Specify on your computer to try it yourself. The voice
           assistant runs on your{" "}
           <ClaudeSubscriptionLink>Claude subscription</ClaudeSubscriptionLink>,
-          or on an <ApiKeyLink>Anthropic API key</ApiKeyLink> if you add one.
+          or on{" "}
+          <IntegrationsLink>
+            a ChatGPT or Grok subscription or an API key
+          </IntegrationsLink>{" "}
+          if you connect one.
         </>
       }
     >
@@ -78,7 +82,8 @@ export function LocalGuide({
                 >
                   Install Claude Code
                 </a>{" "}
-                first if you have not.
+                first if you have not. Skip this to connect another AI provider
+                once Specify runs.
               </>
             }
           >
@@ -95,11 +100,21 @@ export function LocalGuide({
           >
             <CodeSnippet language="Shell" code="pnpm dev:all" />
           </GuideStep>
+          <GuideStep
+            title="Let it hear you"
+            sentence={
+              <>
+                Add a speech-to-text key on the{" "}
+                <IntegrationsLink>Integrations page</IntegrationsLink>. Without
+                one you can type to the assistant, but not talk.
+              </>
+            }
+          />
         </GuideSteps>
         <p className={`text-sm text-muted-foreground ${GUIDE_COLUMN}`}>
-          Under Anthropic&apos;s terms, a Claude subscription is for your own
-          use: internal testing on this computer, never other people or a
-          production site. Remove the subscription any time in Account settings.
+          Each provider allows a subscription for your own use only: internal
+          testing on this computer, never other people or a production site.
+          Remove it any time on the Integrations page.
         </p>
       </GuideSection>
       <GuideSection title="Add it to your site">

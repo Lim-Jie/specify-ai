@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import { OfferedModelSchema } from "./models.js";
+import {
+  AiSignInSchema,
+  SPEECH_PROVIDERS,
+  SpeechKeySchema,
+} from "./ai-connection.js";
+import { isClaudeModel, OfferedModelSchema } from "./models.js";
 import { RequestTypeSchema } from "./request-type.js";
 
 /**
@@ -32,17 +37,23 @@ export const ConversationBootstrapSchema = z.object({
   offeredModels: z.array(z.string()),
   effort: EffortSchema,
   /**
-   * The Anthropic API key of the Project's Organization. Null when it has none:
-   * the agent then uses the Claude Code sign-in of its machine if
-   * `claudeSubscription` allows it, and its own key otherwise.
+   * What the Organization's assistant runs on. Null when it has nothing of its
+   * own: the agent then uses its own key for the Claude API, if it has one.
    */
-  anthropicApiKey: z.string().nullable(),
+  ai: AiSignInSchema.nullable(),
   /**
-   * Whether the Organization runs on the Claude subscription of the agent's
-   * machine while it has no key: only on a local instance, and only until an
-   * owner or admin removes it.
+   * What its assistant listens with. Null when it has no key of its own: the
+   * agent then listens the way its own settings say, and without any the User
+   * can only type.
    */
-  claudeSubscription: z.boolean(),
+  speech: SpeechKeySchema.nullable(),
+  /**
+   * What was said so far, oldest first, for a provider that keeps no session.
+   * Empty for a first connection.
+   */
+  history: z
+    .array(z.object({ role: z.enum(["user", "assistant"]), text: z.string() }))
+    .max(60),
   /** Whether another turn may run, today's cap and the plan's limit included. */
   allowance: z.object({ allowed: z.boolean(), reason: z.string().nullable() }),
   recentComments: z.array(
@@ -111,8 +122,11 @@ export const RecordUsageSchema = z.object({
   outputTokens: z.number().int().nonnegative(),
   cacheReadTokens: z.number().int().nonnegative(),
   cacheCreationTokens: z.number().int().nonnegative(),
-  /** What the turn would cost on an API key. Not money spent. */
-  apiEquivalentUsd: z.number().nonnegative(),
+  /**
+   * What the turn would cost on an API key. Not money spent. Null when the
+   * price of the model is not known.
+   */
+  apiEquivalentUsd: z.number().nonnegative().nullable(),
   firstTextMs: z.number().int().nonnegative().nullable(),
   durationMs: z.number().int().nonnegative(),
   plan: z
@@ -131,6 +145,10 @@ export const RecordedUsageSchema = z.object({
 export type RecordedUsage = z.infer<typeof RecordedUsageSchema>;
 
 const ReportedModelsSchema = z.array(OfferedModelSchema).max(200).nullable();
+const ReportedClaudeModelsSchema = z
+  .array(OfferedModelSchema.refine(({ id }) => isClaudeModel(id)))
+  .max(200)
+  .nullable();
 
 /**
  * PUT /models answers 204: what the sign-ins that only the agent holds offer.
@@ -139,8 +157,14 @@ const ReportedModelsSchema = z.array(OfferedModelSchema).max(200).nullable();
  */
 export const ReportModelsSchema = z.object({
   /** The Claude Code sign-in of the agent's machine. */
-  subscription: ReportedModelsSchema,
+  subscription: ReportedClaudeModelsSchema,
   /** The agent's own key for the Claude API. */
-  server: ReportedModelsSchema,
+  server: ReportedClaudeModelsSchema,
+  /** The Grok sign-in of the agent's machine. Left out until it was checked. */
+  grok: ReportedModelsSchema.optional(),
+  /** What the agent listens with on a key of its own, null without one. */
+  speech: z.enum([...SPEECH_PROVIDERS, "local"]).nullable(),
+  /** Whether the `grok` program of that machine failed the agent's own check. */
+  grokRefused: z.boolean().optional(),
 });
 export type ReportModels = z.infer<typeof ReportModelsSchema>;

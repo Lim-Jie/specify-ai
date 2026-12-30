@@ -1,9 +1,9 @@
 import { findModelPrice } from "@/app/_domains/voice/_helpers/claude-model-prices";
 import { getModelLabel } from "@/app/_domains/voice/_helpers/claude-models";
 import {
+  formatCost,
   formatTokenPrice,
   formatTokens,
-  formatUsd,
 } from "@/app/_domains/voice/_helpers/format-usage";
 import type { TokenUsageSummary } from "@/app/_domains/voice/_helpers/summarize-token-usage";
 import {
@@ -53,9 +53,7 @@ export function ModelsTable({ models }: ModelsTableProps) {
               <TableCell className="text-right">
                 {formatTokens(row.outputTokens)}
               </TableCell>
-              <TableCell className="text-right">
-                {formatUsd(row.cost)}
-              </TableCell>
+              <TableCell className="text-right">{formatCost(row)}</TableCell>
             </TableRow>
           );
         })}

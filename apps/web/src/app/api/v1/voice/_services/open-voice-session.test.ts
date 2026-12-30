@@ -51,7 +51,6 @@ const client = {
   voiceUsage: { count, aggregate },
   voiceSettings: { findUnique: findSettings },
   usageSettings: { findUnique: findUsageSettings },
-  anthropicApiKey: { findUnique: vi.fn().mockResolvedValue(null) },
   organization: { findUnique: vi.fn().mockResolvedValue(null) },
   $executeRaw: vi.fn(),
   $transaction: (run: (tx: unknown) => unknown) => run(client),

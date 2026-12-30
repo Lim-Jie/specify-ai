@@ -69,6 +69,18 @@ describe("summarizeModelPerformance", () => {
     expect(row).toMatchObject({ answers: 2, firstTextMs: 1500 });
   });
 
+  it("takes a price only from the turns that have one", () => {
+    const row = find("claude-opus-5-5", [
+      turn({ apiEquivalentUsd: null }),
+      turn({ apiEquivalentUsd: 0.04 }),
+    ]);
+    expect(row).toMatchObject({ answers: 2, usdPerTurn: 0.04 });
+    const unpriced = find("gpt-6.1", [
+      turn({ model: "gpt-6.1", apiEquivalentUsd: null }),
+    ]);
+    expect(unpriced?.usdPerTurn).toBeNull();
+  });
+
   it("measures each model by its own turns", () => {
     const turns = [
       turn({ firstTextMs: 1200 }),

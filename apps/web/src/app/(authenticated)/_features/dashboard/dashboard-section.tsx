@@ -10,6 +10,8 @@ import type { ReactNode } from "react";
 type DashboardSectionProps = {
   /** For a link to the section, as `#id`. */
   id?: string;
+  /** 3 for a section that stands in a group with a heading of its own. */
+  headingLevel?: 2 | 3;
   title: ReactNode;
   description?: ReactNode;
   cardTitle?: string;
@@ -19,20 +21,34 @@ type DashboardSectionProps = {
 
 export function DashboardSection({
   id,
+  headingLevel = 2,
   title,
   description,
   cardTitle,
   cardClassName,
   children,
 }: DashboardSectionProps) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
+
   return (
     <div id={id} className="grid scroll-mt-20 grid-cols-1 gap-8 lg:grid-cols-3">
       {/* Left Column - Section Info */}
       <div className="col-span-1">
         <div>
-          <h2 className="text-2xl font-bold text-foreground">{title}</h2>
+          <Heading
+            className={cn(
+              "text-foreground",
+              headingLevel === 2
+                ? "text-2xl font-bold"
+                : "text-lg font-semibold",
+            )}
+          >
+            {title}
+          </Heading>
           {description && (
-            <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+            <div className="mt-2 text-sm text-muted-foreground">
+              {description}
+            </div>
           )}
         </div>
       </div>

@@ -4,12 +4,11 @@ import { z } from "zod";
 
 export type UsageTotals = Pick<
   RecordUsage,
-  | "inputTokens"
-  | "outputTokens"
-  | "cacheReadTokens"
-  | "cacheCreationTokens"
-  | "apiEquivalentUsd"
->;
+  "inputTokens" | "outputTokens" | "cacheReadTokens" | "cacheCreationTokens"
+> & {
+  /** Claude Code always knows the price of its models. */
+  apiEquivalentUsd: number;
+};
 
 export const NO_USAGE: UsageTotals = {
   inputTokens: 0,

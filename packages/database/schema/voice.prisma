@@ -1,9 +1,11 @@
 /// Settings of the voice assistant for the whole instance: one row, id
-/// "instance". Each Organization brings its own key, in AnthropicApiKey.
+/// "instance". What each Organization runs on is its own, in AiConnection.
 model VoiceSettings {
   id        String   @id @default("instance")
   updatedAt DateTime @updatedAt
 
+  // Claude's model, for every Organization that runs on Claude. The model of
+  // any other provider is kept with its AiConnection.
   model          String @default("claude-opus-5-5")
   effort         String @default("low")
   // Turns the whole instance may run per day, in UTC. Null means no cap.
@@ -15,27 +17,114 @@ model VoiceSettings {
   planUsage   Json?
   planUsageAt DateTime?
 
-  // What the sign-ins of the voice agent offer, which only the agent can ask:
-  // `{ subscription, server }`, each `[{ id, name }]` or null.
+  // What the voice agent holds itself, which only the agent can tell: the models
+  // of its sign-ins, `{ subscription, server, grok }`, each `[{ id, name }]` or
+  // null, and `speech`, what it listens with by its own settings.
   agentModels Json?
+
+  // Names this installation to OpenAI when somebody signs in with ChatGPT: a
+  // random `urn:uuid:`, made once and never changed.
+  chatGptHostId String?
 
   @@map("voice_settings")
 }
 
-/// An Organization's key for the Claude API. The voice assistant of its
-/// Projects runs on it, and Anthropic bills the Organization.
-model AnthropicApiKey {
+/// One way the voice assistant of an Organization can think: a key for the API
+/// of a provider, or a subscription. An Organization may have several and runs on
+/// one, its `aiConnectionInUse`. The Claude subscription of the computer Specify
+/// runs on needs no row: see `claudeSubscriptionRemovedAt`.
+model AiConnection {
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // `api_key` or `subscription`.
+  kind           String
+  // One of AI_PROVIDERS in packages/voice-protocol.
+  provider       String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Of an API key. AES-256-GCM, keyed by VOICE_TOKEN_ENCRYPTION_KEY. Null for a
+  // `custom` provider that asks for no key.
+  ciphertext String?
+  lastFour   String?
+  // Where a `custom` provider answers.
+  baseUrl    String?
+
+  // Null for Claude, whose model is in VoiceSettings.
+  model String?
+
+  @@id([organizationId, kind, provider])
+  @@map("ai_connection")
+}
+
+/// The ChatGPT account an Organization signed in with. OpenAI issues a client id
+/// for each account, so the row outlives the sign-in: the next one reuses it.
+model ChatGptSignIn {
   organizationId String       @id
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  clientId String
+  // Who signed in, as OpenAI names them, and how people know the account.
+  subject  String
+  email    String?
+
+  // AES-256-GCM, keyed by VOICE_TOKEN_ENCRYPTION_KEY. Null once signed out.
+  accessToken          String?
+  refreshToken         String?
+  accessTokenExpiresAt DateTime?
+  // What OpenAI granted. Without `chatgpt.tokens.use.direct` the plan is not used.
+  scopes               String[]
+
+  @@map("chatgpt_sign_in")
+}
+
+/// A ChatGPT sign-in under way. Its callback answers on 127.0.0.1, so everything
+/// it needs waits here. Used once, within ten minutes.
+model ChatGptSignInAttempt {
+  // SHA-256 of the `state` sent to OpenAI.
+  stateHash String   @id
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  // Who asked. Checked again on return.
+  userId         String
+
+  nonce        String
+  // AES-256-GCM, keyed by VOICE_TOKEN_ENCRYPTION_KEY.
+  codeVerifier String
+  // The client id to sign in with again, or null to register a new one.
+  clientId     String?
+  redirectUri  String
+  // The page of the dashboard to go back to.
+  returnTo     String
+
+  @@index([expiresAt])
+  @@map("chatgpt_sign_in_attempt")
+}
+
+/// An Organization's key for the service that turns speech into text.
+model SpeechKey {
+  organizationId String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // One of SPEECH_PROVIDERS in packages/voice-protocol.
+  provider   String
   // AES-256-GCM, keyed by VOICE_TOKEN_ENCRYPTION_KEY.
   ciphertext String
   lastFour   String
+  // `us`, `eu` or `jp` for Soniox, whose keys work in one region only.
+  region     String?
 
-  @@map("anthropic_api_key")
+  @@map("speech_key")
 }
 
 /// One talk between a Reviewer and the assistant, kept across page loads and
@@ -104,8 +193,9 @@ model VoiceUsage {
   outputTokens        Int
   cacheReadTokens     Int
   cacheCreationTokens Int
-  // What the turn would cost on an API key. Not money spent.
-  apiEquivalentUsd    Float
+  // What the turn would cost on an API key. Not money spent. Null when the price
+  // of the model is not known.
+  apiEquivalentUsd    Float?
   firstTextMs         Int?
   durationMs          Int
 

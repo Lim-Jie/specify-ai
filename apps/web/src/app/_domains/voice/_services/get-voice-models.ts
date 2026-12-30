@@ -1,70 +1,61 @@
 import { prisma } from "@workspace/db";
+import { modelName, type VoiceModels } from "@workspace/voice-protocol";
 import {
-  modelName,
-  type OfferedModel,
-  ReportModelsSchema,
-  type VoiceModels,
-} from "@workspace/voice-protocol";
+  decideAssistantModel,
+  getFirstModel,
+  offerToReviewers,
+} from "../_helpers/decide-assistant-model";
 import {
   VOICE_SETTINGS_DEFAULTS,
   VOICE_SETTINGS_ID,
 } from "../_helpers/voice-settings-defaults";
-import { getClaudeSignIn } from "./get-claude-sign-in";
-import { listApiKeyModels } from "./list-api-key-models";
+import { getAgentReport } from "./get-agent-report";
+import { getAiConnectionInUse } from "./get-ai-connection-in-use";
+import { listConnectionModels } from "./list-connection-models";
+
+type GetVoiceModelsInput = {
+  organizationId: string;
+  /** Claude's own, whatever is in use: its model is set for the instance. */
+  isClaudeOnly?: boolean;
+};
 
 /**
  * The models the voice assistant of an Organization can run on, as offered to
- * what it signs in to Claude with, and the one set on the dashboard.
+ * the connection it has in use, and the one set on the dashboard.
  */
 export async function getVoiceModels(
-  { organizationId }: { organizationId: string },
-  db: Pick<
-    typeof prisma,
-    "anthropicApiKey" | "organization" | "voiceSettings"
-  > = prisma,
+  { organizationId, isClaudeOnly }: GetVoiceModelsInput,
+  db: typeof prisma = prisma,
 ): Promise<VoiceModels> {
-  const [settings, apiKey, signIn] = await Promise.all([
+  const [settings, report, connection] = await Promise.all([
     db.voiceSettings.findUnique({
       where: { id: VOICE_SETTINGS_ID },
-      select: { model: true, agentModels: true },
+      select: { model: true },
     }),
-    db.anthropicApiKey.findUnique({
-      where: { organizationId },
-      select: { ciphertext: true },
-    }),
-    getClaudeSignIn({ organizationId }, db),
+    getAgentReport(db),
+    getAiConnectionInUse({ organizationId, isClaudeOnly }, db),
   ]);
-  const defaultModel = settings?.model ?? VOICE_SETTINGS_DEFAULTS.model;
+  const models = await listConnectionModels(
+    { organizationId, connection, report },
+    db,
+  );
+  const claudeModel = settings?.model ?? VOICE_SETTINGS_DEFAULTS.model;
+  const defaultModel =
+    decideAssistantModel({ connection, claudeModel }) ??
+    (connection ? getFirstModel(connection, models) : claudeModel);
 
-  if (apiKey) {
-    const { ciphertext } = apiKey;
-    const models = await listApiKeyModels({ organizationId, ciphertext });
-    return {
-      status: models ? "ready" : "unavailable",
-      models: withDefault(models, defaultModel),
-      defaultModel,
-    };
-  }
-
-  const report = ReportModelsSchema.safeParse(settings?.agentModels).data;
-  const models = report?.[signIn === "subscription" ? signIn : "server"];
-  // The agent reports an empty list for a sign-in it does not have.
-  const status = models?.length === 0 ? "not_connected" : "ready";
+  // A key that lists nothing we can use still works with its own model. A
+  // sign-in that lists nothing is none.
+  const isKey = connection?.kind === "api_key";
+  const status = models?.length === 0 && !isKey ? "not_connected" : "ready";
   return {
     status: models ? status : "unavailable",
-    models: withDefault(models, defaultModel),
+    models: offerToReviewers(models, {
+      id: defaultModel,
+      name: modelName(defaultModel),
+    }),
     defaultModel,
   };
-}
-
-/** The default is an admin's choice, which holds whatever Claude lists. */
-function withDefault(
-  models: OfferedModel[] | null | undefined,
-  defaultModel: string,
-): OfferedModel[] {
-  if (models?.some(({ id }) => id === defaultModel)) return models;
-  const name = modelName(defaultModel);
-  return [{ id: defaultModel, name }, ...(models ?? [])];
 }
 
 export type GetVoiceModelsOutput = Awaited<ReturnType<typeof getVoiceModels>>;

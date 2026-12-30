@@ -12,9 +12,9 @@ const ENV = {
 };
 
 describe("readConfig", () => {
-  it("uses local speech by default", () => {
+  it("speaks by itself, and listens only once it was told with what", () => {
     const config = readConfig(ENV);
-    expect(config.stt.provider).toBe("local");
+    expect(config.stt.provider).toBeNull();
     expect(config.tts.provider).toBe("local");
     expect(config.port).toBe(3102);
     expect(config.web.url).toBe("http://web.internal:3000");
@@ -27,7 +27,7 @@ describe("readConfig", () => {
       VOICE_AGENT_PORT: "",
       ANTHROPIC_API_KEY: "",
     });
-    expect(config.stt.provider).toBe("local");
+    expect(config.stt.provider).toBeNull();
     expect(config.port).toBe(3102);
     expect(config.anthropicApiKey).toBeUndefined();
   });
@@ -79,12 +79,17 @@ describe("readConfig", () => {
     expect(readConfig(env).stt.provider).toBe("local");
   });
 
-  it("falls back to local speech when the Soniox key is empty", () => {
+  it("takes an empty Soniox key for none", () => {
     const config = readConfig({ ...ENV, SONIOX_API_KEY: "" });
-    expect(config.stt.provider).toBe("local");
+    expect(config.stt.provider).toBeNull();
     expect(() =>
       readConfig({ ...ENV, STT_PROVIDER: "soniox", SONIOX_API_KEY: "" }),
     ).toThrow('SONIOX_API_KEY: needed because STT_PROVIDER is "soniox"');
+  });
+
+  it("does not listen with a key that may be there for the voice", () => {
+    const env = { ...ENV, OPENAI_API_KEY: "key", TTS_PROVIDER: "openai" };
+    expect(readConfig(env).stt.provider).toBeNull();
   });
 
   it("reads a list of languages", () => {

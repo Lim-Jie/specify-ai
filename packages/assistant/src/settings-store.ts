@@ -9,7 +9,7 @@ export type Settings = {
   focus: boolean;
   /** Whether the Spectator view opens along with a conversation. */
   spectate: boolean;
-  /** The Claude model that answers, null for the one set on the dashboard. */
+  /** The model that answers, null for the one set on the dashboard. */
   model: string | null;
 };
 

@@ -27,7 +27,10 @@ describe("acceptOnboardingInvitation", () => {
       body: { invitationId: "inv_1" },
       headers,
     });
-    expect(d.completeOnboarding).toHaveBeenCalledWith({ userId: "user_1" });
+    expect(d.completeOnboarding).toHaveBeenCalledWith({
+      userId: "user_1",
+      organizationId: "org_team",
+    });
     expect(result).toEqual({ organizationId: "org_team" });
   });
 

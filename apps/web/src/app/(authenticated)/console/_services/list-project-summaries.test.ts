@@ -39,6 +39,7 @@ function fakeDb(member: { id: string } | null) {
             cacheCreationTokens: 5,
             apiEquivalentUsd: 1.5,
           },
+          _count: { _all: 4, apiEquivalentUsd: 3 },
         },
       ]),
     },
@@ -69,6 +70,8 @@ describe("listProjectSummaries", () => {
         reviewerCount: 2,
         tokens: 165,
         cost: 1.5,
+        turns: 4,
+        unpricedTurns: 1,
       },
       {
         id: "quiet",
@@ -78,6 +81,8 @@ describe("listProjectSummaries", () => {
         reviewerCount: 0,
         tokens: 0,
         cost: 0,
+        turns: 0,
+        unpricedTurns: 0,
       },
     ]);
     expect(db.voiceUsage.groupBy).toHaveBeenCalledWith(

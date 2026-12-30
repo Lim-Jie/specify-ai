@@ -13,6 +13,8 @@ model User {
   banExpires          DateTime?
   stripeCustomerId    String?
   onboardingCompleted Boolean   @default(false)
+  // From the end of onboarding until they close the voice assistant's set-up.
+  needsAssistantSetup Boolean   @default(false)
 
   profile              Profile?
   marketingPreferences MarketingPreferences?

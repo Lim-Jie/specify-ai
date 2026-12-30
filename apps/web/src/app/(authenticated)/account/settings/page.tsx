@@ -2,7 +2,6 @@ import { DashboardSection } from "@/app/(authenticated)/_features/dashboard/dash
 import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
 import { Separator } from "@workspace/ui/components/separator";
 import { AccountDeletionButton } from "./_features/account-deletion/account-deletion-button.client";
-import { ClaudeConnectionSection } from "./_features/claude-connection/claude-connection-section.client";
 import { EmailForm } from "./_features/email/email-form.client";
 import { PasswordForm } from "./_features/password/password-form.client";
 import { ProfileAvatarUpload } from "./_features/profile/profile-avatar-upload.client";
@@ -40,8 +39,6 @@ export default function AccountSettingsPage() {
         >
           <PasswordForm />
         </DashboardSection>
-
-        <ClaudeConnectionSection />
 
         <DashboardSection
           title="Delete account"

@@ -6,22 +6,26 @@ const row = (overrides: Partial<VoiceUsageTotals>): VoiceUsageTotals => ({
   turns: 1,
   inputTokens: 10,
   outputTokens: 5,
-  apiEquivalentUsd: 0.5,
+  cost: 0.5,
+  unpricedTurns: 0,
   ...overrides,
 });
 
 describe("sumVoiceUsage", () => {
   it("adds the projects up", () => {
-    expect(sumVoiceUsage([row({ turns: 3 }), row({})])).toEqual({
+    expect(
+      sumVoiceUsage([row({ turns: 3, unpricedTurns: 2 }), row({})]),
+    ).toEqual({
       conversations: 2,
       turns: 4,
       inputTokens: 20,
       outputTokens: 10,
-      apiEquivalentUsd: 1,
+      cost: 1,
+      unpricedTurns: 2,
     });
   });
 
   it("is zero without any", () => {
-    expect(sumVoiceUsage([])).toMatchObject({ turns: 0, apiEquivalentUsd: 0 });
+    expect(sumVoiceUsage([])).toMatchObject({ turns: 0, cost: 0 });
   });
 });

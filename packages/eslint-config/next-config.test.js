@@ -121,6 +121,7 @@ describe("the schema rules wiring", () => {
       "^@/app/_domains/feedback$",
       "/_domains/project/_helpers/normalize-site-url$",
       "/_domains/webhooks/_helpers/(webhook-event-type|webhook-limits)$",
+      "^@workspace/voice-protocol$",
       "^@/app/_domains/subscription$",
     ]);
   });
@@ -171,6 +172,10 @@ describe("the schema rules wiring", () => {
       [
         "src/app/_domains/webhooks/_services/create-webhook-endpoint.schema.ts",
         "../_helpers/webhook-limits",
+      ],
+      [
+        "src/app/_domains/voice/_services/update-ai-key.schema.ts",
+        "@workspace/voice-protocol",
       ],
       [
         "src/app/admin/users/_services/create-subscription.schema.ts",

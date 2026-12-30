@@ -35,7 +35,8 @@ export function VoiceUsagePanel() {
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
             API price is what the same turns would cost on an API key. It is not
-            money spent. Days are in UTC.
+            money spent, and a plus sign marks a sum without the turns whose
+            price is not known. Days are in UTC.
           </p>
         </div>
         <Tabs

@@ -1,3 +1,4 @@
+import { assistantRouter } from "@/app/_domains/voice/trpc-router";
 import { protectedProcedure, router } from "@/server/trpc/trpc";
 import { createWebhookEndpoint } from "@/app/_domains/webhooks/_services/create-webhook-endpoint";
 import { CreateWebhookEndpointSchema } from "@/app/_domains/webhooks/_services/create-webhook-endpoint.schema";
@@ -70,6 +71,7 @@ import { SubmitJiraApiTokenSchema } from "./_services/submit-jira-api-token.sche
 // identity alone. The installation services resolve the active Organization
 // themselves from the request headers the procedure hands them.
 export const integrationsRouter = router({
+  assistant: assistantRouter,
   agentToken: router({
     list: protectedProcedure
       .input(ListAgentTokensSchema)

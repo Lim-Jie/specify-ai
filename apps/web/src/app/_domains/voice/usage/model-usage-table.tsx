@@ -1,8 +1,8 @@
-import { ClaudeIcon } from "@workspace/ui/components/icons/claude-icon";
 import { getModelLabel } from "../_helpers/claude-models";
 import { cn } from "@workspace/ui/lib/utils";
-import { formatTokens, formatUsd } from "../_helpers/format-usage";
+import { formatCost, formatTokens } from "../_helpers/format-usage";
 import type { TokenUsageSummary } from "../_helpers/summarize-token-usage";
+import { ModelIcon } from "./model-icon";
 import { USAGE_SWATCHES } from "./usage-colors";
 
 type ModelUsageTableProps = {
@@ -26,7 +26,7 @@ export function ModelUsageTable({ models }: ModelUsageTableProps) {
           <tr key={row.model} className="align-top tabular-nums">
             <td className="pt-2">
               <span className="flex items-center gap-2">
-                <ClaudeIcon className="size-4 shrink-0" aria-hidden />
+                <ModelIcon model={row.model} />
                 {getModelLabel(row.model)}
               </span>
             </td>
@@ -36,7 +36,7 @@ export function ModelUsageTable({ models }: ModelUsageTableProps) {
             <td className="pt-2 pl-3 text-right">
               {formatTokens(row.outputTokens)}
             </td>
-            <td className="pt-2 pl-3 text-right">{formatUsd(row.cost)}</td>
+            <td className="pt-2 pl-3 text-right">{formatCost(row)}</td>
           </tr>
         ))}
       </tbody>
