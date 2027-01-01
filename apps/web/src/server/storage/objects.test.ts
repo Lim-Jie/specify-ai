@@ -2,11 +2,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const SIGNED_URL = "https://bucket.storage.test/signed?X-Amz-Signature=test";
 const getSignedUrlDouble = vi.fn();
+const reachStorage = vi.fn();
 vi.mock("@/server/storage", () => ({
-  createStorage: () => ({ getSignedUrl: getSignedUrlDouble }),
+  createStorage: () => ({
+    getSignedUrl: getSignedUrlDouble,
+    put: reachStorage,
+    copy: reachStorage,
+    delete: reachStorage,
+    head: reachStorage,
+    get: reachStorage,
+  }),
 }));
 
-const { getStorageObjectUrl } = await import("./objects");
+const {
+  copyStorageObject,
+  deleteStorageObject,
+  getStorageObject,
+  getStorageObjectUrl,
+  headStorageObject,
+  putStorageObject,
+} = await import("./objects");
 
 beforeEach(() => {
   vi.stubEnv("BETTER_AUTH_SECRET", "secret_objects");
@@ -45,5 +60,38 @@ describe("getStorageObjectUrl", () => {
     );
     expect(url.searchParams.get("token")).toBeTruthy();
     expect(getSignedUrlDouble).not.toHaveBeenCalled();
+  });
+});
+
+describe("a key that a URL resolves to another object", () => {
+  const key = "user-avatars/user_1/../../feedback-screenshots/shot.png";
+  const plainKey = "testimonial-photos/request_1/1.png";
+
+  it.each([
+    ["a link", () => getStorageObjectUrl({ key })],
+    ["a read", () => getStorageObject({ key })],
+    ["a size check", () => headStorageObject({ key })],
+    ["a deletion", () => deleteStorageObject({ key })],
+    [
+      "a write",
+      () =>
+        putStorageObject({
+          key,
+          body: Buffer.from("png"),
+          contentType: "image/png",
+        }),
+    ],
+    [
+      "a copy from it",
+      () => copyStorageObject({ sourceKey: key, destinationKey: plainKey }),
+    ],
+    [
+      "a copy to it",
+      () => copyStorageObject({ sourceKey: plainKey, destinationKey: key }),
+    ],
+  ])("is refused for %s", async (_name, reach) => {
+    await expect(reach()).rejects.toThrow("Invalid storage path.");
+    expect(getSignedUrlDouble).not.toHaveBeenCalled();
+    expect(reachStorage).not.toHaveBeenCalled();
   });
 });
