@@ -1,5 +1,6 @@
 import { auth } from "@/server/auth";
 import { ConflictError } from "@/server/errors/domain-errors";
+import { requireMailer } from "@/server/mailer/require-mailer";
 import { prisma } from "@workspace/db";
 import { randomBytes } from "crypto";
 
@@ -22,6 +23,10 @@ export async function createUser(
   },
   db: typeof prisma = prisma,
 ) {
+  // The new User needs two emails to get in: the confirmation, and the link to
+  // choose a password.
+  requireMailer();
+
   // The account is created with a throwaway password: the admin sends a reset
   // link afterwards, the password is never shown to anyone.
   const randomPassword = randomBytes(16).toString("hex");

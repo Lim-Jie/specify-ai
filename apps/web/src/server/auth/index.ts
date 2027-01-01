@@ -9,6 +9,7 @@ import { after } from "next/server";
 import { databaseHooks } from "./config/database-hooks";
 import { emailAndPassword } from "./config/email-and-password";
 import { emailVerification } from "./config/email-verification";
+import { requireMailerHook } from "./config/require-mailer-hook";
 import { customSessionPlugin } from "./plugins/custom-session";
 import { organizationPlugin } from "./plugins/organization";
 import { sharedRateLimitsPlugin } from "./plugins/shared-rate-limits";
@@ -62,6 +63,9 @@ export const auth = betterAuth({
     deleteUser: {
       enabled: true,
     },
+  },
+  hooks: {
+    before: requireMailerHook,
   },
   advanced: {
     ipAddress: {

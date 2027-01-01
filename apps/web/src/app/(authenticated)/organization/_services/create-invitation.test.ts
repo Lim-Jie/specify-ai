@@ -1,12 +1,19 @@
-import { BadRequestError, ForbiddenError } from "@/server/errors/domain-errors";
+import {
+  BadRequestError,
+  ForbiddenError,
+  PreconditionFailedError,
+} from "@/server/errors/domain-errors";
+import { EMAIL_UNAVAILABLE_MESSAGE } from "@/server/mailer/require-mailer";
 import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const createInvitationApi = vi.fn();
+const canSendEmail = vi.hoisted(() => vi.fn(() => true));
 
 vi.mock("@/server/auth", () => ({
   auth: { api: { createInvitation: createInvitationApi } },
 }));
+vi.mock("@/lib/mailer/client", () => ({ canSendEmail }));
 
 const { createInvitation } = await import("./create-invitation");
 
@@ -35,6 +42,15 @@ describe("createInvitation", () => {
     await expect(createInvitation(input, fakeDb(null))).rejects.toThrow(
       new ForbiddenError("You do not have permission to invite members."),
     );
+    expect(createInvitationApi).not.toHaveBeenCalled();
+  });
+
+  it("creates no invitation while the server cannot send email", async () => {
+    canSendEmail.mockReturnValueOnce(false);
+
+    await expect(
+      createInvitation(input, fakeDb({ id: "member_1" })),
+    ).rejects.toThrow(new PreconditionFailedError(EMAIL_UNAVAILABLE_MESSAGE));
     expect(createInvitationApi).not.toHaveBeenCalled();
   });
 

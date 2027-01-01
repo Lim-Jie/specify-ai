@@ -1,5 +1,6 @@
 import { auth } from "@/server/auth";
 import { ConflictError, DomainError } from "@/server/errors/domain-errors";
+import { requireMailer } from "@/server/mailer/require-mailer";
 
 export async function registerUser({
   email,
@@ -8,6 +9,8 @@ export async function registerUser({
   email: string;
   password: string;
 }) {
+  requireMailer();
+
   try {
     const localPart = email.split("@")[0];
     // An address starting with "@" has an empty local part, so the whole address becomes the name.
