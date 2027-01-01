@@ -22,7 +22,8 @@ import { encryptToken } from "./token-crypto";
  * them in clear would be one place too many for them to leak from.
  *
  * Answers `taken`, and records nothing, when every site of the grant is already
- * connected to another Organization.
+ * connected to another Organization, and `other_site` when projects are linked
+ * and the grant leaves out the site they are on.
  *
  * `sites` must carry at least one site; a grant that covers none is a refusal
  * the caller answers before recording anything.
@@ -38,23 +39,49 @@ export async function upsertJiraInstallation({
   sites: JiraAccessibleResource[];
   tokens: JiraTokenResponse;
 }) {
-  const siteSelectionPending = sites.length > 1;
   if (sites.length === 0) {
     throw new BadRequestError("The Jira grant does not cover any site.");
   }
 
+  const recorded = await prisma.jiraInstallation.findMany({
+    where: {
+      OR: [
+        { cloudId: { in: sites.map((site) => site.id) } },
+        { organizationId },
+      ],
+    },
+    select: {
+      organizationId: true,
+      cloudId: true,
+      healthState: true,
+      _count: { select: { projectLinks: true } },
+    },
+  });
+  const own = recorded.find((row) => row.organizationId === organizationId);
+
   // A site belongs to one Organization, so one that another Organization
   // connected is passed over.
-  const taken = await prisma.jiraInstallation.findMany({
-    where: {
-      cloudId: { in: sites.map((site) => site.id) },
-      organizationId: { not: organizationId },
-    },
-    select: { cloudId: true },
-  });
-  const takenIds = new Set(taken.map(({ cloudId }) => cloudId));
-  const provisional = sites.find((site) => !takenIds.has(site.id));
+  const takenIds = new Set(
+    recorded.filter((row) => row !== own).map(({ cloudId }) => cloudId),
+  );
+  const free = sites.filter((site) => !takenIds.has(site.id));
+  const connected = free.find((site) => site.id === own?.cloudId);
+
+  // The links name projects and issues by the ids of the connected site, which
+  // mean something else on another one. While the choice of a site is still
+  // open, the stored one says nothing about them.
+  const hasLinkedProjects =
+    !!own &&
+    own.healthState !== "pending_site_selection" &&
+    own._count.projectLinks > 0;
+  if (hasLinkedProjects && !connected) {
+    return { status: "other_site" } as const;
+  }
+
+  const provisional = connected ?? free[0];
   if (!provisional) return { status: "taken" } as const;
+  // Linked projects have settled which site it is.
+  const siteSelectionPending = sites.length > 1 && !hasLinkedProjects;
 
   const installationColumns = {
     connectionMethod: "oauth",

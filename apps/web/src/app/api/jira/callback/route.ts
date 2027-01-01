@@ -104,6 +104,9 @@ export async function GET(req: NextRequest) {
   if (status === "taken") {
     return NextResponse.redirect(`${integrationsUrl}?error=jira_site_taken`);
   }
+  if (status === "other_site") {
+    return NextResponse.redirect(`${integrationsUrl}?error=jira_other_site`);
+  }
 
   const response = NextResponse.redirect(
     `${integrationsUrl}?jira=${status === "site_selection_pending" ? "select_site" : "connected"}`,

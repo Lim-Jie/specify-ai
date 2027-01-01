@@ -26,12 +26,21 @@ type Db = NonNullable<Parameters<typeof selectJiraSite>[1]>;
 
 const update = vi.fn();
 
-const select = (taken: { id: string } | null) =>
+const select = (
+  taken: { id: string } | null,
+  linkedElsewhere: { siteUrl: string } | null = null,
+) =>
   selectJiraSite(
     { cloudId: "cloud_1", headers: new Headers(), userId: "user_1" },
     {
       member: { findFirst: vi.fn().mockResolvedValue({ id: "member_1" }) },
-      jiraInstallation: { findFirst: vi.fn().mockResolvedValue(taken), update },
+      jiraInstallation: {
+        findFirst: vi
+          .fn()
+          .mockResolvedValueOnce(taken)
+          .mockResolvedValueOnce(linkedElsewhere),
+        update,
+      },
     } as unknown as Db,
   );
 
@@ -58,6 +67,16 @@ describe("selectJiraSite", () => {
       code: "CONFLICT",
       message:
         "This Jira site is already connected to another organization on this server.",
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("refuses another site than the one with linked projects", async () => {
+    await expect(
+      select(null, { siteUrl: "https://old.atlassian.net" }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: expect.stringContaining("linked to old.atlassian.net"),
     });
     expect(update).not.toHaveBeenCalled();
   });

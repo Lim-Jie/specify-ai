@@ -28,6 +28,8 @@ const NOTICES: Record<string, string> = {
     "This Atlassian account has no Jira site that Specify can use. Nothing was connected.",
   jira_site_taken:
     "That Jira site is already connected to another organization. Nothing was connected.",
+  jira_other_site:
+    "Your projects are linked to another Jira site. Give Specify access to that site, or disconnect Jira first. Nothing was changed.",
   jira_oauth_access_denied:
     "Authorization was cancelled. Nothing was connected.",
 };

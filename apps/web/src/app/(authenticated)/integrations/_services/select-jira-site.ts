@@ -56,6 +56,23 @@ export async function selectJiraSite(
   });
   if (taken) throw new ConflictError(JIRA_SITE_TAKEN);
 
+  // The links name projects and issues by the ids of the connected site. While
+  // the choice is still open, the stored site says nothing about them.
+  const linkedElsewhere = await db.jiraInstallation.findFirst({
+    where: {
+      organizationId: activeOrganization.id,
+      healthState: { not: "pending_site_selection" },
+      cloudId: { not: site.id },
+      projectLinks: { some: {} },
+    },
+    select: { siteUrl: true },
+  });
+  if (linkedElsewhere) {
+    throw new ConflictError(
+      `Your projects are linked to ${new URL(linkedElsewhere.siteUrl).host}. Disconnect Jira before you connect another site.`,
+    );
+  }
+
   const installation = await db.jiraInstallation.update({
     where: { organizationId: activeOrganization.id },
     data: {
