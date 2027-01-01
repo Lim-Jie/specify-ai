@@ -58,20 +58,40 @@ export function prismaWebhookDeliveryStore(
         where: { deliveryId, isManual: false },
       });
     },
-    async recordAttempt({
-      deliveryId,
-      attempt,
-      progress,
-      endpointHealth,
-      disabledAt,
-    }) {
-      await db.$transaction(async (tx) => {
-        await tx.webhookAttempt.create({ data: { ...attempt, deliveryId } });
-        const { endpointId } = await tx.webhookDelivery.update({
-          where: { id: deliveryId },
-          data: progress ?? {},
-          select: { endpointId: true },
+    async recordAttempt({ deliveryId, attempt, getOutcome }) {
+      return db.$transaction(async (tx) => {
+        await tx.$queryRaw`
+          SELECT "id"
+          FROM "webhook_endpoint"
+          WHERE "id" = (
+            SELECT "endpointId" FROM "webhook_delivery" WHERE "id" = ${deliveryId}
+          )
+          FOR UPDATE
+        `;
+        const { status, endpointId, endpoint } =
+          await tx.webhookDelivery.findUniqueOrThrow({
+            where: { id: deliveryId },
+            select: {
+              status: true,
+              endpointId: true,
+              endpoint: {
+                select: { failingSince: true, failureEmailSent: true },
+              },
+            },
+          });
+        const outcome = getOutcome({
+          status: WebhookDeliveryStatusEnum.parse(status),
+          endpoint,
         });
+        const { progress, endpointHealth, disabledAt } = outcome;
+
+        await tx.webhookAttempt.create({ data: { ...attempt, deliveryId } });
+        if (progress) {
+          await tx.webhookDelivery.update({
+            where: { id: deliveryId },
+            data: progress,
+          });
+        }
         const disabled = disabledAt
           ? {
               disabledAt,
@@ -96,6 +116,7 @@ export function prismaWebhookDeliveryStore(
             },
           });
         }
+        return outcome;
       });
     },
     async failDelivery({ deliveryId, stopReason, completedAt }) {

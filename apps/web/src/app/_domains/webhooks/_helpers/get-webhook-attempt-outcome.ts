@@ -49,6 +49,18 @@ const afterSuccess = (finishedAt: Date): WebhookAttemptOutcome => ({
 });
 
 /**
+ * An automatic failure that arrives after the Delivery ended, by a manual
+ * success or a Disabled endpoint, is only recorded. It says nothing of an
+ * endpoint that has answered since.
+ */
+const afterLateFailure: WebhookAttemptOutcome = {
+  progress: null,
+  endpointHealth: null,
+  disabledAt: null,
+  email: null,
+};
+
+/**
  * An automatic failure retries on the schedule or ends the Delivery at its
  * eighth Attempt, then the health rule applies.
  */
@@ -136,6 +148,7 @@ function afterManualFailure(
 export function getWebhookAttemptOutcome({
   mode,
   isSuccess,
+  isDeliveryOver,
   endpoint,
   rank,
   attemptedAt,
@@ -143,6 +156,8 @@ export function getWebhookAttemptOutcome({
 }: {
   mode: WebhookAttemptMode;
   isSuccess: boolean;
+  /** Whether the Delivery ended while the Attempt waited for its response. */
+  isDeliveryOver: boolean;
   endpoint: Endpoint;
   /** The rank of the Attempt among the automatic ones; automatic mode only. */
   rank: number;
@@ -158,6 +173,7 @@ export function getWebhookAttemptOutcome({
     };
   }
   if (isSuccess) return afterSuccess(finishedAt);
+  if (mode === "automatic" && isDeliveryOver) return afterLateFailure;
 
   const failingSince = endpoint.failingSince ?? attemptedAt;
   return mode === "automatic"
