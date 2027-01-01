@@ -40,16 +40,15 @@ function isFresh(expiresAt: Date | null): boolean {
 }
 
 /**
- * Atlassian answers a dead grant on the token endpoint with a 4xx
- * (`invalid_grant`, `unauthorized_client`). A 5xx or a network failure says
- * nothing about the grant, so it must leave the Installation connected and be
- * retried.
+ * Atlassian answers a dead grant on the token endpoint with a 400, 401 or 403
+ * (`invalid_grant`, `unauthorized_client`). Anything else, a 429 and a network
+ * failure included, says nothing about the grant, so it must leave the
+ * Installation connected and be retried.
  */
 function isRefusedByAtlassian(error: unknown): boolean {
   return (
     error instanceof TrelloRequestError &&
-    error.status >= 400 &&
-    error.status < 500
+    [400, 401, 403].includes(error.status)
   );
 }
 

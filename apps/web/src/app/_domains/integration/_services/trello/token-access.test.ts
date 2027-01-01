@@ -295,6 +295,20 @@ describe("getValidTrelloAccessToken", () => {
     expect(inngestSend).toHaveBeenCalledWith(REVOKED_EVENT);
   });
 
+  it.each([408, 429])(
+    "keeps the Installation connected when Atlassian answers a renewal with a %i",
+    async (status) => {
+      seedInstallation(EXPIRED);
+      atlassianAnswers(status, "Try again later");
+
+      await expect(getValidTrelloAccessToken(ORGANIZATION_ID)).rejects.toThrow(
+        String(status),
+      );
+      expect(installationUpdate).not.toHaveBeenCalled();
+      expect(inngestSend).not.toHaveBeenCalled();
+    },
+  );
+
   it("keeps the Installation connected when Atlassian is failing", async () => {
     seedInstallation(EXPIRED);
     atlassianAnswers(503, "service unavailable");

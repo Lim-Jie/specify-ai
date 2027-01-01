@@ -32,17 +32,15 @@ function isFresh(expiresAt: Date | null): boolean {
 }
 
 /**
- * Atlassian answers a dead grant with a 4xx (`invalid_grant`,
- * `unauthorized_client`): the refresh token will never work again. A 5xx or a
- * network failure says nothing about the grant, so it must leave the
- * installation connected and be retried instead of asking the Organization to
- * reconnect a healthy Jira Installation.
+ * Atlassian answers a dead grant with a 400, 401 or 403 (`invalid_grant`,
+ * `unauthorized_client`): the refresh token will never work again. Anything
+ * else, a 429 and a network failure included, says nothing about the grant, so
+ * it must leave the installation connected and be retried instead of asking the
+ * Organization to reconnect a healthy Jira Installation.
  */
 function isRefusedByAtlassian(error: unknown): boolean {
   return (
-    error instanceof JiraRequestError &&
-    error.status >= 400 &&
-    error.status < 500
+    error instanceof JiraRequestError && [400, 401, 403].includes(error.status)
   );
 }
 
