@@ -20,9 +20,7 @@ export async function leaveOrganization(
   }
 
   if (membership.role === "owner") {
-    throw new ForbiddenError(
-      "The owner cannot leave the organization. Transfer ownership or delete the organization.",
-    );
+    throw new ForbiddenError("The owner cannot leave the organization.");
   }
 
   await db.member.delete({
