@@ -25,7 +25,11 @@ import {
   describeVideoSelection,
   readVideoSelection,
 } from "@/app/_domains/video";
-import type { CustomMetadata, DiagnosticTrail } from "@workspace/widget-core";
+import {
+  type CustomMetadata,
+  cutText,
+  type DiagnosticTrail,
+} from "@workspace/widget-core";
 
 // GitHub's limit on an Issue body is 65,536 characters; this leaves room for
 // the rest of the body. Linear's is higher.
@@ -138,7 +142,7 @@ export function formatIssueTitle(
 function truncateTitle(comment: string): string {
   if (comment.length <= 80) return comment;
 
-  const truncated = comment.slice(0, 80);
+  const truncated = cutText(comment, 80);
   const lastSpace = truncated.lastIndexOf(" ");
   if (lastSpace > 40) {
     return `${truncated.slice(0, lastSpace)}...`;

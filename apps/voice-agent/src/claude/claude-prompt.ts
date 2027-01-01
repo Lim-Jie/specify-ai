@@ -2,6 +2,7 @@ import type {
   ConversationBootstrap,
   PageContext,
 } from "@workspace/voice-protocol";
+import { cutText } from "@workspace/widget-core";
 
 import {
   describeChanges,
@@ -130,7 +131,7 @@ function describeRecentComments(
       .slice(0, RECENT_COMMENTS)
       .map(
         ({ comment, pageUrl, status }) =>
-          `- (${asData(status)}) ${asData(comment).slice(0, RECENT_COMMENT_LENGTH)}${pageUrl ? ` [${asData(pageUrl)}]` : ""}`,
+          `- (${asData(status)}) ${cutText(asData(comment), RECENT_COMMENT_LENGTH)}${pageUrl ? ` [${asData(pageUrl)}]` : ""}`,
       ),
   ];
 }

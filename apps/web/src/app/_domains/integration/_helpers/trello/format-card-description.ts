@@ -8,6 +8,7 @@ import {
   formatIssueTitle,
   measureIssueTimelineLines,
 } from "../github/format-issue-body";
+import { cutText } from "@workspace/widget-core";
 
 // Trello refuses a card description longer than this.
 export const TRELLO_DESCRIPTION_MAX_CHARACTERS = 16_384;
@@ -61,5 +62,5 @@ export function formatTrelloCardDescription(
   const budget =
     TRELLO_DESCRIPTION_MAX_CHARACTERS -
     `\n\n${TRUNCATION_NOTE}\n\n${footer}`.length;
-  return `${content.slice(0, budget).trimEnd()}\n\n${TRUNCATION_NOTE}\n\n${footer}`;
+  return `${cutText(content, budget).trimEnd()}\n\n${TRUNCATION_NOTE}\n\n${footer}`;
 }

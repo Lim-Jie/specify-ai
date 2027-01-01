@@ -1,6 +1,7 @@
 import { QUIET_FOR_MS } from "@/app/_domains/voice/_helpers/is-conversation-live";
 import { prisma } from "@workspace/db";
 import type { PastConversations } from "@workspace/voice-protocol";
+import { cutText } from "@workspace/widget-core";
 
 type ListPastConversationsInput = { projectId: string; reviewerId: string };
 
@@ -46,7 +47,7 @@ export async function listPastConversations(
   return {
     conversations: conversations.map(({ id, lastActivityAt, messages }) => ({
       id,
-      title: messages[0]?.text.slice(0, TITLE_LENGTH) ?? "",
+      title: cutText(messages[0]?.text ?? "", TITLE_LENGTH),
       lastActivityAt: lastActivityAt.toISOString(),
     })),
   };
