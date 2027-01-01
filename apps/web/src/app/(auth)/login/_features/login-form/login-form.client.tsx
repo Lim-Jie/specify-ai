@@ -1,6 +1,6 @@
 "use client";
 
-import { defaultRedirect, forgotPasswordUrl } from "@/app/_constants/routes";
+import { forgotPasswordUrl } from "@/app/_constants/routes";
 import { SendVerificationEmailButton } from "@/app/_domains/auth/send-verification-email-button/send-verification-email-button.client";
 import type { SignInUserInput } from "@/app/_domains/auth/_services/sign-in-user.schema";
 import { SignInUserSchema } from "@/app/_domains/auth/_services/sign-in-user.schema";
@@ -29,6 +29,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { getSignInDestination } from "../../_helpers/get-sign-in-destination";
 
 export function LoginForm() {
   const trpc = useTRPC();
@@ -62,9 +63,7 @@ export function LoginForm() {
       },
       onSuccess: () => {
         router.push(
-          (nextUrl === null || nextUrl === ""
-            ? defaultRedirect
-            : nextUrl) as Route,
+          getSignInDestination(nextUrl, window.location.origin) as Route,
         );
       },
     }),
