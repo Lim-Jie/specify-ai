@@ -44,6 +44,22 @@ describe("listArchivedFeedback", () => {
     expect(findMany).not.toHaveBeenCalled();
   });
 
+  it("keeps the order of rows archived together from one page to the next", async () => {
+    const { db, findMany } = fakeDb();
+    await expect(listArchivedFeedback(input, db)).resolves.toEqual({
+      items: [],
+      totalCount: 41,
+      pageCount: 3,
+    });
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: [{ updatedAt: "desc" }, { ticketNumber: "desc" }],
+        skip: 20,
+        take: 20,
+      }),
+    );
+  });
+
   it("searches the archived Feedback of this Project only", async () => {
     const { db, findMany, count } = fakeDb();
     await listArchivedFeedback({ ...input, search: "checkout" }, db);

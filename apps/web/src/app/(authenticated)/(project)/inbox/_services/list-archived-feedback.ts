@@ -46,7 +46,11 @@ export async function listArchivedFeedback(
   const [items, totalCount] = await Promise.all([
     db.feedback.findMany({
       where,
-      orderBy: { [sortBy]: sortOrder },
+      orderBy: [
+        { [sortBy]: sortOrder },
+        // Archived together, rows share a date: this keeps each on one page.
+        { ticketNumber: "desc" },
+      ],
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
