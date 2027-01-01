@@ -1,6 +1,11 @@
 import type { SuggestedChange, TrialEdit } from "@workspace/voice-protocol";
 import { MAX_ADDED_HTML_LENGTH } from "@workspace/voice-protocol";
-import { holdsPrivateText, isMasked, MASKED } from "@workspace/widget-core";
+import {
+  cutText,
+  holdsPrivateText,
+  isMasked,
+  MASKED,
+} from "@workspace/widget-core";
 
 import { toHex } from "./colour.js";
 import { labelOf } from "./element-summary.js";
@@ -256,7 +261,7 @@ function wordsFor(element: Element | null) {
   if (!element) return null;
   const label = labelOf(element);
   const text = label.includes('"') ? "" : readText(element);
-  if (text) return `${label} "${text.slice(0, MAX_WORDS_LENGTH)}"`;
+  if (text) return `${label} "${cutText(text, MAX_WORDS_LENGTH)}"`;
   return label === "text" ? null : label;
 }
 
@@ -396,7 +401,7 @@ function addSteps(elements: Element[], place: Place, target: Target): Step[] {
     kind: "add",
     property: null,
     before: null,
-    after: element.outerHTML.slice(0, MAX_ADDED_HTML_LENGTH),
+    after: cutText(element.outerHTML, MAX_ADDED_HTML_LENGTH),
     apply: () => put([element], place, target),
     revert: () => element.remove(),
   }));

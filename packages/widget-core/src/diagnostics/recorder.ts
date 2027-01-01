@@ -8,6 +8,7 @@ import type {
   DiagnosticTrail,
   NetworkEntry,
 } from "../types.js";
+import { cutText } from "../utils/cut-text.js";
 import { createPageRedactor } from "./page-redactor.js";
 import { redactUrl } from "./redact.js";
 
@@ -297,7 +298,7 @@ export function createDiagnosticsRecorder(
 
 function truncate(message: string, maxBytes: number): string {
   if (message.length <= maxBytes) return message;
-  return `${message.slice(0, maxBytes)}… [truncated]`;
+  return `${cutText(message, maxBytes)}… [truncated]`;
 }
 
 function serializeArg(value: unknown): string {

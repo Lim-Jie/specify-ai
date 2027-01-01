@@ -92,6 +92,19 @@ describe("captureElementContext", () => {
     expect(nearbyText).toBe("Size [masked] | Open [masked] now | Accept terms");
   });
 
+  it("keeps no half of an emoji where a long text is cut", () => {
+    const long = (length: number) => `${"a".repeat(length)}\u{1F600} more`;
+
+    expect(
+      contextOf(`<button id='target'>${long(49)}</button>`, "#target")
+        .elementDescription,
+    ).toBe(`button "${"a".repeat(49)}"`);
+    expect(
+      contextOf(`<button id='target'>${long(199)}</button>`, "#target")
+        .nearbyText,
+    ).toBe(`${"a".repeat(199)}...`);
+  });
+
   it("names the input in the box of a combobox by its placeholder", () => {
     const { elementDescription } = contextOf(
       "<div role='combobox'><input id='target' placeholder='City'></div>",

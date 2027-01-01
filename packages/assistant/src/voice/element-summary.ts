@@ -1,4 +1,5 @@
 import type { ElementSummary } from "@workspace/voice-protocol";
+import { cutText } from "@workspace/widget-core";
 
 import { kindOf } from "./element-kind.js";
 import type { ElementRefs } from "./element-refs.js";
@@ -25,7 +26,7 @@ export function labelOf(element: Element) {
   };
   const text = kind ? read[kind.type](element) : readText(element);
   const short =
-    text.length > LABEL_LENGTH ? `${text.slice(0, LABEL_LENGTH - 1)}…` : text;
+    text.length > LABEL_LENGTH ? `${cutText(text, LABEL_LENGTH - 1)}…` : text;
   const role = kind?.role ?? "text";
   return short ? `${role} "${short}"` : role;
 }

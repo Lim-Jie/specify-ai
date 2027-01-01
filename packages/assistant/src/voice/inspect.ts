@@ -1,5 +1,6 @@
 import { TRIAL_STYLE_PROPERTIES } from "@workspace/voice-protocol";
 import {
+  cutText,
   hasPrivateName,
   hidePageSecrets,
   isInField,
@@ -62,7 +63,7 @@ function sketch(element: Element, refs: ElementRefs, depth: number): string {
         : element.getAttribute(name);
     // Before it is cut: half a secret is found by nobody.
     const safe = value && hidePageSecrets(value, element);
-    return safe ? [` ${name}="${safe.slice(0, 200)}"`] : [];
+    return safe ? [` ${name}="${cutText(safe, 200)}"`] : [];
   }).join("");
   const open = `<${tag} ref=${refs.refOf(element)}${attributes}>`;
   if (isMasked(element)) return `${open}${MASKED}</${tag}>`;
@@ -150,7 +151,7 @@ export function inspectElement(element: Element, refs: ElementRefs) {
   const theme = readThemeColours(element.ownerDocument);
   return {
     description: [
-      html.slice(0, MAX_HTML_LENGTH),
+      cutText(html, MAX_HTML_LENGTH),
       `Size: ${Math.round(width)} by ${Math.round(height)} px`,
       `Looks: ${describeLooks(element, TRIAL_STYLE_PROPERTIES).join("; ")}`,
       ...around,

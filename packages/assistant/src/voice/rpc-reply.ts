@@ -1,6 +1,10 @@
 import { MAX_RPC_PAYLOAD_BYTES } from "@workspace/voice-protocol";
 import type { RpcErrorCode, RpcReply } from "@workspace/voice-protocol";
-import { readPageRedactor, withoutPageSecrets } from "@workspace/widget-core";
+import {
+  cutText,
+  readPageRedactor,
+  withoutPageSecrets,
+} from "@workspace/widget-core";
 
 const encoder = new TextEncoder();
 
@@ -27,7 +31,7 @@ export function failure(error: unknown): RpcReply<never> {
   return {
     ok: false,
     code: "failed",
-    message: error instanceof Error ? error.message.slice(0, 300) : "Failed.",
+    message: error instanceof Error ? cutText(error.message, 300) : "Failed.",
   };
 }
 

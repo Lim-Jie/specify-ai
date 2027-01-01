@@ -1,4 +1,4 @@
-import { DEFAULT_LABELS } from "@workspace/widget-core";
+import { cutText, DEFAULT_LABELS } from "@workspace/widget-core";
 import type { FeedbackItem } from "@workspace/widget-core";
 import {
   createFlag,
@@ -164,7 +164,7 @@ export function createFlags({
         flag.setNumber(number);
         flag.element.setAttribute(
           "aria-label",
-          DEFAULT_LABELS.pinAriaLabel(item.comment.slice(0, NAME_LENGTH)),
+          DEFAULT_LABELS.pinAriaLabel(cutText(item.comment, NAME_LENGTH)),
         );
         flag.element.dataset.specifyPinSide = place.side;
         flag.element.classList.toggle("pin-active", opened?.id === item.id);
