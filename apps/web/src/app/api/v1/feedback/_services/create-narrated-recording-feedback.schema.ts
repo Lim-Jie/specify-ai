@@ -65,8 +65,8 @@ export const CreateNarratedRecordingFeedbackSchema = z.object({
   browserName: z.string().optional(),
   browserVersion: z.string().optional(),
   os: z.string().optional(),
-  viewportWidth: z.number().int().optional(),
-  viewportHeight: z.number().int().optional(),
+  viewportWidth: z.int32().optional(),
+  viewportHeight: z.int32().optional(),
   // Left out when it cannot be kept, as for a comment.
   metadata: FeedbackMetadataSchema.optional().catch(undefined),
   diagnosticTrail: DiagnosticTrailSchema.optional(),

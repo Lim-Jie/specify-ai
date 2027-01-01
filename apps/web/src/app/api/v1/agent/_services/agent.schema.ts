@@ -69,8 +69,8 @@ const FeedbackItemSchema = z.object({
   browserName: z.string().optional(),
   browserVersion: z.string().optional(),
   os: z.string().optional(),
-  viewportWidth: z.number().int().optional(),
-  viewportHeight: z.number().int().optional(),
+  viewportWidth: z.int32().optional(),
+  viewportHeight: z.int32().optional(),
   // Preserve original timestamp from the source tool — useful for migrations.
   createdAt: z.iso.datetime().optional(),
   metadata: FeedbackMetadataSchema.optional(),

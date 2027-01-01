@@ -51,8 +51,8 @@ export const CreateVideoFeedbackSchema = VideoSelectionSchema.safeExtend({
   browserName: z.string().max(100).optional(),
   browserVersion: z.string().max(100).optional(),
   os: z.string().max(100).optional(),
-  viewportWidth: z.number().int().min(0).optional(),
-  viewportHeight: z.number().int().min(0).optional(),
+  viewportWidth: z.int32().min(0).optional(),
+  viewportHeight: z.int32().min(0).optional(),
 });
 
 /** A Reviewer's edit of their own new Feedback: the comment only. */
