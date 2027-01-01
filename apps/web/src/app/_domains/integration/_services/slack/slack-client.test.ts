@@ -17,7 +17,10 @@ beforeEach(() => {
   slack.addToken(botToken);
   vi.stubGlobal("fetch", slack.fetch);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("getTokenGrant", () => {
   it("reads the workspace, the bot and the permissions of a token", async () => {
@@ -125,6 +128,20 @@ describe("getChannel", () => {
 });
 
 describe("postMessage", () => {
+  it("waits for a slow answer, so that no retry posts again", async () => {
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort());
+    vi.stubGlobal("fetch", (url: URL, init: RequestInit) => {
+      init.signal?.throwIfAborted();
+      return slack.fetch(url, init);
+    });
+    slack.channels.push({ id: "C1", name: "general" });
+
+    await expect(getTokenGrant(botToken)).rejects.toMatchObject({ code: null });
+    await expect(
+      postMessage({ botToken, channel: "C1", text: "Hello" }),
+    ).resolves.toMatchObject({ channel: "C1" });
+  });
+
   it("reads how long Slack asks to wait", async () => {
     slack.limitNextCalls(1, 30);
 

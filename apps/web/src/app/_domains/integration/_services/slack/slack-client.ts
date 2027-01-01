@@ -19,11 +19,12 @@ type SlackRequest = {
   /** Sent in the address: a method that reads takes no JSON body. */
   query?: Record<string, string>;
   body?: URLSearchParams | Record<string, unknown>;
+  hasTimeLimit?: boolean;
 };
 
 async function callSlack<Schema extends z.ZodType>(
   method: string,
-  { botToken, query, body }: SlackRequest,
+  { botToken, query, body, hasTimeLimit = true }: SlackRequest,
   schema: Schema,
 ): Promise<{ data: z.infer<Schema>; headers: Headers }> {
   const url = new URL(`${SLACK_API_URL}/${method}`);
@@ -46,7 +47,9 @@ async function callSlack<Schema extends z.ZodType>(
       method: query ? "GET" : "POST",
       headers,
       body: body && !isForm ? JSON.stringify(body) : body,
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: hasTimeLimit
+        ? AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+        : undefined,
     });
     answer = SlackAnswer.parse(await response.json());
   } catch (cause) {
@@ -254,7 +257,9 @@ export async function postMessage({
 }: PostMessageParams): Promise<{ ts: string; channel: string }> {
   const { data } = await callSlack(
     "chat.postMessage",
-    { botToken, body: message },
+    // A post is left to finish: giving up on one that Slack completes would
+    // make the retry post the message twice.
+    { botToken, body: message, hasTimeLimit: false },
     PostedMessage,
   );
   return data;
