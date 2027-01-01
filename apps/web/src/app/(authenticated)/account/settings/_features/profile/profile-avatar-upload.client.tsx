@@ -3,6 +3,7 @@
 import { UploadButton } from "@/app/_components/upload-button.client";
 import { updateUser, useSession } from "@/lib/auth";
 import { useTRPC } from "@/lib/trpc/trpc-client";
+import { getErrorMessage } from "@/utils/error/get-error-message";
 import { resolveS3Url } from "@/utils/url/resolve-s3-url";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -78,11 +79,14 @@ export function ProfileAvatarUpload() {
             await deleteOldAvatar.mutateAsync();
 
             // 2. Store key via better-auth (updates DB + syncs session cache)
-            await updateUser({ image: key });
+            const { error } = await updateUser({ image: key });
+            // updateUser reports a refusal in its result instead of rejecting.
+            if (error) throw new Error(error.message);
 
             toast.success("Avatar updated successfully");
-          } catch {
-            toast.error("Error updating avatar.");
+          } catch (error) {
+            setPreviewUrl(null);
+            toast.error(getErrorMessage(error));
           }
         }}
         onError={(error) => {

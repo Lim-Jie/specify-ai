@@ -91,18 +91,20 @@ function EmailFields({ currentEmail, emailVerified }: EmailFieldsProps) {
       setIsPending(true);
       setShowSuccessMessage(false);
 
-      await changeEmail({
+      // changeEmail reports a refusal in its result instead of rejecting.
+      const { error } = await changeEmail({
         newEmail: data.newEmail,
         callbackURL: "/account/settings",
       });
+      if (error) throw new Error(error.message);
 
-      toast.success("Verification email sent!");
+      toast.success("Verification email sent");
       setShowSuccessMessage(true);
       form.reset();
     } catch (error) {
       let errorMessage = "Unable to change email. Please try again.";
 
-      if (error instanceof Error) {
+      if (error instanceof Error && error.message !== "") {
         errorMessage = error.message;
       }
 
@@ -155,7 +157,7 @@ function EmailFields({ currentEmail, emailVerified }: EmailFieldsProps) {
                   </InputGroupAddon>
                   <InputGroupInput
                     type="email"
-                    placeholder="nouveau@example.com"
+                    placeholder="new@example.com"
                     {...field}
                   />
                   {emailVerified && (
