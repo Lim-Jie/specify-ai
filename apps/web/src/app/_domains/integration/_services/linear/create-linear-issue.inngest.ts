@@ -51,6 +51,8 @@ export const createLinearIssue = inngest.createFunction(
 
     if (!found) return { skipped: "feedback_not_found" };
     if (found.linearIssueLink) {
+      // Also where a run that made the Issue and then failed ends up.
+      await pushPendingStatus(feedbackId);
       return { skipped: "linear_issue_already_exists" };
     }
 
@@ -224,17 +226,21 @@ export const createLinearIssue = inngest.createFunction(
         : []),
     ]);
 
-    if (!mirrored) {
-      await convergeTracker(
-        { feedbackId: feedback.id },
-        linearTrackerAdapter(prisma),
-        prismaStatusConvergence(prisma, { awaitEvents: true }),
-      );
-    }
+    await pushPendingStatus(feedback.id);
 
     return { issueId: issue.id, issueIdentifier: issue.identifier };
   },
 );
+
+// The Issue may still have to follow the Status: one the Feedback had from the
+// start, or one set while the Issue was being made.
+function pushPendingStatus(feedbackId: string) {
+  return convergeTracker(
+    { feedbackId, onlyPending: true },
+    linearTrackerAdapter(prisma),
+    prismaStatusConvergence(prisma, { awaitEvents: true }),
+  );
+}
 
 function readFeedback(feedbackId: string) {
   return prisma.feedback.findUnique({

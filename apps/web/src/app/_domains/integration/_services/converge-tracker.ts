@@ -31,6 +31,8 @@ type ConvergeTrackerInput = {
   feedbackId: string;
   /** The Tracker that drove the change, which already shows it. */
   origin?: MirroringTracker;
+  /** Leaves an Issue alone whose link already mirrors the Status. */
+  onlyPending?: boolean;
 };
 
 /**
@@ -38,7 +40,7 @@ type ConvergeTrackerInput = {
  * Issue on one Tracker and records the convergence.
  */
 export async function convergeTracker<T extends MirroringTracker>(
-  { feedbackId, origin }: ConvergeTrackerInput,
+  { feedbackId, origin, onlyPending = false }: ConvergeTrackerInput,
   writer: TrackerWriter<T>,
   { store }: StatusConvergence,
 ) {
@@ -55,6 +57,10 @@ export async function convergeTracker<T extends MirroringTracker>(
   // The Status read now, not the event's: two quick changes end with the
   // Tracker showing the last one whatever order their events run in.
   const status = link.feedbackStatus;
+  if (onlyPending && link.mirroredStatus === status) {
+    return { skipped: "not_pending" } as const;
+  }
+
   const written = await writer.writeStatus(link, status);
 
   if (written === "missing") {

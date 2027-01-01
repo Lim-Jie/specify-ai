@@ -45,6 +45,8 @@ export const createTrelloCard = inngest.createFunction(
     if (!feedback) return { skipped: "feedback_not_found" };
     // Handler-level idempotency: a re-emitted request never makes a second card.
     if (feedback.trelloIssueLink) {
+      // Also where a run that made the Issue and then failed ends up.
+      await pushPendingStatus(feedbackId);
       return { skipped: "trello_card_already_exists" };
     }
 
@@ -131,17 +133,21 @@ export const createTrelloCard = inngest.createFunction(
       },
     });
 
-    if (!mirrored) {
-      await convergeTracker(
-        { feedbackId: feedback.id },
-        trelloTrackerWriter(prisma),
-        prismaStatusConvergence(prisma, { awaitEvents: true }),
-      );
-    }
+    await pushPendingStatus(feedback.id);
 
     return { cardId: card.id, cardShortLink: card.shortLink, cover };
   },
 );
+
+// The Issue may still have to follow the Status: one the Feedback had from the
+// start, or one set while the Issue was being made.
+function pushPendingStatus(feedbackId: string) {
+  return convergeTracker(
+    { feedbackId, onlyPending: true },
+    trelloTrackerWriter(prisma),
+    prismaStatusConvergence(prisma, { awaitEvents: true }),
+  );
+}
 
 function readFeedback(feedbackId: string) {
   return prisma.feedback.findUnique({

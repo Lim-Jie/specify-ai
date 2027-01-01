@@ -53,6 +53,8 @@ export const createJiraIssue = inngest.createFunction(
     // Handler-level idempotency: any re-emit of `feedback/created` (backfills,
     // admin re-triggers) short-circuits instead of creating a second issue.
     if (found.jiraIssueLink) {
+      // Also where a run that made the Issue and then failed ends up.
+      await pushPendingStatus(feedbackId);
       return { skipped: "jira_issue_already_exists" };
     }
 
@@ -187,17 +189,21 @@ export const createJiraIssue = inngest.createFunction(
       });
     }
 
-    if (!mirrored) {
-      await convergeTracker(
-        { feedbackId: feedback.id },
-        jiraTrackerAdapter(prisma),
-        prismaStatusConvergence(prisma, { awaitEvents: true }),
-      );
-    }
+    await pushPendingStatus(feedback.id);
 
     return { issueId: issue.id, issueKey: issue.key };
   },
 );
+
+// The Issue may still have to follow the Status: one the Feedback had from the
+// start, or one set while the Issue was being made.
+function pushPendingStatus(feedbackId: string) {
+  return convergeTracker(
+    { feedbackId, onlyPending: true },
+    jiraTrackerAdapter(prisma),
+    prismaStatusConvergence(prisma, { awaitEvents: true }),
+  );
+}
 
 function readFeedback(feedbackId: string) {
   return prisma.feedback.findUnique({
