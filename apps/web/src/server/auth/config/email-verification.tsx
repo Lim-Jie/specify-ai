@@ -6,12 +6,14 @@ import { buildEvent, userEmailVerifiedEvent } from "@/server/inngest/events";
 import { render } from "@react-email/components";
 import { prisma } from "@workspace/db";
 import type { BetterAuthOptions } from "better-auth";
+import { promoteFirstVerifiedUser } from "./promote-first-verified-user";
 
 export const emailVerification: NonNullable<
   BetterAuthOptions["emailVerification"]
 > = {
   sendOnSignUp: true,
   autoSignInAfterVerification: true,
+  beforeEmailVerification: (user) => promoteFirstVerifiedUser(user.id),
   afterEmailVerification: async (user) => {
     // The middleware will automatically redirect to onboarding since the user
     // will have autoSignInAfterVerification=true but onboardingCompleted=false
