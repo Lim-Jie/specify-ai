@@ -24,7 +24,7 @@ export function LabelledSwitch({
   return (
     <div className={cn("flex items-center gap-2", className)}>
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
-      <Label htmlFor={id} className="text-xs font-normal text-muted-foreground">
+      <Label htmlFor={id} className="text-sm font-normal text-muted-foreground">
         {label}
       </Label>
     </div>

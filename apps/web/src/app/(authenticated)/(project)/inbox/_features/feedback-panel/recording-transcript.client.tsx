@@ -38,7 +38,7 @@ export function RecordingTranscript({ feedbackId }: RecordingTranscriptProps) {
 
   return matchQueryStatus(playbackQuery, {
     Loading: (
-      <div className="flex flex-col gap-1.5 px-1">
+      <div className="flex flex-col gap-1.5">
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-2/3" />
       </div>
@@ -88,7 +88,7 @@ function RecordingTranscriptNoticeLine({
   const requestTranscript = useRequestFeedbackTranscript(feedbackId);
 
   return (
-    <div className="flex items-center gap-3 px-1 text-sm text-muted-foreground">
+    <div className="flex items-center gap-3 text-sm text-muted-foreground">
       <p>{line}</p>
       {action && (
         <Button
@@ -117,7 +117,7 @@ function RecordingTranscriptText({
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <div className="flex flex-col items-start gap-1 px-1 text-sm">
+    <div className="flex flex-col items-start gap-2 text-base">
       <p
         className={
           isOpen ? "whitespace-pre-wrap" : "line-clamp-3 text-muted-foreground"

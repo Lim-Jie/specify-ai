@@ -169,7 +169,7 @@ export function ReviewWorkspace({
 
   return (
     <>
-      <section className="space-y-3">
+      <section className="flex min-w-0 flex-col gap-3">
         {data.video.annotationsOpen ? null : <AnnotationsClosedBanner />}
         <VideoPlayer
           video={data.video}

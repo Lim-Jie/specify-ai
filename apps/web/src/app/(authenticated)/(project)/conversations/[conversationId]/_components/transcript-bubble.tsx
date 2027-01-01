@@ -24,35 +24,24 @@ export function TranscriptBubble({
     >
       <div
         className={cn(
-          "flex max-w-full items-baseline gap-3",
+          "flex max-w-full items-baseline gap-3 text-sm",
           !isReviewer && "w-full justify-between",
         )}
       >
-        <span
-          className={cn(
-            "min-w-0 truncate text-xs font-medium",
-            !isReviewer && "text-muted-foreground",
-          )}
-        >
+        <span className="min-w-0 truncate font-medium">
           {isReviewer ? reviewerName : "Assistant"}
         </span>
         <MessageTime at={message.at} />
       </div>
       <div
         className={cn(
-          "max-w-[min(65ch,85%)] rounded-2xl px-3 py-2 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap",
-          isReviewer ? "bg-blue-600 text-white" : "bg-secondary",
+          "max-w-[min(65ch,85%)] text-base wrap-anywhere whitespace-pre-wrap",
+          isReviewer && "rounded-xl bg-muted px-4 py-2.5",
         )}
       >
-        <MessageText
-          text={message.text}
-          codeClassName={isReviewer ? "bg-black/20" : undefined}
-        />
+        <MessageText text={message.text} />
         {message.interrupted && (
-          <span className={cn(!isReviewer && "text-muted-foreground")}>
-            {" "}
-            (interrupted)
-          </span>
+          <span className="text-muted-foreground"> (interrupted)</span>
         )}
       </div>
     </li>

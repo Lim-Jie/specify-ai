@@ -19,7 +19,7 @@ import type {
 
 const MARK_CLASS: Record<RecordingTimelineMarkTone, string> = {
   step: "size-1.5 rounded-full bg-muted-foreground/60",
-  warning: "h-3 w-1 rounded-sm bg-amber-500",
+  warning: "h-3 w-1 rounded-sm bg-warning",
   error: "h-3 w-1 rounded-sm bg-destructive",
 };
 
@@ -55,7 +55,7 @@ export function RecordingTimeline({
   return (
     <div
       className={cn(
-        "relative h-8 min-w-0 flex-1 touch-none select-none",
+        "relative h-8 min-w-40 flex-1 touch-none select-none",
         disabled ? "opacity-50" : "cursor-pointer",
       )}
       {...handlers}

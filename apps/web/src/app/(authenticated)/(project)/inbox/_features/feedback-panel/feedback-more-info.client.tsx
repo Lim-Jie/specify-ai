@@ -44,7 +44,7 @@ export function FeedbackMoreInfo({
   return (
     <Collapsible className="min-w-0 border-t">
       <h3>
-        <CollapsibleTrigger className="group flex w-full items-center gap-1.5 px-5 py-4 text-left text-sm font-medium hover:bg-muted/50">
+        <CollapsibleTrigger className="group flex w-full items-center gap-2 px-5 py-4 text-left text-base font-medium transition-colors hover:bg-accent/60">
           <ChevronRight
             className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-90"
             aria-hidden

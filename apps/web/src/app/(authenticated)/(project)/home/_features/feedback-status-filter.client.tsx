@@ -1,6 +1,5 @@
 "use client";
 
-import { getFeedbackPhaseAppearance } from "@/app/_domains/feedback/_components/feedback-phase-appearance";
 import {
   FeedbackPhaseName,
   FeedbackStatusName,
@@ -20,7 +19,7 @@ import {
 } from "../_helpers/comment-filter";
 
 type FeedbackStatusFilterProps = {
-  /** What the badges count. */
+  /** What the buttons count. */
   feedback: { status: string }[];
   /** Null for every status. */
   value: CommentFilter | null;
@@ -28,7 +27,7 @@ type FeedbackStatusFilterProps = {
 };
 
 /**
- * A badge per phase. The Statuses inside a phase hang below its badge, once
+ * A button per phase. The Statuses inside a phase hang below its button, once
  * the phase or one of them is in use.
  */
 export function FeedbackStatusFilter({
@@ -45,33 +44,30 @@ export function FeedbackStatusFilter({
     <div
       role="group"
       aria-label="Filter by phase"
-      className="flex flex-wrap items-start gap-2"
+      className="flex flex-wrap items-start gap-1"
     >
-      <FilterBadge
-        pressed={value === null}
-        pressedClassName="border-foreground/30 bg-accent text-foreground"
-        onClick={() => onChange(null)}
-      >
+      <FilterButton pressed={value === null} onClick={() => onChange(null)}>
         All
-      </FilterBadge>
+      </FilterButton>
       {countByPhase(feedback).map(({ phase, count }) => {
         const pressed = getPhasePressedState(value, phase);
         return (
           <div key={phase} className="flex flex-col gap-1">
-            <FilterBadge
+            <FilterButton
               pressed={pressed}
-              pressedClassName={getFeedbackPhaseAppearance(phase).pillClassName}
               onClick={() => onChange(pressed === true ? null : phase)}
             >
               <FeedbackPhaseName phase={phase} />
-              <span className="tabular-nums">{count}</span>
-            </FilterBadge>
+              <span className="text-muted-foreground tabular-nums">
+                {count}
+              </span>
+            </FilterButton>
             {openGroup?.phase === phase && (
               <div
                 role="group"
                 aria-label={`Filter ${getFeedbackPhaseLabel(phase)} by status`}
-                // Wider than its badge, without moving the badges beside it.
-                className="flex flex-col items-start gap-1 pl-2 contain-inline-size"
+                // Wider than its button, without moving the buttons beside it.
+                className="flex flex-col items-start gap-0.5 pl-3 contain-inline-size"
               >
                 {countByStatus(feedback, openGroup.statuses).map(
                   ({ status, count: statusCount }) => (
@@ -110,10 +106,10 @@ function StatusItem({ status, count, pressed, onClick }: StatusItemProps) {
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-sm py-1 pr-1 text-xs whitespace-nowrap transition-colors",
+        "inline-flex items-center gap-1.5 rounded-sm py-1 pr-1 text-sm whitespace-nowrap transition-colors",
         pressed
-          ? "font-semibold text-foreground"
-          : "font-medium text-muted-foreground hover:text-foreground",
+          ? "font-medium text-foreground"
+          : "text-muted-foreground hover:text-foreground",
       )}
     >
       <CornerDownRight
@@ -126,31 +122,23 @@ function StatusItem({ status, count, pressed, onClick }: StatusItemProps) {
   );
 }
 
-type FilterBadgeProps = {
+type FilterButtonProps = {
   pressed: boolean | "mixed";
-  pressedClassName: string;
   onClick: () => void;
   children: React.ReactNode;
 };
 
-function FilterBadge({
-  pressed,
-  pressedClassName,
-  onClick,
-  children,
-}: FilterBadgeProps) {
+function FilterButton({ pressed, onClick, children }: FilterButtonProps) {
   return (
     <button
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-        pressed
-          ? pressedClassName
-          : "bg-card text-muted-foreground hover:border-foreground/20 hover:text-foreground",
-        // Part of the phase is shown, so its badge is only outlined.
-        pressed === "mixed" && "bg-card",
+        "inline-flex h-8.5 items-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors",
+        // With "mixed", part of the phase is shown, so it has no fill.
+        pressed === true && "bg-accent",
+        pressed === false && "text-muted-foreground hover:text-foreground",
       )}
     >
       {children}

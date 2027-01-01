@@ -46,8 +46,8 @@ export function RecordingPlayer({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-screen w-screen max-w-none flex-col gap-0 rounded-none border-none p-0 sm:max-w-none">
-        <div className="flex shrink-0 items-center gap-3 border-b px-4 py-3 pr-12">
-          <DialogTitle className="text-sm">
+        <div className="flex shrink-0 items-center gap-3 border-b py-2.5 pr-14 pl-5">
+          <DialogTitle className="text-base">
             {isNarrated ? "Narrated recording" : "Recording"}
           </DialogTitle>
           <DialogDescription className="sr-only">

@@ -10,10 +10,8 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@workspace/ui/components/empty";
-import { AlertCircle, SearchX, Ticket } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { getNextTicketSort } from "../_helpers/get-next-ticket-sort";
 import { TicketDetail } from "./ticket-detail.client";
@@ -63,8 +61,9 @@ export function TicketsList({ projectId }: TicketsListProps) {
   }, [feedbackId]);
 
   return (
-    // As tall as the window under the header, so the rows scroll under theirs.
-    <div className="flex h-[calc(100svh-5rem)] min-h-96 flex-col gap-3">
+    // As tall as the window under the title of the page, so the rows scroll under
+    // theirs. It reaches into the space at the foot of the page, down to 24px.
+    <div className="-mb-10 flex h-[calc(100svh-10.375rem)] min-h-120 flex-col gap-4">
       <TicketsToolbar projectId={projectId} {...ticketsView} />
 
       {feedbackId !== null && (
@@ -80,9 +79,6 @@ export function TicketsList({ projectId }: TicketsListProps) {
         Errored: (error) => (
           <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <AlertCircle />
-              </EmptyMedia>
               <EmptyTitle>Failed to load tickets</EmptyTitle>
               <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
             </EmptyHeader>
@@ -101,9 +97,6 @@ export function TicketsList({ projectId }: TicketsListProps) {
         Empty: isFiltered ? (
           <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <SearchX />
-              </EmptyMedia>
               <EmptyTitle>No matching tickets</EmptyTitle>
               <EmptyDescription>
                 No ticket fits this search and these filters.
@@ -120,9 +113,6 @@ export function TicketsList({ projectId }: TicketsListProps) {
         ) : (
           <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Ticket />
-              </EmptyMedia>
               <EmptyTitle>No tickets yet</EmptyTitle>
               <EmptyDescription>
                 Each comment on your site and videos becomes a ticket here.

@@ -46,7 +46,7 @@ export function StatusEmailDialog({ secret, videoId }: StatusEmailDialogProps) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="ghost" size="sm" aria-label="Email me updates">
-          <MailIcon className="size-4" />
+          <MailIcon />
           {/* The icon alone on a phone, so the header keeps to one line. */}
           <span className="hidden sm:inline">Email me updates</span>
         </Button>
@@ -104,7 +104,7 @@ function StatusEmailForm({ secret, videoId }: StatusEmailDialogProps) {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit((data) => requestEmail.mutate(data))}
-        className="space-y-4"
+        className="flex flex-col gap-6"
       >
         <DialogHeader>
           <DialogTitle>Email me updates</DialogTitle>
@@ -114,7 +114,7 @@ function StatusEmailForm({ secret, videoId }: StatusEmailDialogProps) {
           </DialogDescription>
         </DialogHeader>
         {form.formState.errors.root ? (
-          <p className="text-sm text-destructive">
+          <p className="text-base text-destructive">
             {form.formState.errors.root.message}
           </p>
         ) : null}

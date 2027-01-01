@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@workspace/ui/components/button";
-import { ArchiveRestore, X } from "lucide-react";
+import { ArchiveRestore } from "lucide-react";
 import { DeleteFeedbackDialog } from "./delete-feedback-dialog.client";
 
 type ArchiveSelectionToolbarProps = {
@@ -33,7 +33,7 @@ export function ArchiveSelectionToolbar({
         onClick={onRestore}
         disabled={disabled}
       >
-        <ArchiveRestore className="mr-1 size-3" />
+        <ArchiveRestore />
         Restore {selectedCount > 1 ? `(${selectedCount})` : ""}
       </Button>
 
@@ -48,9 +48,8 @@ export function ArchiveSelectionToolbar({
         size="sm"
         onClick={onClearSelection}
         disabled={disabled}
-        className="ml-auto h-7 text-xs"
+        className="ml-auto"
       >
-        <X className="mr-1 size-3" />
         Clear
       </Button>
     </div>

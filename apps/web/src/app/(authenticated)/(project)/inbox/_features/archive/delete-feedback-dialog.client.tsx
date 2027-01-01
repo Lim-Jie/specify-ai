@@ -38,7 +38,7 @@ export function DeleteFeedbackDialog({
       {!isControlled && (
         <AlertDialogTrigger asChild>
           <Button variant="destructive" size="sm" disabled={disabled}>
-            <Trash2 className="mr-1 size-3" />
+            <Trash2 />
             Delete {count > 1 ? `(${count})` : ""}
           </Button>
         </AlertDialogTrigger>

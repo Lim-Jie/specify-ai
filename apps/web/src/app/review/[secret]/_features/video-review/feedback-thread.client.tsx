@@ -69,7 +69,7 @@ export function FeedbackThread({
   });
 
   return (
-    <div className="mt-3 flex flex-col gap-3 border-t pt-3">
+    <div className="mt-2 mb-2 flex flex-col gap-4 border-t pt-4">
       {matchQueryStatus(timelineQuery, {
         Loading: (
           <div className="flex flex-col gap-2">
@@ -115,7 +115,7 @@ export function FeedbackThread({
           }}
         />
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Leave a comment on the video to pick a name, then you can reply here.
         </p>
       )}

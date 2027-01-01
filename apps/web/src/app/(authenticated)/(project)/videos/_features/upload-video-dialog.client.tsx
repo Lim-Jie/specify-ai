@@ -47,7 +47,7 @@ export function UploadVideoDialog({ projectId }: UploadVideoDialogProps) {
       onOpenChange={(next) => next && setOpen(true)}
     >
       <DialogTrigger asChild>
-        <Button size="sm">
+        <Button>
           <Upload />
           Upload
         </Button>
@@ -155,7 +155,7 @@ function UploadVideoDialogContent({
 
             {picked && !picked.classification && (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="size-3 animate-spin" />
+                <Loader2 className="size-4 animate-spin" />
                 Checking the file
               </p>
             )}

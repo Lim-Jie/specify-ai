@@ -44,7 +44,7 @@ export function EditFeedbackForm({
     <Form {...form}>
       <form
         aria-label="Edit comment"
-        className="space-y-2"
+        className="flex flex-col gap-3"
         onSubmit={form.handleSubmit(onSave)}
         onKeyDown={(event) => {
           if (event.key === "Escape" && !isComposing(event.nativeEvent)) {

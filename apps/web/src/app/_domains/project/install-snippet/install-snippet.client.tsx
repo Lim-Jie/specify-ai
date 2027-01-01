@@ -58,7 +58,7 @@ function VersionPicker({ name, onChange }: VersionPickerProps) {
       <SelectTrigger
         size="sm"
         aria-label="Version of the example"
-        className="gap-1 border-0 bg-transparent px-2 text-xs shadow-none hover:bg-code data-[size=sm]:h-6 dark:bg-transparent dark:hover:bg-code [&_svg]:!text-code-muted [&_svg]:!opacity-100"
+        className="gap-1 border-0 bg-transparent px-2 text-xs hover:bg-code data-[size=sm]:h-7.5 dark:bg-transparent dark:hover:bg-code [&_svg]:!text-code-muted [&_svg]:!opacity-100"
       >
         <SelectValue />
       </SelectTrigger>

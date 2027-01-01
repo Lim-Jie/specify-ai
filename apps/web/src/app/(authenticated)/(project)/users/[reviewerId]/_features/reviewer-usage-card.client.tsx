@@ -60,7 +60,7 @@ export function ReviewerUsageCard({ reviewerId }: ReviewerUsageCardProps) {
         {matchQueryStatus(usageQuery, {
           Loading: <Skeleton className="h-40 w-full" />,
           Errored: (error) => (
-            <p className="py-8 text-center text-sm text-destructive">
+            <p className="py-10 text-center text-base text-destructive">
               {getErrorMessage(error)}
             </p>
           ),
@@ -79,7 +79,7 @@ export function ReviewerUsageCard({ reviewerId }: ReviewerUsageCardProps) {
 
 function NoUsage() {
   return (
-    <p className="py-8 text-center text-sm text-muted-foreground">
+    <p className="py-10 text-center text-base text-muted-foreground">
       No tokens used.
     </p>
   );

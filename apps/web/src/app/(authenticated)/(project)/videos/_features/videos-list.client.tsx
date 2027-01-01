@@ -9,11 +9,9 @@ import {
   EmptyDescription,
   EmptyContent,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { AlertCircle, SquarePlay } from "lucide-react";
 
 import { UploadVideoDialog } from "./upload-video-dialog.client";
 import { VideoUsageLine } from "./video-usage-line.client";
@@ -23,7 +21,7 @@ type VideosListProps = {
   projectId: string;
 };
 
-const SKELETON_ROWS = 3;
+const SKELETON_ROWS = 4;
 
 export function VideosList({ projectId }: VideosListProps) {
   const trpc = useTRPC();
@@ -33,27 +31,13 @@ export function VideosList({ projectId }: VideosListProps) {
   );
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex items-center justify-between gap-4">
-        <VideoUsageLine projectId={projectId} />
-        <div className="ml-auto">
-          <UploadVideoDialog projectId={projectId} />
-        </div>
-      </div>
+    <div className="flex flex-col gap-4">
+      <VideoUsageLine projectId={projectId} />
       {matchQueryStatus(videosQuery, {
-        Loading: (
-          <div className="flex flex-col gap-2">
-            {Array.from({ length: SKELETON_ROWS }).map((_, index) => (
-              <Skeleton key={index} className="h-14 w-full" />
-            ))}
-          </div>
-        ),
+        Loading: <VideosSkeleton />,
         Errored: (error) => (
           <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <AlertCircle />
-              </EmptyMedia>
               <EmptyTitle>Failed to load videos</EmptyTitle>
               <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
             </EmptyHeader>
@@ -62,9 +46,6 @@ export function VideosList({ projectId }: VideosListProps) {
         Empty: (
           <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <SquarePlay />
-              </EmptyMedia>
               <EmptyTitle>No videos yet</EmptyTitle>
               <EmptyDescription>
                 Upload a video to collect timed feedback from your clients.
@@ -79,6 +60,20 @@ export function VideosList({ projectId }: VideosListProps) {
           <VideosTable videos={videos} projectId={projectId} />
         ),
       })}
+    </div>
+  );
+}
+
+export function VideosSkeleton() {
+  return (
+    <div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
+      {Array.from({ length: SKELETON_ROWS }).map((_, index) => (
+        <div key={index} className="flex h-18 items-center gap-6 px-5">
+          <Skeleton className="aspect-video w-20 shrink-0 rounded-md" />
+          <Skeleton className="h-4 w-full max-w-56" />
+          <Skeleton className="ml-auto hidden h-4 w-72 shrink-0 md:block" />
+        </div>
+      ))}
     </div>
   );
 }

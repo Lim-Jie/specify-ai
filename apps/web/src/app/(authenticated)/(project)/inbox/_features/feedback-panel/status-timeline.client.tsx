@@ -1,11 +1,13 @@
 "use client";
 
-import { FeedbackStatusPill } from "@/app/_domains/feedback/_components/feedback-status-pill";
+import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
+import { readFeedbackStatusLabel } from "@/app/_domains/feedback/_helpers/feedback-status-label";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import { cn } from "@workspace/ui/lib/utils";
 import { format, isThisYear } from "date-fns";
 import type { StatusHistoryEntry } from "../../_helpers/build-status-history";
 import { formatStatusDuration } from "../../_helpers/format-status-duration";
@@ -25,13 +27,14 @@ export function StatusTimeline({ feedbackId }: StatusTimelineProps) {
   );
 
   return (
-    <section className="flex flex-col gap-3 border-t pt-5">
-      <h3 className="text-sm font-medium">Timeline</h3>
+    <section className="flex flex-col gap-4">
+      <h3 className="text-base font-semibold">Timeline</h3>
       {matchQueryStatus(timelineQuery, {
         Loading: (
           <div className="flex items-center gap-2.5">
-            <Skeleton className="h-6.5 w-16 rounded-full" />
-            <Skeleton className="h-4 w-28" />
+            <Skeleton className="size-4" />
+            <Skeleton className="h-4 w-16" />
+            <Skeleton className="ml-auto h-4 w-28" />
           </div>
         ),
         Errored: (error) => (
@@ -57,15 +60,18 @@ type StatusStepProps = {
 };
 
 function StatusStep({ entry, next }: StatusStepProps) {
+  const { icon: StatusIcon, iconClassName } = getFeedbackStatusAppearance(
+    entry.status,
+  );
+
   return (
     <li>
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <FeedbackStatusPill
-          status={entry.status}
-          // As large as the Status at the top of the column.
-          className="gap-1.5 px-2.5 py-1 text-xs [&>svg]:size-3.5"
-        />
-        <span className="text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
+        <StatusIcon className={cn("size-4 shrink-0", iconClassName)} />
+        <span className="font-medium">
+          {readFeedbackStatusLabel(entry.status)}
+        </span>
+        <span className="ml-auto text-muted-foreground tabular-nums">
           {entry.enteredAt ? (
             <EnteredAt date={entry.enteredAt} />
           ) : (
@@ -74,11 +80,11 @@ function StatusStep({ entry, next }: StatusStepProps) {
         </span>
       </div>
       {next && (
-        // The line stands under the middle of the badges' icons.
-        <div className="flex items-center gap-3 py-1 pl-4.25">
-          <span aria-hidden className="h-6 w-0.75 rounded-full bg-border" />
+        // The line stands under the middle of the icons.
+        <div className="flex items-center gap-4.25 py-1.5 pl-2">
+          <span aria-hidden className="h-6 w-px bg-border" />
           {entry.enteredAt && next.enteredAt && (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               <span className="sr-only">Time in this status: </span>
               {formatStatusDuration(entry.enteredAt, next.enteredAt)}
             </span>

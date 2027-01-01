@@ -30,7 +30,7 @@ export function FeedbackTextForm({
     <Form {...form}>
       <form
         aria-label="Edit item"
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-5"
         onSubmit={(event) => void save(event)}
       >
         <FormField
@@ -57,7 +57,7 @@ export function FeedbackTextForm({
                 <Textarea className="max-h-[50svh] min-h-28" {...field} />
               </FormControl>
               {hasLinkedIssues && (
-                <FormDescription className="text-xs">
+                <FormDescription>
                   Linked issues keep the text they have.
                 </FormDescription>
               )}
@@ -71,13 +71,12 @@ export function FeedbackTextForm({
           </p>
         )}
         <div className="flex gap-2">
-          <Button type="submit" size="sm" disabled={isSaving}>
+          <Button type="submit" disabled={isSaving}>
             Save
           </Button>
           <Button
             type="button"
             variant="outline"
-            size="sm"
             disabled={isSaving}
             onClick={cancel}
           >

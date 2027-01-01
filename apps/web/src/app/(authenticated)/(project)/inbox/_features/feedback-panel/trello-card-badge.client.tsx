@@ -48,9 +48,9 @@ export function TrelloCardBadge({
         href={issueLink.cardUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
-        <TrelloIcon className="size-3.5" aria-hidden="true" />
+        <TrelloIcon className="size-4" aria-hidden="true" />
         <span>
           {issueLink.archived ? "Archived Trello card" : "Trello card"}
         </span>
@@ -67,7 +67,7 @@ export function TrelloCardBadge({
       onClick={() => createCardMutation.mutate({ feedbackId })}
       disabled={createCardMutation.isPending}
     >
-      <TrelloIcon className="mr-1 size-3.5" />
+      <TrelloIcon />
       Create Trello card
     </Button>
   );

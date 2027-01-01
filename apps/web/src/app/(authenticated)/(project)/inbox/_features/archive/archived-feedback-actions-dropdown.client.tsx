@@ -30,23 +30,23 @@ export function ArchivedFeedbackActionsDropdown({
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             disabled={disabled}
             aria-label="Feedback actions"
           >
-            <MoreHorizontal className="size-4" />
+            <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={onRestore}>
-            <ArchiveRestore className="size-4" />
+            <ArchiveRestore />
             Restore
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => setIsDeleteOpen(true)}
             variant="destructive"
           >
-            <Trash2 className="size-4" />
+            <Trash2 />
             Delete
           </DropdownMenuItem>
         </DropdownMenuContent>

@@ -28,20 +28,20 @@ export function AttachedLinkRow({
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-w-0 items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         {icon}
         {name}
       </a>
       <Button
         variant="ghost"
-        size="icon"
-        className="size-6 shrink-0 text-muted-foreground"
+        size="icon-xs"
+        className="shrink-0 text-muted-foreground"
         aria-label={`Remove the link to ${label}`}
         disabled={disabled}
         onClick={onRemove}
       >
-        <X className="size-3.5" />
+        <X />
       </Button>
     </div>
   );

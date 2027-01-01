@@ -37,17 +37,17 @@ export function RecordingRow({
     <button
       type="button"
       onClick={onPlay}
-      className="flex items-center gap-3 rounded-md border px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted/50"
+      className="flex items-center gap-3 rounded-lg border px-4 py-3 text-left text-base transition-colors hover:bg-accent/60"
     >
       <Icon className="size-4 shrink-0 text-muted-foreground" />
       <span className="font-medium">
         {isNarrated ? "Play narrated recording" : "Play recording"}
       </span>
-      <span className="font-mono text-xs text-muted-foreground tabular-nums">
+      <span className="font-mono text-sm text-muted-foreground tabular-nums">
         {formatTimecode(durationMs)}
       </span>
       {summary && (
-        <span className="ml-auto truncate text-xs text-destructive">
+        <span className="ml-auto truncate text-sm text-destructive">
           {summary}
         </span>
       )}

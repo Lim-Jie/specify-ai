@@ -19,11 +19,11 @@ export function VideoSourceLine({
   return (
     <p
       className={cn(
-        "flex min-w-0 items-center gap-1 text-xs text-muted-foreground",
+        "flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground",
         className,
       )}
     >
-      <Video className="size-3.5 shrink-0" aria-hidden />
+      <Video className="size-4 shrink-0" aria-hidden />
       <span className="truncate" title={title}>
         {title}
       </span>

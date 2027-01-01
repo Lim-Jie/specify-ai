@@ -34,12 +34,12 @@ export function TicketDetail({
     // The row behind is marked at once, and the view slides in when it is read.
     Loading: <></>,
     Errored: (error) => (
-      <p role="alert" className="text-sm text-destructive">
+      <p role="alert" className="text-base text-destructive">
         Failed to open the ticket. {getErrorMessage(error)}
       </p>
     ),
     Empty: (
-      <p role="alert" className="text-sm text-muted-foreground">
+      <p role="alert" className="text-base text-muted-foreground">
         This ticket is not in this project. It may have been deleted.
       </p>
     ),

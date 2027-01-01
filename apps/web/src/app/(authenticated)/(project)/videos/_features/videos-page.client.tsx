@@ -1,50 +1,44 @@
 "use client";
 
 import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
+import { ActiveProjectContent } from "@/app/_domains/project/active-project/active-project-content.client";
 import { useActiveProject } from "@/app/_domains/project/active-project/active-project-provider.client";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@workspace/ui/components/empty";
-import { Skeleton } from "@workspace/ui/components/skeleton";
-import { FolderOpen } from "lucide-react";
-
-import { VideosList } from "./videos-list.client";
+import { useTRPC } from "@/lib/trpc/trpc-client";
+import { useQuery } from "@tanstack/react-query";
+import { UploadVideoDialog } from "./upload-video-dialog.client";
+import { VideosList, VideosSkeleton } from "./videos-list.client";
 
 export function VideosPage() {
-  const { activeProject, isPending } = useActiveProject();
-
-  if (isPending) {
-    return (
-      <div className="flex flex-col gap-4 p-6">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
-
-  if (!activeProject) {
-    return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <FolderOpen />
-          </EmptyMedia>
-          <EmptyTitle>Select a project</EmptyTitle>
-          <EmptyDescription>
-            Choose a project from the sidebar to see its videos.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
+  const { activeProject } = useActiveProject();
 
   return (
-    <DashboardPageContent breadcrumbs={[{ label: "Videos" }]}>
-      <VideosList projectId={activeProject.id} />
+    <DashboardPageContent
+      title="Videos"
+      actions={activeProject && <UploadVideo projectId={activeProject.id} />}
+      breadcrumbs={[{ label: "Videos" }]}
+    >
+      <ActiveProjectContent
+        loading={<VideosSkeleton />}
+        emptyDescription="Choose a project from the sidebar to see its videos."
+      >
+        {({ id }) => <VideosList projectId={id} />}
+      </ActiveProjectContent>
     </DashboardPageContent>
+  );
+}
+
+type UploadVideoProps = {
+  projectId: string;
+};
+
+/** Left out of an empty list, which has the same button under its text. */
+function UploadVideo({ projectId }: UploadVideoProps) {
+  const trpc = useTRPC();
+  const { data: videos } = useQuery(
+    trpc.authenticated.projects.video.list.queryOptions({ projectId }),
+  );
+
+  return videos?.length === 0 ? null : (
+    <UploadVideoDialog projectId={projectId} />
   );
 }

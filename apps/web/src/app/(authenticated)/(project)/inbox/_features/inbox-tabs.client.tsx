@@ -1,31 +1,27 @@
 "use client";
 
-import { useActiveProject } from "@/app/_domains/project/active-project/active-project-provider.client";
 import { useTRPC } from "@/lib/trpc/trpc-client";
+import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@workspace/ui/components/empty";
-import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@workspace/ui/components/tabs";
-import { AlertCircle, Archive, Inbox, SquareKanban } from "lucide-react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import * as React from "react";
 import {
   BOARD_SORTS,
   DEFAULT_BOARD_SORT,
 } from "../_helpers/board-column-order";
-import { BOARD_COLUMNS } from "../_helpers/board-columns";
 import { BOARD_REQUEST_TYPES } from "../_helpers/board-request-type";
 import { listBoardReviewers } from "../_helpers/board-reviewers";
 import {
@@ -36,13 +32,13 @@ import { ArchiveTab } from "./archive/archive-tab.client";
 import { FeedbackDetailPanel } from "./feedback-panel/feedback-detail-panel.client";
 import { FeedbackFilters } from "./filters/feedback-filters.client";
 import { KanbanBoard } from "./kanban/kanban-board.client";
+import { KanbanSkeleton } from "./kanban/kanban-skeleton";
 
-export function InboxTabs() {
-  const { activeProject } = useActiveProject();
-  if (!activeProject) {
-    throw new Error("InboxTabs must render under an active Project.");
-  }
-  const projectId = activeProject.id;
+type InboxTabsProps = {
+  projectId: string;
+};
+
+export function InboxTabs({ projectId }: InboxTabsProps) {
   const trpc = useTRPC();
 
   const [view, setView] = useQueryState(
@@ -84,16 +80,10 @@ export function InboxTabs() {
   return (
     <div className="flex flex-col gap-4">
       <Tabs value={view} onValueChange={setView}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList>
-            <TabsTrigger value="board">
-              <SquareKanban className="mr-1.5 size-4" />
-              Board
-            </TabsTrigger>
-            <TabsTrigger value="archive">
-              <Archive className="mr-1.5 size-4" />
-              Archive
-            </TabsTrigger>
+            <TabsTrigger value="board">Board</TabsTrigger>
+            <TabsTrigger value="archive">Archive</TabsTrigger>
           </TabsList>
 
           {view === "board" && (
@@ -118,44 +108,18 @@ export function InboxTabs() {
 
         <TabsContent value="board" className="mt-4">
           {matchQueryStatus(feedbackQuery, {
-            Loading: (
-              <div className="flex flex-col gap-4">
-                <Skeleton className="h-9 w-full rounded-full lg:hidden" />
-                <div className="hidden gap-4 lg:grid lg:grid-cols-4">
-                  {BOARD_COLUMNS.map(({ id }) => (
-                    <div key={id} className="flex flex-col gap-2">
-                      <Skeleton className="h-8 w-full" />
-                      <Skeleton className="h-24 w-full" />
-                      <Skeleton className="h-24 w-full" />
-                    </div>
-                  ))}
-                </div>
-                <div className="flex flex-col gap-2 lg:hidden">
-                  <Skeleton className="h-24 w-full" />
-                  <Skeleton className="h-24 w-full" />
-                  <Skeleton className="h-24 w-full" />
-                </div>
-              </div>
-            ),
-            Errored: (
+            Loading: <KanbanSkeleton />,
+            Errored: (error) => (
               <Empty>
                 <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <AlertCircle />
-                  </EmptyMedia>
                   <EmptyTitle>Failed to load feedback</EmptyTitle>
-                  <EmptyDescription>
-                    Something went wrong. Please try again later.
-                  </EmptyDescription>
+                  <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
                 </EmptyHeader>
               </Empty>
             ),
             Empty: (
               <Empty>
                 <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <Inbox />
-                  </EmptyMedia>
                   <EmptyTitle>No feedback yet</EmptyTitle>
                   <EmptyDescription>
                     Feedback submitted by your users will appear here.

@@ -14,7 +14,6 @@ import {
   AlertDialogTrigger,
 } from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
-import { KeyRound } from "lucide-react";
 import { toast } from "sonner";
 
 type ReplaceReviewerPinButtonProps = {
@@ -46,12 +45,11 @@ export function ReplaceReviewerPinButton({
   if (!reviewer.pin) {
     return (
       <Button
-        variant="ghost"
+        variant="outline"
         size="sm"
         disabled={replacePin.isPending}
         onClick={handleReplace}
       >
-        <KeyRound className="size-4" />
         Create PIN
       </Button>
     );
@@ -60,8 +58,7 @@ export function ReplaceReviewerPinButton({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="sm" disabled={replacePin.isPending}>
-          <KeyRound className="size-4" />
+        <Button variant="outline" size="sm" disabled={replacePin.isPending}>
           New PIN
         </Button>
       </AlertDialogTrigger>

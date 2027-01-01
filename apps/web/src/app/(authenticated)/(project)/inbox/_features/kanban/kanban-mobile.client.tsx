@@ -82,8 +82,8 @@ export function KanbanMobile({
             className="flex flex-col gap-4"
           >
             {items.length > 0 && (
-              // pl-3 lines this checkbox up with the ones inside the cards.
-              <label className="flex h-7 items-center gap-2 pl-3 text-xs text-muted-foreground">
+              // In line with the checkboxes of the cards.
+              <label className="flex h-8 items-center gap-2.5 pl-4.25 text-sm text-muted-foreground">
                 <ColumnSelectCheckbox
                   columnTitle={col.title}
                   itemIds={itemIds}
@@ -103,7 +103,7 @@ export function KanbanMobile({
             <DndContext>
               <div className="flex flex-col gap-2">
                 {items.length === 0 ? (
-                  <div className="py-8 text-center text-sm text-muted-foreground">
+                  <div className="py-10 text-center text-base text-muted-foreground">
                     No items
                   </div>
                 ) : (

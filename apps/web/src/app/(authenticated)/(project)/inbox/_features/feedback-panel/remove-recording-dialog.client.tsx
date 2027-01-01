@@ -28,8 +28,13 @@ export function RemoveRecordingDialog({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" size="sm" disabled={disabled}>
-          <Trash2 className="mr-1 size-3" />
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-destructive hover:text-destructive"
+          disabled={disabled}
+        >
+          <Trash2 />
           Remove recording
         </Button>
       </AlertDialogTrigger>

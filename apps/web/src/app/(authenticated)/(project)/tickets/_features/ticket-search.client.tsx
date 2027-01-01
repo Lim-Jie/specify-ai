@@ -38,7 +38,7 @@ export function TicketSearch({ value, onChange }: TicketSearchProps) {
   }, [draft, settled]);
 
   return (
-    <InputGroup className="h-8 w-full sm:w-64">
+    <InputGroup className="w-full sm:w-64">
       <InputGroupAddon>
         <Search />
       </InputGroupAddon>

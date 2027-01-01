@@ -69,13 +69,14 @@ export function TicketsTable({
       // The table scrolls in its own container, which has to be the one that
       // is cut short for the header row to stick to its top.
       className={cn(
-        "flex min-h-0 flex-col overflow-hidden rounded-md border transition-opacity *:data-[slot=table-container]:overflow-y-auto",
+        "flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card transition-opacity *:data-[slot=table-container]:overflow-y-auto",
         isUpdating && "opacity-60",
       )}
     >
       <Table>
-        <TableHeader>
-          <TableRow>
+        {/* Each head draws the line below it. */}
+        <TableHeader className="[&_tr]:border-b-0">
+          <TableRow className="hover:bg-transparent">
             {COLUMNS.map((column) => (
               <SortableHead
                 key={column.label}
@@ -124,14 +125,14 @@ function SortableHead({ label, sort, order, onSort }: SortableHeadProps) {
     <TableHead
       aria-sort={ariaSort}
       // A border does not stick with its cell, a shadow does.
-      className="sticky top-0 z-10 h-9 bg-background text-xs text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]"
+      className="sticky top-0 z-10 bg-card px-2 shadow-[inset_0_-1px_0_var(--border)] first:pl-5 last:pr-5"
     >
       {sort ? (
         <button
           type="button"
           onClick={() => onSort(sort)}
           className={cn(
-            "group/sort -mx-1 flex items-center gap-1 rounded-sm px-1 py-0.5 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
+            "group/sort -mx-1 flex cursor-pointer items-center gap-1 rounded-sm px-1 py-0.5 transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
             order && "text-foreground",
           )}
         >
@@ -139,7 +140,7 @@ function SortableHead({ label, sort, order, onSort }: SortableHeadProps) {
           <SortIcon
             aria-hidden
             className={cn(
-              "size-3",
+              "size-3.5",
               !order &&
                 "opacity-0 group-hover/sort:opacity-60 group-focus-visible/sort:opacity-60",
             )}
@@ -167,7 +168,7 @@ function TicketRow({ ticket, isOpen, href, onOpen }: TicketRowProps) {
   return (
     <TableRow
       data-state={isOpen ? "selected" : undefined}
-      className="h-11 cursor-pointer *:py-1"
+      className="cursor-pointer *:px-2 *:py-1 *:first:pl-5 *:last:pr-5"
       onClick={onOpen}
     >
       <TableCell title={typeLabel}>
@@ -187,7 +188,7 @@ function TicketRow({ ticket, isOpen, href, onOpen }: TicketRowProps) {
             event.preventDefault();
             onOpen();
           }}
-          className="rounded-sm outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
           <TicketId ticketId={ticket.ticketId} />
         </Link>
@@ -196,18 +197,18 @@ function TicketRow({ ticket, isOpen, href, onOpen }: TicketRowProps) {
       <TableCell className="w-full max-w-0 min-w-56" title={ticket.comment}>
         <FeedbackTitleText
           titleOnly
-          className="truncate"
+          className="truncate font-medium"
           text={ticket.comment}
           source={ticket.titleSource}
         />
       </TableCell>
       {/* Status and Updated have room for their longest text, so a change in a
           row never moves the columns. */}
-      <TableCell className="min-w-44" onClick={stopPropagation}>
+      <TableCell className="min-w-42" onClick={stopPropagation}>
         <StatusSelect
           feedbackId={ticket.id}
           value={ticket.status}
-          shape="rounded"
+          look="quiet"
         />
       </TableCell>
       <TableCell onClick={stopPropagation}>
@@ -218,15 +219,15 @@ function TicketRow({ ticket, isOpen, href, onOpen }: TicketRowProps) {
         />
       </TableCell>
       <TableCell>
-        <div className="flex max-w-36 items-center gap-2">
+        <div className="flex max-w-36 items-center gap-2 text-sm text-muted-foreground">
           <ReviewerAvatar reviewer={ticket.reviewer} size={20} />
           <span className="truncate">{ticket.reviewer.name}</span>
         </div>
       </TableCell>
-      <TableCell className="text-xs text-muted-foreground">
+      <TableCell className="text-sm text-muted-foreground">
         <RelativeTime date={ticket.createdAt} />
       </TableCell>
-      <TableCell className="min-w-34 text-xs text-muted-foreground">
+      <TableCell className="min-w-32 text-sm text-muted-foreground">
         <RelativeTime date={ticket.updatedAt} />
       </TableCell>
     </TableRow>

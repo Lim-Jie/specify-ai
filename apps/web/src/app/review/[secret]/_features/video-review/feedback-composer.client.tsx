@@ -28,7 +28,7 @@ export function FeedbackComposer({
   return (
     <form
       aria-label="New comment"
-      className="space-y-2 rounded-lg border bg-popover p-3 text-popover-foreground shadow-lg"
+      className="flex flex-col gap-3 rounded-xl border bg-popover p-4 text-popover-foreground shadow-md"
       onSubmit={(event) => {
         event.preventDefault();
         onPost();
@@ -39,7 +39,7 @@ export function FeedbackComposer({
         }
       }}
     >
-      <div className="flex items-center gap-2 text-xs">
+      <div className="flex items-center gap-2 text-sm">
         <span className="font-mono font-medium tabular-nums">
           {formatFeedbackTime(draft.startMs, draft.endMs)}
         </span>
@@ -48,9 +48,9 @@ export function FeedbackComposer({
         ) : null}
         <Button
           type="button"
-          size="icon"
+          size="icon-xs"
           variant="ghost"
-          className="ml-auto size-6"
+          className="-my-1 -mr-1.5 ml-auto text-muted-foreground"
           onClick={onDiscard}
           aria-label="Discard comment"
         >

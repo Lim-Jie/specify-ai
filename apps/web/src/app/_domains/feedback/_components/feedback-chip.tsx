@@ -8,7 +8,7 @@ export function FeedbackChip({ className, ...props }: FeedbackChipProps) {
   return (
     <Badge
       variant="outline"
-      className={cn("px-2.5 py-1 text-muted-foreground", className)}
+      className={cn("text-muted-foreground", className)}
       {...props}
     />
   );

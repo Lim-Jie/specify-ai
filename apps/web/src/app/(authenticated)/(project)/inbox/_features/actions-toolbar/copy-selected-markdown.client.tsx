@@ -32,12 +32,7 @@ export function CopySelectedMarkdown({ items }: CopySelectedMarkdownProps) {
   );
 
   return (
-    <CopyButton
-      content={markdown}
-      variant="outline"
-      size="sm"
-      className="h-7 text-xs"
-    >
+    <CopyButton content={markdown} variant="outline" size="sm">
       Copy markdown
     </CopyButton>
   );

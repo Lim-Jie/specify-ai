@@ -29,7 +29,7 @@ export function DeleteFeedbackButton({
         <Button
           size="icon-sm"
           variant="ghost"
-          className="text-destructive hover:text-destructive"
+          className="text-muted-foreground hover:text-destructive"
           aria-label="Delete comment"
           title="Delete comment"
           disabled={isDeleting}

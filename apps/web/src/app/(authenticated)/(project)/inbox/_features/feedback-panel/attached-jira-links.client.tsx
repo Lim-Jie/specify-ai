@@ -23,7 +23,7 @@ export function AttachedJiraLinks({
       linkId === null ? null : (
         <AttachedLinkRow
           key={linkId}
-          icon={<JiraIcon className="size-3.5 shrink-0" />}
+          icon={<JiraIcon className="size-4 shrink-0" />}
           name={<span className="truncate">{label}</span>}
           url={url}
           label={`Jira issue ${label}`}
