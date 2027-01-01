@@ -1,3 +1,8 @@
+import { inngest } from "@/server/inngest";
+import {
+  buildEvent,
+  trelloInstallationConnectedEvent,
+} from "@/server/inngest/events";
 import { prisma } from "@workspace/db";
 
 import type {
@@ -46,12 +51,25 @@ export async function upsertTrelloInstallation({
     data: { webhookId: null, watchedSince: null },
   });
 
-  return prisma.trelloInstallation.upsert({
+  const { id } = await prisma.trelloInstallation.upsert({
     where: { organizationId },
     update: installationColumns,
     create: { organizationId, ...installationColumns },
     select: { id: true },
   });
+
+  // The connection is saved whether or not the Statuses that waited for it can
+  // be sent now.
+  await inngest
+    .send(buildEvent(trelloInstallationConnectedEvent, { installationId: id }))
+    .catch((error: unknown) => {
+      console.error(
+        `[trello] trello/installation.connected not sent for ${id}:`,
+        error,
+      );
+    });
+
+  return { id };
 }
 
 function oauthColumns(tokens: TrelloTokenResponse) {

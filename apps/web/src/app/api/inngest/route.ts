@@ -8,6 +8,7 @@ import { createLinearIssue } from "@/app/_domains/integration/_services/linear/c
 import { handleJiraOAuthRevoked } from "@/app/_domains/integration/_services/jira/handle-jira-oauth-revoked.inngest";
 import { handleTrelloOAuthRevoked } from "@/app/_domains/integration/_services/trello/handle-trello-oauth-revoked.inngest";
 import { requestTrelloCard } from "@/app/_domains/integration/_services/trello/request-trello-card.inngest";
+import { convergeTrelloInstallation } from "@/app/_domains/integration/_services/trello/converge-trello-installation.inngest";
 import { createTrelloCard } from "@/app/_domains/integration/_services/trello/create-trello-card.inngest";
 import { refreshTrelloCardRecording } from "@/app/_domains/integration/_services/trello/refresh-trello-card-recording.inngest";
 import { handleLinearOAuthRevoked } from "@/app/_domains/integration/_services/linear/handle-linear-oauth-revoked.inngest";
@@ -77,6 +78,7 @@ const handlers = serve({
     syncTrelloCardStatus,
     requestTrelloBoardSyncs,
     syncTrelloBoards,
+    convergeTrelloInstallation,
     handleJiraOAuthRevoked,
     refreshJiraWebhooks,
     refreshJiraInstallationWebhooks,
