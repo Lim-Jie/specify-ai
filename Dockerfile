@@ -27,8 +27,12 @@ RUN pnpm install --frozen-lockfile --offline --filter "web..."
 ARG BASE_URL
 ARG NEXT_PUBLIC_IS_CLOUD=false
 ARG NEXT_PUBLIC_SPECIFY_API_ORIGIN
+ARG NEXT_PUBLIC_SPECIFY_API_KEY
+ARG NEXT_PUBLIC_GA_MEASUREMENT_ID
 ARG NEXT_PUBLIC_STORAGE_BASE_URL
+ARG STORAGE_PROVIDER
 ARG STORAGE_BUCKET_NAME
+ARG AWS_BUCKET_NAME
 # `web...` also builds the workspace packages and the Prisma client, in dependency
 # order. The app directory is moved out so the runtime stage copies it once, with
 # its own owner. Next's type check needs more memory than Node allows by default on
