@@ -15,8 +15,8 @@ import {
 import {
   clearActiveProjectId,
   getActiveProjectId,
-  setActiveProjectId as setCookie,
-} from "./active-project-cookie";
+  setActiveProjectId as storeActiveProjectId,
+} from "../_helpers/active-project-storage";
 
 type Project = {
   id: string;
@@ -62,7 +62,7 @@ export function ActiveProjectProvider({
   const trpc = useTRPC();
   const { data: activeOrg } = useActiveOrganization();
   const [activeProjectId, setActiveProjectIdState] = useState<string | null>(
-    () => getActiveProjectId() ?? null,
+    () => getActiveProjectId(),
   );
   const prevOrgIdRef = useRef<string | undefined>(activeOrg?.id);
 
@@ -101,13 +101,16 @@ export function ActiveProjectProvider({
 
   const validatedProjectId = validatedProject?.id;
   useEffect(() => {
-    if (validatedProjectId) {
-      setCookie(validatedProjectId);
-    }
+    if (!validatedProjectId) return;
+    const store = () => storeActiveProjectId(validatedProjectId);
+    store();
+    // A new tab starts on the Project of the tab looked at last, not loaded last.
+    window.addEventListener("focus", store);
+    return () => window.removeEventListener("focus", store);
   }, [validatedProjectId]);
 
   const setActiveProject = useCallback((projectId: string) => {
-    setCookie(projectId);
+    storeActiveProjectId(projectId);
     setActiveProjectIdState(projectId);
   }, []);
 
