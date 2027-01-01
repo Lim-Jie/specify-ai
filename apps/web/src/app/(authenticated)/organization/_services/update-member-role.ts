@@ -6,7 +6,7 @@ export async function updateMemberRole(
   { memberId, role, userId }: UpdateMemberRoleInput & { userId: string },
   db: typeof prisma = prisma,
 ) {
-  // Both branches need the loaded Member and the caller's role in its
+  // The three branches need the loaded Member and the caller's role in its
   // Organization, so they belong here rather than at the transport edge.
   const member = await db.member.findFirst({
     where: { id: memberId },
@@ -26,6 +26,10 @@ export async function updateMemberRole(
 
   if (!currentUserMembership) {
     throw new ForbiddenError("Only the owner can change member roles.");
+  }
+
+  if (member.role === "owner") {
+    throw new ForbiddenError("The role of the owner cannot be changed.");
   }
 
   const updated = await db.member.update({
