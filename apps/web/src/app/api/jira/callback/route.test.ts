@@ -355,6 +355,15 @@ describe("GET /api/jira/callback", () => {
     });
   });
 
+  it("connects while the job queue is away", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    inngestSendDouble.mockRejectedValue(new Error("The job queue is away."));
+
+    const response = await GET(callbackRequest());
+
+    expect(location(response)).toBe(`${BASE_URL}/integrations?jira=connected`);
+  });
+
   it("asks for a webhook refresh once the connection is live", async () => {
     await GET(callbackRequest());
 

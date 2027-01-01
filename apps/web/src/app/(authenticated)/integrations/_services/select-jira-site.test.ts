@@ -36,6 +36,7 @@ const select = (taken: { id: string } | null) =>
   );
 
 beforeEach(() => {
+  send.mockReset().mockResolvedValue(undefined);
   update.mockReset().mockResolvedValue({ id: "installation_1" });
 });
 
@@ -43,6 +44,13 @@ describe("selectJiraSite", () => {
   it("stores the chosen site", async () => {
     await expect(select(null)).resolves.toEqual({ success: true });
     expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it("stores the chosen site while the job queue is away", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    send.mockRejectedValue(new Error("The job queue is away."));
+
+    await expect(select(null)).resolves.toEqual({ success: true });
   });
 
   it("refuses a site another organization has connected", async () => {

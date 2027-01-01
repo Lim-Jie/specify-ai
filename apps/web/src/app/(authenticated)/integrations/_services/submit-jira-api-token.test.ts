@@ -99,6 +99,7 @@ beforeEach(() => {
   });
   db.jiraInstallation.findMany.mockResolvedValue([]);
   db.jiraInstallation.upsert.mockResolvedValue({ id: "installation_1" });
+  send.mockResolvedValue(undefined);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -130,6 +131,13 @@ describe("submitJiraApiToken", () => {
       expect(site.listIssues()).toHaveLength(0);
     },
   );
+
+  it("says it connected when only the job queue is away", async () => {
+    send.mockRejectedValue(new Error("The job queue is away."));
+
+    await expect(submit()).resolves.toEqual({ success: true });
+    expect(db.jiraInstallation.upsert).toHaveBeenCalledOnce();
+  });
 
   it.each([
     ["a plain member", "member_1"],

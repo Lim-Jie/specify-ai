@@ -1,12 +1,8 @@
-import { inngest } from "@/server/inngest";
-import {
-  buildEvent,
-  jiraWebhooksRefreshRequestedEvent,
-} from "@/server/inngest/events";
 import { BadRequestError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 
 import type { JiraAccessibleResource, JiraTokenResponse } from "./jira-client";
+import { requestJiraWebhooksRefresh } from "./request-jira-webhooks-refresh";
 import { encryptToken } from "./token-crypto";
 
 /**
@@ -95,11 +91,7 @@ export async function upsertJiraInstallation({
   // immediately. A provisional selection waits for the picker instead, which
   // owes the same renewal once the site is settled.
   if (!siteSelectionPending) {
-    await inngest.send(
-      buildEvent(jiraWebhooksRefreshRequestedEvent, {
-        installationId: installation.id,
-      }),
-    );
+    await requestJiraWebhooksRefresh(installation.id);
   }
 
   return {
