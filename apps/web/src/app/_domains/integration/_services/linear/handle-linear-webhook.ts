@@ -7,6 +7,7 @@ import {
 import { prisma } from "@workspace/db";
 import crypto from "crypto";
 import type { TrackerWebhookOutcome } from "../../_types/webhook-outcome";
+import { runOncePerDelivery } from "../run-once-per-delivery";
 
 type HandleLinearWebhookInput = {
   /** The `linear-delivery` header, as the route read it. Linear omits it. */
@@ -37,13 +38,20 @@ export async function handleLinearWebhook({
   rawBody,
   payload,
 }: HandleLinearWebhookInput): Promise<TrackerWebhookOutcome> {
-  const { action, type, organizationId, data } =
-    payload as LinearWebhookPayload;
+  return (
+    (await runOncePerDelivery(
+      `webhook:linear:${deliveryId ?? hashOfBody(rawBody)}`,
+      () => handleEvent(payload as LinearWebhookPayload),
+    )) ?? { status: "skipped", reason: "duplicate_delivery" }
+  );
+}
 
-  if (!(await isFirstDelivery(deliveryId ?? hashOfBody(rawBody)))) {
-    return { status: "skipped", reason: "duplicate_delivery" };
-  }
-
+async function handleEvent({
+  action,
+  type,
+  organizationId,
+  data,
+}: LinearWebhookPayload): Promise<TrackerWebhookOutcome> {
   if (!organizationId) {
     return { status: "ignored", reason: "no_organization_id" };
   }
@@ -84,26 +92,6 @@ export async function handleLinearWebhook({
   }
 
   return { status: "ignored", reason: `type:${type}` };
-}
-
-/**
- * The delivery row is the only durable record that a delivery was seen, so a
- * unique constraint violation on its key is the replay signal.
- */
-async function isFirstDelivery(deliveryKey: string) {
-  try {
-    await prisma.rateLimit.create({
-      data: {
-        id: crypto.randomUUID(),
-        key: `webhook:linear:${deliveryKey}`,
-        count: 1,
-        lastRequest: BigInt(Date.now()),
-      },
-    });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /** Linear's `linear-delivery` header isn't always present. */

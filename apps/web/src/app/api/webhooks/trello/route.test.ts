@@ -208,7 +208,10 @@ describe("POST /api/webhooks/trello", () => {
 
   it("answers a replayed delivery with the skipped marker", async () => {
     trelloWebhookPrisma.rateLimit.create.mockRejectedValue(
-      new Error("Unique constraint failed on the fields: (`key`)"),
+      Object.assign(
+        new Error("Unique constraint failed on the fields: (`key`)"),
+        { code: "P2002" },
+      ),
     );
 
     const response = await POST(webhookRequest());
@@ -284,7 +287,10 @@ describe("POST /api/webhooks/trello", () => {
 
   it("hands nothing to the Status sync for a replayed delivery", async () => {
     trelloWebhookPrisma.rateLimit.create.mockRejectedValue(
-      new Error("Unique constraint failed on the fields: (`key`)"),
+      Object.assign(
+        new Error("Unique constraint failed on the fields: (`key`)"),
+        { code: "P2002" },
+      ),
     );
 
     await POST(webhookRequest());

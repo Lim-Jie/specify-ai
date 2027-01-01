@@ -175,7 +175,10 @@ describe("POST /api/webhooks/github", () => {
 
   it("answers a replayed delivery with the skipped marker", async () => {
     githubWebhookPrisma.rateLimit.create.mockRejectedValue(
-      new Error("Unique constraint failed on the fields: (`key`)"),
+      Object.assign(
+        new Error("Unique constraint failed on the fields: (`key`)"),
+        { code: "P2002" },
+      ),
     );
 
     const response = await POST(

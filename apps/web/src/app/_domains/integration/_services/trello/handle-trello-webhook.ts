@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { inngest } from "@/server/inngest";
 import { buildEvent, trelloWebhookCardEvent } from "@/server/inngest/events";
 import type { TrackerWebhookOutcome } from "../../_types/webhook-outcome";
+import { runOncePerDelivery } from "../run-once-per-delivery";
 
 /**
  * The reason the route turns into a 410, the one answer that makes Trello
@@ -66,10 +67,20 @@ export async function handleTrelloWebhook({
     return { status: "ignored", reason: TRELLO_WEBHOOK_NO_PROJECT_LINK };
   }
 
-  if (!(await isFirstDelivery(link.id, action?.id ?? hashOfBody(rawBody)))) {
-    return { status: "skipped", reason: "duplicate_delivery" };
-  }
+  // One board action reaches every link on that board, each through its own
+  // webhook, so the link id is part of the key.
+  return (
+    (await runOncePerDelivery(
+      `webhook:trello:${link.id}:${action?.id ?? hashOfBody(rawBody)}`,
+      () => handleAction(link.id, action),
+    )) ?? { status: "skipped", reason: "duplicate_delivery" }
+  );
+}
 
+async function handleAction(
+  projectTrelloLinkId: string,
+  action: TrelloWebhookPayload["action"],
+): Promise<TrackerWebhookOutcome> {
   const type = action?.type;
 
   const cardId = action?.data?.card?.id;
@@ -91,34 +102,12 @@ export async function handleTrelloWebhook({
 
   await inngest.send(
     buildEvent(trelloWebhookCardEvent, {
-      projectTrelloLinkId: link.id,
+      projectTrelloLinkId,
       cardId,
     }),
   );
 
   return { status: "accepted" };
-}
-
-/**
- * The delivery row is the only durable record that a delivery was seen, so a
- * unique constraint violation on its key is the replay signal. The link id is
- * part of the key because one board action reaches every link on that board,
- * each through its own webhook.
- */
-async function isFirstDelivery(linkId: string, deliveryKey: string) {
-  try {
-    await prisma.rateLimit.create({
-      data: {
-        id: crypto.randomUUID(),
-        key: `webhook:trello:${linkId}:${deliveryKey}`,
-        count: 1,
-        lastRequest: BigInt(Date.now()),
-      },
-    });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function hashOfBody(rawBody: string) {

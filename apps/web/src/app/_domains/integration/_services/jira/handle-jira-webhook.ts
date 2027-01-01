@@ -1,8 +1,8 @@
 import { inngest } from "@/server/inngest";
 import { buildEvent, jiraWebhookIssueEvent } from "@/server/inngest/events";
-import { prisma } from "@workspace/db";
 import crypto from "crypto";
 import type { TrackerWebhookOutcome } from "../../_types/webhook-outcome";
+import { runOncePerDelivery } from "../run-once-per-delivery";
 
 type HandleJiraWebhookInput = {
   /** The Installation the token in the path resolved to, as the route read it. */
@@ -37,12 +37,18 @@ export async function handleJiraWebhook({
   rawBody,
   payload,
 }: HandleJiraWebhookInput): Promise<TrackerWebhookOutcome> {
-  const { webhookEvent, issue } = payload as JiraWebhookPayload;
+  return (
+    (await runOncePerDelivery(
+      `webhook:jira:${deliveryId ?? hashOfBody(rawBody)}`,
+      () => handleEvent(installationId, payload as JiraWebhookPayload),
+    )) ?? { status: "skipped", reason: "duplicate_delivery" }
+  );
+}
 
-  if (!(await isFirstDelivery(deliveryId ?? hashOfBody(rawBody)))) {
-    return { status: "skipped", reason: "duplicate_delivery" };
-  }
-
+async function handleEvent(
+  installationId: string,
+  { webhookEvent, issue }: JiraWebhookPayload,
+): Promise<TrackerWebhookOutcome> {
   if (!webhookEvent || !HANDLED_EVENTS.has(webhookEvent)) {
     return { status: "ignored", reason: `event:${webhookEvent}` };
   }
@@ -61,26 +67,6 @@ export async function handleJiraWebhook({
   );
 
   return { status: "accepted" };
-}
-
-/**
- * The delivery row is the only durable record that a delivery was seen, so a
- * unique constraint violation on its key is the replay signal.
- */
-async function isFirstDelivery(deliveryKey: string) {
-  try {
-    await prisma.rateLimit.create({
-      data: {
-        id: crypto.randomUUID(),
-        key: `webhook:jira:${deliveryKey}`,
-        count: 1,
-        lastRequest: BigInt(Date.now()),
-      },
-    });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /** Jira sets the identifier header on dynamic webhook deliveries, but not always. */
