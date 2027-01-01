@@ -58,6 +58,29 @@ describe("handleJiraOAuthRevoked", () => {
     expect((body as string).replace(/\s+/g, " ")).toMatch(reason);
   });
 
+  it("counts as told when one address is refused, and not when every one is", async () => {
+    db.member.findMany.mockResolvedValue([
+      { user: { email: "gone@acme.com" } },
+      { user: { email: "owner@acme.com" } },
+    ]);
+    seed({});
+
+    sendEmail.mockRejectedValue(new Error("The mailer is away."));
+    await expect(run()).rejects.toThrow("The mailer is away.");
+    expect(db.jiraInstallation.update).not.toHaveBeenCalled();
+
+    sendEmail.mockImplementation(({ to }: { to: string }) =>
+      to === "gone@acme.com"
+        ? Promise.reject(new Error("Recipient refused"))
+        : Promise.resolve({}),
+    );
+    await expect(run()).resolves.toMatchObject({ notified: 1, failed: 1 });
+    expect(db.jiraInstallation.update).toHaveBeenCalledWith({
+      where: { id: "installation_1" },
+      data: { reconnectNotifiedAt: expect.any(Date) },
+    });
+  });
+
   it("leaves a connection that was made again alone", async () => {
     seed({ healthState: "connected" });
 

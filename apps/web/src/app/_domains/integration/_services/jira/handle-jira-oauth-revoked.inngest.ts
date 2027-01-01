@@ -1,9 +1,8 @@
-import { mailer } from "@/lib/mailer/client";
-import { SENDER_EMAIL } from "@/lib/mailer/constants";
 import {
   JiraReconnectRequired,
   type JiraReconnectRequiredProps,
 } from "../../_components/jira/jira-reconnect-required";
+import { sendReconnectEmail } from "../send-reconnect-email";
 import { getAppUrl } from "@/utils/url/get-app-url";
 import { render } from "@react-email/components";
 import { prisma } from "@workspace/db";
@@ -81,24 +80,19 @@ export const handleJiraOAuthRevoked = inngest.createFunction(
       }),
     );
 
-    await Promise.all(
-      recipients.map((to) =>
-        mailer.emails.send({
-          from: SENDER_EMAIL,
-          to,
-          subject: "Action required: reconnect Jira",
-          body,
-        }),
-      ),
-    );
+    const sent = await sendReconnectEmail({
+      recipients,
+      subject: "Action required: reconnect Jira",
+      body,
+    });
 
-    // Written only after the sends resolve: a mailer outage should leave the
+    // Written only once somebody was told: a mailer outage should leave the
     // marker unset so the retry actually delivers.
     await prisma.jiraInstallation.update({
       where: { id: installation.id },
       data: { reconnectNotifiedAt: new Date() },
     });
 
-    return { installationId, notified: recipients.length };
+    return { installationId, ...sent };
   },
 );
