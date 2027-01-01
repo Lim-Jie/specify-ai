@@ -25,7 +25,7 @@ export type TrackerAdapter<T extends MirroringTracker = MirroringTracker> = {
   getImpliedStatus(state: IssueStateByTracker[T]): FeedbackStatus | null;
 };
 
-type ApplyObservedIssueStateInput<T extends MirroringTracker> = {
+export type ApplyObservedIssueStateInput<T extends MirroringTracker> = {
   reference: IssueReference<T>;
   /** The delivery claims the Issue is gone; only a re-read confirms it. */
   deleted?: boolean;
@@ -94,7 +94,7 @@ export async function applyObservedIssueState<T extends MirroringTracker>(
 
   // Guarded on the Status the decision read: a change made since then leaves
   // the link pending, and the Feedback wins again.
-  await updateStatus(
+  const written = await updateStatus(
     {
       feedbackIds: [link.feedbackId],
       status,
@@ -108,6 +108,14 @@ export async function applyObservedIssueState<T extends MirroringTracker>(
     },
     convergence,
   );
+  // That change may have been pushed before the state was recorded, so the
+  // caller owes the Tracker another push.
+  if (written.length === 0) {
+    return {
+      feedbackId: link.feedbackId,
+      skipped: "feedback_moved_on",
+    } as const;
+  }
 
   return { feedbackId: link.feedbackId, newStatus: status } as const;
 }

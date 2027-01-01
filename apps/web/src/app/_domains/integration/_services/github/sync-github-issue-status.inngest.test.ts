@@ -83,6 +83,10 @@ const { syncGitHubIssueStatus } =
 const run = (event: unknown) =>
   (syncGitHubIssueStatus as unknown as (context: object) => Promise<unknown>)({
     event,
+    step: {
+      run: (_id: string, work: () => unknown) => work(),
+      sendEvent: () => Promise.resolve(),
+    },
   });
 
 async function closeIssue(repository: object, installationId = 42) {

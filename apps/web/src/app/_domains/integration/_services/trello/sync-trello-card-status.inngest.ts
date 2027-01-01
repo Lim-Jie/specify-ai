@@ -1,9 +1,11 @@
 import { prisma } from "@workspace/db";
 import { inngest } from "@/server/inngest";
 import { trelloWebhookCardEvent } from "@/server/inngest/events";
-import { prismaStatusConvergence } from "../_prisma-status-convergence";
-import { applyObservedIssueState } from "../apply-observed-issue-state";
-import { trelloTrackerAdapter } from "./_trello-tracker-adapter";
+import { syncObservedIssueState } from "../sync-observed-issue-state";
+import {
+  trelloTrackerAdapter,
+  trelloTrackerWriter,
+} from "./_trello-tracker-adapter";
 
 export const syncTrelloCardStatus = inngest.createFunction(
   {
@@ -12,7 +14,7 @@ export const syncTrelloCardStatus = inngest.createFunction(
     concurrency: { key: "event.data.cardId", limit: 1 },
     triggers: [{ event: trelloWebhookCardEvent }],
   },
-  async ({ event }) => {
+  async ({ event, step }) => {
     const { projectTrelloLinkId, cardId } = event.data;
 
     // The adapter maps through the link's lists, so it is built for the link.
@@ -32,13 +34,16 @@ export const syncTrelloCardStatus = inngest.createFunction(
 
     // A deleted card, or one moved to another board, is confirmed by the
     // re-read, so the delivery carries no deletion flag.
-    return applyObservedIssueState(
+    return syncObservedIssueState(
       { reference: { tracker: "trello", cardId, projectTrelloLinkId } },
-      trelloTrackerAdapter(
-        { ...board, organizationId: trelloInstallation.organizationId },
-        prisma,
-      ),
-      prismaStatusConvergence(prisma, { awaitEvents: true }),
+      {
+        ...trelloTrackerAdapter(
+          { ...board, organizationId: trelloInstallation.organizationId },
+          prisma,
+        ),
+        ...trelloTrackerWriter(prisma),
+      },
+      step,
     );
   },
 );

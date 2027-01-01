@@ -16,7 +16,7 @@ import type {
 /**
  * The production dependencies of Status convergence: Prisma and Inngest.
  * `awaitEvents` is for Inngest functions, whose send must finish before they
- * return and whose retries cover a failed send.
+ * return.
  */
 export function prismaStatusConvergence(
   db: typeof prisma = prisma,

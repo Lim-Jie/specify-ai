@@ -1,8 +1,7 @@
 import { prisma } from "@workspace/db";
 import { inngest } from "@/server/inngest";
 import { githubWebhookIssuesEvent } from "@/server/inngest/events";
-import { prismaStatusConvergence } from "../_prisma-status-convergence";
-import { applyObservedIssueState } from "../apply-observed-issue-state";
+import { syncObservedIssueState } from "../sync-observed-issue-state";
 import { gitHubTrackerAdapter } from "./_github-tracker-adapter";
 import { updateRenamedRepo } from "./update-renamed-repo";
 
@@ -16,18 +15,18 @@ export const syncGitHubIssueStatus = inngest.createFunction(
     },
     triggers: [{ event: githubWebhookIssuesEvent }],
   },
-  async ({ event }) => {
+  async ({ event, step }) => {
     const { action, issueNumber, repo, repoFullName } = event.data;
 
     if (repo) await updateRenamedRepo({ repo, repoFullName });
 
-    return applyObservedIssueState(
+    return syncObservedIssueState(
       {
         reference: { tracker: "github", repo, repoFullName, issueNumber },
         deleted: action === "deleted",
       },
       gitHubTrackerAdapter(prisma),
-      prismaStatusConvergence(prisma, { awaitEvents: true }),
+      step,
     );
   },
 );
