@@ -1,5 +1,6 @@
 import {
   BadRequestError,
+  ConflictError,
   ForbiddenError,
   NotFoundError,
 } from "@/server/errors/domain-errors";
@@ -13,12 +14,16 @@ function fakeDb(
   membership: { id: string } | null,
   installation: { id: string } | null = null,
   upsert = vi.fn().mockResolvedValue({ id: "link_1" }),
+  linked: { repoId: number } | null = null,
 ) {
   return {
     project: { findUnique: vi.fn().mockResolvedValue(project) },
     member: { findFirst: vi.fn().mockResolvedValue(membership) },
     gitHubInstallation: { findFirst: vi.fn().mockResolvedValue(installation) },
-    projectGitHubLink: { upsert },
+    projectGitHubLink: {
+      findUnique: vi.fn().mockResolvedValue(linked),
+      upsert,
+    },
   } as unknown as FakeDb;
 }
 
@@ -71,5 +76,25 @@ describe("linkRepo", () => {
         }),
       }),
     );
+  });
+
+  it("refuses another repository while one is linked", async () => {
+    const upsert = vi.fn();
+    const installation = { id: "installation_1" };
+    const db = fakeDb(project, member, installation, upsert, { repoId: 7 });
+
+    await expect(linkRepo(input, db)).rejects.toThrow(
+      new ConflictError(
+        "This project is already linked to another repository. Unlink it to choose another one.",
+      ),
+    );
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it("links the same repository again", async () => {
+    const installation = { id: "installation_1" };
+    const db = fakeDb(project, member, installation, undefined, { repoId: 42 });
+
+    await expect(linkRepo(input, db)).resolves.toEqual({ id: "link_1" });
   });
 });

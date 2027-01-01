@@ -1,5 +1,6 @@
 import {
   BadRequestError,
+  ConflictError,
   ForbiddenError,
   NotFoundError,
 } from "@/server/errors/domain-errors";
@@ -49,6 +50,19 @@ export async function linkRepo(
   if (!installation) {
     throw new BadRequestError(
       "No GitHub installation found. Connect GitHub first.",
+    );
+  }
+
+  // The linked Issues are known by their number, which names another Issue in
+  // another repository.
+  const linked = await db.projectGitHubLink.findUnique({
+    where: { projectId },
+    select: { repoId: true },
+  });
+
+  if (linked && linked.repoId !== repoId) {
+    throw new ConflictError(
+      "This project is already linked to another repository. Unlink it to choose another one.",
     );
   }
 
