@@ -157,6 +157,11 @@ export async function getTokenGrant(botToken: string): Promise<SlackGrant> {
   };
 }
 
+/** Ends the token at Slack: no copy of it works afterwards. */
+export async function revokeBotToken(botToken: string): Promise<void> {
+  await callSlack("auth.revoke", { botToken }, z.object({}));
+}
+
 // Slack asks for fewer than 1000 a page. Three pages keep a workspace with many
 // channels from stalling the call; a channel past them is reached by its link.
 const CHANNELS_PER_PAGE = 999;

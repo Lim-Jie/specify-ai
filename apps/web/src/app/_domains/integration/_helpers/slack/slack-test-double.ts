@@ -101,6 +101,9 @@ export function createSlackDouble() {
           },
           { headers: { "x-oauth-scopes": token.scopes.join(",") } },
         );
+      case "auth.revoke":
+        token.refusedWith = "token_revoked";
+        return Response.json({ ok: true, revoked: true });
       case "conversations.list":
         return listChannels(token, params);
       case "conversations.info":
