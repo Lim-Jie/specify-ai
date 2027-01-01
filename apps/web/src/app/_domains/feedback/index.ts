@@ -84,7 +84,6 @@ export {
   feedbackReferenceWhere,
   formatTicketId,
   readTicketId,
-  readTicketQuery,
 } from "./_helpers/ticket-id";
 export {
   isRecordingEvents,
