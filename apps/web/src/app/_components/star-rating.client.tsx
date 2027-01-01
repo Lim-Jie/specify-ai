@@ -62,7 +62,7 @@ export function StarRating({
               className={cn(
                 "size-6 transition-colors",
                 star <= shown
-                  ? "fill-yellow-400 text-yellow-400"
+                  ? "fill-primary text-primary"
                   : "text-muted-foreground",
               )}
             />

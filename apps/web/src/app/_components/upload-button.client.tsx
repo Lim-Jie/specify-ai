@@ -63,7 +63,7 @@ export function UploadButton({
   const isDisabled = disabled || control.isPending;
 
   return (
-    <div className={cn("flex flex-col gap-1", className)}>
+    <div className={cn("flex flex-col gap-2", className)}>
       <input
         ref={inputRef}
         id={id}
@@ -98,7 +98,7 @@ export function UploadButton({
       </Button>
 
       {description && (
-        <p className="text-xs text-muted-foreground">{description}</p>
+        <p className="text-sm text-muted-foreground">{description}</p>
       )}
     </div>
   );

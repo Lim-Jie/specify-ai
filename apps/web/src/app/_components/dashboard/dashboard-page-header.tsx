@@ -1,35 +1,43 @@
 import { cn } from "@workspace/ui/lib/utils";
-import * as React from "react";
 
-type DashboardPageHeaderProps = React.HTMLAttributes<HTMLDivElement> & {
+type DashboardPageHeaderProps = {
   title: string;
-  description?: string;
+  /** One sentence, only when the title does not already say it. */
+  description?: React.ReactNode;
+  /** The main action of the page. At most one of them is filled. */
   actions?: React.ReactNode;
-  backLink?: React.ReactNode;
+  className?: string;
 };
 
+/** The one `h1` of a page, with its main action on the right. */
 export function DashboardPageHeader({
   title,
   description,
   actions,
-  backLink,
   className,
-  ...props
 }: DashboardPageHeaderProps) {
   return (
     <div
       className={cn(
-        "mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-center",
+        "mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-start",
         className,
       )}
-      {...props}
     >
-      <div className="space-y-1">
-        {backLink && <div className="mb-2">{backLink}</div>}
-        <h1 className="text-2xl font-bold text-foreground">{title}</h1>
-        {description && <p className="text-muted-foreground">{description}</p>}
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h1 className="text-2xl font-semibold text-balance break-words md:text-3xl">
+          {title}
+        </h1>
+        {description && (
+          <p className="max-w-2xl text-base text-muted-foreground">
+            {description}
+          </p>
+        )}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+          {actions}
+        </div>
+      )}
     </div>
   );
 }

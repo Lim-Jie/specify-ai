@@ -64,7 +64,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       <form
         method="post"
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-4"
+        className="flex flex-col gap-5"
       >
         {/* Server Error */}
         {form.formState.errors.root && (

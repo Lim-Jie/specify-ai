@@ -62,7 +62,7 @@ export function SignupForm() {
       <form
         method="post"
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-4"
+        className="flex flex-col gap-5"
       >
         {/* Success Message */}
         {success && (

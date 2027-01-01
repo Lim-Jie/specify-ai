@@ -21,32 +21,26 @@ export default async function SignupPage() {
     redirect("/inbox");
   }
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-sm">
-        <div className="space-y-6">
-          <div className="space-y-2 text-center">
-            <h1 className="text-2xl font-bold">
-              Create your {APP_NAME} account
-            </h1>
-          </div>
-
-          <SignupForm />
-
-          <div className="text-center text-sm">
-            <span className="text-muted-foreground">
-              Already have an account?{" "}
-            </span>
-            <Link
-              href="/login"
-              className="font-medium text-primary hover:underline"
-            >
-              Sign in
-            </Link>
-          </div>
-
-          <SourceLink className="text-center" />
-        </div>
+    <div className="flex flex-col gap-7">
+      <div className="flex flex-col gap-2 text-center">
+        <h1 className="text-2xl font-semibold text-balance sm:text-3xl">
+          Create your {APP_NAME} account
+        </h1>
       </div>
+
+      <SignupForm />
+
+      <div className="text-center text-base">
+        <span className="text-muted-foreground">Already have an account? </span>
+        <Link
+          href="/login"
+          className="font-medium text-primary-text underline-offset-4 hover:underline"
+        >
+          Sign in
+        </Link>
+      </div>
+
+      <SourceLink className="text-center" />
     </div>
   );
 }

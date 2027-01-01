@@ -35,20 +35,20 @@ export function ProjectNavigation() {
     Loading: (
       <SidebarGroup>
         <div className="flex flex-col gap-2 px-2">
-          <Skeleton className="h-4 w-16" />
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
         </div>
       </SidebarGroup>
     ),
     Errored: (error) => (
       <SidebarGroup>
-        <div className="mx-2 flex flex-col gap-1 rounded-lg border border-dashed border-sidebar-border p-4 text-center">
-          <p className="text-sm font-medium text-destructive">
+        <div className="flex flex-col gap-1 rounded-lg border border-sidebar-border p-4">
+          <p className="text-base font-medium text-destructive">
             Failed to load your projects
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {getErrorMessage(error)}
           </p>
         </div>
@@ -59,7 +59,7 @@ export function ProjectNavigation() {
       activeProject ? (
         <SidebarGroup>
           <ProjectSwitcher />
-          <SidebarMenu>
+          <SidebarMenu className="mt-1">
             {items.map((item) => (
               <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton
@@ -72,7 +72,6 @@ export function ProjectNavigation() {
                       pathname.startsWith("/conversations"))
                   }
                   tooltip={item.label}
-                  className="data-[active=true]:[&>svg]:text-primary"
                 >
                   <Link href={item.href} onClick={() => setOpenMobile(false)}>
                     <item.icon />

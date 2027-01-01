@@ -14,7 +14,7 @@ export function SourceLink({ className }: SourceLinkProps) {
         href={SOURCE_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="whitespace-nowrap underline underline-offset-4 hover:text-foreground"
+        className="whitespace-nowrap underline underline-offset-4 transition-colors hover:text-foreground"
       >
         Source code
       </a>

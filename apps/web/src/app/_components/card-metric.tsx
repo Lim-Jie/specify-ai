@@ -10,7 +10,7 @@ export function CardMetric({ label, value }: CardMetricProps) {
       <span className="block truncate text-xs text-muted-foreground">
         {label}
       </span>
-      <span className="block truncate text-sm font-medium tabular-nums">
+      <span className="block truncate text-base font-medium tabular-nums">
         {value}
       </span>
     </span>

@@ -35,14 +35,14 @@ ruleTester.run("no-raw-tailwind-colors", noRawTailwindColorsRule, {
       code: `const Badge = () => <span className="bg-destructive text-muted-foreground" />;\n`,
     },
     {
-      name: "a hue with no token in the table: blue stays until an info token exists",
+      name: "a hue with no token in the table",
       filename: "/repo/apps/web/src/components/badge.tsx",
-      code: `const Badge = () => <span className="bg-blue-50 text-blue-700" />;\n`,
+      code: `const Badge = () => <span className="bg-violet-50 text-violet-700" />;\n`,
     },
     {
       name: "a hue with no token in the table behind a variant prefix",
       filename: "/repo/apps/web/src/components/badge.tsx",
-      code: `const Badge = () => <span className="hover:bg-amber-500" />;\n`,
+      code: `const Badge = () => <span className="hover:bg-teal-500" />;\n`,
     },
     {
       name: "a chart fill class allowed by allowPatterns",
@@ -70,7 +70,7 @@ ruleTester.run("no-raw-tailwind-colors", noRawTailwindColorsRule, {
     {
       name: "a constant map of untokenised hues",
       filename: "/repo/apps/web/src/components/badge.tsx",
-      code: `const TONE = { info: "bg-blue-50 text-blue-700" };\n`,
+      code: `const TONE = { review: "bg-violet-50 text-violet-700" };\n`,
     },
     {
       name: "a utility class that is not a palette color",
@@ -79,6 +79,21 @@ ruleTester.run("no-raw-tailwind-colors", noRawTailwindColorsRule, {
     },
   ],
   invalid: [
+    {
+      name: "amber and blue name the warning and info tokens",
+      filename: "/repo/apps/web/src/components/badge.tsx",
+      code: `const Badge = () => <span className="text-amber-700 bg-blue-500/10" />;\n`,
+      errors: [
+        {
+          message:
+            "Avoid raw Tailwind color class `text-amber-700`. Use `text-warning` instead.",
+        },
+        {
+          message:
+            "Avoid raw Tailwind color class `bg-blue-500/10`. Use `bg-info` instead.",
+        },
+      ],
+    },
     {
       name: "a hue in the table names its token in the message",
       filename: "/repo/apps/web/src/components/badge.tsx",
