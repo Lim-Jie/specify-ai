@@ -1,4 +1,5 @@
 import { getUserAccount } from "@/app/admin/users/_services/get-user-account";
+import { requireAdmin } from "@/server/auth/require-admin";
 import {
   Card,
   CardContent,
@@ -15,6 +16,8 @@ type AccountCardProps = {
 };
 
 export async function AccountCard({ userId }: AccountCardProps) {
+  await requireAdmin();
+
   const { email, hasCredentialProvider } = await getUserAccount({ userId });
 
   return (

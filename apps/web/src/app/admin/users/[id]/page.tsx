@@ -1,4 +1,5 @@
 import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
+import { requireAdmin } from "@/server/auth/require-admin";
 import type { PageParams } from "@/types/next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -11,6 +12,8 @@ import { UserInformationCard } from "./_features/user-information/user-informati
 import { findUserName } from "../_services/find-user-name";
 
 export default async function AdminUserDetailsPage({ params }: PageParams) {
+  await requireAdmin();
+
   const { id } = await params;
 
   if (!id) {

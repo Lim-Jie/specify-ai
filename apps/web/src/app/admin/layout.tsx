@@ -1,5 +1,4 @@
-import { loginUrl } from "@/app/_constants/routes";
-import { auth } from "@/server/auth";
+import { requireAdmin } from "@/server/auth/require-admin";
 import type { LayoutParams } from "@/types/next";
 import { Separator } from "@workspace/ui/components/separator";
 import {
@@ -8,8 +7,6 @@ import {
   SidebarTrigger,
 } from "@workspace/ui/components/sidebar";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { BreadcrumbProvider } from "../_components/dashboard/breadcrumb-provider.client";
 import { Breadcrumbs } from "../_components/dashboard/breadcrumbs.client";
 import { ThemeToggle } from "../_components/theme-toggle.client";
@@ -23,13 +20,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminLayout({ children }: LayoutParams) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session || session.user.role !== "admin") {
-    redirect(loginUrl);
-  }
+  await requireAdmin();
 
   return (
     <SidebarProvider>
