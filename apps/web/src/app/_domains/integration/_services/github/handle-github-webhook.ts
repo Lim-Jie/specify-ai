@@ -99,14 +99,14 @@ type IssuesPayload = {
     state_reason?: string | null;
     node_id?: string;
   };
-  repository: { full_name: string };
+  repository: { id?: number; full_name: string };
   installation?: { id: number };
 };
 
 async function handleIssuesEvent(
   payload: IssuesPayload,
 ): Promise<TrackerWebhookOutcome> {
-  const { action, issue, repository } = payload;
+  const { action, issue, repository, installation } = payload;
 
   // A deletion is forwarded too, so the sync re-reads the Issue and detaches
   // its link.
@@ -120,6 +120,10 @@ async function handleIssuesEvent(
       issueNumber: issue.number,
       issueState: issue.state,
       repoFullName: repository.full_name,
+      ...(repository.id !== undefined &&
+        installation && {
+          repo: { id: repository.id, installationId: installation.id },
+        }),
     }),
   );
 

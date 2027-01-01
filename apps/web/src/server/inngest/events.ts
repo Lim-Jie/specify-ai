@@ -114,6 +114,9 @@ export const githubWebhookIssuesEvent = eventType("github/webhook.issues", {
     issueNumber: z.number(),
     issueState: z.string(),
     repoFullName: z.string(),
+    // Names the repository after a rename too. Optional because an event
+    // already in flight at release has none.
+    repo: z.object({ id: z.number(), installationId: z.number() }).optional(),
   }),
 });
 

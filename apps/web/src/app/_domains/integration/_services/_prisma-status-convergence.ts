@@ -103,7 +103,14 @@ export function prismaStatusConvergence(
           case "github":
             return findGitHubIssueLink(db, {
               issueNumber: reference.issueNumber,
-              projectGitHubLink: { repoFullName: reference.repoFullName },
+              projectGitHubLink: reference.repo
+                ? {
+                    repoId: reference.repo.id,
+                    gitHubInstallation: {
+                      installationId: reference.repo.installationId,
+                    },
+                  }
+                : { repoFullName: reference.repoFullName },
             });
           case "linear":
             // Scoped to the Installation the signed delivery named, as Jira's is.

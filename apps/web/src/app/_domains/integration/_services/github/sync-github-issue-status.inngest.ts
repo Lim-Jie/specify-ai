@@ -4,6 +4,7 @@ import { githubWebhookIssuesEvent } from "@/server/inngest/events";
 import { prismaStatusConvergence } from "../_prisma-status-convergence";
 import { applyObservedIssueState } from "../apply-observed-issue-state";
 import { gitHubTrackerAdapter } from "./_github-tracker-adapter";
+import { updateRenamedRepo } from "./update-renamed-repo";
 
 export const syncGitHubIssueStatus = inngest.createFunction(
   {
@@ -16,11 +17,13 @@ export const syncGitHubIssueStatus = inngest.createFunction(
     triggers: [{ event: githubWebhookIssuesEvent }],
   },
   async ({ event }) => {
-    const { action, issueNumber, repoFullName } = event.data;
+    const { action, issueNumber, repo, repoFullName } = event.data;
+
+    if (repo) await updateRenamedRepo({ repo, repoFullName });
 
     return applyObservedIssueState(
       {
-        reference: { tracker: "github", repoFullName, issueNumber },
+        reference: { tracker: "github", repo, repoFullName, issueNumber },
         deleted: action === "deleted",
       },
       gitHubTrackerAdapter(prisma),
