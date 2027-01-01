@@ -2,6 +2,7 @@ import { deleteTestimonialPhotos } from "@/app/_domains/testimonial/_services/de
 import { listTestimonialPhotoKeys } from "@/app/_domains/testimonial/_services/list-testimonial-photo-keys";
 import { auth } from "@/server/auth";
 import { BadRequestError } from "@/server/errors/domain-errors";
+import { deleteOwnedOrganizations } from "./delete-owned-organizations";
 
 export async function deleteAccount({
   userId,
@@ -12,42 +13,43 @@ export async function deleteAccount({
   password: string;
   headers: Headers;
 }) {
+  // Checked first: the Organizations go before the User does.
+  await auth.api
+    .verifyPassword({ body: { password }, headers })
+    .catch(rethrowRefusal);
+
+  await deleteOwnedOrganizations({ userId });
+
   const photoKeys = await listTestimonialPhotoKeys({ userId });
 
-  try {
-    await auth.api.deleteUser({
-      body: {
-        password,
-      },
-      headers,
-    });
+  await auth.api
+    .deleteUser({ body: { password }, headers })
+    .catch(rethrowRefusal);
 
-    await deleteTestimonialPhotos({ keys: photoKeys });
+  await deleteTestimonialPhotos({ keys: photoKeys });
 
-    return { success: true };
-  } catch (error) {
-    if (error instanceof Error) {
-      // Better Auth reports a rejected password through the message, not a
-      // code, and it keeps winning over the OAuth branch below: a message
-      // naming both tells the User which of the two to act on.
-      if (
-        error.message.includes("Invalid") ||
-        error.message.includes("incorrect") ||
-        error.message.includes("password")
-      ) {
-        throw new BadRequestError("Password is incorrect.");
-      }
+  return { success: true };
+}
 
-      if (
-        error.message.includes("OAuth") ||
-        error.message.includes("provider")
-      ) {
-        throw new BadRequestError(
-          "Please contact support to delete your account.",
-        );
-      }
+function rethrowRefusal(error: unknown): never {
+  if (error instanceof Error) {
+    // Better Auth reports a rejected password through the message, not a
+    // code, and it keeps winning over the OAuth branch below: a message
+    // naming both tells the User which of the two to act on.
+    if (
+      error.message.includes("Invalid") ||
+      error.message.includes("incorrect") ||
+      error.message.includes("password")
+    ) {
+      throw new BadRequestError("Password is incorrect.");
     }
 
-    throw error;
+    if (error.message.includes("OAuth") || error.message.includes("provider")) {
+      throw new BadRequestError(
+        "Please contact support to delete your account.",
+      );
+    }
   }
+
+  throw error;
 }

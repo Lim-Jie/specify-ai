@@ -1,5 +1,6 @@
 import { deleteTestimonialPhotos } from "@/app/_domains/testimonial/_services/delete-testimonial-photos";
 import { listTestimonialPhotoKeys } from "@/app/_domains/testimonial/_services/list-testimonial-photo-keys";
+import { deleteOwnedOrganizations } from "@/app/(authenticated)/account/settings/_services/delete-owned-organizations";
 import { NotFoundError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 
@@ -17,6 +18,8 @@ export async function deleteUser(
   if (!user) {
     throw new NotFoundError("User not found");
   }
+
+  await deleteOwnedOrganizations({ userId }, db);
 
   const photoKeys = await listTestimonialPhotoKeys({ userId }, db);
 

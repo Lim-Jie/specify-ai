@@ -2,16 +2,21 @@ import { BadRequestError } from "@/server/errors/domain-errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const deleteUser = vi.fn();
+const verifyPassword = vi.fn();
 
 vi.mock("@/server/auth", () => ({
-  auth: { api: { deleteUser } },
+  auth: { api: { deleteUser, verifyPassword } },
 }));
 
 const findTestimonials = vi.fn();
+const findOrganizations = vi.fn();
 const deleteStorageObjects = vi.fn();
 
 vi.mock("@workspace/db", () => ({
-  prisma: { testimonial: { findMany: findTestimonials } },
+  prisma: {
+    organization: { findMany: findOrganizations },
+    testimonial: { findMany: findTestimonials },
+  },
 }));
 
 vi.mock("@/server/storage/objects", () => ({
@@ -29,6 +34,8 @@ const input = {
 describe("deleteAccount", () => {
   beforeEach(() => {
     deleteUser.mockReset();
+    verifyPassword.mockReset().mockResolvedValue({ status: true });
+    findOrganizations.mockReset().mockResolvedValue([]);
     findTestimonials.mockReset().mockResolvedValue([]);
     deleteStorageObjects.mockReset().mockResolvedValue({ errors: [] });
   });
@@ -40,6 +47,32 @@ describe("deleteAccount", () => {
       new BadRequestError("Password is incorrect."),
     );
     await expect(deleteAccount(input)).rejects.toBeInstanceOf(BadRequestError);
+  });
+
+  it("touches no organization before the password is confirmed", async () => {
+    verifyPassword.mockRejectedValue(new Error("Invalid password"));
+
+    await expect(deleteAccount(input)).rejects.toThrow(
+      new BadRequestError("Password is incorrect."),
+    );
+    expect(findOrganizations).not.toHaveBeenCalled();
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("keeps the account whose organization has other members", async () => {
+    findOrganizations.mockResolvedValue([
+      {
+        id: "org_1",
+        name: "Invalid password",
+        _count: { members: 1 },
+        projects: [],
+      },
+    ]);
+
+    await expect(deleteAccount(input)).rejects.toThrow(
+      'The organization "Invalid password" has other members',
+    );
+    expect(deleteUser).not.toHaveBeenCalled();
   });
 
   it("asks a social account holder to contact support", async () => {

@@ -12,8 +12,10 @@ const { deleteUser } = await import("./delete-user");
 function fakeDb(
   user: { id: string } | null,
   testimonials: { photoKey: string | null }[] = [],
+  organizations: { name: string; _count: { members: number } }[] = [],
 ) {
   return {
+    organization: { findMany: async () => organizations },
     testimonial: {
       findMany: vi.fn(async ({ where }: { where: { userId: string } }) =>
         where.userId === user?.id
@@ -39,6 +41,19 @@ describe("deleteUser", () => {
     await expect(
       deleteUser({ userId: "absent" }, fakeDb(null)),
     ).rejects.toThrow(new NotFoundError("User not found"));
+  });
+
+  it("keeps the User whose organization has other members", async () => {
+    const db = fakeDb(
+      { id: "user_1" },
+      [],
+      [{ name: "Acme", _count: { members: 1 } }],
+    );
+
+    await expect(deleteUser({ userId: "user_1" }, db)).rejects.toThrow(
+      'The organization "Acme" has other members',
+    );
+    expect(db.user.delete).not.toHaveBeenCalled();
   });
 
   it("returns the deleted identifiers", async () => {
