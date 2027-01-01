@@ -22,7 +22,7 @@ const prismaDouble = {
     updateMany: updateLinks,
   },
   feedbackTrelloIssueLink: { updateMany: updateCards },
-  trelloInstallation: { findUnique: vi.fn(), update: flagInstallation },
+  trelloInstallation: { findUnique: vi.fn(), updateMany: flagInstallation },
   $transaction: (writes: Promise<unknown>[]) => Promise.all(writes),
 };
 const inngestSend = vi.fn();
@@ -68,6 +68,7 @@ function seed({
   prismaDouble.projectTrelloLink.findUnique.mockResolvedValue(link);
   prismaDouble.projectTrelloLink.findUniqueOrThrow.mockResolvedValue(link);
   prismaDouble.trelloInstallation.findUnique.mockResolvedValue({
+    id: "installation_1",
     connectionMethod,
     apiKey: connectionMethod === "api_key" ? encryptToken(FAKE_API_KEY) : null,
     accessToken: encryptToken(
@@ -75,7 +76,7 @@ function seed({
     ),
     tokenExpiresAt: null,
   });
-  flagInstallation.mockResolvedValue({ id: "installation_1" });
+  flagInstallation.mockResolvedValue({ count: 1 });
 }
 
 /** A card on the board, and what Specify last recorded of it. */

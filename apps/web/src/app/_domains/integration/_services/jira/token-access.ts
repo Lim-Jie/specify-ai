@@ -113,6 +113,33 @@ function readApiTokenAuthorization({ accountEmail, accessToken }: Credentials) {
   });
 }
 
+/**
+ * Records that Atlassian refused this OAuth token, and announces it. Answers
+ * false when the connection has another token by now: a new one must not be
+ * marked for the old one's sake.
+ */
+export async function refuseJiraAccessToken(
+  installationId: string,
+  authorization: string,
+): Promise<boolean> {
+  const installation = await prisma.jiraInstallation.findUnique({
+    where: { id: installationId },
+    select: { accessToken: true },
+  });
+  if (!installation) return false;
+  const { accessToken } = installation;
+  if (`Bearer ${decryptToken(accessToken)}` !== authorization) return false;
+
+  const { count } = await prisma.jiraInstallation.updateMany({
+    where: { id: installationId, accessToken },
+    data: { healthState: "reconnect_required" },
+  });
+  if (count === 0) return false;
+
+  await inngest.send(buildEvent(jiraOAuthRevokedEvent, { installationId }));
+  return true;
+}
+
 async function refuseApiToken(
   { id, accessToken }: Credentials,
   refusal: JiraRequestError,
