@@ -1,6 +1,6 @@
 import type { LinearClient } from "@linear/sdk";
 import { prisma } from "@workspace/db";
-import { getLinearClient } from "./linear-client";
+import { getLinearClient, isAcceptedByLinear } from "./linear-client";
 import {
   isLinearRefusal,
   LinearKeyRefusedError,
@@ -51,7 +51,7 @@ export async function runWithLinearClient<T>(
     if (!isLinearRefusal(error)) throw error;
     // Linear does not document what it answers to a key without a permission,
     // so the key is asked for the one thing every key may read.
-    if (await isKeyAccepted(client)) throw new LinearPermissionError();
+    if (await isAcceptedByLinear(client)) throw new LinearPermissionError();
 
     await db.linearInstallation.updateMany({
       // A key pasted since this request started is another one, and stays.
@@ -59,16 +59,5 @@ export async function runWithLinearClient<T>(
       data: { healthState: "reconnect_required" },
     });
     throw new LinearKeyRefusedError();
-  }
-}
-
-// An outage is thrown on: it says nothing about the key.
-async function isKeyAccepted(client: LinearClient): Promise<boolean> {
-  try {
-    await client.viewer;
-    return true;
-  } catch (error) {
-    if (isLinearRefusal(error)) return false;
-    throw error;
   }
 }
