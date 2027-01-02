@@ -56,8 +56,11 @@ services:
       args:
         BASE_URL: ${BASE_URL:?Set BASE_URL in .env}
         NEXT_PUBLIC_SPECIFY_API_ORIGIN: ${NEXT_PUBLIC_SPECIFY_API_ORIGIN:-${BASE_URL}}
+        NEXT_PUBLIC_SPECIFY_API_KEY: ${NEXT_PUBLIC_SPECIFY_API_KEY:-}
         NEXT_PUBLIC_STORAGE_BASE_URL: ${NEXT_PUBLIC_STORAGE_BASE_URL:-}
+        STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
         STORAGE_BUCKET_NAME: ${STORAGE_BUCKET_NAME:-}
+        AWS_BUCKET_NAME: ${AWS_BUCKET_NAME:-}
     restart: unless-stopped
     logging: *logging
     init: true

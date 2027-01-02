@@ -11,7 +11,9 @@ const nextConfig = {
       process.env.NEXT_PUBLIC_STORAGE_BASE_URL ||
       `/api/storage/${
         process.env.STORAGE_BUCKET_NAME ||
-        process.env.AWS_BUCKET_NAME ||
+        // Local storage ignores it, see getStorageBucket().
+        (process.env.STORAGE_PROVIDER !== "local" &&
+          process.env.AWS_BUCKET_NAME) ||
         "uploads"
       }`,
   },
