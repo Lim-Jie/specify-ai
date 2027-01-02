@@ -17,6 +17,7 @@ const db = {
 
 const narrated = {
   id: "fb_1",
+  updatedAt: new Date("2026-11-12T09:00:00Z"),
   videoId: null,
   selector: null,
   metadata: null,

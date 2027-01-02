@@ -62,6 +62,7 @@ function feedback(
 ): FeedbackWithRecording {
   return {
     id: "feedback_1",
+    updatedAt: new Date("2026-11-12T09:00:00Z"),
     selector: "#save",
     metadata: { elementDescription: 'button "Save"' },
     recording: { key: "recordings/feedback.json.gz" },
@@ -104,6 +105,20 @@ describe("refreshFeedbackRecordingSteps", () => {
         data: expect.objectContaining({
           recordingStepsVersion: RECORDING_STEPS_VERSION,
         }) as unknown,
+      }),
+    );
+  });
+
+  it("leaves the date of the Feedback's last change as it is", async () => {
+    const { db, update } = fakeDb();
+    const updatedAt = new Date("2026-11-13T10:00:00Z");
+
+    await refreshFeedbackRecordingSteps(feedback({ updatedAt }), db);
+
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "feedback_1", updatedAt },
+        data: expect.objectContaining({ updatedAt }) as unknown,
       }),
     );
   });

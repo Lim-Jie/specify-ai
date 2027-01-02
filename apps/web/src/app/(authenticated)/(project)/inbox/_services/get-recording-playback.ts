@@ -39,6 +39,7 @@ export async function getRecordingPlayback(
     where: { id: feedbackId },
     select: {
       id: true,
+      updatedAt: true,
       selector: true,
       metadata: true,
       diagnosticTrail: true,
