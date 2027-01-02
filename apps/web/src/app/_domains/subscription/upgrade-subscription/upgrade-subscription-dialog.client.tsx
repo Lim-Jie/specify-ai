@@ -27,11 +27,11 @@ export function UpgradeSubscriptionDialog({
       <DialogTrigger asChild>
         {trigger ?? <Button variant="outline">Change plan</Button>}
       </DialogTrigger>
-      <DialogContent className="h-full w-full max-w-full overflow-y-auto sm:max-h-[95svh] sm:max-w-[90svw] md:h-fit xl:max-w-[60svw]">
-        <DialogHeader className="h-fit">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader>
           <DialogTitle>Choose your plan</DialogTitle>
           <DialogDescription>
-            Select the plan that best fits your needs
+            Select the plan that best fits your needs.
           </DialogDescription>
         </DialogHeader>
 

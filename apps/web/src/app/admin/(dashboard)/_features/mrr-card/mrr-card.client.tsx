@@ -53,7 +53,7 @@ export function MrrCard() {
           hint={`${formatUsd(data.arr)} ARR`}
         >
           {data.unpricedItemCount > 0 && (
-            <p className="text-xs text-destructive">
+            <p className="text-sm text-destructive">
               {data.unpricedItemCount} subscription{" "}
               {data.unpricedItemCount === 1 ? "item" : "items"} without a flat
               USD price, not counted

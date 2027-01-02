@@ -31,63 +31,42 @@ export function EmailInformation({ userId }: EmailInformationProps) {
   );
 
   return matchQueryStatus(emailQuery, {
-    Loading: (
-      <div className="flex items-center gap-1.5">
-        <Skeleton className="size-4 rounded-full" />
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="size-8" />
-      </div>
-    ),
-    Errored: (
-      <div className="text-sm text-destructive">Failed to retrieve email</div>
-    ),
+    Loading: <Skeleton className="h-5 w-56" />,
+    Errored: <span className="text-destructive">Failed to retrieve email</span>,
     Empty: <div />,
     Success: (query) => {
       const emailData = query.data;
       return (
-        <div className="flex items-center gap-2">
-          <div>
-            <div className="flex items-center gap-1.5 font-medium">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  {emailData.emailVerified ? (
-                    <BadgeCheck className="size-4 text-blue-400" />
-                  ) : (
-                    <BadgeAlert className="size-4 text-destructive" />
-                  )}
-                </TooltipTrigger>
-                <TooltipContent>
-                  {emailData.emailVerified
-                    ? "Email verified"
-                    : "Email not verified"}
-                </TooltipContent>
-              </Tooltip>
-              <span>{emailData.email}</span>
-            </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                {emailData.emailVerified ? (
+                  <BadgeCheck className="size-4 text-success" />
+                ) : (
+                  <BadgeAlert className="size-4 text-destructive" />
+                )}
+              </TooltipTrigger>
+              <TooltipContent>
+                {emailData.emailVerified
+                  ? "Email verified"
+                  : "Email not verified"}
+              </TooltipContent>
+            </Tooltip>
+            <span className="min-w-0 break-all">{emailData.email}</span>
           </div>
 
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <MoreVertical className="" />
+              <Button variant="ghost" size="icon-sm" aria-label="Email options">
+                <MoreVertical />
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-fit" align="end">
-              <div className="space-y-4">
-                <EmailVerifiedToggle
-                  userId={userId}
-                  isVerified={emailData.emailVerified}
-                />
-
-                {/* We can send verification email only for currently logged in user, find a workaround */}
-                {/* <SendVerificationEmailButton
-                  email={emailData.email}
-                  variant="default"
-                  size="sm"
-                >
-                  Resend verification email
-                </SendVerificationEmailButton> */}
-              </div>
+              <EmailVerifiedToggle
+                userId={userId}
+                isVerified={emailData.emailVerified}
+              />
             </PopoverContent>
           </Popover>
         </div>

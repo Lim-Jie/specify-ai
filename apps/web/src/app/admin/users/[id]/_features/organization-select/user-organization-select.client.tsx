@@ -41,12 +41,12 @@ export function UserOrganizationSelect({
     ),
     Empty: (
       <div className="text-sm text-muted-foreground">
-        No organization found for this user
+        No organization found for this user.
       </div>
     ),
     Success: () => (
       <Select onValueChange={onValueChange} value={value}>
-        <SelectTrigger>
+        <SelectTrigger className="w-full">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>

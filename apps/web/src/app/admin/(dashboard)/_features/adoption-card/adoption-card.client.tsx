@@ -41,7 +41,7 @@ export function AdoptionCard() {
             {ROW_KEYS.map((key) => (
               <ShareBarSkeleton key={key} label={ROW_LABELS[key]} />
             ))}
-            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-10 w-full" />
           </>
         ),
         Errored: (error) => (
@@ -60,7 +60,7 @@ export function AdoptionCard() {
                 base={data.adoption[key].base}
               />
             ))}
-            <p className="flex items-center justify-between gap-3 border-t pt-3 text-sm">
+            <p className="flex items-center justify-between gap-3 border-t pt-4 text-base">
               <span className="text-muted-foreground">Videos uploaded</span>
               <span className="font-semibold tabular-nums">
                 {data.videosUploaded}

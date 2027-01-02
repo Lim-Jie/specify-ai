@@ -3,7 +3,7 @@
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { isComposing } from "@workspace/widget-core";
-import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 type WebsiteUrlStepProps = {
   siteUrl: string;
@@ -25,17 +25,17 @@ export function WebsiteUrlStep({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">
+        <h1 className="text-2xl font-semibold">
           What&apos;s the website&apos;s address?
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-base text-muted-foreground">
           The site where you&apos;ll install the feedback widget. It also works
           on the site&apos;s subdomains.
         </p>
       </div>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="project-site-url" className="text-sm font-medium">
+        <label htmlFor="project-site-url" className="text-base font-medium">
           Site address
         </label>
         <Input
@@ -59,21 +59,17 @@ export function WebsiteUrlStep({
       </div>
 
       <div className="flex items-center justify-between">
-        <Button variant="ghost" onClick={onBack} disabled={isPending}>
-          <ArrowLeft className="size-4" />
+        <Button variant="outline" onClick={onBack} disabled={isPending}>
           Back
         </Button>
         <Button onClick={onNext} disabled={!siteUrl.trim() || isPending}>
           {isPending ? (
             <>
-              <Loader2 className="size-4 animate-spin" />
-              Creating project...
+              <Loader2 className="animate-spin" />
+              Creating project
             </>
           ) : (
-            <>
-              Continue
-              <ArrowRight className="size-4" />
-            </>
+            "Continue"
           )}
         </Button>
       </div>

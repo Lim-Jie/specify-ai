@@ -18,10 +18,8 @@ import type { UseFormReturn } from "react-hook-form";
 import { TestimonialCreditFields } from "./testimonial-credit-fields.client";
 import type { TestimonialPrefill } from "./use-submit-testimonial";
 
-// The form is alone on the page and often opened on a phone from an email,
-// so everything is sized up for reading and tapping.
 const STEP_QUESTION_CLASS_NAME = "text-2xl leading-snug font-semibold";
-const NAVIGATION_BUTTON_CLASS_NAME = "h-12 min-w-36 px-8 text-base";
+const NAVIGATION_BUTTON_CLASS_NAME = "min-w-36";
 
 type TestimonialFormProps = {
   token: string;
@@ -61,7 +59,7 @@ export function TestimonialForm({
         className="flex flex-col gap-10"
         noValidate
       >
-        <div className="space-y-2">
+        <div className="flex flex-col gap-3">
           <Progress value={((step + 1) / stepCount) * 100} />
           <p className="text-center text-sm text-muted-foreground">
             Step {step + 1} of {stepCount}
@@ -109,7 +107,7 @@ export function TestimonialForm({
                   <Textarea
                     rows={6}
                     placeholder="For example: the problem it solved for your team, how your clients report issues now, or the time it saves on each round of feedback."
-                    className="min-h-48 p-4 text-lg md:text-lg"
+                    className="min-h-48 p-4 text-base md:text-base"
                     {...field}
                   />
                 </FormControl>
@@ -119,7 +117,10 @@ export function TestimonialForm({
           />
         </div>
 
-        <div hidden={step !== 2} className="space-y-8">
+        <div
+          hidden={step !== 2}
+          className="flex flex-col gap-8 [&[hidden]]:hidden"
+        >
           <h2 className={`${STEP_QUESTION_CLASS_NAME} text-center`}>
             How should we credit you?
           </h2>
@@ -135,6 +136,7 @@ export function TestimonialForm({
             <Button
               type="button"
               variant="outline"
+              size="lg"
               className={NAVIGATION_BUTTON_CLASS_NAME}
               onClick={goToPreviousStep}
               disabled={isPending}
@@ -145,6 +147,7 @@ export function TestimonialForm({
           {isLastStep ? (
             <ActionButton
               pending={isPending}
+              size="lg"
               className={NAVIGATION_BUTTON_CLASS_NAME}
             >
               {isPending ? "Submitting..." : "Submit testimonial"}
@@ -152,6 +155,7 @@ export function TestimonialForm({
           ) : (
             <Button
               type="button"
+              size="lg"
               className={NAVIGATION_BUTTON_CLASS_NAME}
               onClick={() => void goToNextStep()}
             >

@@ -61,7 +61,7 @@ export function PlanSelection() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center gap-2">
+      <div className="mb-5 flex items-center gap-2.5">
         <Switch
           id="annual-billing"
           checked={isAnnual}
@@ -74,9 +74,9 @@ export function PlanSelection() {
 
       {matchQueryStatus(stripePricesQuery, {
         Loading: (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {PAID_PLAN_NAMES.map((planName) => (
-              <Skeleton key={planName} className="h-96" />
+              <Skeleton key={planName} className="h-150 rounded-xl" />
             ))}
           </div>
         ),
@@ -102,7 +102,7 @@ export function PlanSelection() {
         ),
         Success: ({ data: stripePrices }) => {
           return (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               {PAID_PLAN_NAMES.map((planName) => {
                 const priceData = stripePrices[planName];
                 const selectedPrice = isAnnual
@@ -129,19 +129,16 @@ export function PlanSelection() {
                       onClick={() => handleUpgrade(planName)}
                       disabled={upgradePlanMutation.isPending}
                       className="w-full"
-                      variant={isHighlighted ? "default" : "secondary"}
+                      variant={isHighlighted ? "default" : "outline"}
                     >
                       {upgradePlanMutation.isPending ? (
                         <>
-                          <Loader2 className="mr-2 size-4 animate-spin" />
-                          Loading...
+                          <Loader2 className="animate-spin" />
+                          Opening checkout
                         </>
                       ) : (
                         <span>
-                          Choose{" "}
-                          <span className="font-semibold capitalize">
-                            {planName}
-                          </span>
+                          Choose <span className="capitalize">{planName}</span>
                         </span>
                       )}
                     </Button>

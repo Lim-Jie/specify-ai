@@ -56,12 +56,11 @@ function ConnectionRowsSkeleton({ rows }: ConnectionRowsSkeletonProps) {
   return (
     <div className="flex flex-col gap-6">
       {Array.from({ length: rows }, (_, row) => (
-        <div key={row} className="flex items-start gap-4">
-          <Skeleton className="size-8 rounded-sm" />
-          <div className="flex flex-col gap-2">
-            <Skeleton className="h-4 w-40" />
-            <Skeleton className="h-3 w-56" />
-            <Skeleton className="h-8 w-48" />
+        <div key={row} className="flex items-start gap-3">
+          <Skeleton className="size-5" />
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-5 w-56 max-w-full" />
           </div>
         </div>
       ))}

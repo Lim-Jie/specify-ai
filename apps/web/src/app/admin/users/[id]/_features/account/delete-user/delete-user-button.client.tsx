@@ -52,7 +52,11 @@ export function DeleteUserButton({ userId }: DeleteUserButtonProps) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" disabled={deleteUserMutation.isPending}>
+        <Button
+          variant="outline"
+          className="text-destructive hover:text-destructive"
+          disabled={deleteUserMutation.isPending}
+        >
           Delete account
         </Button>
       </AlertDialogTrigger>
@@ -62,8 +66,9 @@ export function DeleteUserButton({ userId }: DeleteUserButtonProps) {
             Are you sure you want to delete this user?
           </AlertDialogTitle>
           <AlertDialogDescription>
-            This action is irreversible. It will delete the user account and all
-            associated data from our servers.
+            This cannot be undone. The account is deleted, along with every
+            organization this person owns alone and all of its projects and
+            comments.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

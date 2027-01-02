@@ -53,7 +53,7 @@ export function OnboardingWizard() {
     <div className="flex flex-col gap-8">
       {currentStep < 3 && <Stepper currentStep={currentStep} />}
 
-      <div className="rounded-xl border bg-card p-6">
+      <div className="rounded-xl border bg-card p-6 sm:p-8">
         {currentStep === 0 && (
           <ProjectNameStep
             name={name}

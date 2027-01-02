@@ -8,10 +8,8 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@workspace/ui/components/empty";
-import { ChartColumn } from "lucide-react";
 import type { ReactNode } from "react";
 import type { GetUsageLimitsOutput } from "../_services/get-usage-limits";
 import { DailyCostChart } from "./daily-cost-chart.client";
@@ -58,7 +56,7 @@ export function UsageOverview({
         {data.usage.turns > 0 ? (
           <>
             <UsageSection title="Cost per day">
-              <div className="h-56">
+              <div className="h-68 rounded-xl border bg-card p-6">
                 <DailyCostChart days={data.days} />
               </div>
             </UsageSection>
@@ -70,11 +68,8 @@ export function UsageOverview({
             </UsageSection>
           </>
         ) : (
-          <Empty>
+          <Empty className="rounded-xl border">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <ChartColumn />
-              </EmptyMedia>
               <EmptyTitle>No usage in this billing month</EmptyTitle>
               {isCurrentMonth && (
                 <EmptyDescription>
@@ -96,8 +91,8 @@ type UsageSectionProps = {
 
 function UsageSection({ title, children }: UsageSectionProps) {
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="text-sm font-medium">{title}</h3>
+    <section className="flex flex-col gap-4">
+      <h3 className="text-lg font-semibold">{title}</h3>
       {children}
     </section>
   );

@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  SettingsCard,
+  SettingsField,
+  SettingsFooter,
+  SettingsSkeleton,
+} from "@/app/(authenticated)/_components/settings-section";
 import { EFFORT_LABELS, EFFORT_LEVELS } from "@/app/_domains/voice";
 import { getModelLabel } from "@/app/_domains/voice/_helpers/claude-models";
 import { useTRPC } from "@/lib/trpc/trpc-client";
@@ -13,15 +19,7 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@workspace/ui/components/alert";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@workspace/ui/components/form";
+import { Form, FormControl, FormField } from "@workspace/ui/components/form";
 import { Input } from "@workspace/ui/components/input";
 import {
   Select,
@@ -30,7 +28,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
-import { Skeleton } from "@workspace/ui/components/skeleton";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { GetVoiceSettingsOutput } from "../../_services/get-voice-settings";
@@ -44,13 +41,7 @@ export function VoiceSettingsForm() {
   const settingsQuery = useQuery(trpc.admin.voice.getSettings.queryOptions());
 
   return matchQueryStatus(settingsQuery, {
-    Loading: (
-      <div className="flex flex-col gap-6">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-      </div>
-    ),
+    Loading: <SettingsSkeleton rows={3} hasFooter />,
     Errored: (error) => (
       <Alert variant="destructive">
         <AlertTitle>Failed to load the settings</AlertTitle>
@@ -58,7 +49,7 @@ export function VoiceSettingsForm() {
       </Alert>
     ),
     Empty: (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-base text-muted-foreground">
         These settings are unavailable.
       </p>
     ),
@@ -70,22 +61,11 @@ export function VoiceSettingsForm() {
 
 /** Why there is no other model to pick. */
 const MODELS_NOTE = {
-  ready: (
-    <FormDescription>
-      For organizations that run on Claude. The model of every other provider is
-      picked on the Integrations page.
-    </FormDescription>
-  ),
-  unavailable: (
-    <FormDescription>
-      Claude did not list its models. Try again in a minute.
-    </FormDescription>
-  ),
-  not_connected: (
-    <FormDescription>
-      Connect Claude on the Integrations page to pick another model.
-    </FormDescription>
-  ),
+  ready:
+    "For organizations that run on Claude. The model of every other provider is picked on the Integrations page.",
+  unavailable: "Claude did not list its models. Try again in a minute.",
+  not_connected:
+    "Connect Claude on the Integrations page to pick another model.",
 };
 
 type VoiceSettingsFieldsProps = {
@@ -130,113 +110,112 @@ function VoiceSettingsFields({ settings }: VoiceSettingsFieldsProps) {
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit((data) => updateSettings.mutate(data))}
-        className="flex flex-col gap-6"
-      >
-        <FormField
-          control={form.control}
-          name="model"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Claude model</FormLabel>
-              <Select
-                value={field.value}
-                onValueChange={field.onChange}
-                disabled={updateSettings.isPending}
+      <form onSubmit={form.handleSubmit((data) => updateSettings.mutate(data))}>
+        <SettingsCard>
+          <FormField
+            control={form.control}
+            name="model"
+            render={({ field }) => (
+              <SettingsField
+                label="Claude model"
+                description={matchQueryStatus(modelsQuery, {
+                  Loading: <></>,
+                  Errored: <>{MODELS_NOTE.unavailable}</>,
+                  Empty: <>{MODELS_NOTE.not_connected}</>,
+                  Success: ({ data }) => <>{MODELS_NOTE[data.status]}</>,
+                })}
               >
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {models.map((model) => (
-                    <SelectItem key={model} value={model}>
-                      {getModelLabel(model)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {matchQueryStatus(modelsQuery, {
-                Loading: <></>,
-                Errored: MODELS_NOTE.unavailable,
-                Empty: MODELS_NOTE.not_connected,
-                Success: ({ data }) => MODELS_NOTE[data.status],
-              })}
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="effort"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Effort</FormLabel>
-              <Select
-                value={field.value}
-                onValueChange={field.onChange}
-                disabled={updateSettings.isPending}
-              >
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {EFFORT_LEVELS.map((effort) => (
-                    <SelectItem key={effort} value={effort}>
-                      {EFFORT_LABELS[effort]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormDescription>
-                Lower answers sooner and uses less of the plan.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="dailyTurnLimit"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Daily turn limit</FormLabel>
-              <FormControl>
-                <Input
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  placeholder="No limit"
+                <Select
+                  value={field.value}
+                  onValueChange={field.onChange}
                   disabled={updateSettings.isPending}
-                  {...field}
-                  value={field.value ?? ""}
-                  onChange={(event) =>
-                    field.onChange(
-                      event.target.value === ""
-                        ? null
-                        : event.target.valueAsNumber,
-                    )
-                  }
-                />
-              </FormControl>
-              <FormDescription>
-                Turns all projects can use together in one day, in UTC. Leave it
-                empty for no limit.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+                >
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {models.map((model) => (
+                      <SelectItem key={model} value={model}>
+                        {getModelLabel(model)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </SettingsField>
+            )}
+          />
 
-        <ActionButton pending={updateSettings.isPending} className="self-end">
-          Save
-        </ActionButton>
+          <FormField
+            control={form.control}
+            name="effort"
+            render={({ field }) => (
+              <SettingsField
+                label="Effort"
+                description="Lower answers sooner and uses less of the plan."
+              >
+                <Select
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  disabled={updateSettings.isPending}
+                >
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {EFFORT_LEVELS.map((effort) => (
+                      <SelectItem key={effort} value={effort}>
+                        {EFFORT_LABELS[effort]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </SettingsField>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="dailyTurnLimit"
+            render={({ field }) => (
+              <SettingsField
+                label="Daily turn limit"
+                description="Turns all projects can use together in one day, in UTC. Leave it empty for no limit."
+              >
+                <FormControl>
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    placeholder="No limit"
+                    disabled={updateSettings.isPending}
+                    {...field}
+                    value={field.value ?? ""}
+                    onChange={(event) =>
+                      field.onChange(
+                        event.target.value === ""
+                          ? null
+                          : event.target.valueAsNumber,
+                      )
+                    }
+                  />
+                </FormControl>
+              </SettingsField>
+            )}
+          />
+
+          <SettingsFooter>
+            <ActionButton
+              variant={form.formState.isDirty ? "default" : "outline"}
+              pending={updateSettings.isPending}
+            >
+              Save
+            </ActionButton>
+          </SettingsFooter>
+        </SettingsCard>
       </form>
     </Form>
   );

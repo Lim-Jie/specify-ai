@@ -1,22 +1,12 @@
-import { Card, CardContent } from "@workspace/ui/components/card";
-import { cn } from "@workspace/ui/lib/utils";
-
 type HeadlineStripProps = {
-  columns?: 4 | 5;
   children: React.ReactNode;
 };
 
-export function HeadlineStrip({ columns = 4, children }: HeadlineStripProps) {
+/** Figures in one frame. A last row that is not full stretches to the sides. */
+export function HeadlineStrip({ children }: HeadlineStripProps) {
   return (
-    <Card className="py-0">
-      <CardContent
-        className={cn(
-          "grid divide-y px-0 sm:grid-cols-2 sm:divide-y-0 lg:divide-x",
-          columns === 4 ? "lg:grid-cols-4" : "lg:grid-cols-5",
-        )}
-      >
-        {children}
-      </CardContent>
-    </Card>
+    <div className="flex flex-wrap gap-px overflow-hidden rounded-xl border bg-border">
+      {children}
+    </div>
   );
 }

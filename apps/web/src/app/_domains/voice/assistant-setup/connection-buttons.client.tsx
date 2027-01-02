@@ -99,8 +99,9 @@ export function RemoveConnectionButton({
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
+          className="text-destructive hover:text-destructive"
           disabled={disconnect.isPending}
           aria-label={`Remove ${name}`}
         >

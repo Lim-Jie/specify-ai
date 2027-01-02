@@ -16,7 +16,7 @@ export function TokenActionForm({
   return (
     <form method="post" action={action} className="flex justify-center">
       <input type="hidden" name="token" value={token} />
-      <Button type="submit" className="h-12 min-w-36 px-8 text-base">
+      <Button type="submit" size="lg" className="min-w-36">
         {label}
       </Button>
     </form>

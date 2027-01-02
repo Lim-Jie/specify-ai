@@ -11,7 +11,7 @@ export default function AdminTestimonialsPage() {
         { label: "Testimonials", link: "/admin/testimonials" },
       ]}
     >
-      <div className="space-y-4">
+      <div className="flex flex-col gap-8">
         <TestimonialFunnel />
         <TestimonialsList />
       </div>

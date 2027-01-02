@@ -41,14 +41,14 @@ export function TestimonialFunnel() {
 
   return matchQueryStatus(funnelQuery, {
     Loading: (
-      <HeadlineStrip columns={5}>
+      <HeadlineStrip>
         {COUNTERS.map(({ key, label }) => (
           <HeadlineFigureSkeleton key={key} label={label} />
         ))}
       </HeadlineStrip>
     ),
     Errored: (error) => (
-      <Empty>
+      <Empty className="rounded-xl border">
         <EmptyHeader>
           <EmptyTitle>Failed to load the request funnel</EmptyTitle>
           <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
@@ -56,7 +56,7 @@ export function TestimonialFunnel() {
       </Empty>
     ),
     Empty: (
-      <Empty>
+      <Empty className="rounded-xl border">
         <EmptyHeader>
           <EmptyTitle>No funnel figures</EmptyTitle>
           <EmptyDescription>No request counts were returned.</EmptyDescription>
@@ -64,7 +64,7 @@ export function TestimonialFunnel() {
       </Empty>
     ),
     Success: ({ data }) => (
-      <HeadlineStrip columns={5}>
+      <HeadlineStrip>
         {COUNTERS.map(({ key, label, hint }) => (
           <HeadlineFigure
             key={key}

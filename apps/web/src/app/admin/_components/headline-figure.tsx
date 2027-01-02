@@ -20,18 +20,18 @@ export function HeadlineFigure({
 }: HeadlineFigureProps) {
   return (
     <HeadlineFigureFrame label={label}>
-      <div className="flex items-baseline gap-2">
-        <span className="text-3xl font-semibold tracking-tight">{value}</span>
+      <div className="flex items-baseline gap-2.5">
+        <span className="text-3xl font-semibold tabular-nums">{value}</span>
         {delta && (
           <span
-            className={cn("text-xs font-medium", getDeltaTone(delta.value))}
+            className={cn("text-sm font-medium", getDeltaTone(delta.value))}
             title={delta.comparison}
           >
             {delta.label}
           </span>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">{hint}</p>
+      <p className="text-sm text-muted-foreground">{hint}</p>
       {children}
     </HeadlineFigureFrame>
   );
@@ -45,7 +45,7 @@ export function HeadlineFigureSkeleton({ label }: HeadlineFigureSkeletonProps) {
   return (
     <HeadlineFigureFrame label={label}>
       <Skeleton className="h-9 w-28" />
-      <Skeleton className="h-4 w-36" />
+      <Skeleton className="h-5 w-36" />
     </HeadlineFigureFrame>
   );
 }
@@ -60,8 +60,8 @@ export function HeadlineFigureFrame({
   children,
 }: HeadlineFigureFrameProps) {
   return (
-    <div className="space-y-1 p-5">
-      <p className="text-xs text-muted-foreground">{label}</p>
+    <div className="flex flex-1 basis-44 flex-col gap-1 bg-card p-6">
+      <p className="text-sm text-muted-foreground">{label}</p>
       {children}
     </div>
   );

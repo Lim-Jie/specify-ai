@@ -1,7 +1,6 @@
 import { loginUrl } from "@/app/_constants/routes";
 import { auth } from "@/server/auth";
 import type { LayoutParams } from "@/types/next";
-import { Separator } from "@workspace/ui/components/separator";
 import {
   SidebarInset,
   SidebarProvider,
@@ -37,24 +36,18 @@ export default async function AdminLayout({ children }: LayoutParams) {
         <AdminSidebar />
 
         <SidebarInset className="min-w-0">
-          <header className="flex h-16 shrink-0 items-center justify-between gap-2">
-            <div className="flex w-full min-w-0 items-center justify-between gap-2 px-4">
+          <header className="flex h-14 shrink-0 items-center justify-between gap-2">
+            <div className="flex w-full min-w-0 items-center justify-between gap-3 px-5 md:px-8">
               <div className="flex min-w-0 items-center gap-2">
-                <SidebarTrigger className="-ml-1" />
-                <Separator
-                  orientation="vertical"
-                  className="mr-2 data-[orientation=vertical]:h-4"
-                />
+                <SidebarTrigger className="-ml-2 shrink-0" />
                 <Breadcrumbs />
               </div>
 
-              <div className="space-x-2">
-                <ThemeToggle variant="ghost" size="icon" />
-              </div>
+              <ThemeToggle variant="ghost" size="icon-sm" />
             </div>
           </header>
 
-          <main className="px-4">{children}</main>
+          <main className="px-5 pt-5 pb-16 md:px-8 md:pt-6">{children}</main>
         </SidebarInset>
       </BreadcrumbProvider>
     </SidebarProvider>

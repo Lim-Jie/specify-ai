@@ -75,7 +75,7 @@ export function TestimonialStatusAction({
       <AlertDialogTrigger asChild>
         <Button
           size="sm"
-          variant={status === "published" ? "default" : "outline"}
+          variant="outline"
           disabled={updateStatusMutation.isPending}
         >
           {action.label}

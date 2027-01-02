@@ -1,6 +1,6 @@
 import { Badge } from "@workspace/ui/components/badge";
-import { Card, CardContent } from "@workspace/ui/components/card";
-import { Check, Gift } from "lucide-react";
+import { cn } from "@workspace/ui/lib/utils";
+import { Check } from "lucide-react";
 import * as React from "react";
 import type { PlanFeature } from "../_helpers/subscription-plans";
 
@@ -30,69 +30,53 @@ export function PlanCard({
   const isHighlighted = variant === "highlighted";
 
   return (
-    <Card
-      className={`w-full ${
-        isHighlighted
-          ? "border-2 border-primary shadow-xl"
-          : "border-2 border-muted"
-      }`}
+    <div
+      className={cn(
+        "flex flex-col gap-6 rounded-xl border bg-card p-6",
+        isHighlighted && "border-primary/40",
+      )}
     >
-      <CardContent className="flex h-full flex-col">
-        {/* Title and Badge */}
-        <div className="mb-6">
-          <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-3xl font-bold capitalize">{title}</h3>
-            {badge && (
-              <Badge variant="default" className="text-xs">
-                {badge}
-              </Badge>
-            )}
-          </div>
-          <p className="text-start text-sm text-foreground">{description}</p>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-xl font-semibold capitalize">{title}</h3>
+          {badge && <Badge>{badge}</Badge>}
         </div>
+        <p className="text-base text-muted-foreground">{description}</p>
+      </div>
 
-        {/* Price */}
-        <div className="mb-2 flex items-baseline gap-4">
-          <div className="flex items-end gap-2">
-            <span className="text-5xl font-bold text-foreground">{price}</span>
-            <div className="text-lg text-foreground">
-              <span className="font-bold">$</span>
-              <br />
-              <span className="text-sm">/{isAnnual ? "year" : "month"}</span>
-            </div>
-          </div>
-        </div>
-
+      <div className="flex flex-col gap-1.5">
+        <p className="flex items-baseline gap-1.5">
+          <span className="text-3xl font-semibold tabular-nums">${price}</span>
+          <span className="text-base text-muted-foreground">
+            /{isAnnual ? "year" : "month"}
+          </span>
+        </p>
         {freeTrialDays && (
-          <div className="mb-6 flex items-center gap-2 text-muted-foreground">
-            <Gift className="size-4" /> {freeTrialDays}-day free trial, no
-            commitment
-          </div>
+          <p className="text-sm text-muted-foreground">
+            {freeTrialDays}-day free trial, no commitment
+          </p>
         )}
+      </div>
 
-        {/* Button */}
-        <div className="mb-6 w-full">{children}</div>
+      {children}
 
-        {/* Features */}
-        <div className="flex h-full flex-col justify-between gap-4">
-          <div className="space-y-3 text-left">
-            {features.map((feature) => (
-              <div key={feature.id} className="flex items-start gap-3">
-                <Check className="mt-0.5 size-4 shrink-0 text-success" />
-                <span
-                  className={`text-sm ${
-                    feature.highlighted
-                      ? "font-semibold text-foreground"
-                      : "text-muted-foreground"
-                  }`}
-                >
-                  {feature.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+      <ul className="flex flex-col gap-2.5 border-t pt-6">
+        {features.map((feature) => (
+          <li
+            key={feature.id}
+            className={cn(
+              "flex items-start gap-2.5 text-base",
+              feature.highlighted ? "font-medium" : "text-muted-foreground",
+            )}
+          >
+            <Check
+              aria-hidden
+              className="mt-1 size-4 shrink-0 text-foreground"
+            />
+            {feature.label}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

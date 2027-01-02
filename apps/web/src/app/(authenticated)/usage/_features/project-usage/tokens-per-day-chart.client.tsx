@@ -23,7 +23,7 @@ export function TokensPerDayChart({ days }: TokensPerDayChartProps) {
   return (
     <ChartContainer
       config={USAGE_CHART_CONFIG}
-      className="aspect-auto h-36 w-full"
+      className="aspect-auto h-44 w-full"
     >
       <BarChart data={days} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} />
@@ -77,7 +77,7 @@ type DayTooltipProps = {
 
 function DayTooltip({ day }: DayTooltipProps) {
   return (
-    <div className="flex min-w-36 flex-col gap-1 rounded-lg border bg-background px-3 py-2 text-xs shadow-xl">
+    <div className="flex min-w-44 flex-col gap-1 rounded-lg border bg-popover px-3.5 py-2.5 text-sm shadow-md">
       <p className="text-muted-foreground">
         {format(parseISO(day.day), "EEEE, MMM d")}
       </p>

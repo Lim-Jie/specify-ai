@@ -1,3 +1,3 @@
-/** Project cards sit in it, and the voice assistant's card, which is as wide as one. */
+/** As many Project cards as fit without cutting the name of a figure. */
 export const CONSOLE_GRID =
-  "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3";
+  "grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-5";

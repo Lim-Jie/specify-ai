@@ -11,12 +11,12 @@ export function ShareBar({ label, count, base }: ShareBarProps) {
   const share = base > 0 ? Math.round((count / base) * 100) : null;
 
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between gap-3 text-sm">
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3 text-base">
         <span className="text-muted-foreground">{label}</span>
         <span>
           <span className="font-semibold tabular-nums">{count}</span>{" "}
-          <span className="text-xs text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             {share == null ? "N/A" : `${share}%`}
           </span>
         </span>
@@ -32,8 +32,8 @@ type ShareBarSkeletonProps = {
 
 export function ShareBarSkeleton({ label }: ShareBarSkeletonProps) {
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between gap-3 text-sm">
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3 text-base">
         <span className="text-muted-foreground">{label}</span>
         <Skeleton className="h-5 w-12" />
       </div>

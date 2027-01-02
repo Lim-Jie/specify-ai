@@ -54,21 +54,20 @@ export function TestimonialPhotoField({
   }[value.source];
 
   return (
-    <div className="space-y-2">
-      <Label className="text-base">Photo (optional)</Label>
+    <div className="flex flex-col gap-3">
+      <Label>Photo (optional)</Label>
       <div className="flex flex-wrap items-center gap-3">
-        <Avatar className="size-16">
-          {previewUrl ? (
+        {previewUrl ? (
+          <Avatar className="size-16">
             <AvatarImage src={previewUrl} alt="" className="object-cover" />
-          ) : null}
-          <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
-        </Avatar>
+            <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
+          </Avatar>
+        ) : null}
         <p className="text-base text-muted-foreground">{description}</p>
       </div>
       <div className="flex flex-wrap items-start gap-2">
         <UploadButton
           route="testimonial-photo"
-          className="[&_button]:h-10 [&_button]:px-4 [&_button]:text-base [&_p]:text-sm"
           accept="image/png,image/jpeg,image/webp"
           label={previewUrl ? "Replace photo" : "Upload photo"}
           description="PNG, JPEG or WebP. 2 MB max."
@@ -86,7 +85,6 @@ export function TestimonialPhotoField({
           <Button
             type="button"
             variant="ghost"
-            className="h-10 text-base"
             disabled={disabled}
             onClick={() => onChange({ source: "none" })}
           >
@@ -97,7 +95,6 @@ export function TestimonialPhotoField({
           <Button
             type="button"
             variant="ghost"
-            className="h-10 text-base"
             disabled={disabled}
             onClick={() => onChange({ source: "avatar" })}
           >

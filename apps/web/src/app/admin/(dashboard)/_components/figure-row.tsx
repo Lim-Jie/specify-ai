@@ -15,10 +15,14 @@ export function FigureRow({
   tone = "default",
 }: FigureRowProps) {
   return (
-    <div className="flex items-center justify-between gap-3 text-sm">
+    <div className="flex items-center justify-between gap-3 text-base">
       <span className="text-muted-foreground">{label}</span>
-      <span className="flex items-center gap-2">
-        {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+      <span className="flex items-center gap-2.5">
+        {hint && (
+          <span className="text-right text-sm text-muted-foreground">
+            {hint}
+          </span>
+        )}
         <span
           className={cn(
             "font-semibold tabular-nums",
@@ -38,7 +42,7 @@ type FigureRowSkeletonProps = {
 
 export function FigureRowSkeleton({ label }: FigureRowSkeletonProps) {
   return (
-    <div className="flex items-center justify-between gap-3 text-sm">
+    <div className="flex items-center justify-between gap-3 text-base">
       <span className="text-muted-foreground">{label}</span>
       <Skeleton className="h-5 w-12" />
     </div>

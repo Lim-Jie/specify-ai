@@ -1,16 +1,5 @@
-import {
-  Body,
-  Container,
-  Head,
-  Hr,
-  Html,
-  Link,
-  Section,
-  Tailwind,
-  Text,
-} from "@react-email/components";
-
-import { emailTailwindConfig } from "./tailwind.config";
+import { Link, Text } from "@react-email/components";
+import { EmailBox, EmailLayout, EmailLink, EmailText } from "./email-layout";
 
 export type FeedbackStatusUpdateItem = {
   /** The short ID the team uses for it too, such as `ACM-12`. */
@@ -28,6 +17,9 @@ export type FeedbackStatusUpdateEmailProps = {
   unsubscribeLink: string;
 };
 
+const MUTED =
+  "mt-0 text-[14px] leading-[22px] text-muted-foreground email-muted";
+
 // Every text here but the copy is written by someone else: the Project's name
 // by the team, each title by the client. React escapes it; it is capped before.
 export function FeedbackStatusUpdateEmail({
@@ -36,66 +28,46 @@ export function FeedbackStatusUpdateEmail({
   unsubscribeLink,
 }: FeedbackStatusUpdateEmailProps) {
   return (
-    <Html lang="en" dir="ltr">
-      <Tailwind config={emailTailwindConfig}>
-        <Head />
-        <Body className="bg-secondary py-[40px] font-sans">
-          <Container className="mx-auto max-w-[600px] bg-card px-[40px] py-[40px]">
-            <Section>
-              <Text className="mt-0 mb-[8px] text-[24px] font-bold text-foreground">
-                Your feedback has an update
-              </Text>
-              <Text className="mt-0 mb-[24px] text-[16px] leading-[24px] text-muted-foreground">
-                {items.length === 1
-                  ? "The team changed the status of an item you reported"
-                  : `The team changed the status of ${items.length} items you reported`}
-                {projectName ? ` on ${projectName}.` : "."}
-              </Text>
+    <EmailLayout
+      title="Your feedback has an update"
+      note={
+        <>
+          You receive this email because you confirmed this address for updates
+          on the feedback you give.{" "}
+          <Link
+            href={unsubscribeLink}
+            className="email-muted text-muted-foreground underline"
+          >
+            Stop these emails
+          </Link>
+          .
+        </>
+      }
+    >
+      <EmailText>
+        {items.length === 1
+          ? "The team changed the status of an item you reported"
+          : `The team changed the status of ${items.length} items you reported`}
+        {projectName ? ` on ${projectName}.` : "."}
+      </EmailText>
 
-              {items.map((item, index) => (
-                <Section
-                  key={index}
-                  className="mb-[16px] border border-solid border-border px-[20px] py-[16px]"
-                >
-                  <Text className="mt-0 mb-[4px] font-mono text-[12px] leading-[16px] text-muted-foreground">
-                    {item.ticketId}
-                  </Text>
-                  <Text className="mt-0 mb-[8px] text-[16px] leading-[24px] font-medium break-words text-foreground">
-                    {item.title}
-                  </Text>
-                  <Text className="mt-0 mb-[4px] text-[14px] leading-[20px] text-foreground">
-                    <strong>{item.statusLabel}</strong>
-                  </Text>
-                  <Text className="mt-0 mb-0 text-[14px] leading-[20px] text-muted-foreground">
-                    {item.statusSentence}
-                  </Text>
-                  {item.link ? (
-                    <Text className="mt-[8px] mb-0 text-[14px] leading-[20px]">
-                      <Link href={item.link} className="text-primary underline">
-                        Open the page
-                      </Link>
-                    </Text>
-                  ) : null}
-                </Section>
-              ))}
-
-              <Hr className="my-[32px] border-border" />
-
-              <Text className="mt-0 mb-[8px] text-[12px] leading-[18px] text-muted-foreground">
-                You receive this email because you confirmed this address for
-                updates on the feedback you give.{" "}
-                <Link
-                  href={unsubscribeLink}
-                  className="text-muted-foreground underline"
-                >
-                  Stop these emails
-                </Link>
-                .
-              </Text>
-            </Section>
-          </Container>
-        </Body>
-      </Tailwind>
-    </Html>
+      {items.map((item, index) => (
+        <EmailBox key={index}>
+          <Text className={`${MUTED} mb-[4px]`}>{item.ticketId}</Text>
+          <Text className="email-ink mt-0 mb-[12px] text-[16px] leading-[24px] font-semibold break-words text-foreground">
+            {item.title}
+          </Text>
+          <Text className="email-ink mt-0 mb-[4px] text-[14px] leading-[22px] font-semibold text-foreground">
+            {item.statusLabel}
+          </Text>
+          <Text className={`${MUTED} mb-0`}>{item.statusSentence}</Text>
+          {item.link ? (
+            <Text className="mt-[12px] mb-0 text-[14px] leading-[22px]">
+              <EmailLink href={item.link}>Open the page</EmailLink>
+            </Text>
+          ) : null}
+        </EmailBox>
+      ))}
+    </EmailLayout>
   );
 }
