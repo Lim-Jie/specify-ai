@@ -1,32 +1,25 @@
-import { deleteTestimonialPhotos } from "@/app/_domains/testimonial/_services/delete-testimonial-photos";
-import { listTestimonialPhotoKeys } from "@/app/_domains/testimonial/_services/list-testimonial-photo-keys";
 import { auth } from "@/server/auth";
 import { BadRequestError } from "@/server/errors/domain-errors";
-import { deleteOwnedOrganizations } from "./delete-owned-organizations";
+import { deleteUserWithOrganizations } from "./delete-user-with-organizations";
 
-export async function deleteAccount({
-  userId,
-  password,
-  headers,
-}: {
+type DeleteAccountServiceInput = {
   userId: string;
   password: string;
   headers: Headers;
-}) {
-  // Checked first: the Organizations go before the User does.
+};
+
+export async function deleteAccount(
+  { userId, password, headers }: DeleteAccountServiceInput,
+  removeUser: typeof deleteUserWithOrganizations = deleteUserWithOrganizations,
+) {
   await auth.api
     .verifyPassword({ body: { password }, headers })
     .catch(rethrowRefusal);
 
-  await deleteOwnedOrganizations({ userId });
+  await removeUser({ userId });
 
-  const photoKeys = await listTestimonialPhotoKeys({ userId });
-
-  await auth.api
-    .deleteUser({ body: { password }, headers })
-    .catch(rethrowRefusal);
-
-  await deleteTestimonialPhotos({ keys: photoKeys });
+  // The session went with the User. This clears its cookie.
+  await auth.api.signOut({ headers });
 
   return { success: true };
 }

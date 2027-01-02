@@ -1,16 +1,18 @@
 import { PreconditionFailedError } from "@/server/errors/domain-errors";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 const deleteAssets = vi.fn();
+const deleteStorageObjects = vi.fn();
 const sendEvent = vi.fn().mockResolvedValue(undefined);
 
 vi.mock("@/server/storage/delete-assets", () => ({ deleteAssets }));
+vi.mock("@/server/storage/objects", () => ({ deleteStorageObjects }));
 vi.mock("@/server/inngest", () => ({ inngest: { send: sendEvent } }));
 
-const { deleteOwnedOrganizations } =
-  await import("./delete-owned-organizations");
+const { deleteUserWithOrganizations } =
+  await import("./delete-user-with-organizations");
 
-type FakeDb = NonNullable<Parameters<typeof deleteOwnedOrganizations>[1]>;
+type FakeDb = NonNullable<Parameters<typeof deleteUserWithOrganizations>[1]>;
 
 type OrganizationRow = {
   id: string;
@@ -26,19 +28,12 @@ const COLLEAGUE = { userId: "user_2", role: "admin" };
 /** Applies the filters of the service to rows kept in memory. */
 function fakeDb(rows: OrganizationRow[]) {
   const organizations = new Map(rows.map((row) => [row.id, row]));
-  const projects = new Map(
-    rows.flatMap(({ id, projectIds = [] }) =>
-      projectIds.map((projectId) => [
-        projectId,
-        { id: projectId, organizationId: id },
-      ]),
-    ),
-  );
+  const users = new Set(["user_1"]);
   const closedRequests: string[] = [];
 
   const db = {
     organizations,
-    projects,
+    users,
     closedRequests,
     organization: {
       findMany: async ({
@@ -64,9 +59,15 @@ function fakeDb(rows: OrganizationRow[]) {
             projects: (row.projectIds ?? []).map((id) => ({ id })),
           }));
       },
-      delete: async ({ where }: { where: { id: string } }) => {
-        organizations.delete(where.id);
+      deleteMany: async ({ where }: { where: { id: { in: string[] } } }) => {
+        for (const id of where.id.in) organizations.delete(id);
       },
+    },
+    user: {
+      delete: vi.fn(async ({ where }: { where: { id: string } }) => {
+        users.delete(where.id);
+        return { id: where.id, email: "gone@example.com" };
+      }),
     },
     subscription: {
       findFirst: async ({
@@ -83,50 +84,50 @@ function fakeDb(rows: OrganizationRow[]) {
         return row ? { referenceId: row.id } : null;
       },
     },
-    project: {
-      findUnique: async ({ where }: { where: { id: string } }) =>
-        projects.get(where.id) ?? null,
-      delete: async ({ where }: { where: { id: string } }) => {
-        projects.delete(where.id);
-      },
-    },
-    member: { findFirst: async () => ({ id: "member_1" }) },
     feedback: {
-      findMany: async ({ where }: { where: { projectId: string } }) => [
-        {
-          screenshotId: `screenshot_of_${where.projectId}`,
+      findMany: async ({ where }: { where: { projectId: { in: string[] } } }) =>
+        where.projectId.in.map((projectId) => ({
+          screenshotId: `screenshot_of_${projectId}`,
           screenshotAfterId: null,
           recordingId: null,
           audioSegments: [],
           joinedAudioId: null,
-        },
-      ],
+        })),
     },
     video: { findMany: async () => [] },
-    webhookDelivery: { updateMany: async () => ({ count: 0 }) },
-    webhookEvent: {
-      updateMany: async () => ({ count: 0 }),
-      deleteMany: async () => ({ count: 0 }),
-    },
+    testimonial: { findMany: async () => [{ photoKey: "photo_1.png" }] },
     testimonialRequest: {
       updateMany: async ({ where }: { where: { organizationId: string } }) => {
         closedRequests.push(where.organizationId);
         return { count: 0 };
       },
     },
-    $transaction: async (run: (tx: unknown) => Promise<unknown>) => run(db),
+    // Puts the rows back when the work inside fails, as the database does.
+    $transaction: async (run: (tx: unknown) => Promise<unknown>) => {
+      const before = new Map(organizations);
+      try {
+        return await run(db);
+      } catch (error) {
+        for (const [id, row] of before) organizations.set(id, row);
+        throw error;
+      }
+    },
   };
   return db as unknown as FakeDb & {
     organizations: Map<string, OrganizationRow>;
-    projects: Map<string, unknown>;
+    users: Set<string>;
+    user: { delete: Mock };
     closedRequests: string[];
   };
 }
 
-describe("deleteOwnedOrganizations", () => {
-  beforeEach(() => deleteAssets.mockReset());
+describe("deleteUserWithOrganizations", () => {
+  beforeEach(() => {
+    deleteAssets.mockReset().mockResolvedValue(undefined);
+    deleteStorageObjects.mockReset().mockResolvedValue({ errors: [] });
+  });
 
-  it("deletes the organizations the User owns alone, with their projects and files", async () => {
+  it("deletes the User, and the organizations they own alone with their files", async () => {
     const db = fakeDb([
       {
         id: "org_1",
@@ -137,15 +138,53 @@ describe("deleteOwnedOrganizations", () => {
       { id: "org_2", name: "Empty", members: [OWNER] },
     ]);
 
-    await deleteOwnedOrganizations({ userId: "user_1" }, db);
+    await expect(
+      deleteUserWithOrganizations({ userId: "user_1" }, db),
+    ).resolves.toEqual({ id: "user_1", email: "gone@example.com" });
 
     expect([...db.organizations.keys()]).toEqual([]);
-    expect([...db.projects.keys()]).toEqual([]);
-    expect(deleteAssets.mock.calls.flat(2)).toEqual([
+    expect([...db.users]).toEqual([]);
+    expect(deleteAssets).toHaveBeenCalledWith([
       "screenshot_of_project_1",
       "screenshot_of_project_2",
     ]);
+    expect(deleteStorageObjects).toHaveBeenCalledWith(["photo_1.png"]);
     expect(db.closedRequests).toEqual(["org_1", "org_2"]);
+  });
+
+  it("keeps the organizations and every file when the User cannot be deleted", async () => {
+    const db = fakeDb([
+      {
+        id: "org_1",
+        name: "Alone",
+        members: [OWNER],
+        projectIds: ["project_1"],
+      },
+    ]);
+    const outage = new Error("the database is unreachable");
+    db.user.delete.mockRejectedValue(outage);
+
+    await expect(
+      deleteUserWithOrganizations({ userId: "user_1" }, db),
+    ).rejects.toBe(outage);
+
+    expect([...db.organizations.keys()]).toEqual(["org_1"]);
+    expect(deleteAssets).not.toHaveBeenCalled();
+    expect(deleteStorageObjects).not.toHaveBeenCalled();
+  });
+
+  it("reports the deletion as done when a file cannot be removed", async () => {
+    deleteAssets.mockRejectedValue(new Error("the database is unreachable"));
+    const log = vi.spyOn(console, "error").mockReturnValue(undefined);
+
+    await expect(
+      deleteUserWithOrganizations(
+        { userId: "user_1" },
+        fakeDb([{ id: "org_1", name: "Alone", members: [OWNER] }]),
+      ),
+    ).resolves.toMatchObject({ id: "user_1" });
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 
   it("refuses while one of them has other members, and names it", async () => {
@@ -160,14 +199,14 @@ describe("deleteOwnedOrganizations", () => {
     ]);
 
     await expect(
-      deleteOwnedOrganizations({ userId: "user_1" }, db),
+      deleteUserWithOrganizations({ userId: "user_1" }, db),
     ).rejects.toThrow(
       new PreconditionFailedError(
         'The organization "Acme" has other members and no other owner. Remove them before deleting the account.',
       ),
     );
     expect([...db.organizations.keys()]).toEqual(["org_1", "org_2"]);
-    expect([...db.projects.keys()]).toEqual(["project_1"]);
+    expect([...db.users]).toEqual(["user_1"]);
   });
 
   it("refuses while one of them has a running subscription, and names it", async () => {
@@ -181,7 +220,7 @@ describe("deleteOwnedOrganizations", () => {
     ]);
 
     await expect(
-      deleteOwnedOrganizations({ userId: "user_1" }, db),
+      deleteUserWithOrganizations({ userId: "user_1" }, db),
     ).rejects.toThrow(
       'The organization "Acme" has a subscription that has not ended.',
     );
@@ -199,7 +238,7 @@ describe("deleteOwnedOrganizations", () => {
         { id: "org_1", name: "Acme", members: [OWNER], subscription },
       ]);
 
-      await deleteOwnedOrganizations({ userId: "user_1" }, db);
+      await deleteUserWithOrganizations({ userId: "user_1" }, db);
 
       expect([...db.organizations.keys()]).toEqual([]);
     },
@@ -222,7 +261,7 @@ describe("deleteOwnedOrganizations", () => {
       },
     ]);
 
-    await deleteOwnedOrganizations({ userId: "user_1" }, db);
+    await deleteUserWithOrganizations({ userId: "user_1" }, db);
 
     expect([...db.organizations.keys()]).toEqual(["org_1", "org_2"]);
   });

@@ -1,103 +1,38 @@
 import { NotFoundError } from "@/server/errors/domain-errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { deleteUser } from "./delete-user";
 
-const deleteStorageObjects = vi.fn<(keys: string[]) => Promise<unknown>>();
+const removeUser = vi.fn<NonNullable<Parameters<typeof deleteUser>[2]>>();
 
-vi.mock("@/server/storage/objects", () => ({
-  deleteStorageObjects: (keys: string[]) => deleteStorageObjects(keys),
-}));
-
-const { deleteUser } = await import("./delete-user");
-
-function fakeDb(
-  user: { id: string } | null,
-  testimonials: { photoKey: string | null }[] = [],
-  organizations: { name: string; _count: { members: number } }[] = [],
-) {
+function fakeDb(user: { id: string } | null) {
   return {
-    organization: { findMany: async () => organizations },
-    testimonial: {
-      findMany: vi.fn(async ({ where }: { where: { userId: string } }) =>
-        where.userId === user?.id
-          ? testimonials.filter(({ photoKey }) => photoKey)
-          : [],
-      ),
-    },
-    user: {
-      findUnique: vi.fn().mockResolvedValue(user),
-      delete: vi
-        .fn()
-        .mockResolvedValue({ id: "user_1", email: "gone@example.com" }),
-    },
+    user: { findUnique: vi.fn().mockResolvedValue(user) },
   } as unknown as NonNullable<Parameters<typeof deleteUser>[1]>;
 }
 
 describe("deleteUser", () => {
   beforeEach(() => {
-    deleteStorageObjects.mockReset().mockResolvedValue({ errors: [] });
+    removeUser.mockReset();
   });
 
   it("reports an unknown User as a not found domain error", async () => {
     await expect(
-      deleteUser({ userId: "absent" }, fakeDb(null)),
+      deleteUser({ userId: "absent" }, fakeDb(null), removeUser),
     ).rejects.toThrow(new NotFoundError("User not found"));
+    expect(removeUser).not.toHaveBeenCalled();
   });
 
-  it("keeps the User whose organization has other members", async () => {
-    const db = fakeDb(
-      { id: "user_1" },
-      [],
-      [{ name: "Acme", _count: { members: 1 } }],
-    );
+  it("deletes the User with their organizations, and returns the identifiers", async () => {
+    const db = fakeDb({ id: "user_1" });
+    const user = { id: "user_1", email: "gone@example.com" };
+    removeUser.mockResolvedValue(user);
 
-    await expect(deleteUser({ userId: "user_1" }, db)).rejects.toThrow(
-      'The organization "Acme" has other members',
-    );
-    expect(db.user.delete).not.toHaveBeenCalled();
-  });
-
-  it("returns the deleted identifiers", async () => {
     await expect(
-      deleteUser({ userId: "user_1" }, fakeDb({ id: "user_1" })),
+      deleteUser({ userId: "user_1" }, db, removeUser),
     ).resolves.toEqual({
       success: true,
-      user: { id: "user_1", email: "gone@example.com" },
+      user,
     });
-  });
-
-  it("deletes the Testimonial photo object of the User", async () => {
-    await deleteUser(
-      { userId: "user_1" },
-      fakeDb({ id: "user_1" }, [
-        { photoKey: "testimonial-photos/request_1/100.png" },
-      ]),
-    );
-
-    expect(deleteStorageObjects).toHaveBeenCalledWith([
-      "testimonial-photos/request_1/100.png",
-    ]);
-  });
-
-  it("touches no storage when the User has no Testimonial photo", async () => {
-    await deleteUser(
-      { userId: "user_1" },
-      fakeDb({ id: "user_1" }, [{ photoKey: null }]),
-    );
-
-    expect(deleteStorageObjects).not.toHaveBeenCalled();
-  });
-
-  it("still deletes the User when the photo cannot be removed", async () => {
-    deleteStorageObjects.mockRejectedValue(new Error("Storage unavailable"));
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-
-    await expect(
-      deleteUser(
-        { userId: "user_1" },
-        fakeDb({ id: "user_1" }, [
-          { photoKey: "testimonial-photos/request_1/100.png" },
-        ]),
-      ),
-    ).resolves.toMatchObject({ success: true });
+    expect(removeUser).toHaveBeenCalledWith({ userId: "user_1" }, db);
   });
 });
