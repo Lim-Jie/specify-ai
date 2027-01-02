@@ -17,12 +17,15 @@ const AI_TRAINING_CRAWLERS = [
   "img2dataset",
 ];
 
+// The sign-in pages are left out: a search engine has to read a page to learn
+// that it is not to be listed.
 const PRIVATE_ROUTES = [
   "/api/",
   "/admin/",
   "/account/",
   "/organization/",
   "/onboarding",
+  "/integrations",
   "/home",
   "/inbox",
   "/tickets",
@@ -33,12 +36,9 @@ const PRIVATE_ROUTES = [
   "/developers",
   "/videos",
   "/settings",
+  "/email/",
   "/review/",
   "/testimonial/",
-  "/login",
-  "/signup",
-  "/forgot-password",
-  "/reset-password",
 ];
 
 export default function robots(): MetadataRoute.Robots {

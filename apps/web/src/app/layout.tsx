@@ -35,9 +35,10 @@ export const metadata: Metadata = {
     siteName: APP_NAME,
     locale: "en_US",
   },
+  // Every page is for the team or for the holder of a link.
   robots: {
-    index: true,
-    follow: true,
+    index: false,
+    follow: false,
   },
   icons: {
     icon: "/favicon.ico",
