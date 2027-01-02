@@ -20,6 +20,7 @@ import {
   blockRateLimit,
   blockRateLimitFor,
   createAssetDouble,
+  deleteObjectsDouble,
   feedbackFormData,
   getSignedAssetUrlDouble,
   inngestSendDouble,
@@ -68,9 +69,9 @@ vi.mock("@/server/inngest", async () => {
 });
 
 vi.mock("@better-upload/server/helpers", async () => {
-  const { putObjectDouble } =
+  const { deleteObjectsDouble, putObjectDouble } =
     await import("./_helpers/widget-api-test-doubles");
-  return { putObject: putObjectDouble };
+  return { putObject: putObjectDouble, deleteObjects: deleteObjectsDouble };
 });
 
 const { GET, POST } = await import("./route");
@@ -699,6 +700,35 @@ describe("POST /api/v1/feedback", () => {
         data: expect.objectContaining({ screenshotId: undefined }),
       }),
     );
+  });
+
+  it("keeps no screenshot of a feedback that could not be saved", async () => {
+    vi.stubEnv("STORAGE_PROVIDER", "r2");
+    widgetApiPrisma.feedback.create.mockRejectedValue(new Error("refused"));
+    widgetApiPrisma.asset.findMany.mockResolvedValue([
+      { id: SCREENSHOT_ASSET_ID, key: "shot.png" },
+    ]);
+
+    await expect(
+      POST(submitRequest(feedbackFormData({ screenshot: screenshotFile() }))),
+    ).rejects.toThrow("refused");
+
+    expect(deleteObjectsDouble).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ objects: [{ key: "shot.png" }] }),
+    );
+    expect(widgetApiPrisma.asset.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: [SCREENSHOT_ASSET_ID] } },
+    });
+  });
+
+  it("reports why the feedback was not saved when its screenshot cannot be removed", async () => {
+    widgetApiPrisma.feedback.create.mockRejectedValue(new Error("refused"));
+    widgetApiPrisma.asset.findMany.mockRejectedValue(new Error("also down"));
+
+    await expect(
+      POST(submitRequest(feedbackFormData({ screenshot: screenshotFile() }))),
+    ).rejects.toThrow("refused");
   });
 
   describe("with suggested changes", () => {

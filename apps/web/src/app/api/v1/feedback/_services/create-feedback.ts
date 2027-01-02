@@ -1,4 +1,5 @@
 import { readSuggestedChanges } from "@/app/_domains/feedback";
+import { deleteUnusedScreenshots } from "@/app/_domains/feedback/_services/delete-unused-screenshots";
 import { sendFeedbackCreatedEvent } from "@/app/_domains/feedback/_services/send-feedback-created-event";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
 import { normalizeCustomMetadata } from "@workspace/widget-core";
@@ -39,44 +40,51 @@ export async function createFeedback({
       })
     : null;
 
-  const feedback = await prisma.feedback.create({
-    data: {
-      projectId,
-      reviewerId,
-      comment: data.comment,
-      pageUrl: data.pageUrl,
-      clickX: data.clickX,
-      clickY: data.clickY,
-      selector: data.selector,
-      browserName: data.browserName,
-      browserVersion: data.browserVersion,
-      os: data.os,
-      viewportWidth: data.viewportWidth,
-      viewportHeight: data.viewportHeight,
-      metadata: data.metadata,
-      diagnosticTrail: data.diagnosticTrail,
-      // Left unset (stored as null) when no pair survives normalisation.
-      customMetadata:
-        Object.keys(customMetadata).length > 0 ? customMetadata : undefined,
-      screenshotId,
-      screenshotAfterId,
-      // Left unset (stored as null) when the list is empty.
-      suggestedChanges: data.suggestedChanges?.length
-        ? data.suggestedChanges
-        : undefined,
-      requestType: data.requestType,
-      originalRequest: data.originalRequest,
-      // Left unset (stored as null) when it is blank.
-      currentState: data.currentState?.length ? data.currentState : undefined,
-      voiceConversationId: voiceConversation?.id,
-      createdEventPendingSince: new Date(),
-    },
-    include: {
-      reviewer: { select: { id: true, name: true } },
-      screenshot: { select: { key: true, provider: true, bucket: true } },
-      screenshotAfter: { select: { key: true, provider: true, bucket: true } },
-    },
-  });
+  const feedback = await prisma.feedback
+    .create({
+      data: {
+        projectId,
+        reviewerId,
+        comment: data.comment,
+        pageUrl: data.pageUrl,
+        clickX: data.clickX,
+        clickY: data.clickY,
+        selector: data.selector,
+        browserName: data.browserName,
+        browserVersion: data.browserVersion,
+        os: data.os,
+        viewportWidth: data.viewportWidth,
+        viewportHeight: data.viewportHeight,
+        metadata: data.metadata,
+        diagnosticTrail: data.diagnosticTrail,
+        // Left unset (stored as null) when no pair survives normalisation.
+        customMetadata:
+          Object.keys(customMetadata).length > 0 ? customMetadata : undefined,
+        screenshotId,
+        screenshotAfterId,
+        // Left unset (stored as null) when the list is empty.
+        suggestedChanges: data.suggestedChanges?.length
+          ? data.suggestedChanges
+          : undefined,
+        requestType: data.requestType,
+        originalRequest: data.originalRequest,
+        // Left unset (stored as null) when it is blank.
+        currentState: data.currentState?.length ? data.currentState : undefined,
+        voiceConversationId: voiceConversation?.id,
+        createdEventPendingSince: new Date(),
+      },
+      include: {
+        reviewer: { select: { id: true, name: true } },
+        screenshot: { select: { key: true, provider: true, bucket: true } },
+        screenshotAfter: {
+          select: { key: true, provider: true, bucket: true },
+        },
+      },
+    })
+    .catch(async (error: unknown) => {
+      await deleteUnusedScreenshots([screenshotId, screenshotAfterId]);
+      throw error;
+    });
 
   // Not awaited: a Tracker or a Notification channel that is slow or down
   // must not hold up the widget's answer. A failed send is sent again later.
