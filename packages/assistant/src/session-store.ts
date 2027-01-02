@@ -25,6 +25,8 @@ export type StoredSession = {
   watching?: boolean;
   /** Whether the microphone's shortcut was shown, which is done once. */
   hinted?: boolean;
+  /** The change that waits for a yes, which is gone with the page. */
+  draftId?: string;
   /**
    * The page the assistant was on, null before its view has loaded. One with a
    * secret in its address is not kept: the view opens on the User's page again.

@@ -117,6 +117,23 @@ describe("sending a comment", () => {
     expect(request).toHaveBeenCalledTimes(2);
   });
 
+  it.each(["save_comment", "discard_comment"])(
+    "is over once %s finds the draft gone from the page",
+    async (name) => {
+      const gone = { ok: false, code: "not_found", message: "Not open." };
+      const { call, drafts } = setUp({
+        ...PAGE,
+        "comment.save": gone,
+        "comment.discard": gone,
+      });
+      await call("draft_comment", DRAFT);
+      drafts.userSpoke();
+      expect(await call(name)).toContain("Not open.");
+      expect(drafts.draft).toBeNull();
+      expect(await call("save_comment")).toContain("no draft");
+    },
+  );
+
   it("can be tried again when the page failed", async () => {
     const { call, drafts } = setUp({
       ...PAGE,

@@ -499,6 +499,8 @@ class Conversation {
   /** Says so, and has the assistant go on with what else the User asked for. */
   #confirmPress() {
     const press = this.#drafts.lastPress;
+    // Nobody pressed anything: it is told with what they say next.
+    if (press?.decision === "lost") return;
     // Right after a question about the next draft, it would seem to answer it.
     if (!press || this.#drafts.draft) return;
     this.#session.say(

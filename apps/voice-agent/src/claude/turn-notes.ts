@@ -25,12 +25,17 @@ export function describeCutOff({ written, heard }: CutOff) {
   ];
 }
 
+const OUTCOMES: Record<Press["decision"], (title: string) => string> = {
+  saved: (title) =>
+    `The user pressed Send on the draft ${title}. That comment is sent.`,
+  discarded: (title) =>
+    `The user pressed Discard on the draft ${title}. That draft is gone.`,
+  lost: (title) =>
+    `The user left the page before they answered the draft ${title}. That draft is gone and was not sent. If they still want it, draft it again.`,
+};
+
 export function describePress({ draft, decision }: Press) {
-  const title = quoted(draft.title);
-  const what =
-    decision === "saved"
-      ? `The user pressed Send on the draft ${title}. That comment is sent.`
-      : `The user pressed Discard on the draft ${title}. That draft is gone.`;
+  const what = OUTCOMES[decision](quoted(draft.title));
   if (!draft.stillToDo) return what;
   return `${what} What you noted as still to do: ${quoted(draft.stillToDo)}`;
 }

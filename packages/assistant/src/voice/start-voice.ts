@@ -130,6 +130,8 @@ export function startVoice({
   let attempt = 0;
   let destroyed = false;
   let noteCount = 0;
+  /** The assistant still takes this one of the page before to be on screen. */
+  let lostDraftId = stored?.draftId;
   const meters: Partial<Record<"user" | "assistant", Meter>> = {};
   const listening = new AbortController();
   const outbox: string[] = [];
@@ -291,6 +293,9 @@ export function startVoice({
   }
 
   function showDraft(draft: Draft<CommentSubject>) {
+    const { current } = drafts;
+    session.draftId = current?.status === "open" ? current.id : undefined;
+    save();
     question.render(draft);
     if (draft.status === "saved" || draft.status === "discarded") {
       stage?.spectator.highlight.clear();
@@ -582,6 +587,10 @@ export function startVoice({
         return;
       }
       room = joined;
+      if (lostDraftId) {
+        joined.tellDecision({ draftId: lostDraftId, decision: "lost" });
+        lostDraftId = undefined;
+      }
       if (chosenModel !== asked) switchModel();
       await joined.setMuted(session.muted);
     } catch (error) {
@@ -611,6 +620,9 @@ export function startVoice({
     if (conversationId) void api.end(conversationId);
     listenTo("user", null);
     listenTo("assistant", null);
+    // Else what the next conversation tries would bring it back.
+    const draft = drafts.current;
+    if (draft?.status === "open") drafts.discard(draft.id);
     question.hide();
     closeStage();
     clearSession();
@@ -677,6 +689,10 @@ export function startVoice({
     viewer.element,
   );
   for (const line of session.lines) line.live = false;
+  if (lostDraftId) {
+    session.draftId = undefined;
+    addNote("Change not sent. You left the page before accepting it.");
+  }
   showMessages();
   if (startsWithChats && !stored) {
     panel.setOpen(false);

@@ -260,8 +260,9 @@ export function createPageTools({
         const reply = await page.request(PAGE_RPC.saveComment, {
           draftId: draft.id,
         });
+        // Gone from the screen, it can no longer be sent from there.
+        if (reply.ok || reply.code === "not_found") drafts.closed(draft.id);
         if (!reply.ok) return failed("save_comment", reply);
-        drafts.closed(draft.id);
         return done(
           "save_comment",
           `Sent: ${draft.title}`,
@@ -281,8 +282,8 @@ export function createPageTools({
         const reply = await page.request(PAGE_RPC.discardComment, {
           draftId: draft.id,
         });
+        if (reply.ok || reply.code === "not_found") drafts.closed(draft.id);
         if (!reply.ok) return failed("discard_comment", reply);
-        drafts.closed(draft.id);
         return done("discard_comment", `Discarded: ${draft.title}`, "Done.");
       },
     ),

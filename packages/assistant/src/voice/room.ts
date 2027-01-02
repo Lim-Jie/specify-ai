@@ -77,7 +77,7 @@ export type VoiceRoom = {
   interrupt: () => void;
   tellDecision: (decision: {
     draftId: string;
-    decision: "saved" | "discarded";
+    decision: "saved" | "discarded" | "lost";
     feedbackId?: string;
   }) => void;
   /** Leaves; with `end`, tells the assistant to leave too. */
