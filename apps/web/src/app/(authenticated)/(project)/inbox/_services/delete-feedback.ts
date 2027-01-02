@@ -39,14 +39,16 @@ export async function deleteFeedback(
     ...feedback.audioSegments.map((segment) => segment.assetId),
     feedback.joinedAudioId,
   ];
-  for (const assetId of assetIds) {
-    if (assetId) await deleteAsset(assetId);
-  }
 
   await db.$transaction(async (tx) => {
     await deleteSnapshots({ feedbackIds: [feedbackId] }, { db: tx });
     await tx.feedback.delete({ where: { id: feedbackId } });
   });
+
+  // Last, so a Feedback whose deletion fails keeps its files.
+  for (const assetId of assetIds) {
+    if (assetId) await deleteAsset(assetId);
+  }
 
   return { id: feedbackId };
 }

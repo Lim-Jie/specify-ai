@@ -238,6 +238,14 @@ function deleteIn(table: () => Row[]) {
   });
 }
 
+function deleteManyIn(table: () => Row[]) {
+  return vi.fn(async ({ where }: { where: Row }) => {
+    const removed = table().filter((row) => matchesWhere(row, where));
+    for (const row of removed) table().splice(table().indexOf(row), 1);
+    return { count: removed.length };
+  });
+}
+
 export const reviewApiPrisma = {
   video: { findFirst: findFirstIn(() => reviewApiTables.videos) },
   reviewer: {
@@ -256,8 +264,10 @@ export const reviewApiPrisma = {
   },
   asset: {
     findUnique: findFirstIn(() => reviewApiTables.assets),
+    findMany: findManyIn(() => reviewApiTables.assets),
     create: createIn(() => reviewApiTables.assets, "asset"),
     delete: deleteIn(() => reviewApiTables.assets),
+    deleteMany: deleteManyIn(() => reviewApiTables.assets),
   },
   feedbackComment: {
     create: createIn(() => reviewApiTables.comments, "comment"),
@@ -320,6 +330,7 @@ export function resetReviewApiDoubles() {
   );
   storageDouble.put.mockResolvedValue(undefined);
   storageDouble.delete.mockResolvedValue(undefined);
+  storageDouble.deleteMany.mockResolvedValue({ errors: [] });
   inngestSendDouble.mockResolvedValue(undefined);
 
   vi.spyOn(console, "info").mockImplementation(() => {});

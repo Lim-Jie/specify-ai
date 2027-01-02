@@ -292,6 +292,19 @@ describe("POST /api/v1/review/:secret/feedbacks", () => {
     expect(reviewApiTables.feedbacks[0]?.screenshotId).toBeUndefined();
   });
 
+  it("keeps no Screenshot of a Feedback that could not be saved", async () => {
+    reviewApiPrisma.feedback.create.mockRejectedValueOnce(new Error("refused"));
+
+    await expect(
+      postFeedback(feedbackFormData(pointPayload, screenshotFile())),
+    ).rejects.toThrow("refused");
+
+    expect(storageDouble.deleteMany).toHaveBeenCalledWith(STORAGE_BUCKET, [
+      expect.stringContaining(`feedback-screenshots/${PROJECT_ID}/`),
+    ]);
+    expect(reviewApiTables.assets).toEqual([]);
+  });
+
   it("refuses a Screenshot that is not an allowed image type", async () => {
     await expectInvalid(
       await postFeedback(

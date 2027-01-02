@@ -115,6 +115,21 @@ describe("deleteFeedback", () => {
     expect(order).toEqual(["snapshots", "feedback"]);
   });
 
+  it("keeps the files of a feedback whose deletion fails", async () => {
+    const db = fakeDb(
+      { ...plain, screenshotId: "asset_1", recordingId: "recording_1" },
+      { id: "member_1" },
+    );
+    vi.mocked(db.feedback.delete).mockRejectedValueOnce(
+      new Error("The database restarted."),
+    );
+
+    await expect(deleteFeedback(input, db, deleteSnapshots)).rejects.toThrow(
+      "The database restarted.",
+    );
+    expect(deleteAsset).not.toHaveBeenCalled();
+  });
+
   it("frees the screenshot and the Recording of the feedback", async () => {
     const db = fakeDb(
       { ...plain, screenshotId: "asset_1", recordingId: "recording_1" },

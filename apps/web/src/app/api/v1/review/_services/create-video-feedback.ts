@@ -1,4 +1,5 @@
 import type { CreateVideoFeedbackInput } from "@/app/_domains/feedback/_services/create-video-feedback.schema";
+import { deleteUnusedScreenshots } from "@/app/_domains/feedback/_services/delete-unused-screenshots";
 import { sendFeedbackCreatedEvent } from "@/app/_domains/feedback/_services/send-feedback-created-event";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
 import { prisma } from "@workspace/db";
@@ -30,29 +31,34 @@ export async function createVideoFeedback({
 }: CreateVideoFeedbackServiceInput) {
   const frame = data.point ?? data.area;
 
-  const { screenshot, ...row } = await prisma.feedback.create({
-    data: {
-      projectId,
-      videoId,
-      reviewerId,
-      comment: data.comment,
-      pageUrl: null,
-      startMs: data.startMs,
-      endMs: data.endMs,
-      frameX: frame?.x ?? null,
-      frameY: frame?.y ?? null,
-      frameWidth: data.area?.width ?? null,
-      frameHeight: data.area?.height ?? null,
-      browserName: data.browserName,
-      browserVersion: data.browserVersion,
-      os: data.os,
-      viewportWidth: data.viewportWidth,
-      viewportHeight: data.viewportHeight,
-      screenshotId,
-      createdEventPendingSince: new Date(),
-    },
-    select: reviewFeedbackSelect,
-  });
+  const { screenshot, ...row } = await prisma.feedback
+    .create({
+      data: {
+        projectId,
+        videoId,
+        reviewerId,
+        comment: data.comment,
+        pageUrl: null,
+        startMs: data.startMs,
+        endMs: data.endMs,
+        frameX: frame?.x ?? null,
+        frameY: frame?.y ?? null,
+        frameWidth: data.area?.width ?? null,
+        frameHeight: data.area?.height ?? null,
+        browserName: data.browserName,
+        browserVersion: data.browserVersion,
+        os: data.os,
+        viewportWidth: data.viewportWidth,
+        viewportHeight: data.viewportHeight,
+        screenshotId,
+        createdEventPendingSince: new Date(),
+      },
+      select: reviewFeedbackSelect,
+    })
+    .catch(async (error: unknown) => {
+      await deleteUnusedScreenshots([screenshotId]);
+      throw error;
+    });
 
   // Not awaited: a Tracker or a Notification channel that is slow or down
   // must not hold up the page's answer. A failed send is sent again later.
