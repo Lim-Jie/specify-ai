@@ -132,7 +132,9 @@ export async function joinRoom({
   // It reports each ordinary hang-up as errors, which the site's own error
   // tools would pick up. The failures that matter are warned of here.
   setLogLevel("silent");
-  const room = new Room();
+  // LiveKit would also leave on `beforeunload`, which a link that downloads a
+  // file sets off too, while the page stays.
+  const room = new Room({ disconnectOnPageLeave: false });
   let leaving = false;
   /** What was asked last, which `switching` catches up with. */
   let wantsMuted = true;
@@ -298,6 +300,13 @@ export async function joinRoom({
       });
   }
 
+  function leavePage() {
+    leaving = true;
+    void room.disconnect();
+    // Only a page that Back restores as it was left gets to see this.
+    window.addEventListener("pageshow", () => onClose("lost"), { once: true });
+  }
+
   function toCloseReason(reason?: DisconnectReason): CloseReason {
     if (reason === DisconnectReason.DUPLICATE_IDENTITY) return "replaced";
     return reason === DisconnectReason.ROOM_DELETED ? "ended" : "lost";
@@ -336,6 +345,7 @@ export async function joinRoom({
       refreshState();
     })
     .on(RoomEvent.Disconnected, (reason) => {
+      window.removeEventListener("pagehide", leavePage);
       clearTimeout(absenceTimer);
       if (!leaving) onClose(toCloseReason(reason));
     });
@@ -351,6 +361,7 @@ export async function joinRoom({
 
   onState("connecting");
   await room.connect(serverUrl, token);
+  window.addEventListener("pagehide", leavePage);
   waitForAgent();
   refreshState();
 
