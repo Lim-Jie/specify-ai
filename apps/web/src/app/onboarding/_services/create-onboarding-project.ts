@@ -3,6 +3,7 @@ import { generatePublicId } from "@/app/_domains/project/_helpers/generate-publi
 import { findFreeTicketPrefix } from "@/app/_domains/project/_services/find-free-ticket-prefix";
 import { ForbiddenError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
+import { findOnboardingProject } from "./find-onboarding-project";
 
 export async function createOnboardingProject(
   { userId, name, siteUrl }: { userId: string; name: string; siteUrl: string },
@@ -20,10 +21,7 @@ export async function createOnboardingProject(
   }
 
   // Handle refresh scenario: project already created during a previous attempt
-  const existingProject = await db.project.findFirst({
-    where: { organizationId: membership.organizationId },
-    select: { id: true, name: true, publicId: true },
-  });
+  const existingProject = await findOnboardingProject({ userId }, db);
 
   if (existingProject) {
     return {

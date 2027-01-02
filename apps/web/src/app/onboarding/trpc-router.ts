@@ -5,6 +5,7 @@ import { AcceptOnboardingInvitationSchema } from "./_services/accept-onboarding-
 import { completeOnboarding } from "./_services/complete-onboarding";
 import { createOnboardingProject } from "./_services/create-onboarding-project";
 import { CreateOnboardingProjectSchema } from "./_services/create-onboarding-project.schema";
+import { findOnboardingProject } from "./_services/find-onboarding-project";
 import { listOnboardingInvitations } from "./_services/list-onboarding-invitations";
 
 export const onboardingRouter = router({
@@ -17,6 +18,9 @@ export const onboardingRouter = router({
         siteUrl: input.siteUrl,
       }),
     ),
+  findProject: protectedProcedure.query(({ ctx }) =>
+    findOnboardingProject({ userId: ctx.session.user.id }),
+  ),
   complete: protectedProcedure.mutation(({ ctx }) =>
     completeOnboarding({ userId: ctx.session.user.id, organizationId: null }),
   ),

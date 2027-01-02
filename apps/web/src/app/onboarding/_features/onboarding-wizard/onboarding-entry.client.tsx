@@ -17,15 +17,15 @@ export function OnboardingEntry() {
   );
 
   if (isSettingUpOwnProject) {
-    return <OnboardingWizard />;
+    return <OwnProjectSetup />;
   }
 
   // A failed invitation lookup must not block sign-up, so it falls back to
   // the regular setup, as does a User nobody invited.
   return matchQueryStatus(invitationsQuery, {
     Loading: <OnboardingSkeleton />,
-    Errored: <OnboardingWizard />,
-    Empty: <OnboardingWizard />,
+    Errored: <OwnProjectSetup />,
+    Empty: <OwnProjectSetup />,
     Success: ({ data: invitations }) => (
       <div className="rounded-xl border bg-card p-6 sm:p-8">
         <JoinOrganizationStep
@@ -33,6 +33,19 @@ export function OnboardingEntry() {
           onSetUpOwnProject={() => setIsSettingUpOwnProject(true)}
         />
       </div>
+    ),
+  });
+}
+
+function OwnProjectSetup() {
+  const trpc = useTRPC();
+  const projectQuery = useQuery(trpc.onboarding.findProject.queryOptions());
+
+  return matchQueryStatus(projectQuery, {
+    Loading: <OnboardingSkeleton />,
+    Errored: <OnboardingWizard createdProjectId={null} />,
+    Success: ({ data: project }) => (
+      <OnboardingWizard createdProjectId={project?.publicId ?? null} />
     ),
   });
 }
