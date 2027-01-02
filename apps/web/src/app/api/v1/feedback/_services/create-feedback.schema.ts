@@ -74,8 +74,8 @@ export const CreateFeedbackSchema = z.object({
   browserName: z.string().optional(),
   browserVersion: z.string().optional(),
   os: z.string().optional(),
-  viewportWidth: z.number().int().optional(),
-  viewportHeight: z.number().int().optional(),
+  viewportWidth: z.int32().optional(),
+  viewportHeight: z.int32().optional(),
   // Left out when it cannot be kept: the comment is worth more than what
   // describes its element, and an installed Widget cannot be asked to try again.
   metadata: FeedbackMetadataSchema.optional().catch(undefined),

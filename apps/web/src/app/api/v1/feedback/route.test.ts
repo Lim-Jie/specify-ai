@@ -268,6 +268,19 @@ describe("POST /api/v1/feedback", () => {
     expect(widgetApiPrisma.feedback.create).not.toHaveBeenCalled();
   });
 
+  it("refuses a viewport wider than the database can hold", async () => {
+    const response = await POST(
+      submitRequest(
+        feedbackFormData({
+          data: { ...validFeedbackPayload, viewportWidth: 2 ** 31 },
+        }),
+      ),
+    );
+
+    expect(response.status).toBe(422);
+    expect(widgetApiPrisma.feedback.create).not.toHaveBeenCalled();
+  });
+
   it("rejects a page Feedback submitted without a page URL", async () => {
     const response = await POST(
       submitRequest(
