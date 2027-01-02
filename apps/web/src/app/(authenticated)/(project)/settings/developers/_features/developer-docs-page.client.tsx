@@ -1,6 +1,5 @@
 "use client";
 
-import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
 import { ActiveProjectContent } from "@/app/_domains/project/active-project/active-project-content.client";
 import { useInstanceOrigin } from "@/app/_hooks/use-instance-origin";
 import { useTRPC } from "@/lib/trpc/trpc-client";
@@ -14,7 +13,6 @@ import {
 } from "@workspace/ui/components/alert";
 import { Empty, EmptyHeader, EmptyTitle } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { SettingsNavigation } from "../../_features/settings-navigation.client";
 import {
   getGuideAddresses,
   type Hosting,
@@ -38,29 +36,19 @@ export function DeveloperDocsPage({
   checkoutPath = null,
 }: DeveloperDocsPageProps) {
   return (
-    <DashboardPageContent
-      title="Settings"
-      width="settings"
-      breadcrumbs={[
-        { label: "Settings", link: "/settings" },
-        { label: "Developer docs" },
-      ]}
+    <ActiveProjectContent
+      loading={<GuideSkeleton />}
+      emptyDescription="Choose a project from the sidebar to add Specify to its site."
     >
-      <SettingsNavigation />
-      <ActiveProjectContent
-        loading={<GuideSkeleton />}
-        emptyDescription="Choose a project from the sidebar to add Specify to its site."
-      >
-        {(project) => (
-          <ProjectGuide
-            projectId={project.id}
-            hosting={hosting}
-            voiceUrl={voiceUrl}
-            checkoutPath={checkoutPath}
-          />
-        )}
-      </ActiveProjectContent>
-    </DashboardPageContent>
+      {(project) => (
+        <ProjectGuide
+          projectId={project.id}
+          hosting={hosting}
+          voiceUrl={voiceUrl}
+          checkoutPath={checkoutPath}
+        />
+      )}
+    </ActiveProjectContent>
   );
 }
 

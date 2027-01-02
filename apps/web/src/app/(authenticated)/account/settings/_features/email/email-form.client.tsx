@@ -128,22 +128,22 @@ function EmailFields({ currentEmail, emailVerified }: EmailFieldsProps) {
           name="newEmail"
           render={({ field }) => (
             <SettingsField label="Email address" description="Used to sign in.">
-              <FormControl>
-                <InputGroup>
+              <InputGroup>
+                <FormControl>
                   <InputGroupInput
                     type="email"
                     placeholder="you@example.com"
                     {...field}
                   />
-                  {/* Said of the saved address, not of one being typed. */}
-                  {emailVerified && !form.formState.isDirty && (
-                    <InputGroupAddon align="inline-end">
-                      <CheckIcon aria-hidden className="text-success" />
-                      Verified
-                    </InputGroupAddon>
-                  )}
-                </InputGroup>
-              </FormControl>
+                </FormControl>
+                {/* Said of the saved address, not of one being typed. */}
+                {emailVerified && !form.formState.isDirty && (
+                  <InputGroupAddon align="inline-end">
+                    <CheckIcon aria-hidden className="text-success" />
+                    Verified
+                  </InputGroupAddon>
+                )}
+              </InputGroup>
             </SettingsField>
           )}
         />
