@@ -588,6 +588,13 @@ export function startVoice({
       if (isOver()) return;
       dropRoom();
       if (error instanceof SessionRefused) {
+        // One failed request does not end what was already going: the network
+        // or the dashboard may take a moment to come back.
+        if (error.canRetry && session.conversationId) {
+          connection.setAnswered(error.isAnswer);
+          reconnect(error.message);
+          return;
+        }
         if (error.isAnswer) connection.reset();
         else connection.setAnswered(false);
         offerReconnect(error.message, error.canRetry);
