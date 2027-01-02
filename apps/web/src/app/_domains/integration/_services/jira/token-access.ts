@@ -32,17 +32,15 @@ function isFresh(expiresAt: Date | null): boolean {
 }
 
 /**
- * Atlassian answers a dead grant with a 4xx (`invalid_grant`,
- * `unauthorized_client`): the refresh token will never work again. A 5xx or a
- * network failure says nothing about the grant, so it must leave the
- * installation connected and be retried instead of asking the Organization to
- * reconnect a healthy Jira Installation.
+ * Atlassian answers a dead grant with a 400, 401 or 403 (`invalid_grant`,
+ * `unauthorized_client`): the refresh token will never work again. Anything
+ * else, a 429 and a network failure included, says nothing about the grant, so
+ * it must leave the installation connected and be retried instead of asking the
+ * Organization to reconnect a healthy Jira Installation.
  */
 function isRefusedByAtlassian(error: unknown): boolean {
   return (
-    error instanceof JiraRequestError &&
-    error.status >= 400 &&
-    error.status < 500
+    error instanceof JiraRequestError && [400, 401, 403].includes(error.status)
   );
 }
 
@@ -113,6 +111,33 @@ function readApiTokenAuthorization({ accountEmail, accessToken }: Credentials) {
     email: accountEmail ?? "",
     apiToken: decryptToken(accessToken),
   });
+}
+
+/**
+ * Records that Atlassian refused this OAuth token, and announces it. Answers
+ * false when the connection has another token by now: a new one must not be
+ * marked for the old one's sake.
+ */
+export async function refuseJiraAccessToken(
+  installationId: string,
+  authorization: string,
+): Promise<boolean> {
+  const installation = await prisma.jiraInstallation.findUnique({
+    where: { id: installationId },
+    select: { accessToken: true },
+  });
+  if (!installation) return false;
+  const { accessToken } = installation;
+  if (`Bearer ${decryptToken(accessToken)}` !== authorization) return false;
+
+  const { count } = await prisma.jiraInstallation.updateMany({
+    where: { id: installationId, accessToken },
+    data: { healthState: "reconnect_required" },
+  });
+  if (count === 0) return false;
+
+  await inngest.send(buildEvent(jiraOAuthRevokedEvent, { installationId }));
+  return true;
 }
 
 async function refuseApiToken(

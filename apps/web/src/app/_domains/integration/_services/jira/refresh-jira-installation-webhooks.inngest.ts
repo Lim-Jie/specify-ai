@@ -1,6 +1,6 @@
 import { JiraNotConnectedError, JiraReauthRequiredError } from "./jira-errors";
 import { isJiraUnauthorizedError } from "./jira-rest-client";
-import { getJiraAuthorization } from "./token-access";
+import { getJiraAuthorization, refuseJiraAccessToken } from "./token-access";
 import {
   receivesJiraWebhooks,
   refreshProjectJiraWebhook,
@@ -8,11 +8,7 @@ import {
 } from "./webhook-registration";
 import { prisma } from "@workspace/db";
 import { inngest } from "@/server/inngest";
-import {
-  buildEvent,
-  jiraOAuthRevokedEvent,
-  jiraWebhooksRefreshRequestedEvent,
-} from "@/server/inngest/events";
+import { jiraWebhooksRefreshRequestedEvent } from "@/server/inngest/events";
 
 export const refreshJiraInstallationWebhooks = inngest.createFunction(
   {
@@ -94,18 +90,15 @@ export const refreshJiraInstallationWebhooks = inngest.createFunction(
         // A 401 mid-loop means the grant died between the token check and now.
         // Nothing else on this site can succeed, so report it once and stop
         // rather than flagging every remaining link with a misleading reason.
-        if (isJiraUnauthorizedError(error)) {
-          await prisma.jiraInstallation.update({
-            where: { id: installation.id },
-            data: { healthState: "reconnect_required" },
-          });
-          await inngest.send(
-            buildEvent(jiraOAuthRevokedEvent, {
-              installationId: installation.id,
-            }),
-          );
+        const isRefused = isJiraUnauthorizedError(error);
+        if (
+          isRefused &&
+          (await refuseJiraAccessToken(installation.id, authorization))
+        ) {
           return { refreshed, revoked: true };
         }
+        // Connected again since: the retry goes on with the new token.
+        if (isRefused) throw error;
 
         // Anything else is specific to this link. Recorded on the link rather than
         // rethrown: one broken registration must not stop the others, and the

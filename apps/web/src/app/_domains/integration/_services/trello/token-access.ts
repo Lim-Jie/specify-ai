@@ -40,16 +40,15 @@ function isFresh(expiresAt: Date | null): boolean {
 }
 
 /**
- * Atlassian answers a dead grant on the token endpoint with a 4xx
- * (`invalid_grant`, `unauthorized_client`). A 5xx or a network failure says
- * nothing about the grant, so it must leave the Installation connected and be
- * retried.
+ * Atlassian answers a dead grant on the token endpoint with a 400, 401 or 403
+ * (`invalid_grant`, `unauthorized_client`). Anything else, a 429 and a network
+ * failure included, says nothing about the grant, so it must leave the
+ * Installation connected and be retried.
  */
 function isRefusedByAtlassian(error: unknown): boolean {
   return (
     error instanceof TrelloRequestError &&
-    error.status >= 400 &&
-    error.status < 500
+    [400, 401, 403].includes(error.status)
   );
 }
 
@@ -85,6 +84,35 @@ function readAccess(row: StoredAccess): TrelloAccess {
   const token = decryptToken(row.accessToken);
   if (row.connectionMethod !== "api_key" || !row.apiKey) return token;
   return { apiKey: decryptToken(row.apiKey), token };
+}
+
+const readToken = (access: TrelloAccess) =>
+  typeof access === "string" ? access : access.token;
+
+/**
+ * Marks the connection for the token Trello refused and answers its id, or null
+ * when it has another token by now: a new one must not be marked for the old
+ * one's sake.
+ */
+async function refuseAccess(organizationId: string, refused: TrelloAccess) {
+  const installation = await prisma.trelloInstallation.findUnique({
+    where: { organizationId },
+    select: {
+      id: true,
+      connectionMethod: true,
+      apiKey: true,
+      accessToken: true,
+    },
+  });
+  if (!installation) return null;
+  if (readToken(readAccess(installation)) !== readToken(refused)) return null;
+
+  const { id, accessToken } = installation;
+  const { count } = await prisma.trelloInstallation.updateMany({
+    where: { id, accessToken },
+    data: { healthState: "reconnect_required" },
+  });
+  return count > 0 ? id : null;
 }
 
 async function notifyReauthRequired(installationId: string) {
@@ -141,6 +169,7 @@ export async function getValidTrelloAccessToken(
 export async function withTrelloAccessToken<T>(
   organizationId: string,
   call: (access: TrelloAccess) => Promise<T>,
+  { isSecondTry = false }: { isSecondTry?: boolean } = {},
 ): Promise<T> {
   const access = await getValidTrelloAccessToken(organizationId);
 
@@ -149,13 +178,15 @@ export async function withTrelloAccessToken<T>(
   } catch (error) {
     if (!(await isRefusedByTrello(error, access))) throw error;
 
-    const installation = await prisma.trelloInstallation.update({
-      where: { organizationId },
-      data: { healthState: "reconnect_required" },
-      select: { id: true },
-    });
-    await notifyReauthRequired(installation.id);
-    throw new TrelloReauthRequiredError(installation.id);
+    const installationId = await refuseAccess(organizationId, access);
+    if (!installationId) {
+      if (isSecondTry) throw error;
+      // Connected again in the meantime. Trello did nothing for the old token,
+      // so the call is made with the new one.
+      return withTrelloAccessToken(organizationId, call, { isSecondTry: true });
+    }
+    await notifyReauthRequired(installationId);
+    throw new TrelloReauthRequiredError(installationId);
   }
 }
 

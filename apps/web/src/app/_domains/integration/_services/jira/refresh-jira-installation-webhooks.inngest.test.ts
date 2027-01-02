@@ -4,7 +4,7 @@ import { encryptToken } from "./token-crypto";
 
 const { db, send } = vi.hoisted(() => ({
   db: {
-    jiraInstallation: { findUnique: vi.fn(), update: vi.fn() },
+    jiraInstallation: { findUnique: vi.fn(), updateMany: vi.fn() },
     projectJiraLink: { findUnique: vi.fn(), update: vi.fn() },
   },
   send: vi.fn(),
@@ -42,6 +42,7 @@ beforeEach(() => {
   site.accept(AUTHORIZATION, { scopes: ["manage:jira-webhook"] });
   vi.stubGlobal("fetch", site.fetch);
 
+  db.jiraInstallation.updateMany.mockResolvedValue({ count: 1 });
   const installation = {
     id: "installation_1",
     cloudId: site.cloudId,
@@ -103,10 +104,24 @@ describe("refreshJiraInstallationWebhooks", () => {
 
     await expect(run()).resolves.toEqual({ refreshed: 0, revoked: true });
 
-    expect(db.jiraInstallation.update).toHaveBeenCalledWith({
-      where: { id: "installation_1" },
+    expect(db.jiraInstallation.updateMany).toHaveBeenCalledWith({
+      where: { id: "installation_1", accessToken: expect.any(String) },
       data: { healthState: "reconnect_required" },
     });
     expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a connection made again during the refusal alone", async () => {
+    vi.stubGlobal("fetch", () => {
+      db.jiraInstallation.findUnique.mockResolvedValue({
+        accessToken: encryptToken("token-granted-since"),
+      });
+      return Promise.resolve(new Response("{}", { status: 401 }));
+    });
+
+    await expect(run()).rejects.toThrow("401");
+
+    expect(db.jiraInstallation.updateMany).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
   });
 });

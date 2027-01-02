@@ -15,6 +15,7 @@ vi.stubEnv("TRELLO_CLIENT_ID", "trello-client-id");
 vi.stubEnv("TRELLO_CLIENT_SECRET", "trello-client-secret");
 
 const installationUpdate = vi.fn();
+const installationUpdateMany = vi.fn();
 const installationFindUnique = vi.fn();
 const queryRaw = vi.fn();
 
@@ -22,6 +23,7 @@ type PrismaDouble = {
   trelloInstallation: {
     findUnique: typeof installationFindUnique;
     update: typeof installationUpdate;
+    updateMany: typeof installationUpdateMany;
   };
   $queryRaw: typeof queryRaw;
   $transaction: <T>(run: (tx: PrismaDouble) => Promise<T>) => Promise<T>;
@@ -31,6 +33,7 @@ const prismaDouble: PrismaDouble = {
   trelloInstallation: {
     findUnique: installationFindUnique,
     update: installationUpdate,
+    updateMany: installationUpdateMany,
   },
   $queryRaw: queryRaw,
   // Like Postgres: a write made inside the transaction is kept only when the
@@ -82,6 +85,7 @@ function seedInstallation(
   refreshToken: string | null = REFRESH_TOKEN,
 ) {
   installationFindUnique.mockResolvedValue({
+    id: INSTALLATION_ID,
     accessToken: encryptToken(ACCESS_TOKEN),
     tokenExpiresAt,
   });
@@ -295,6 +299,20 @@ describe("getValidTrelloAccessToken", () => {
     expect(inngestSend).toHaveBeenCalledWith(REVOKED_EVENT);
   });
 
+  it.each([408, 429])(
+    "keeps the Installation connected when Atlassian answers a renewal with a %i",
+    async (status) => {
+      seedInstallation(EXPIRED);
+      atlassianAnswers(status, "Try again later");
+
+      await expect(getValidTrelloAccessToken(ORGANIZATION_ID)).rejects.toThrow(
+        String(status),
+      );
+      expect(installationUpdate).not.toHaveBeenCalled();
+      expect(inngestSend).not.toHaveBeenCalled();
+    },
+  );
+
   it("keeps the Installation connected when Atlassian is failing", async () => {
     seedInstallation(EXPIRED);
     atlassianAnswers(503, "service unavailable");
@@ -344,7 +362,7 @@ describe("withTrelloAccessToken", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     seedInstallation(FRESH);
-    installationUpdate.mockResolvedValue({ id: INSTALLATION_ID });
+    installationUpdateMany.mockResolvedValue({ count: 1 });
   });
 
   it("hands the call a valid token and returns what it returns", async () => {
@@ -354,7 +372,7 @@ describe("withTrelloAccessToken", () => {
       "board list",
     );
     expect(call).toHaveBeenCalledWith(ACCESS_TOKEN);
-    expect(installationUpdate).not.toHaveBeenCalled();
+    expect(installationUpdateMany).not.toHaveBeenCalled();
   });
 
   it("asks for a reconnect and emits one event when Trello answers 401", async () => {
@@ -367,13 +385,33 @@ describe("withTrelloAccessToken", () => {
     await expect(
       withTrelloAccessToken(ORGANIZATION_ID, call),
     ).rejects.toBeInstanceOf(TrelloReauthRequiredError);
-    expect(installationUpdate).toHaveBeenCalledWith({
-      where: { organizationId: ORGANIZATION_ID },
+    expect(installationUpdateMany).toHaveBeenCalledWith({
+      where: { id: INSTALLATION_ID, accessToken: expect.any(String) },
       data: { healthState: "reconnect_required" },
-      select: { id: true },
     });
     expect(inngestSend).toHaveBeenCalledTimes(1);
     expect(inngestSend).toHaveBeenCalledWith(REVOKED_EVENT);
+  });
+
+  it("uses the token pasted while Trello refused the old one, and leaves it unmarked", async () => {
+    const call = vi.fn().mockImplementationOnce(() => {
+      installationFindUnique.mockResolvedValue({
+        id: INSTALLATION_ID,
+        accessToken: encryptToken("token-pasted-since"),
+        tokenExpiresAt: null,
+      });
+      return Promise.reject(
+        new TrelloRequestError(401, "invalid token", "/cards/1"),
+      );
+    });
+    call.mockResolvedValueOnce("card");
+
+    await expect(withTrelloAccessToken(ORGANIZATION_ID, call)).resolves.toBe(
+      "card",
+    );
+    expect(call).toHaveBeenLastCalledWith("token-pasted-since");
+    expect(installationUpdateMany).not.toHaveBeenCalled();
+    expect(inngestSend).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -389,7 +427,7 @@ describe("withTrelloAccessToken", () => {
     await expect(withTrelloAccessToken(ORGANIZATION_ID, call)).rejects.toBe(
       error,
     );
-    expect(installationUpdate).not.toHaveBeenCalled();
+    expect(installationUpdateMany).not.toHaveBeenCalled();
     expect(inngestSend).not.toHaveBeenCalled();
   });
 });
@@ -406,12 +444,13 @@ describe("withTrelloAccessToken with an API key", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     installationFindUnique.mockResolvedValue({
+      id: INSTALLATION_ID,
       connectionMethod: "api_key",
       apiKey: encryptToken(KEY_ACCESS.apiKey),
       accessToken: encryptToken(KEY_ACCESS.token),
       tokenExpiresAt: null,
     });
-    installationUpdate.mockResolvedValue({ id: INSTALLATION_ID });
+    installationUpdateMany.mockResolvedValue({ count: 1 });
     vi.stubGlobal("fetch", vi.fn());
   });
 
@@ -449,7 +488,7 @@ describe("withTrelloAccessToken with an API key", () => {
       "unauthorized permission requested",
     );
     expect(fetch).toHaveBeenCalledOnce();
-    expect(installationUpdate).not.toHaveBeenCalled();
+    expect(installationUpdateMany).not.toHaveBeenCalled();
     expect(inngestSend).not.toHaveBeenCalled();
   });
 
