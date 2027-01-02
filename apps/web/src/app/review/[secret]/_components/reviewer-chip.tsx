@@ -13,7 +13,7 @@ export function ReviewerChip({ name }: ReviewerChipProps) {
           <span className="font-medium text-foreground">{name}</span>
         </>
       ) : (
-        "You pick a name with your first comment"
+        "You pick a name with your first comment."
       )}
     </span>
   );

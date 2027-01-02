@@ -8,6 +8,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@workspace/ui/components/breadcrumb";
+import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
 import * as React from "react";
 import {
@@ -52,12 +53,18 @@ export function Breadcrumbs({ root }: BreadcrumbsProps) {
     return null;
   }
 
+  const steps = breadcrumbs.length + (hasRoot ? 1 : 0);
+  // A phone has no room to tell more than the last two of a long trail.
+  const hiddenOnPhone = steps > 3 ? breadcrumbs.length - 2 : -1;
+  const hideOnPhone = (index: number) =>
+    index < hiddenOnPhone && "max-sm:hidden";
+
   return (
     <Breadcrumb className="min-w-0">
       {/* Short of room, short names keep their width and long ones share the rest. */}
       <BreadcrumbList className="grid auto-cols-[minmax(0,auto)] grid-flow-col justify-start">
         {hasRoot && (
-          <BreadcrumbItem className="min-w-0">
+          <BreadcrumbItem className={cn("min-w-0", hideOnPhone(-1))}>
             <span className="truncate">{root}</span>
           </BreadcrumbItem>
         )}
@@ -66,8 +73,10 @@ export function Breadcrumbs({ root }: BreadcrumbsProps) {
 
           return (
             <React.Fragment key={index}>
-              {(hasRoot || index > 0) && <BreadcrumbSeparator />}
-              <BreadcrumbItem className="min-w-0">
+              {(hasRoot || index > 0) && (
+                <BreadcrumbSeparator className={cn(hideOnPhone(index - 1))} />
+              )}
+              <BreadcrumbItem className={cn("min-w-0", hideOnPhone(index))}>
                 <BreadcrumbLabel breadcrumb={breadcrumb} isLast={isLast} />
               </BreadcrumbItem>
             </React.Fragment>

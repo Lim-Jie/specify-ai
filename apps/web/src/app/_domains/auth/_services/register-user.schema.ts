@@ -3,12 +3,12 @@ import { PasswordSchema } from "./password.schema";
 
 export const RegisterUserSchema = z
   .object({
-    email: z.email("Invalid email address"),
+    email: z.email("Invalid email address."),
     password: PasswordSchema,
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
+    message: "Passwords do not match.",
     path: ["confirmPassword"],
   });
 

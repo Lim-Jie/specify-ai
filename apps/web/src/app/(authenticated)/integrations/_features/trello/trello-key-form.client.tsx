@@ -30,7 +30,12 @@ import {
 
 const TRELLO_APPS_URL = "https://trello.com/apps/admin";
 
-export function TrelloKeyForm() {
+type TrelloKeyFormProps = {
+  /** Outline where signing in to Trello is offered first. */
+  submitVariant: "default" | "outline";
+};
+
+export function TrelloKeyForm({ submitVariant }: TrelloKeyFormProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
@@ -164,7 +169,11 @@ export function TrelloKeyForm() {
               </Alert>
             )}
 
-            <ActionButton pending={connect.isPending} className="self-start">
+            <ActionButton
+              variant={submitVariant}
+              pending={connect.isPending}
+              className="self-start"
+            >
               Connect Trello
             </ActionButton>
           </ServiceStep>

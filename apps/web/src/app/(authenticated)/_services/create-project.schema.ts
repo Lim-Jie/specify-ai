@@ -4,7 +4,7 @@ import { LOCAL_SITE_URL } from "@/app/_domains/project/_helpers/normalize-site-u
 import { SiteUrlSchema } from "@/app/_domains/project/_services/site-url.schema";
 
 export const CreateProjectSchema = z.object({
-  name: z.string().trim().min(1, "Name is required"),
+  name: z.string().trim().min(1, "Name is required."),
   // Can wait for Settings: localhost works without one.
   siteUrl: z
     .string()

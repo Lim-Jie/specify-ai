@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const CreateAgentTokenSchema = z.object({
   organizationId: z.string(),
-  name: z.string().trim().min(1, "Name is required").max(100),
+  name: z.string().trim().min(1, "Name is required.").max(100),
   scopes: z
     .array(
       z.enum([
@@ -12,7 +12,7 @@ export const CreateAgentTokenSchema = z.object({
         "feedbacks:link",
       ]),
     )
-    .min(1, "Select at least one permission"),
+    .min(1, "Select at least one permission."),
 });
 
 export type CreateAgentTokenInput = z.infer<typeof CreateAgentTokenSchema>;

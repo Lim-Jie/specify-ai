@@ -11,7 +11,7 @@ import { normalizeSiteUrl } from "../_helpers/normalize-site-url";
 export const SiteUrlSchema = z
   .string()
   .trim()
-  .min(1, "Address is required")
+  .min(1, "Address is required.")
   .transform((value, ctx) => {
     const siteUrl = normalizeSiteUrl(value);
     if (!siteUrl) {
