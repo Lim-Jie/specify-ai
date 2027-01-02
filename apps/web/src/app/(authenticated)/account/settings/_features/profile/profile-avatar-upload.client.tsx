@@ -80,7 +80,7 @@ export function ProfileAvatarUpload() {
             // 2. Store key via better-auth (updates DB + syncs session cache)
             await updateUser({ image: key });
 
-            toast.success("Avatar updated successfully");
+            toast.success("Avatar updated successfully.");
           } catch {
             toast.error("Error updating avatar.");
           }

@@ -3,6 +3,7 @@
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
 import { Label } from "@workspace/ui/components/label";
 import {
@@ -41,7 +42,7 @@ export function JiraSelectSite() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">
+      <p className="max-w-2xl text-sm text-muted-foreground">
         Your Atlassian account can access several Jira sites. Choose the one to
         connect to this organization.
       </p>
@@ -49,9 +50,11 @@ export function JiraSelectSite() {
       {matchQueryStatus(sitesQuery, {
         Loading: <Skeleton className="h-16 w-full" />,
         Errored: (
-          <p className="text-sm text-destructive">
-            Failed to load your Jira sites. Try refreshing the page.
-          </p>
+          <Alert variant="destructive">
+            <AlertDescription>
+              Failed to load your Jira sites. Try refreshing the page.
+            </AlertDescription>
+          </Alert>
         ),
         Empty: (
           <p className="text-sm text-muted-foreground">
@@ -72,7 +75,7 @@ export function JiraSelectSite() {
                     className="flex flex-col items-start gap-0.5"
                   >
                     <span className="font-medium">{site.name}</span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-sm font-normal text-muted-foreground">
                       {site.url}
                     </span>
                   </Label>

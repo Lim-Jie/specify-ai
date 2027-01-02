@@ -4,8 +4,9 @@ import { useTRPC } from "@/lib/trpc/trpc-client";
 import { SubscriptionStatus } from "@/app/_domains/subscription";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
-import { Empty, EmptyHeader, EmptyTitle } from "@workspace/ui/components/empty";
+import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import { cn } from "@workspace/ui/lib/utils";
 
 type BillingDetailsCardProps = {
   planName: string;
@@ -34,31 +35,20 @@ export function BillingDetailsCard({
 
   return matchQueryStatus(getStripePricesQuery, {
     Loading: (
-      <div className="flex flex-col rounded-md border p-4">
-        <div className="p-4">
-          <Skeleton className="h-6 w-32" />
-        </div>
-        <div className="flex flex-col gap-3 p-4">
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-full" />
-        </div>
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-5 w-full" />
+        <Skeleton className="h-5 w-full" />
+        <Skeleton className="h-5 w-full" />
       </div>
     ),
     Errored: (
-      <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4">
-        <p className="text-sm font-medium text-destructive">
-          Error loading billing information
-        </p>
-      </div>
+      <Alert variant="destructive">
+        <AlertDescription>
+          An error occurred while loading the price.
+        </AlertDescription>
+      </Alert>
     ),
-    Empty: (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>No information available</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
-    ),
+    Empty: <p className="text-base text-muted-foreground">Unavailable</p>,
     dataKey: planName,
     Success: ({ data }) => {
       const priceData = data[planName];
@@ -73,13 +63,7 @@ export function BillingDetailsCard({
         billingPeriod === "annual" ? priceData?.annual : priceData?.monthly;
 
       if (!price) {
-        return (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>Price unavailable</EmptyTitle>
-            </EmptyHeader>
-          </Empty>
-        );
+        return <p className="text-base text-muted-foreground">Unavailable</p>;
       }
 
       // Calculate price in euros (Stripe stores in cents)
@@ -89,51 +73,46 @@ export function BillingDetailsCard({
       const billingLabel =
         billingPeriod === "annual" ? "Annual price" : "Monthly price";
 
+      const currency = price.currency.toUpperCase();
+      const isTrialing = subscriptionStatus === SubscriptionStatus.Trialing;
+
       return (
-        <div className="flex flex-col rounded-md border">
-          <h3 className="p-4 text-lg font-medium">Billing</h3>
-
-          <div className="flex flex-col gap-3 p-4">
-            <div className="flex justify-between">
-              <span className="text-sm text-muted-foreground">
-                {billingLabel}
-              </span>
-              <span className="text-sm font-medium">
-                {priceHT} {price.currency.toUpperCase()}
-              </span>
-            </div>
-
-            <div className="flex justify-between">
-              <span className="text-sm text-muted-foreground">VAT (20%)</span>
-              <span className="text-sm font-medium">
-                {(priceValue * 0.2).toFixed(2)} {price.currency.toUpperCase()}
-              </span>
-            </div>
-
-            {subscriptionStatus === SubscriptionStatus.Trialing && (
-              <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">
-                  Free trial
-                </span>
-                <span className="text-sm font-medium">
-                  -{priceTTC} {price.currency.toUpperCase()}
-                </span>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-auto flex justify-between border-t p-4">
-            <span className="font-medium">Total incl. tax</span>
-            <span className="font-semibold">
-              {subscriptionStatus === SubscriptionStatus.Trialing ? (
-                <span className="">0 {price.currency.toUpperCase()}</span>
-              ) : (
-                `${priceTTC} ${price.currency.toUpperCase()}`
-              )}
-            </span>
-          </div>
-        </div>
+        <dl className="flex flex-col gap-2 text-base">
+          <PriceLine label={billingLabel} amount={`${priceHT} ${currency}`} />
+          <PriceLine
+            label="VAT (20%)"
+            amount={`${(priceValue * 0.2).toFixed(2)} ${currency}`}
+          />
+          {isTrialing && (
+            <PriceLine label="Free trial" amount={`-${priceTTC} ${currency}`} />
+          )}
+          <PriceLine
+            label="Total incl. tax"
+            amount={isTrialing ? `0 ${currency}` : `${priceTTC} ${currency}`}
+            isTotal
+          />
+        </dl>
       );
     },
   });
+}
+
+type PriceLineProps = {
+  label: string;
+  amount: string;
+  isTotal?: boolean;
+};
+
+function PriceLine({ label, amount, isTotal = false }: PriceLineProps) {
+  return (
+    <div
+      className={cn(
+        "flex justify-between gap-4",
+        isTotal && "mt-1 border-t pt-3 font-semibold",
+      )}
+    >
+      <dt className={cn(!isTotal && "text-muted-foreground")}>{label}</dt>
+      <dd className="tabular-nums">{amount}</dd>
+    </div>
+  );
 }

@@ -12,7 +12,7 @@ export function SlackNotConnected({ setUp }: SlackNotConnectedProps) {
   return (
     <div className="flex flex-col gap-4">
       <SlackReturnNotice />
-      <p className="text-sm text-muted-foreground">
+      <p className="max-w-2xl text-sm text-muted-foreground">
         No Slack workspace connected. Connect one to get a message in a channel
         when feedback arrives. The message is updated when the status changes.
       </p>

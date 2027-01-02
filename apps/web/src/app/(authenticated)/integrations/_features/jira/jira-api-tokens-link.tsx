@@ -9,7 +9,7 @@ export function JiraApiTokensLink({ children }: JiraApiTokensLinkProps) {
       href="https://id.atlassian.com/manage-profile/security/api-tokens"
       target="_blank"
       rel="noreferrer"
-      className="underline underline-offset-4 hover:text-foreground"
+      className="text-foreground underline underline-offset-4"
     >
       {children}
     </a>

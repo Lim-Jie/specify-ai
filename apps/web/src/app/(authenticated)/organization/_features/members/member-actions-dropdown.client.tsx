@@ -16,12 +16,14 @@ import type { UpdateMemberRoleInput } from "../../_services/update-member-role.s
 
 type MemberActionsDropdownProps = {
   memberId: string;
+  memberName: string;
   memberRole: string;
   isOwner: boolean;
 };
 
 export function MemberActionsDropdown({
   memberId,
+  memberName,
   memberRole,
   isOwner,
 }: MemberActionsDropdownProps) {
@@ -32,7 +34,7 @@ export function MemberActionsDropdown({
     trpc.authenticated.organization.member.updateRole.mutationOptions({
       onSuccess: async () => {
         await refetchActiveOrg();
-        toast.success("Role updated successfully");
+        toast.success("Role updated successfully.");
       },
       onError: (error) => {
         toast.error(error.message || "Error changing role.");
@@ -44,7 +46,7 @@ export function MemberActionsDropdown({
     trpc.authenticated.organization.member.delete.mutationOptions({
       onSuccess: async () => {
         await refetchActiveOrg();
-        toast.success("Member removed successfully");
+        toast.success("Member removed successfully.");
       },
       onError: (error) => {
         toast.error(error.message || "Error removing member.");
@@ -65,25 +67,30 @@ export function MemberActionsDropdown({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" disabled={isPending}>
-          <MoreHorizontal className="size-4" />
+        <Button
+          variant="ghost"
+          size="icon"
+          disabled={isPending}
+          aria-label={`Actions for ${memberName}`}
+        >
+          <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {isOwner && memberRole !== "admin" && (
           <DropdownMenuItem onSelect={() => handleUpdateRole("admin")}>
-            <Shield className="size-4" />
+            <Shield />
             Promote to admin
           </DropdownMenuItem>
         )}
         {isOwner && memberRole === "admin" && (
           <DropdownMenuItem onSelect={() => handleUpdateRole("member")}>
-            <Shield className="size-4" />
+            <Shield />
             Demote to member
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onSelect={handleRemoveMember} variant="destructive">
-          <UserMinus className="size-4" />
+          <UserMinus />
           Remove member
         </DropdownMenuItem>
       </DropdownMenuContent>

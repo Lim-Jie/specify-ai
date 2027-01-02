@@ -48,7 +48,11 @@ export function LinearDisconnectButton({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" size="sm">
+        <Button
+          variant="outline"
+          size="sm"
+          className="text-destructive hover:text-destructive"
+        >
           Disconnect
         </Button>
       </AlertDialogTrigger>
@@ -64,7 +68,10 @@ export function LinearDisconnectButton({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={() => disconnectMutation.mutate()}>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() => disconnectMutation.mutate()}
+          >
             Disconnect
           </AlertDialogAction>
         </AlertDialogFooter>

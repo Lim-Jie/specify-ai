@@ -13,13 +13,11 @@ export function WebhookDeliveryResponse({
   const isSuccess =
     responseStatus !== null && responseStatus >= 200 && responseStatus < 300;
   return (
-    <span className="inline-flex items-center gap-2 text-xs whitespace-nowrap text-muted-foreground">
+    <span className="inline-flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
       <code
         className={cn(
-          "rounded-sm px-1.5 py-0.5",
-          isSuccess
-            ? "bg-success/10 text-success"
-            : "bg-destructive/10 text-destructive",
+          "font-mono",
+          isSuccess ? "text-success" : "text-destructive",
         )}
       >
         {responseStatus ?? "No response"}

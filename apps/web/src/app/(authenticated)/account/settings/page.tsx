@@ -1,6 +1,10 @@
-import { DashboardSection } from "@/app/(authenticated)/_features/dashboard/dashboard-section";
+import {
+  SettingsActionRow,
+  SettingsCard,
+  SettingsRow,
+  SettingsSection,
+} from "@/app/(authenticated)/_components/settings-section";
 import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
-import { Separator } from "@workspace/ui/components/separator";
 import { AccountDeletionButton } from "./_features/account-deletion/account-deletion-button.client";
 import { EmailForm } from "./_features/email/email-form.client";
 import { PasswordForm } from "./_features/password/password-form.client";
@@ -9,45 +13,41 @@ import { ProfileForm } from "./_features/profile/profile-form.client";
 
 export default function AccountSettingsPage() {
   return (
-    <DashboardPageContent breadcrumbs={[{ label: "Account settings" }]}>
+    <DashboardPageContent
+      title="Account settings"
+      width="settings"
+      breadcrumbs={[{ label: "Account settings" }]}
+    >
       <div className="flex flex-col gap-12">
-        <DashboardSection
-          title="Profile"
-          cardTitle="Profile"
-          cardClassName="lg:max-w-md"
-        >
-          <div className="flex flex-col gap-6">
-            <ProfileAvatarUpload />
-            <Separator />
+        <SettingsSection title="Profile">
+          <SettingsCard>
+            <SettingsRow label="Avatar">
+              <ProfileAvatarUpload />
+            </SettingsRow>
             <ProfileForm />
-          </div>
-        </DashboardSection>
+          </SettingsCard>
+        </SettingsSection>
 
-        <DashboardSection
-          title="Email"
-          description="Used to sign in."
-          cardTitle="Email"
-          cardClassName="lg:max-w-md"
-        >
-          <EmailForm />
-        </DashboardSection>
+        <SettingsSection title="Email">
+          <SettingsCard>
+            <EmailForm />
+          </SettingsCard>
+        </SettingsSection>
 
-        <DashboardSection
-          title="Password"
-          cardTitle="Password"
-          cardClassName="lg:max-w-md"
-        >
-          <PasswordForm />
-        </DashboardSection>
+        <SettingsSection title="Password">
+          <SettingsCard>
+            <PasswordForm />
+          </SettingsCard>
+        </SettingsSection>
 
-        <DashboardSection
-          title="Delete account"
-          description="Permanently deletes your account and your data."
-          cardTitle="Delete account"
-          cardClassName="lg:max-w-md"
-        >
-          <AccountDeletionButton />
-        </DashboardSection>
+        <SettingsSection title="Danger zone">
+          <SettingsCard>
+            <SettingsActionRow action={<AccountDeletionButton />}>
+              Permanently deletes your account and the organizations you own
+              alone.
+            </SettingsActionRow>
+          </SettingsCard>
+        </SettingsSection>
       </div>
     </DashboardPageContent>
   );

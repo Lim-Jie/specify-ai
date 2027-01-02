@@ -14,14 +14,14 @@ export function LinkTabs({ label, links, current }: LinkTabsProps) {
   return (
     <nav
       aria-label={label}
-      className="flex h-9 w-fit items-center rounded-lg bg-muted p-[3px]"
+      className="inline-flex h-10 w-fit items-center rounded-lg bg-muted p-1"
     >
       {links.map((link) => (
         <Link
           key={link.href}
           href={link.href}
           aria-current={link.href === current ? "page" : undefined}
-          className="flex h-[calc(100%-1px)] items-center rounded-md border border-transparent px-2 text-sm font-medium whitespace-nowrap text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:bg-background dark:text-muted-foreground dark:aria-[current=page]:border-input dark:aria-[current=page]:bg-input/30 dark:aria-[current=page]:text-foreground"
+          className="inline-flex h-full items-center rounded-md border border-transparent px-3 text-base font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 aria-[current=page]:border-border aria-[current=page]:bg-background aria-[current=page]:text-foreground dark:aria-[current=page]:bg-input/60"
         >
           {link.label}
         </Link>

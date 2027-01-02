@@ -122,7 +122,7 @@ export function TeamPicker({ projectId, teams }: TeamPickerProps) {
                 }}
               >
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select a team" />
                   </SelectTrigger>
                 </FormControl>
@@ -167,7 +167,7 @@ export function TeamPicker({ projectId, teams }: TeamPickerProps) {
                     <FormLabel>Default state for new feedback</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select a state" />
                         </SelectTrigger>
                       </FormControl>
@@ -199,7 +199,7 @@ export function TeamPicker({ projectId, teams }: TeamPickerProps) {
                 }
               >
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                 </FormControl>
@@ -218,6 +218,7 @@ export function TeamPicker({ projectId, teams }: TeamPickerProps) {
 
         <Button
           type="submit"
+          variant={teamId ? "default" : "outline"}
           disabled={linkMutation.isPending}
           className="w-fit"
         >

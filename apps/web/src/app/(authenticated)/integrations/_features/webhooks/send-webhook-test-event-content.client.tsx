@@ -14,7 +14,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
-import { AlertCircle } from "lucide-react";
 import { useState } from "react";
 import { WebhookDeliveryResponse } from "./webhook-delivery-response";
 import { WEBHOOK_EVENT_TYPE_OPTIONS } from "./webhook-event-type-options";
@@ -23,6 +22,8 @@ type SendWebhookTestEventContentProps = {
   endpointId: string;
   /** The types the endpoint is registered for: the first is preselected. */
   eventTypes: WebhookEventType[];
+  /** Outline where sending one is not the main thing to do. */
+  variant?: "default" | "outline";
 };
 
 /**
@@ -32,6 +33,7 @@ type SendWebhookTestEventContentProps = {
 export function SendWebhookTestEventContent({
   endpointId,
   eventTypes,
+  variant = "default",
 }: SendWebhookTestEventContentProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -77,7 +79,7 @@ export function SendWebhookTestEventContent({
               {WEBHOOK_EVENT_TYPE_OPTIONS.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
-                  <code className="text-xs text-muted-foreground">
+                  <code className="font-mono text-sm text-muted-foreground">
                     {option.value}
                   </code>
                 </SelectItem>
@@ -85,6 +87,7 @@ export function SendWebhookTestEventContent({
             </SelectContent>
           </Select>
           <Button
+            variant={variant}
             disabled={sendTestEvent.isPending}
             onClick={() => sendTestEvent.mutate({ endpointId, type })}
           >
@@ -95,7 +98,6 @@ export function SendWebhookTestEventContent({
 
       {sendTestEvent.isError && (
         <Alert variant="destructive">
-          <AlertCircle />
           <AlertDescription>
             {getErrorMessage(sendTestEvent.error)}
           </AlertDescription>
@@ -104,7 +106,7 @@ export function SendWebhookTestEventContent({
 
       {result && (
         <div
-          className="flex flex-col gap-1.5 rounded-md border p-3 text-sm"
+          className="flex flex-col gap-1.5 rounded-lg bg-muted px-4 py-3 text-sm"
           aria-live="polite"
         >
           <div className="flex items-center justify-between gap-2">

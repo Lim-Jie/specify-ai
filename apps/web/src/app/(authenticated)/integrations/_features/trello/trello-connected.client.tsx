@@ -2,6 +2,7 @@
 
 import { Button } from "@workspace/ui/components/button";
 import Link from "next/link";
+import { ServiceSummary } from "../../_components/service-summary";
 import type { GetTrelloInstallationOutput } from "../../_services/get-trello-installation";
 import { DisconnectTrelloButton } from "./disconnect-trello-button.client";
 import { TrelloReconnect } from "./trello-reconnect.client";
@@ -15,14 +16,22 @@ export function TrelloConnected({ installation }: TrelloConnectedProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col">
-        <span className="font-medium">
-          Authorized as {installation.memberDisplayName}
-        </span>
-        <span className="text-sm text-muted-foreground">
-          {describeConnection(installation)}
-        </span>
-      </div>
+      <ServiceSummary
+        name={<>Authorized as {installation.memberDisplayName}</>}
+        description={describeConnection(installation)}
+        actions={
+          <>
+            {isHealthy && (
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/settings">Open project settings</Link>
+              </Button>
+            )}
+            {installation.canDisconnect && (
+              <DisconnectTrelloButton usesApiKey={installation.usesApiKey} />
+            )}
+          </>
+        }
+      />
 
       {isHealthy ? (
         <NextStep linkedProjects={installation.linkedProjects} />
@@ -30,9 +39,7 @@ export function TrelloConnected({ installation }: TrelloConnectedProps) {
         <TrelloReconnect usesApiKey={installation.usesApiKey} />
       )}
 
-      {installation.canDisconnect ? (
-        <DisconnectTrelloButton usesApiKey={installation.usesApiKey} />
-      ) : (
+      {!installation.canDisconnect && (
         <p className="text-sm text-muted-foreground">
           Only the organization owner can disconnect Trello.
         </p>
@@ -62,15 +69,10 @@ type NextStepProps = {
 
 function NextStep({ linkedProjects }: NextStepProps) {
   return (
-    <div className="flex flex-col gap-2 text-sm">
-      <p>
-        {linkedProjects === 0
-          ? "Next, link a project to a Trello board in its settings. Its comments then become cards."
-          : `${linkedProjects} ${linkedProjects === 1 ? "project is" : "projects are"} linked to a Trello board. A card moved in Trello changes the comment within about a minute.`}
-      </p>
-      <Button variant="outline" size="sm" className="w-fit" asChild>
-        <Link href="/settings">Open project settings</Link>
-      </Button>
-    </div>
+    <p className="max-w-2xl text-sm text-muted-foreground">
+      {linkedProjects === 0
+        ? "Next, link a project to a Trello board in its settings. Its comments then become cards."
+        : `${linkedProjects} ${linkedProjects === 1 ? "project is" : "projects are"} linked to a Trello board. A card moved in Trello changes the comment within about a minute.`}
+    </p>
   );
 }

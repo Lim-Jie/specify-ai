@@ -32,7 +32,7 @@ export function DefaultLabelsEditor({
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm font-medium">Default labels</p>
+      <p className="text-base font-medium">Default labels</p>
       {matchQueryStatus(labelsQuery, {
         Loading: <Skeleton className="h-16 w-full" />,
         Errored: (error) => (
@@ -105,13 +105,13 @@ function LabelChoices({ projectId, labels, labelIds }: LabelChoicesProps) {
               checked={selected.has(label.id)}
               onCheckedChange={(checked) => toggle(label.id, checked === true)}
             />
-            <Label htmlFor={`trello-label-${label.id}`} className="text-sm">
+            <Label htmlFor={`trello-label-${label.id}`} className="font-normal">
               {describeLabel(label)}
             </Label>
           </div>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Applied to every new card created from feedback.
       </p>
       <Button

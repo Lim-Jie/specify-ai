@@ -14,10 +14,12 @@ import { toast } from "sonner";
 
 type InvitationActionsDropdownProps = {
   invitationId: string;
+  email: string;
 };
 
 export function InvitationActionsDropdown({
   invitationId,
+  email,
 }: InvitationActionsDropdownProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -28,7 +30,7 @@ export function InvitationActionsDropdown({
         await queryClient.invalidateQueries(
           trpc.authenticated.organization.invitation.list.queryFilter(),
         );
-        toast.success("Invitation canceled");
+        toast.success("Invitation canceled.");
       },
       onError: (error) => {
         toast.error(error.message || "Error canceling invitation.");
@@ -43,8 +45,9 @@ export function InvitationActionsDropdown({
           variant="ghost"
           size="icon"
           disabled={cancelInvitation.isPending}
+          aria-label={`Actions for ${email}`}
         >
-          <MoreHorizontal className="size-4" />
+          <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -52,7 +55,7 @@ export function InvitationActionsDropdown({
           onSelect={() => cancelInvitation.mutate({ invitationId })}
           variant="destructive"
         >
-          <X className="size-4" />
+          <X />
           Cancel invitation
         </DropdownMenuItem>
       </DropdownMenuContent>

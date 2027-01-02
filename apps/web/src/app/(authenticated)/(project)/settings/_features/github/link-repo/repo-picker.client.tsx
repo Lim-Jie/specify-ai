@@ -57,7 +57,7 @@ export function RepoPicker({ projectId, repos }: RepoPickerProps) {
   return (
     <div className="flex flex-col gap-4">
       <Select value={selectedRepo} onValueChange={setSelectedRepo}>
-        <SelectTrigger>
+        <SelectTrigger className="w-full" aria-label="Repository">
           <SelectValue placeholder="Select a repository" />
         </SelectTrigger>
         <SelectContent>
@@ -75,6 +75,7 @@ export function RepoPicker({ projectId, repos }: RepoPickerProps) {
       </Select>
 
       <Button
+        variant={selectedRepo ? "default" : "outline"}
         onClick={handleLink}
         disabled={!selectedRepo || linkMutation.isPending}
         className="w-fit"

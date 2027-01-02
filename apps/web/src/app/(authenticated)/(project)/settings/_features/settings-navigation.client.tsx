@@ -20,20 +20,14 @@ export function SettingsNavigation() {
   const isDeveloperDocs = pathname.startsWith("/settings/developers");
 
   return (
-    <div className="mb-6 grid gap-3 lg:grid-cols-3 lg:gap-8">
+    <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
       <LinkTabs
         label="Settings"
         links={SECTIONS}
         current={isDeveloperDocs ? "/settings/developers" : "/settings"}
       />
       {isDeveloperDocs && (
-        <div className="lg:col-span-2">
-          <LinkTabs
-            label="Guides"
-            links={DEVELOPER_GUIDES}
-            current={pathname}
-          />
-        </div>
+        <LinkTabs label="Guides" links={DEVELOPER_GUIDES} current={pathname} />
       )}
     </div>
   );

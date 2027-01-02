@@ -4,16 +4,9 @@ import { useActiveOrganization } from "@/lib/auth";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { AlertTriangle } from "lucide-react";
 import { useSearchParams } from "next/navigation";
+import { ServiceLoadFailure } from "../../_components/service-load-failure";
 import { LinearConnectNotice } from "./linear-connect-notice";
 import { LinearConnected } from "./linear-connected.client";
 import { LinearNotConnected } from "./linear-not-connected.client";
@@ -40,11 +33,11 @@ export function LinearIntegrationSection() {
 
   return matchQueryStatus(installationQuery, {
     Loading: <Skeleton className="h-16 w-full" />,
-    Errored: <LoadFailure />,
+    Errored: <ServiceLoadFailure service="Linear" />,
     Empty: matchQueryStatus(optionsQuery, {
       Loading: <Skeleton className="h-16 w-full" />,
-      Errored: <LoadFailure />,
-      Empty: <LoadFailure />,
+      Errored: <ServiceLoadFailure service="Linear" />,
+      Empty: <ServiceLoadFailure service="Linear" />,
       Success: ({ data: options }) => (
         <div className="flex flex-col gap-4">
           <LinearConnectNotice error={connectError} />
@@ -64,21 +57,4 @@ export function LinearIntegrationSection() {
       </div>
     ),
   });
-}
-
-function LoadFailure() {
-  return (
-    <Empty className="border-none p-4">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <AlertTriangle />
-        </EmptyMedia>
-        <EmptyTitle>Failed to load integration</EmptyTitle>
-        <EmptyDescription>
-          An error occurred while loading the Linear integration. Try refreshing
-          the page.
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  );
 }

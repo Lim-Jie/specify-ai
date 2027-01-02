@@ -21,11 +21,14 @@ import {
   RadioGroupItem,
 } from "@workspace/ui/components/radio-group";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import { cn } from "@workspace/ui/lib/utils";
 import { useFormContext, useWatch } from "react-hook-form";
 import { WEBHOOK_EVENT_TYPE_OPTIONS } from "./webhook-event-type-options";
 
 type WebhookEndpointFieldsProps = {
   disabled?: boolean;
+  /** Two columns where there is room, such as on the page of an endpoint. */
+  className?: string;
 };
 
 /**
@@ -34,12 +37,13 @@ type WebhookEndpointFieldsProps = {
  */
 export function WebhookEndpointFields({
   disabled,
+  className,
 }: WebhookEndpointFieldsProps) {
   const { control } = useFormContext<WebhookEndpointFieldsInput>();
   const coversAllProjects = useWatch({ control, name: "coversAllProjects" });
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={cn("grid items-start gap-x-10 gap-y-6", className)}>
       <FormField
         control={control}
         name="url"
@@ -109,10 +113,10 @@ export function WebhookEndpointFields({
                   />
                   <Label
                     htmlFor={`webhook-event-${option.value}`}
-                    className="font-normal"
+                    className="flex-wrap gap-y-0 font-normal"
                   >
                     {option.label}
-                    <code className="text-xs text-muted-foreground">
+                    <code className="font-mono text-sm text-muted-foreground">
                       {option.value}
                     </code>
                   </Label>
@@ -124,55 +128,64 @@ export function WebhookEndpointFields({
         )}
       />
 
-      <FormField
-        control={control}
-        name="coversAllProjects"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Projects</FormLabel>
-            <FormControl>
-              <RadioGroup
-                value={field.value ? "all" : "chosen"}
-                onValueChange={(value) => field.onChange(value === "all")}
-                disabled={disabled}
-              >
-                <div className="flex items-start gap-2">
-                  <RadioGroupItem
-                    value="all"
-                    id="webhook-projects-all"
-                    className="mt-0.5"
-                  />
-                  <Label
-                    htmlFor="webhook-projects-all"
-                    className="flex flex-col items-start gap-0.5 font-normal"
-                  >
-                    All projects
-                    <span className="text-xs text-muted-foreground">
-                      Includes projects created later.
-                    </span>
-                  </Label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem value="chosen" id="webhook-projects-chosen" />
-                  <Label
-                    htmlFor="webhook-projects-chosen"
-                    className="font-normal"
-                  >
-                    Selected projects
-                  </Label>
-                </div>
-              </RadioGroup>
-            </FormControl>
-          </FormItem>
-        )}
-      />
+      <div className="flex flex-col gap-2">
+        <FormField
+          control={control}
+          name="coversAllProjects"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Projects</FormLabel>
+              <FormControl>
+                <RadioGroup
+                  value={field.value ? "all" : "chosen"}
+                  onValueChange={(value) => field.onChange(value === "all")}
+                  disabled={disabled}
+                >
+                  <div className="flex items-start gap-2">
+                    <RadioGroupItem
+                      value="all"
+                      id="webhook-projects-all"
+                      className="mt-0.5"
+                    />
+                    <Label
+                      htmlFor="webhook-projects-all"
+                      className="flex flex-col items-start gap-0.5 font-normal"
+                    >
+                      All projects
+                      <span className="text-sm text-muted-foreground">
+                        Includes projects created later.
+                      </span>
+                    </Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem
+                      value="chosen"
+                      id="webhook-projects-chosen"
+                    />
+                    <Label
+                      htmlFor="webhook-projects-chosen"
+                      className="font-normal"
+                    >
+                      Selected projects
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </FormControl>
+            </FormItem>
+          )}
+        />
 
-      {!coversAllProjects && <ProjectChoices disabled={disabled} />}
+        {!coversAllProjects && <ProjectChoices disabled={disabled} />}
+      </div>
     </div>
   );
 }
 
-function ProjectChoices({ disabled }: WebhookEndpointFieldsProps) {
+type ProjectChoicesProps = {
+  disabled?: boolean;
+};
+
+function ProjectChoices({ disabled }: ProjectChoicesProps) {
   const trpc = useTRPC();
   const { data: activeOrg } = useActiveOrganization();
   const { control } = useFormContext<WebhookEndpointFieldsInput>();

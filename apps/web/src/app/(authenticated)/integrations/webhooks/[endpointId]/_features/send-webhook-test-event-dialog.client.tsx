@@ -14,7 +14,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@workspace/ui/components/tooltip";
-import { Send } from "lucide-react";
 import { SendWebhookTestEventContent } from "../../../_features/webhooks/send-webhook-test-event-content.client";
 
 type SendWebhookTestEventButtonProps = {
@@ -37,7 +36,6 @@ export function SendWebhookTestEventButton({
           {/* A span, since a disabled button fires no hover event. */}
           <span tabIndex={0}>
             <Button variant={variant} disabled>
-              <Send className="size-4" />
               Send test event
             </Button>
           </span>
@@ -51,7 +49,6 @@ export function SendWebhookTestEventButton({
 
   return (
     <Button variant={variant} onClick={onClick}>
-      <Send className="size-4" />
       Send test event
     </Button>
   );

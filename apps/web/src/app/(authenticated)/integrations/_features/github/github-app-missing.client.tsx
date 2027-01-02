@@ -6,6 +6,7 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@workspace/ui/components/alert";
+import { ServiceSetUp } from "../../_components/service-set-up";
 import type { GetGitHubAppStatusOutput } from "../../_services/get-github-app-status";
 import { GitHubAppSetUpForm } from "./github-app-set-up-form.client";
 
@@ -50,14 +51,17 @@ export function GitHubAppMissing({ setUp }: GitHubAppMissingProps) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">
-        This server has no GitHub App yet. Create one on GitHub, and its keys
-        are saved here, encrypted. You then choose the repositories to share.
-      </p>
+    <ServiceSetUp
+      explanation={
+        <p>
+          This server has no GitHub App yet. Create one on GitHub, and its keys
+          are saved here, encrypted. You then choose the repositories to share.
+        </p>
+      }
+    >
       <GitHubAppSetUpForm
         connectedOrganizations={setUp.connectedOrganizations}
       />
-    </div>
+    </ServiceSetUp>
   );
 }

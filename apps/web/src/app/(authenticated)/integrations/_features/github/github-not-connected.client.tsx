@@ -26,40 +26,40 @@ export function GitHubNotConnected({ status }: GitHubNotConnectedProps) {
       {choices.length > 0 ? (
         <GitHubAccountPicker choices={choices} />
       ) : (
-        <p className="text-sm text-muted-foreground">
+        <p className="max-w-2xl text-sm text-muted-foreground">
           No GitHub account connected. Install the Specify GitHub App to enable
           automatic issue creation from feedback.
         </p>
       )}
 
-      {canConnect && choices.length === 0 && (
-        <Button asChild>
-          <a href="/api/github/install">
-            <GithubIcon aria-hidden className="size-4" />
-            Connect to GitHub
-          </a>
-        </Button>
-      )}
       {!canConnect && (
         <p className="text-sm text-muted-foreground">
           An owner or admin of this organization can connect one.
         </p>
       )}
 
-      {setUp?.from === "dashboard" && setUp.canStore && (
-        <Collapsible className="flex flex-col gap-4">
-          <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="sm" className="self-start">
-              Replace the GitHub App
-            </Button>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <GitHubAppSetUpForm
-              connectedOrganizations={setUp.connectedOrganizations}
-            />
-          </CollapsibleContent>
-        </Collapsible>
-      )}
+      <Collapsible className="flex flex-wrap items-center gap-x-2.5 gap-y-5 empty:hidden">
+        {canConnect && choices.length === 0 && (
+          <Button asChild>
+            <a href="/api/github/install">
+              <GithubIcon aria-hidden />
+              Connect to GitHub
+            </a>
+          </Button>
+        )}
+        {setUp?.from === "dashboard" && setUp.canStore && (
+          <>
+            <CollapsibleTrigger asChild>
+              <Button variant="outline">Replace the GitHub App</Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="basis-full">
+              <GitHubAppSetUpForm
+                connectedOrganizations={setUp.connectedOrganizations}
+              />
+            </CollapsibleContent>
+          </>
+        )}
+      </Collapsible>
     </div>
   );
 }

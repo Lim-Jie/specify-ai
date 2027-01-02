@@ -22,11 +22,11 @@ import { PasswordInput } from "@workspace/ui/components/password-input";
 import { ExternalLink } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { ServiceStep } from "../../_components/service-set-up";
 import {
   type CreateTrelloKeyConnectionInput,
   CreateTrelloKeyConnectionSchema,
 } from "../../_services/create-trello-key-connection.schema";
-import { TrelloKeyStep } from "./trello-key-step";
 
 const TRELLO_APPS_URL = "https://trello.com/apps/admin";
 
@@ -60,31 +60,39 @@ export function TrelloKeyForm() {
       <form
         method="post"
         onSubmit={form.handleSubmit((data) => connect.mutate(data))}
-        className="flex flex-col gap-6"
       >
-        <ol className="flex flex-col gap-6">
-          <TrelloKeyStep number={1} title="Create an app in Trello">
-            <p className="text-muted-foreground">
-              Open{" "}
-              <a
-                href={TRELLO_APPS_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="underline underline-offset-4 hover:text-foreground"
-              >
-                trello.com/apps/admin
-              </a>
-              , select New, and choose &ldquo;My app doesn&apos;t use Power-Up
-              capabilities&rdquo;. Fill in the form, then select Create. The
-              first time, Trello asks you to accept an agreement.
-            </p>
-          </TrelloKeyStep>
+        <ol className="flex flex-col gap-8">
+          <ServiceStep
+            number={1}
+            title="Create an app in Trello"
+            explanation={
+              <p>
+                Open{" "}
+                <a
+                  href={TRELLO_APPS_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-foreground underline underline-offset-4"
+                >
+                  trello.com/apps/admin
+                </a>
+                , select New, and choose &ldquo;My app doesn&apos;t use Power-Up
+                capabilities&rdquo;. Fill in the form, then select Create. The
+                first time, Trello asks you to accept an agreement.
+              </p>
+            }
+          />
 
-          <TrelloKeyStep number={2} title="Copy the API key">
-            <p className="text-muted-foreground">
-              In the Trello Auth tab of the app, select &ldquo;Generate a new
-              API Key&rdquo;. Copy the API key, not the secret below it.
-            </p>
+          <ServiceStep
+            number={2}
+            title="Copy the API key"
+            explanation={
+              <p>
+                In the Trello Auth tab of the app, select &ldquo;Generate a new
+                API Key&rdquo;. Copy the API key, not the secret below it.
+              </p>
+            }
+          >
             <FormField
               control={form.control}
               name="apiKey"
@@ -102,29 +110,34 @@ export function TrelloKeyForm() {
                 </FormItem>
               )}
             />
-          </TrelloKeyStep>
+          </ServiceStep>
 
-          <TrelloKeyStep number={3} title="Allow access">
-            <p className="text-muted-foreground">
-              {apiKey
-                ? "Trello asks whether Specify may read and write. Select Allow, then copy the token it shows."
-                : "Paste the API key first. The page that makes the token needs it."}
-            </p>
+          <ServiceStep
+            number={3}
+            title="Allow access"
+            explanation={
+              <p>
+                {apiKey
+                  ? "Trello asks whether Specify may read and write. Select Allow, then copy the token it shows."
+                  : "Paste the API key first. The page that makes the token needs it."}
+              </p>
+            }
+          >
             {apiKey ? (
-              <Button variant="outline" size="sm" className="w-fit" asChild>
+              <Button variant="outline" className="self-start" asChild>
                 <a
                   href={buildAuthorizeUrl(apiKey)}
                   target="_blank"
                   rel="noreferrer"
                 >
                   Open Trello
-                  <ExternalLink aria-hidden className="size-3" />
+                  <ExternalLink aria-hidden />
                 </a>
               </Button>
             ) : (
-              <Button variant="outline" size="sm" className="w-fit" disabled>
+              <Button variant="outline" className="self-start" disabled>
                 Open Trello
-                <ExternalLink aria-hidden className="size-3" />
+                <ExternalLink aria-hidden />
               </Button>
             )}
             <FormField
@@ -144,17 +157,18 @@ export function TrelloKeyForm() {
                 </FormItem>
               )}
             />
-          </TrelloKeyStep>
+            {connect.error && (
+              <Alert variant="destructive">
+                <AlertTitle>Trello is not connected</AlertTitle>
+                <AlertDescription>{connect.error.message}</AlertDescription>
+              </Alert>
+            )}
+
+            <ActionButton pending={connect.isPending} className="self-start">
+              Connect Trello
+            </ActionButton>
+          </ServiceStep>
         </ol>
-
-        {connect.error && (
-          <Alert variant="destructive">
-            <AlertTitle>Trello is not connected</AlertTitle>
-            <AlertDescription>{connect.error.message}</AlertDescription>
-          </Alert>
-        )}
-
-        <ActionButton pending={connect.isPending}>Connect Trello</ActionButton>
       </form>
     </Form>
   );

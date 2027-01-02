@@ -39,34 +39,39 @@ export function JiraNotConnected({ options }: JiraNotConnectedProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">
-        No Jira site connected. Connect one to mirror feedback into Jira as
-        issues with bidirectional status sync.
-      </p>
-      <p className="text-sm text-muted-foreground">
-        Use a service account rather than a personal one. Jira issues are
-        attributed to the connected account, and the connection breaks if that
-        account loses Jira access.
-      </p>
-      {acceptsOAuth && (
-        <Button asChild>
-          <a href="/api/jira/install">
-            <JiraIcon aria-hidden className="size-4" />
-            Connect to Jira
-          </a>
-        </Button>
-      )}
-      {acceptsOAuth && acceptsApiToken && (
-        <Collapsible className="flex flex-col gap-4">
-          <CollapsibleTrigger asChild>
-            <Button variant="outline" size="sm" className="self-start">
-              Use an API token instead
-            </Button>
-          </CollapsibleTrigger>
-          <CollapsibleContent>{tokenForm}</CollapsibleContent>
+      <div className="flex max-w-2xl flex-col gap-2 text-sm text-muted-foreground">
+        <p>
+          No Jira site connected. Connect one to mirror feedback into Jira as
+          issues with bidirectional status sync.
+        </p>
+        <p>
+          Use a service account rather than a personal one. Jira issues are
+          attributed to the connected account, and the connection breaks if that
+          account loses Jira access.
+        </p>
+      </div>
+      {acceptsOAuth ? (
+        <Collapsible className="flex flex-wrap items-center gap-x-2.5 gap-y-5">
+          <Button asChild>
+            <a href="/api/jira/install">
+              <JiraIcon aria-hidden />
+              Connect to Jira
+            </a>
+          </Button>
+          {acceptsApiToken && (
+            <>
+              <CollapsibleTrigger asChild>
+                <Button variant="outline">Use an API token instead</Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="basis-full">
+                {tokenForm}
+              </CollapsibleContent>
+            </>
+          )}
         </Collapsible>
+      ) : (
+        tokenForm
       )}
-      {!acceptsOAuth && tokenForm}
     </div>
   );
 }

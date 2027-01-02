@@ -83,7 +83,7 @@ export function OrganizationLogoUpload() {
               data: { logo: key },
             });
 
-            toast.success("Logo updated successfully");
+            toast.success("Logo updated successfully.");
           } catch {
             toast.error("Error updating logo.");
           }

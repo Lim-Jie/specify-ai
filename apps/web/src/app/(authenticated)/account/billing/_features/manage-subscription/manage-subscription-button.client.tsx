@@ -3,25 +3,17 @@
 import { canManageBilling } from "@/app/_domains/organization";
 import { useActiveMemberRole } from "@/lib/auth";
 import { useTRPC } from "@/lib/trpc/trpc-client";
-import { useMutation } from "@tanstack/react-query";
-import type { buttonVariants } from "@workspace/ui/components/button";
+import { SubscriptionStatus } from "@/app/_domains/subscription";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
-import type { VariantProps } from "class-variance-authority";
-import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
-type ManageSubscriptionButtonProps = React.ComponentProps<"button"> &
-  VariantProps<typeof buttonVariants> & {
-    asChild?: boolean;
-  };
-
-export function ManageSubscriptionButton({
-  className,
-  disabled,
-  ...props
-}: ManageSubscriptionButtonProps) {
+export function ManageSubscriptionButton() {
   const trpc = useTRPC();
   const { data: memberRole } = useActiveMemberRole();
+  const { data: subscription } = useQuery(
+    trpc.authenticated.account.billing.subscription.get.queryOptions(),
+  );
 
   const createBillingPortalMutation = useMutation(
     trpc.authenticated.account.billing.portal.create.mutationOptions({
@@ -41,25 +33,22 @@ export function ManageSubscriptionButton({
     createBillingPortalMutation.mutate();
   }
 
-  if (!canManageBilling(memberRole?.role ?? "")) {
+  const isSubscribed =
+    subscription?.status === SubscriptionStatus.Active ||
+    subscription?.status === SubscriptionStatus.Trialing;
+
+  if (!isSubscribed || !canManageBilling(memberRole?.role ?? "")) {
     return null;
   }
 
   return (
     <Button
       onClick={handleClick}
-      disabled={createBillingPortalMutation.isPending || disabled}
-      className={className}
-      {...props}
+      disabled={createBillingPortalMutation.isPending}
     >
-      {createBillingPortalMutation.isPending ? (
-        <>
-          <Loader2 className="size-4 animate-spin" />
-          Loading...
-        </>
-      ) : (
-        "Manage subscription"
-      )}
+      {createBillingPortalMutation.isPending
+        ? "Loading..."
+        : "Manage subscription"}
     </Button>
   );
 }

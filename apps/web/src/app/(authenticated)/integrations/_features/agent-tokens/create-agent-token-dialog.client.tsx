@@ -104,8 +104,8 @@ export function CreateAgentTokenDialog() {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="w-full">
-          <Plus className="size-4" />
+        <Button variant="outline" size="sm">
+          <Plus />
           Create token
         </Button>
       </DialogTrigger>
@@ -119,19 +119,18 @@ export function CreateAgentTokenDialog() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3">
-              <div className="flex items-center gap-2">
-                <code className="flex-1 font-mono text-sm break-all">
-                  {rawToken}
-                </code>
-                <Button variant="ghost" size="icon" onClick={handleCopy}>
-                  {copied ? (
-                    <Check className="size-4 text-success" />
-                  ) : (
-                    <Copy className="size-4" />
-                  )}
-                </Button>
-              </div>
+            <div className="flex items-center gap-2 rounded-lg bg-muted py-1.5 pr-1.5 pl-4">
+              <code className="min-w-0 flex-1 font-mono text-sm break-all">
+                {rawToken}
+              </code>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleCopy}
+                aria-label="Copy token"
+              >
+                {copied ? <Check className="text-success" /> : <Copy />}
+              </Button>
             </div>
 
             <DialogFooter>
@@ -149,7 +148,7 @@ export function CreateAgentTokenDialog() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-6">
               <div className="flex flex-col gap-2">
                 <Label htmlFor="token-name">Name</Label>
                 <Input
@@ -160,10 +159,10 @@ export function CreateAgentTokenDialog() {
                 />
               </div>
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-3">
                 <Label>Permissions</Label>
                 {AVAILABLE_SCOPES.map((scope) => (
-                  <div key={scope.value} className="flex items-center gap-2">
+                  <div key={scope.value} className="flex items-center gap-2.5">
                     <Checkbox
                       id={`integrations-${scope.value}`}
                       checked={scopes.includes(scope.value)}

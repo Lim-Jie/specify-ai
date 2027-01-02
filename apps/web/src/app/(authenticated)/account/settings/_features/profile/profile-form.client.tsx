@@ -1,5 +1,12 @@
 "use client";
 
+import {
+  SettingsField,
+  SettingsFooter,
+  SettingsFormError,
+  SettingsMessage,
+  SettingsRowsSkeleton,
+} from "@/app/(authenticated)/_components/settings-section";
 import { useSession } from "@/lib/auth";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
@@ -12,17 +19,8 @@ import {
   AlertTitle,
 } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@workspace/ui/components/form";
+import { Form, FormControl, FormField } from "@workspace/ui/components/form";
 import { Input } from "@workspace/ui/components/input";
-import { Skeleton } from "@workspace/ui/components/skeleton";
-import { AlertCircleIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { UpdateProfileInput } from "@/app/(authenticated)/account/settings/_services/update-profile.schema";
@@ -36,27 +34,18 @@ export function ProfileForm() {
   );
 
   return matchQueryStatus(profileQuery, {
-    Loading: (
-      <div className="flex flex-col gap-6">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-9 w-32 self-end" />
-      </div>
-    ),
+    Loading: <SettingsRowsSkeleton rows={2} hasFooter />,
     Errored: (error) => (
-      <Alert variant="destructive">
-        <AlertCircleIcon />
-        <AlertTitle>Failed to load your profile</AlertTitle>
-        <AlertDescription>{getErrorMessage(error)}</AlertDescription>
-      </Alert>
+      <SettingsMessage>
+        <Alert variant="destructive">
+          <AlertTitle>Failed to load your profile</AlertTitle>
+          <AlertDescription>{getErrorMessage(error)}</AlertDescription>
+        </Alert>
+      </SettingsMessage>
     ),
     // The service always returns both keys, so this branch only narrows the
     // loaded data for the fields below.
-    Empty: (
-      <p className="text-sm text-muted-foreground">
-        Your profile is unavailable.
-      </p>
-    ),
+    Empty: <SettingsMessage>Your profile is unavailable.</SettingsMessage>,
     Success: ({ data }) => (
       <ProfileFields
         firstName={data.firstName ?? ""}
@@ -85,9 +74,10 @@ function ProfileFields({ firstName, lastName }: ProfileFieldsProps) {
 
   const updateProfileMutation = useMutation(
     trpc.authenticated.account.profile.update.mutationOptions({
-      onSuccess: async () => {
+      onSuccess: async (_result, saved) => {
+        form.reset(saved);
         await refetchSession({ query: { disableCookieCache: true } });
-        toast.success("Profile updated successfully");
+        toast.success("Profile updated successfully.");
       },
       onError: (error) => {
         const message = error.message || "An error occurred.";
@@ -102,31 +92,18 @@ function ProfileFields({ firstName, lastName }: ProfileFieldsProps) {
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="flex flex-col gap-6"
-      >
-        {form.formState.errors.root && (
-          <Alert variant="destructive">
-            <AlertCircleIcon />
-            <AlertTitle>Error</AlertTitle>
-            <AlertDescription>
-              <p>{form.formState.errors.root.message}</p>
-            </AlertDescription>
-          </Alert>
-        )}
+      <form onSubmit={form.handleSubmit(onSubmit)} className="divide-y">
+        <SettingsFormError message={form.formState.errors.root?.message} />
 
         <FormField
           control={form.control}
           name="firstName"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>First name</FormLabel>
+            <SettingsField label="First name">
               <FormControl>
                 <Input placeholder="Enter your first name" {...field} />
               </FormControl>
-              <FormMessage />
-            </FormItem>
+            </SettingsField>
           )}
         />
 
@@ -134,23 +111,23 @@ function ProfileFields({ firstName, lastName }: ProfileFieldsProps) {
           control={form.control}
           name="lastName"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Last name</FormLabel>
+            <SettingsField label="Last name">
               <FormControl>
                 <Input placeholder="Enter your last name" {...field} />
               </FormControl>
-              <FormMessage />
-            </FormItem>
+            </SettingsField>
           )}
         />
 
-        <Button
-          type="submit"
-          disabled={updateProfileMutation.isPending}
-          className="self-end"
-        >
-          {updateProfileMutation.isPending ? "Updating..." : "Update profile"}
-        </Button>
+        <SettingsFooter>
+          <Button
+            type="submit"
+            variant={form.formState.isDirty ? "default" : "outline"}
+            disabled={updateProfileMutation.isPending}
+          >
+            {updateProfileMutation.isPending ? "Updating..." : "Update profile"}
+          </Button>
+        </SettingsFooter>
       </form>
     </Form>
   );

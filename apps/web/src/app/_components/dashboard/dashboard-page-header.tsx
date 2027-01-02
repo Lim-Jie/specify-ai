@@ -19,7 +19,7 @@ export function DashboardPageHeader({
   return (
     <div
       className={cn(
-        "mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-start",
+        "mb-7 flex min-h-10 flex-col justify-between gap-4 sm:flex-row sm:items-start",
         className,
       )}
     >

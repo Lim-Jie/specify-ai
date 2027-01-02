@@ -33,7 +33,7 @@ export function ChannelPicker({ projectId, link }: ChannelPickerProps) {
 
   const linked = link && { id: link.channelId, name: link.channelName };
   const linkedLine = linked && (
-    <p className="text-sm">Linked to #{linked.name}.</p>
+    <p className="text-base">Linked to #{linked.name}.</p>
   );
 
   return (
@@ -60,9 +60,7 @@ export function ChannelPicker({ projectId, link }: ChannelPickerProps) {
         ),
         Success: ({ data: { channels, isComplete, includesPrivate } }) => (
           <div className="flex flex-col gap-2">
-            <Label htmlFor={INPUT_ID} className="text-sm">
-              Notification channel
-            </Label>
+            <Label htmlFor={INPUT_ID}>Notification channel</Label>
             <ChannelCombobox
               projectId={projectId}
               channels={channels}

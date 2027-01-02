@@ -6,7 +6,6 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@workspace/ui/components/alert";
-import { AlertTriangle } from "lucide-react";
 import type { GetSlackInstallationOutput } from "../../_services/get-slack-installation";
 import type { GetSlackSetUpOutput } from "../../_services/get-slack-set-up";
 import { SlackConnectOptions } from "./slack-connect-options.client";
@@ -24,7 +23,6 @@ export function SlackReconnect({ installation, setUp }: SlackReconnectProps) {
   return (
     <div className="flex flex-col gap-4">
       <Alert variant="destructive">
-        <AlertTriangle />
         <AlertTitle>Reconnection required</AlertTitle>
         <AlertDescription>
           {healthIssue && <p>{describeSlackError(healthIssue)}</p>}
@@ -32,7 +30,7 @@ export function SlackReconnect({ installation, setUp }: SlackReconnectProps) {
         </AlertDescription>
       </Alert>
       <SlackReturnNotice />
-      <p className="text-sm text-muted-foreground">
+      <p className="max-w-2xl text-sm text-muted-foreground">
         Choose {teamName} again to keep the channels of your projects. With
         another workspace, each project needs a new channel.
       </p>

@@ -67,7 +67,7 @@ export function CreateProjectScene({
               <Popped
                 from={DIALOG_IN}
                 until={CREATE + 160}
-                className="col-start-1 row-start-1 flex w-64 flex-col gap-3 rounded-md border bg-background p-4 shadow-lg"
+                className="col-start-1 row-start-1 flex w-64 flex-col gap-3 rounded-xl border bg-background p-4 shadow-lg"
               >
                 <DialogTitle>New project</DialogTitle>
                 <MockField
@@ -98,7 +98,7 @@ export function CreateProjectScene({
                 <Pressed
                   at={CREATE}
                   target="submit"
-                  className="self-end rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground"
+                  className="self-end rounded-md bg-primary px-3 py-1.5 font-semibold text-primary-foreground"
                 >
                   Create project
                 </Pressed>
@@ -106,7 +106,7 @@ export function CreateProjectScene({
               <Popped
                 from={CREATE + 260}
                 until={RESET}
-                className="col-start-1 row-start-1 flex w-64 flex-col gap-3 rounded-md border bg-background p-4 shadow-lg"
+                className="col-start-1 row-start-1 flex w-64 flex-col gap-3 rounded-xl border bg-background p-4 shadow-lg"
               >
                 <DialogTitle>Project created</DialogTitle>
                 <div className="flex items-center gap-2 rounded-md border bg-muted p-2 font-mono text-[10px]">
@@ -115,7 +115,7 @@ export function CreateProjectScene({
                   </span>
                   <Copy className="size-3 shrink-0" />
                 </div>
-                <span className="rounded-md bg-primary py-1.5 text-center font-medium text-primary-foreground">
+                <span className="rounded-md bg-primary py-1.5 text-center font-semibold text-primary-foreground">
                   Done
                 </span>
               </Popped>
@@ -162,7 +162,7 @@ function ProjectMenu() {
     <Popped
       from={OPEN_MENU + 40}
       until={OPEN_DIALOG + 40}
-      className="absolute top-full left-0 z-10 flex w-40 flex-col rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+      className="absolute top-full left-0 z-10 flex w-40 flex-col rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
     >
       <span className="px-2 py-1 font-medium">Projects</span>
       <span className="flex items-center gap-2 px-2 py-1">

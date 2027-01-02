@@ -4,7 +4,6 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@workspace/ui/components/alert";
-import { TriangleAlert } from "lucide-react";
 
 type WebhookEndpointFailingNoticeProps = {
   health: Extract<WebhookEndpointHealth, { kind: "failing" }>;
@@ -26,8 +25,7 @@ export function WebhookEndpointFailingNotice({
   health,
 }: WebhookEndpointFailingNoticeProps) {
   return (
-    <Alert>
-      <TriangleAlert />
+    <Alert variant="warning">
       <AlertTitle>Failing since {formatDate(health.since)}.</AlertTitle>
       <AlertDescription>
         <p>

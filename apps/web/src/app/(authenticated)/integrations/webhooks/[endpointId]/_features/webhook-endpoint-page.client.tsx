@@ -1,17 +1,22 @@
 "use client";
 
 import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
+import { DashboardPageHeader } from "@/app/_components/dashboard/dashboard-page-header";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
 import {
   Empty,
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
@@ -21,7 +26,6 @@ import {
   TabsList,
   TabsTrigger,
 } from "@workspace/ui/components/tabs";
-import { AlertCircle, Webhook } from "lucide-react";
 import Link from "next/link";
 import { getWebhookActionUnavailableReason } from "../_helpers/get-webhook-action-unavailable-reason";
 import { WebhookDeliveriesTab } from "./webhook-deliveries-tab.client";
@@ -46,6 +50,7 @@ export function WebhookEndpointPage({ endpointId }: WebhookEndpointPageProps) {
 
   return (
     <DashboardPageContent
+      width="settings"
       breadcrumbs={[
         { label: "Integrations", link: "/integrations" },
         { label: "Webhooks", link: "/integrations" },
@@ -54,42 +59,41 @@ export function WebhookEndpointPage({ endpointId }: WebhookEndpointPageProps) {
     >
       {matchQueryStatus(endpointQuery, {
         Loading: (
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-              <Skeleton className="h-7 w-80 max-w-full" />
-              <Skeleton className="h-4 w-64 max-w-full" />
+          <>
+            {/* The height of the heading and of the line below it. */}
+            <div className="mb-7 flex flex-col gap-1.5">
+              <Skeleton className="h-8 w-96 max-w-full md:h-9" />
+              <Skeleton className="h-6 w-64 max-w-full" />
             </div>
-            <Skeleton className="h-9 w-40" />
-            <Skeleton className="h-48 w-full" />
-          </div>
+            <Skeleton className="mb-6 h-10 w-44" />
+            <Skeleton className="h-64 w-full rounded-xl" />
+          </>
         ),
         Errored: (error) => {
           if (errorCode === "NOT_FOUND") return <EndpointNotFound />;
           return (
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <AlertCircle />
-                </EmptyMedia>
-                <EmptyTitle>
+            <>
+              <DashboardPageHeader title="Webhook endpoint" />
+              <Alert variant="destructive">
+                <AlertTitle>
                   {errorCode === "FORBIDDEN"
                     ? "You cannot view this endpoint"
                     : "Failed to load endpoint"}
-                </EmptyTitle>
-                <EmptyDescription>
+                </AlertTitle>
+                <AlertDescription>
                   {errorCode === "FORBIDDEN"
                     ? "Only owners and admins of the organization manage webhook endpoints."
                     : getErrorMessage(error)}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
+                </AlertDescription>
+              </Alert>
+            </>
           );
         },
         Empty: <EndpointNotFound />,
         Success: ({ data: endpoint }) => (
-          <div className="flex flex-col gap-6">
+          <>
             <WebhookEndpointHeader endpoint={endpoint} />
-            <Tabs defaultValue="deliveries">
+            <Tabs defaultValue="deliveries" className="gap-6">
               <TabsList>
                 <TabsTrigger value="deliveries">Deliveries</TabsTrigger>
                 <TabsTrigger value="settings">Settings</TabsTrigger>
@@ -107,7 +111,7 @@ export function WebhookEndpointPage({ endpointId }: WebhookEndpointPageProps) {
                 <WebhookEndpointSettings endpoint={endpoint} />
               </TabsContent>
             </Tabs>
-          </div>
+          </>
         ),
       })}
     </DashboardPageContent>
@@ -116,21 +120,21 @@ export function WebhookEndpointPage({ endpointId }: WebhookEndpointPageProps) {
 
 function EndpointNotFound() {
   return (
-    <Empty>
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <Webhook />
-        </EmptyMedia>
-        <EmptyTitle>Endpoint not found</EmptyTitle>
-        <EmptyDescription>
-          This webhook endpoint does not exist or was deleted.
-        </EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button variant="outline" asChild>
-          <Link href="/integrations">Back to Integrations</Link>
-        </Button>
-      </EmptyContent>
-    </Empty>
+    <>
+      <DashboardPageHeader title="Webhook endpoint" />
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>Endpoint not found</EmptyTitle>
+          <EmptyDescription>
+            This webhook endpoint does not exist or was deleted.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button variant="outline" asChild>
+            <Link href="/integrations">Back to Integrations</Link>
+          </Button>
+        </EmptyContent>
+      </Empty>
+    </>
   );
 }

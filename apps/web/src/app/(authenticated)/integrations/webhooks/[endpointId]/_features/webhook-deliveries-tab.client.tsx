@@ -7,6 +7,11 @@ import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@workspace/ui/components/alert";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -14,7 +19,6 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
@@ -28,7 +32,7 @@ import {
 } from "@workspace/ui/components/table";
 import { cn } from "@workspace/ui/lib/utils";
 import { formatDistanceToNow } from "date-fns";
-import { AlertCircle, ChevronRight, RefreshCw, Send } from "lucide-react";
+import { ChevronRight, RefreshCw } from "lucide-react";
 import { Fragment, useState } from "react";
 import { WebhookDeliveryDetail } from "./webhook-delivery-detail.client";
 import { WebhookDeliveryResponse } from "../../../_features/webhooks/webhook-delivery-response";
@@ -63,9 +67,9 @@ export function WebhookDeliveriesTab({
   );
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Deliveries are kept for {WEBHOOK_DELIVERY_RETENTION_DAYS} days.
         </p>
         <Button
@@ -83,22 +87,19 @@ export function WebhookDeliveriesTab({
 
       {matchQueryStatus(deliveriesQuery, {
         Loading: (
-          <div className="flex flex-col gap-2 rounded-md border p-3">
-            <Skeleton className="h-8 w-full" />
-            <Skeleton className="h-8 w-full" />
-            <Skeleton className="h-8 w-full" />
+          <div className="flex flex-col divide-y rounded-xl border bg-card">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div key={index} className="flex h-12 items-center px-5">
+                <Skeleton className="h-5 w-full" />
+              </div>
+            ))}
           </div>
         ),
         Errored: (error) => (
-          <Empty className="border">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <AlertCircle />
-              </EmptyMedia>
-              <EmptyTitle>Failed to load deliveries</EmptyTitle>
-              <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <Alert variant="destructive">
+            <AlertTitle>Failed to load deliveries</AlertTitle>
+            <AlertDescription>{getErrorMessage(error)}</AlertDescription>
+          </Alert>
         ),
         // The pages are never empty themselves: emptiness is read from the
         // Deliveries they hold.
@@ -151,11 +152,8 @@ function NoDeliveries({
   onSendTestEvent,
 }: NoDeliveriesProps) {
   return (
-    <Empty className="border">
+    <Empty className="border md:p-12">
       <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <Send />
-        </EmptyMedia>
         <EmptyTitle>No deliveries yet</EmptyTitle>
         <EmptyDescription>
           A delivery appears here each time a subscribed event occurs. Send a
@@ -187,11 +185,11 @@ function DeliveriesTable({
   const [openId, setOpenId] = useState<string | null>(null);
 
   return (
-    <div className="rounded-md border">
+    <div className="@container overflow-hidden rounded-xl border bg-card">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-8" />
+            <TableHead className="w-10" />
             <TableHead>Status</TableHead>
             <TableHead>Event</TableHead>
             <TableHead>Last response</TableHead>
@@ -222,11 +220,11 @@ function DeliveriesTable({
                   </TableCell>
                   <TableCell>
                     <span className="flex items-center gap-2">
-                      <code className="text-xs">{delivery.eventType}</code>
+                      <code className="font-mono text-sm">
+                        {delivery.eventType}
+                      </code>
                       {delivery.isTest && (
-                        <Badge variant="secondary" className="font-normal">
-                          Test
-                        </Badge>
+                        <Badge variant="secondary">Test</Badge>
                       )}
                     </span>
                   </TableCell>
@@ -239,11 +237,11 @@ function DeliveriesTable({
                       />
                     )}
                   </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
+                  <TableCell className="text-sm text-muted-foreground tabular-nums">
                     {delivery.attemptCount}
                   </TableCell>
                   <TableCell
-                    className="text-right text-xs text-muted-foreground"
+                    className="text-right text-sm text-muted-foreground"
                     title={delivery.createdAt.toLocaleString("en-US")}
                   >
                     {formatDistanceToNow(delivery.createdAt, {
@@ -255,13 +253,16 @@ function DeliveriesTable({
                   <TableRow className="hover:bg-transparent">
                     <TableCell
                       colSpan={6}
-                      className="bg-muted/20 p-4 whitespace-normal"
+                      className="p-5 whitespace-normal md:px-6"
                     >
-                      <WebhookDeliveryDetail
-                        endpointId={endpointId}
-                        deliveryId={delivery.id}
-                        actionUnavailableReason={actionUnavailableReason}
-                      />
+                      {/* As wide as the frame, which a table on a phone is not. */}
+                      <div className="sticky left-5 w-[calc(100cqw-2.5rem)] md:left-6 md:w-[calc(100cqw-3rem)]">
+                        <WebhookDeliveryDetail
+                          endpointId={endpointId}
+                          deliveryId={delivery.id}
+                          actionUnavailableReason={actionUnavailableReason}
+                        />
+                      </div>
                     </TableCell>
                   </TableRow>
                 )}

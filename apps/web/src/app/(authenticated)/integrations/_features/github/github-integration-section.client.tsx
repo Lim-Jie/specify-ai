@@ -4,15 +4,8 @@ import { useActiveOrganization } from "@/lib/auth";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { AlertTriangle } from "lucide-react";
+import { ServiceLoadFailure } from "../../_components/service-load-failure";
 import { GitHubConnected } from "./github-connected.client";
 import { GitHubNotConnected } from "./github-not-connected.client";
 import { GitHubReturnNotice } from "./github-return-notice";
@@ -49,11 +42,11 @@ export function GitHubIntegrationSection({
 
   return matchQueryStatus(installationQuery, {
     Loading: <Skeleton className="h-16 w-full" />,
-    Errored: <LoadFailure />,
+    Errored: <ServiceLoadFailure service="GitHub" />,
     Empty: matchQueryStatus(statusQuery, {
       Loading: <Skeleton className="h-16 w-full" />,
-      Errored: <LoadFailure />,
-      Empty: <LoadFailure />,
+      Errored: <ServiceLoadFailure service="GitHub" />,
+      Empty: <ServiceLoadFailure service="GitHub" />,
       Success: ({ data: status }) => (
         <div className="flex flex-col gap-4">
           <GitHubReturnNotice outcome={outcome} />
@@ -69,21 +62,4 @@ export function GitHubIntegrationSection({
       />
     ),
   });
-}
-
-function LoadFailure() {
-  return (
-    <Empty className="border-none p-4">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <AlertTriangle />
-        </EmptyMedia>
-        <EmptyTitle>Failed to load integration</EmptyTitle>
-        <EmptyDescription>
-          An error occurred while loading the GitHub integration. Try refreshing
-          the page.
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  );
 }

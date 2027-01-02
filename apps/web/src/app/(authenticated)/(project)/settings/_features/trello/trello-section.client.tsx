@@ -11,8 +11,8 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@workspace/ui/components/alert";
-import { Button } from "@workspace/ui/components/button";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import { ServiceNotice } from "../../_components/service-notice";
 import { TrelloBoardPicker } from "./link-board/trello-board-picker.client";
 import { LinkedTrelloBoardView } from "./linked-trello-board-view.client";
 import { UnlinkTrelloBoardButton } from "./unlink-board/unlink-trello-board-button.client";
@@ -27,13 +27,10 @@ export function TrelloSection({ projectId }: TrelloSectionProps) {
 
   if (!canAccess("trelloIntegration")) {
     return (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">
+      <div className="flex flex-col gap-4">
+        <ServiceNotice href="/account/billing" action="Upgrade your plan">
           Trello integration is available on paid plans.
-        </p>
-        <Button className="w-fit" asChild>
-          <a href="/account/billing">Upgrade your plan</a>
-        </Button>
+        </ServiceNotice>
         <ExistingTrelloBoardLink projectId={projectId} />
       </div>
     );
@@ -58,7 +55,7 @@ function TrelloSectionInner({ orgId, projectId }: TrelloSectionInnerProps) {
   );
 
   return matchQueryStatus(installationQuery, {
-    Loading: <Skeleton className="h-16 w-full" />,
+    Loading: <Skeleton className="h-8.5 w-full" />,
     Errored: (
       <Alert variant="destructive">
         <AlertDescription>
@@ -67,14 +64,9 @@ function TrelloSectionInner({ orgId, projectId }: TrelloSectionInnerProps) {
       </Alert>
     ),
     Empty: (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">
-          Connect Trello in organization settings to link a Trello board.
-        </p>
-        <Button variant="link" className="w-fit px-0" asChild>
-          <a href="/integrations">Go to integrations</a>
-        </Button>
-      </div>
+      <ServiceNotice href="/integrations" action="Go to integrations">
+        Not connected
+      </ServiceNotice>
     ),
     Success: ({ data: installation }) =>
       // A grant Trello refused cannot serve the pickers, so send the
@@ -82,14 +74,11 @@ function TrelloSectionInner({ orgId, projectId }: TrelloSectionInnerProps) {
       installation.healthState === "connected" ? (
         <LinkOrPickTrelloBoard projectId={projectId} />
       ) : (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted-foreground">
+        <div className="flex flex-col gap-4">
+          <ServiceNotice href="/integrations" action="Go to integrations">
             The Trello connection needs attention before a Trello board can be
             linked or changed.
-          </p>
-          <Button variant="link" className="w-fit px-0" asChild>
-            <a href="/integrations">Go to integrations</a>
-          </Button>
+          </ServiceNotice>
           <ExistingTrelloBoardLink projectId={projectId} />
         </div>
       ),
@@ -112,8 +101,8 @@ function ExistingTrelloBoardLink({ projectId }: ExistingTrelloBoardLinkProps) {
   if (!linkQuery.data) return null;
 
   return (
-    <div className="mt-2 flex flex-col gap-2">
-      <p className="text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+      <p className="text-sm text-muted-foreground">
         Linked to the Trello board {linkQuery.data.boardName}.
       </p>
       <UnlinkTrelloBoardButton projectId={projectId} />

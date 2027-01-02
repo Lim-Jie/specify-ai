@@ -10,7 +10,7 @@ type LinearNotConnectedProps = {
 export function LinearNotConnected({ options }: LinearNotConnectedProps) {
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">
+      <p className="max-w-2xl text-sm text-muted-foreground">
         No Linear workspace connected. Once connected, new comments become
         Linear issues, and a status changed on one side changes on the other.
       </p>

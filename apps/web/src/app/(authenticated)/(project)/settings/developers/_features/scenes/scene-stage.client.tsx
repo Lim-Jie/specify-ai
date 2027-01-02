@@ -34,7 +34,7 @@ export function SceneStage({
   });
 
   return (
-    <figure className="@container relative rounded-lg border bg-muted/60 p-3 pb-10 sm:p-5 sm:pb-10">
+    <figure className="@container relative rounded-xl bg-muted p-3 pb-10 sm:p-5 sm:pb-10">
       <figcaption id={captionId} className="sr-only">
         {caption}
       </figcaption>

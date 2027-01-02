@@ -7,7 +7,6 @@ import {
   AlertTitle,
 } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
-import { CirclePause } from "lucide-react";
 import { useToggleWebhookEndpoint } from "./use-toggle-webhook-endpoint";
 
 type WebhookEndpointDisabledNoticeProps = {
@@ -33,7 +32,6 @@ export function WebhookEndpointDisabledNotice({
 
   return (
     <Alert>
-      <CirclePause />
       <AlertTitle>
         Disabled by {by} on {on}.
       </AlertTitle>

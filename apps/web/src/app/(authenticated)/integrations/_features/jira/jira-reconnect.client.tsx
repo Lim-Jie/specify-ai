@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
 import type { GetJiraConnectionOptionsOutput } from "../../_services/get-jira-connection-options";
 import type { GetJiraInstallationOutput } from "../../_services/get-jira-installation";
@@ -19,15 +24,13 @@ export function JiraReconnect({
   options,
 }: JiraReconnectProps) {
   return (
-    <div className="flex flex-col gap-4 rounded-md border border-destructive/50 p-3">
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium text-destructive">
-          Reconnection required
-        </span>
-        <span className="text-sm text-muted-foreground">
+    <div className="flex flex-col gap-4">
+      <Alert variant="destructive">
+        <AlertTitle>Reconnection required</AlertTitle>
+        <AlertDescription>
           {describeProblem(installation)} Linked projects and issues are kept.
-        </span>
-      </div>
+        </AlertDescription>
+      </Alert>
 
       <WayBack
         installation={installation}
@@ -61,7 +64,7 @@ function WayBack({ installation, siteHost, options }: JiraReconnectProps) {
     );
   }
   return (
-    <Button size="sm" className="self-start" asChild>
+    <Button className="self-start" asChild>
       <a href="/api/jira/install">Reconnect</a>
     </Button>
   );
