@@ -10,6 +10,7 @@ import { getRecordingEvents } from "./get-recording-events";
 
 export type FeedbackWithRecording = {
   id: string;
+  updatedAt: Date;
   selector: string | null;
   metadata: unknown;
   recording: { key: string } | null;
@@ -85,10 +86,14 @@ async function deriveAndCache(
     steps: result.steps,
   };
   // Only a readable result is cached: a missing object may yet appear.
+  // Reading a Recording is no change to its Feedback, so `updatedAt` stays. The
+  // write finds nothing when the Feedback changed meanwhile.
+  const { id, updatedAt } = feedback;
   try {
     await db.feedback.update({
-      where: { id: feedback.id },
+      where: { id, updatedAt },
       data: {
+        updatedAt,
         recordingSteps: derived,
         recordingStepsVersion: RECORDING_STEPS_VERSION,
       },
