@@ -35,7 +35,7 @@ export function useVideoActions({
 
   const replaceShareLinkMutation = useMutation(
     trpc.authenticated.projects.video.replaceShareLink.mutationOptions({
-      onSuccess: () => toast.success("Link rotated"),
+      onSuccess: () => toast.success("Link rotated."),
       onError: (error) => toast.error(error.message),
       onSettled: () => refreshVideo(),
     }),
@@ -52,7 +52,7 @@ export function useVideoActions({
   // found" on the page the User is leaving.
   const deleteMutation = useMutation(
     trpc.authenticated.projects.video.delete.mutationOptions({
-      onSuccess: () => toast.success("Video deleted"),
+      onSuccess: () => toast.success("Video deleted."),
       onError: (error) => toast.error(error.message),
       onSettled: () =>
         Promise.all([

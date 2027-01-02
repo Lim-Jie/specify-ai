@@ -132,7 +132,11 @@ export function StatusEmailSettings({ reviewer }: StatusEmailSettingsProps) {
           )}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" disabled={update.isPending}>
+          <Button
+            type="submit"
+            variant={form.formState.isDirty ? "default" : "outline"}
+            disabled={update.isPending}
+          >
             {update.isPending ? "Saving..." : "Save"}
           </Button>
           {canResend && reviewer.email ? (

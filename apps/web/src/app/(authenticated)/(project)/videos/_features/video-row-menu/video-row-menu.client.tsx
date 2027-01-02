@@ -37,9 +37,9 @@ export function VideoRowMenu({ video, projectId }: VideoRowMenuProps) {
   const handleCopyLink = async (url: string) => {
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("Link copied");
+      toast.success("Link copied.");
     } catch {
-      toast.error("Could not copy the link to the clipboard");
+      toast.error("Could not copy the link to the clipboard.");
     }
   };
 

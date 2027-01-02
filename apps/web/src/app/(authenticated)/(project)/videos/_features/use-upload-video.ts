@@ -86,7 +86,7 @@ export function useUploadVideo({
   const completeUploadMutation = useMutation(
     trpc.authenticated.projects.video.completeUpload.mutationOptions({
       onSuccess: () => {
-        toast.success("Video uploaded");
+        toast.success("Video uploaded.");
         onUploaded();
       },
       onError: (error) => showServerError(error.message),

@@ -22,6 +22,11 @@ import {
 } from "../_helpers/phase-share";
 import { useCommentFilter } from "./use-comment-filter";
 
+// The last column is as wide as its word on a phone, so the longer words
+// before it stay apart.
+const PHASE_COLUMNS =
+  "grid grid-cols-[0.85fr_1.075fr_1.075fr_3.75rem] sm:grid-cols-4";
+
 type CommentPhasesCardProps = {
   projectId: string;
 };
@@ -34,7 +39,7 @@ export function CommentPhasesCard({ projectId }: CommentPhasesCardProps) {
   );
 
   return (
-    <section className="flex flex-col gap-6 rounded-xl border bg-card p-6">
+    <section className="flex flex-col gap-6 rounded-xl border bg-card p-5 sm:p-6">
       <h2 className="text-lg font-semibold">Comment phases</h2>
       {matchQueryStatus(feedbackQuery, {
         Loading: <Skeleton className="h-21 w-full" />,
@@ -67,7 +72,7 @@ function PhaseStepper({ feedback }: PhaseStepperProps) {
         stepCount={counts.length}
         progress={getPhaseProgress(counts)}
       />
-      <ol className="-mb-2 grid grid-cols-4">
+      <ol className={cn("-mb-2", PHASE_COLUMNS)}>
         {counts.map(({ phase, count }) => {
           const pressed = getPhasePressedState(filter, phase);
           return (
@@ -96,30 +101,31 @@ type PhaseLineProps = {
 /** A dot above each phase, joined by a line that fills as comments move on. */
 function PhaseLine({ stepCount, progress }: PhaseLineProps) {
   const lastStep = stepCount - 1;
+  const reached = progress === null ? null : progress * lastStep;
 
   return (
-    <div aria-hidden className="relative flex h-2.5 items-center">
-      {/* From the first dot to the last, each at the start of its column. */}
-      <div
-        className="relative h-px bg-border"
-        style={{ width: `${(lastStep / stepCount) * 100}%` }}
-      >
-        <div
-          className="absolute -top-px left-0 h-0.75 rounded-full bg-primary"
-          style={{ width: `${(progress ?? 0) * 100}%` }}
-        />
-      </div>
+    <div aria-hidden className={PHASE_COLUMNS}>
       {Array.from({ length: stepCount }).map((_, step) => (
-        <span
-          key={step}
-          className={cn(
-            "absolute size-2.5 rounded-full border",
-            progress !== null && progress >= step / lastStep
-              ? "border-primary bg-primary"
-              : "border-input bg-card",
+        <div key={step} className="relative flex h-2.5 items-center">
+          {step < lastStep && (
+            <div className="relative h-px w-full bg-border">
+              <div
+                className="absolute -top-px left-0 h-0.75 bg-primary"
+                style={{
+                  width: `${Math.min(Math.max((reached ?? 0) - step, 0), 1) * 100}%`,
+                }}
+              />
+            </div>
           )}
-          style={{ left: `${(step / stepCount) * 100}%` }}
-        />
+          <span
+            className={cn(
+              "absolute left-0 size-2.5 rounded-full border",
+              reached !== null && reached >= step
+                ? "border-primary bg-primary"
+                : "border-input bg-card",
+            )}
+          />
+        </div>
       ))}
     </div>
   );

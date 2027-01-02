@@ -46,7 +46,7 @@ export function DeleteProjectButton({ projectId }: DeleteProjectButtonProps) {
           queryKey: trpc.authenticated.projects.list.queryKey(),
         });
         router.push("/inbox");
-        toast.success("Project deleted");
+        toast.success("Project deleted.");
       },
       onError: (error) => {
         toast.error(error.message);

@@ -66,9 +66,7 @@ export function DeleteUserButton({ userId }: DeleteUserButtonProps) {
             Are you sure you want to delete this user?
           </AlertDialogTitle>
           <AlertDialogDescription>
-            This cannot be undone. The account is deleted, along with every
-            organization this person owns alone and all of its projects and
-            comments.
+            This cannot be undone. The account and its data are deleted.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

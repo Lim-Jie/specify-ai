@@ -34,11 +34,11 @@ export function SendVerificationEmailButton({
 
       sendVerificationEmailMutation.mutate(validatedInput, {
         onSuccess: () => {
-          toast.success("Verification email sent successfully");
+          toast.success("Verification email sent successfully.");
         },
         onError: (error) => {
           toast.error(
-            error.message || "An error occurred while sending the email",
+            error.message || "An error occurred while sending the email.",
           );
         },
       });

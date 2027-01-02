@@ -220,8 +220,9 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
                 }}
               >
                 <span className="min-w-0 wrap-anywhere">
-                  {item.reviewer.name && `${item.reviewer.name} · `}
+                  {item.reviewer.name && `${item.reviewer.name} `}
                   <span className="whitespace-nowrap">
+                    {item.reviewer.name && "· "}
                     <RelativeTime date={item.createdAt} />
                   </span>
                 </span>

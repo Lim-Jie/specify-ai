@@ -93,8 +93,7 @@ export function AccountDeletionButton() {
         <AlertDialogHeader>
           <AlertDialogTitle>Permanently delete your account?</AlertDialogTitle>
           <AlertDialogDescription>
-            This cannot be undone. Your account is deleted, along with every
-            organization you own alone and all of its projects and comments.
+            This cannot be undone. Your account and your data are deleted.
           </AlertDialogDescription>
         </AlertDialogHeader>
 

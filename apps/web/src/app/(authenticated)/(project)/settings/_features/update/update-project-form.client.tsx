@@ -94,7 +94,7 @@ function UpdateProjectFields({ projectId, project }: UpdateProjectFieldsProps) {
             queryKey: trpc.authenticated.projects.list.queryKey(),
           }),
         ]);
-        toast.success("Project updated");
+        toast.success("Project updated.");
       },
       onError: (error) => {
         form.setError("root", { message: error.message });

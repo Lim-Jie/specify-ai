@@ -43,8 +43,7 @@ export default function AccountSettingsPage() {
         <SettingsSection title="Danger zone">
           <SettingsCard>
             <SettingsActionRow action={<AccountDeletionButton />}>
-              Permanently deletes your account and the organizations you own
-              alone.
+              Permanently deletes your account and your data.
             </SettingsActionRow>
           </SettingsCard>
         </SettingsSection>

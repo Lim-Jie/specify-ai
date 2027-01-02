@@ -7,13 +7,11 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Empty,
   EmptyDescription,
-  EmptyContent,
   EmptyHeader,
   EmptyTitle,
 } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 
-import { UploadVideoDialog } from "./upload-video-dialog.client";
 import { VideoUsageLine } from "./video-usage-line.client";
 import { VideosTable } from "./videos-table.client";
 
@@ -51,9 +49,6 @@ export function VideosList({ projectId }: VideosListProps) {
                 Upload a video to collect timed feedback from your clients.
               </EmptyDescription>
             </EmptyHeader>
-            <EmptyContent>
-              <UploadVideoDialog projectId={projectId} />
-            </EmptyContent>
           </Empty>
         ),
         Success: ({ data: videos }) => (
