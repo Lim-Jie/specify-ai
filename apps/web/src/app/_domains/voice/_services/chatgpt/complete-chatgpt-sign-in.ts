@@ -161,7 +161,17 @@ async function storeSignIn(
   db: typeof prisma,
 ) {
   const canUsePlan = tokens.scopes?.includes(PLAN_SCOPE) ?? false;
-  const model = canUsePlan ? await findStartModel(tokens.accessToken) : null;
+  const connection = { kind: "subscription", provider: "openai" } as const;
+  const where = {
+    organizationId_kind_provider: { organizationId, ...connection },
+  };
+  const stored = await db.aiConnection.findUnique({
+    where,
+    select: { model: true },
+  });
+  const model = canUsePlan
+    ? await chooseModel(tokens.accessToken, stored?.model ?? null)
+    : null;
   const signIn = {
     clientId,
     ...identity,
@@ -172,7 +182,6 @@ async function storeSignIn(
     accessTokenExpiresAt: tokens.expiresAt,
     scopes: tokens.scopes ?? [],
   };
-  const connection = { kind: "subscription", provider: "openai" } as const;
 
   await db.$transaction(async (tx) => {
     await tx.chatGptSignIn.upsert({
@@ -189,9 +198,7 @@ async function storeSignIn(
       return;
     }
     await tx.aiConnection.upsert({
-      where: {
-        organizationId_kind_provider: { organizationId, ...connection },
-      },
+      where,
       create: { organizationId, ...connection, model },
       update: { model },
       select: { organizationId: true },
@@ -204,13 +211,17 @@ async function storeSignIn(
   });
 }
 
-async function findStartModel(accessToken: string) {
+/** The one picked before, unless the plan is known not to offer it anymore. */
+async function chooseModel(accessToken: string, picked: string | null) {
   const answer = await fetchProviderModels({
     provider: "openai",
     apiKey: accessToken,
     baseUrl: null,
   });
-  return answer.failure ? null : pickStartModel("openai", answer.models);
+  if (answer.failure) return picked;
+  return answer.models.some(({ id }) => id === picked)
+    ? picked
+    : pickStartModel("openai", answer.models);
 }
 
 // The account that was here before. It is replaced either way, and its owner

@@ -18,12 +18,14 @@ const AUTH = "https://auth.openai.com";
 const PLAN = "chatgpt.tokens.use.direct";
 
 /** What OpenAI answers at each address, which a test can change. */
-const openai = {
+const USUAL = {
   tokens: {} as Record<string, unknown>,
   tokenStatus: 200,
   claims: {} as Record<string, unknown>,
   models: ["gpt-6.1-mini", "gpt-6.1"],
+  modelsStatus: 200,
 };
+const openai = { ...USUAL };
 const calls: { url: string; form: Record<string, string> }[] = [];
 
 function answer(url: string) {
@@ -105,15 +107,18 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_IS_CLOUD", "false");
   vi.stubEnv("VOICE_TOKEN_ENCRYPTION_KEY", "ab".repeat(32));
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
-  Object.assign(openai, { tokens: {}, tokenStatus: 200, claims: {} });
+  Object.assign(openai, USUAL);
   calls.length = 0;
   vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
     const { body } = init ?? {};
     const form =
       body instanceof URLSearchParams ? Object.fromEntries(body) : {};
     calls.push({ url, form });
-    const isToken = url.endsWith("/oauth/token");
-    const status = isToken ? openai.tokenStatus : 200;
+    const statuses: Record<string, number> = {
+      [`${AUTH}/api/accounts/oauth/token`]: openai.tokenStatus,
+      "https://api.openai.com/v1/models": openai.modelsStatus,
+    };
+    const status = statuses[url] ?? 200;
     return Promise.resolve(Response.json(answer(url), { status }));
   });
 });
@@ -261,6 +266,27 @@ describe("completeChatGptSignIn", () => {
       outcome: "connected",
     });
     expect(isRevoked()).toBe(false);
+  });
+
+  it.each([
+    ["keeps the picked model", {}, "gpt-6.1"],
+    ["keeps it when OpenAI lists none", { modelsStatus: 503 }, "gpt-6.1"],
+    [
+      "replaces one that is no longer offered",
+      { models: ["gpt-6.1-mini"] },
+      "gpt-6.1-mini",
+    ],
+  ])("%s when the same account signs in again", async (_name, now, model) => {
+    Object.assign(openai, now);
+    const store = makeStore({
+      chatGpt: knownAccount(),
+      connections: [
+        connectionRow("subscription", "openai", { model: "gpt-6.1" }),
+      ],
+    });
+    Object.assign(store.state.attempts[0] ?? {}, { clientId: "oaiapp_1" });
+    expect(await comeBack(store)).toMatchObject({ outcome: "connected" });
+    expect(store.state.connections).toMatchObject([{ model }]);
   });
 
   it("refuses an answer for another client than was asked", async () => {
