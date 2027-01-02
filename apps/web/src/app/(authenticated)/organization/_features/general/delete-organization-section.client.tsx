@@ -4,7 +4,6 @@ import {
   SettingsActionRow,
   SettingsCard,
 } from "@/app/(authenticated)/_components/settings-section";
-import { defaultRedirect } from "@/app/_constants/routes";
 import type { GetOrganizationDetailsOutput } from "@/app/(authenticated)/organization/_services/get-organization-details";
 import { organization, useActiveOrganization } from "@/lib/auth";
 import { useTRPC } from "@/lib/trpc/trpc-client";
@@ -28,9 +27,9 @@ import {
 } from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
+import { useOpenRemainingOrganization } from "../use-open-remaining-organization";
 
 export function DeleteOrganizationSection() {
   const trpc = useTRPC();
@@ -65,7 +64,7 @@ type DeleteOrganizationCardProps = {
 function DeleteOrganizationCard({
   organization: currentOrganization,
 }: DeleteOrganizationCardProps) {
-  const router = useRouter();
+  const openRemainingOrganization = useOpenRemainingOrganization();
   const [open, setOpen] = React.useState(false);
   const [isPending, setIsPending] = React.useState(false);
 
@@ -91,7 +90,7 @@ function DeleteOrganizationCard({
 
       toast.success("Organization deleted successfully.");
       setOpen(false);
-      router.push(defaultRedirect);
+      await openRemainingOrganization();
     } catch {
       toast.error("An unexpected error occurred.");
     } finally {

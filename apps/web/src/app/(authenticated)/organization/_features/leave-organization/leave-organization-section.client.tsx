@@ -1,12 +1,7 @@
 "use client";
 
 import { SettingsActionRow } from "@/app/(authenticated)/_components/settings-section";
-import { defaultRedirect } from "@/app/_constants/routes";
-import {
-  organization,
-  useActiveOrganization,
-  useListOrganizations,
-} from "@/lib/auth";
+import { useActiveOrganization } from "@/lib/auth";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -20,15 +15,14 @@ import {
   AlertDialogTrigger,
 } from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
-import { useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
+import { useOpenRemainingOrganization } from "../use-open-remaining-organization";
 
 export function LeaveOrganizationSection() {
   const trpc = useTRPC();
-  const router = useRouter();
   const { data: activeOrg } = useActiveOrganization();
-  const { refetch: refetchOrganizations } = useListOrganizations();
+  const openRemainingOrganization = useOpenRemainingOrganization();
   const [open, setOpen] = React.useState(false);
 
   const leaveOrganization = useMutation(
@@ -36,13 +30,7 @@ export function LeaveOrganizationSection() {
       onSuccess: async () => {
         toast.success("You have left the organization.");
         setOpen(false);
-        await refetchOrganizations();
-        const { data: orgs } = await organization.list();
-        const firstOrg = orgs?.[0];
-        if (firstOrg) {
-          await organization.setActive({ organizationId: firstOrg.id });
-        }
-        router.push(defaultRedirect);
+        await openRemainingOrganization();
       },
       onError: (error) => {
         toast.error(error.message || "Error leaving the organization.");
