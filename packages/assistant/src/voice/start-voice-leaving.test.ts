@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { readSession } from "../session-store.js";
+import { readSession, writeSession } from "../session-store.js";
 import { openPage, stubDashboard } from "./conversation-test-double.js";
 import { FakeRoom } from "./livekit-test-double.js";
 
@@ -98,5 +98,26 @@ describe("a change that waits for a yes", () => {
       edits: [{ kind: "text", ref: page.refOf("#text"), text: "Other words" }],
     });
     expect(page.question()).toBeNull();
+  });
+});
+
+describe("a page that the back button brings back", () => {
+  it("does not bring back a conversation that was ended since", async () => {
+    const { voice } = await openConversation();
+    // On the next page, the User ended it.
+    window.sessionStorage.clear();
+    voice.destroy();
+    expect(readSession("project")).toBeNull();
+  });
+
+  it("keeps what was said since", async () => {
+    const { voice } = await openConversation();
+    const stored = readSession("project")!;
+    writeSession({
+      ...stored,
+      lines: [{ id: "a", role: "user", text: "Said on the next page" }],
+    });
+    voice.destroy();
+    expect(storedLines()).toEqual(["Said on the next page"]);
   });
 });

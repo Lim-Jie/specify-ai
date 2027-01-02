@@ -712,8 +712,8 @@ export function startVoice({
     showChats: () => setLogOpen(true),
     destroy() {
       attempt += 1;
-      // Said before leaving: what is stored brings the conversation back.
-      save();
+      // Each change was stored as it came. Storing now would undo what another
+      // page did since, when the back button brings this one back.
       unmount();
       void room?.leave();
       listenTo("user", null);
