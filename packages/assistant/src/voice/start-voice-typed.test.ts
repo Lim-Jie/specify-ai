@@ -108,4 +108,17 @@ describe("a typed message", () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(received()).toEqual([[], []]);
   });
+
+  it("calls the assistant again when it did not come after every try", async () => {
+    const { type } = await openConversation();
+    // Each room is waited in for 25 seconds, with a longer pause after each.
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(joined).toHaveLength(4);
+
+    type("Are you there?");
+    await vi.waitFor(() => expect(joined).toHaveLength(5));
+    joined[4]?.bringAssistant();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(joined[4]?.received).toEqual(["Are you there?"]);
+  });
 });

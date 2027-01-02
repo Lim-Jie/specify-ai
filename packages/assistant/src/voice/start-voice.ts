@@ -202,7 +202,8 @@ export function startVoice({
     onSend(text) {
       addLine({ id: `typed-${Date.now()}`, role: "user", text, unsent: true });
       room?.sendTyped();
-      if (isOffline) void connect();
+      // Nobody listens, and nobody is on the way.
+      if (isOffline || roomState === "offline") void connect();
     },
   });
 
