@@ -104,7 +104,7 @@ async function join() {
     onAbsence: vi.fn(),
     onConnection: vi.fn(),
     onClose: vi.fn(),
-    outbox: [],
+    outbox: { list: () => [], sent: vi.fn() },
   });
   return { room, shown };
 }

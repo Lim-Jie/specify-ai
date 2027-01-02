@@ -134,7 +134,6 @@ export function startVoice({
   let lostDraftId = stored?.draftId;
   const meters: Partial<Record<"user" | "assistant", Meter>> = {};
   const listening = new AbortController();
-  const outbox: string[] = [];
   let offered: VoiceModels | null = null;
   let chosenModel = settings.current.model;
   // After a page load it is as the User left it.
@@ -203,13 +202,10 @@ export function startVoice({
     listPast: () => api.listPast(),
     onContinue: goOnWith,
     onSend(text) {
-      addLine({ id: `typed-${Date.now()}`, role: "user", text });
-      if (room) {
-        room.sendText(text);
-        return;
-      }
-      outbox.push(text);
-      if (isOffline) void connect();
+      addLine({ id: `typed-${Date.now()}`, role: "user", text, unsent: true });
+      room?.sendTyped();
+      // Nobody listens, and nobody is on the way.
+      if (isOffline || roomState === "offline") void connect();
     },
   });
 
@@ -278,6 +274,12 @@ export function startVoice({
     if (known) Object.assign(known, line, { until: now });
     else session.lines.push({ ...line, at: now, until: now });
     showMessages();
+    save();
+  }
+
+  function markSent(id: string) {
+    const line = session.lines.find((one) => one.id === id);
+    if (line) line.unsent = false;
     save();
   }
 
@@ -530,7 +532,11 @@ export function startVoice({
         serverUrl: started.serverUrl,
         token: started.token,
         container: shadow,
-        outbox,
+        outbox: {
+          list: () =>
+            isOver() ? [] : session.lines.filter(({ unsent }) => unsent),
+          sent: markSent,
+        },
         calls: createPageRpc(createPageHandlers({ spectator, drafts, tryOut })),
         onState: (state) => !isOver() && showState(state),
         onConnection: (state) => !isOver() && connection.setRoom(state),
@@ -629,7 +635,6 @@ export function startVoice({
     session.conversationId = "";
     session.lines = [];
     session.hinted = false;
-    outbox.length = 0;
   }
 
   async function restart() {
