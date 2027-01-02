@@ -1,12 +1,6 @@
 import { forgotPasswordUrl, loginUrl } from "@/app/_constants/routes";
 import type { PageParams } from "@/types/next";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
-import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { ResetPasswordForm } from "./_features/reset-password-form/reset-password-form.client";
 
@@ -45,15 +39,16 @@ function ResetPasswordOutcome({
 
   if (error === "INVALID_TOKEN") {
     return (
-      <>
-        <Alert variant="destructive" className="mb-6">
-          <AlertCircle className="size-4" />
-          <AlertTitle>Invalid or expired link</AlertTitle>
-          <AlertDescription>
-            The reset link you used is invalid or has expired. Please request a
-            new reset link.
-          </AlertDescription>
-        </Alert>
+      <div className="flex flex-col gap-7">
+        <div className="flex flex-col gap-2 text-center">
+          <h1 className="text-2xl font-semibold text-balance sm:text-3xl">
+            This link no longer works
+          </h1>
+          <p className="text-muted-foreground">
+            It has expired or was already used. Request a new one to reset your
+            password.
+          </p>
+        </div>
 
         <div className="flex flex-col gap-3">
           <Button className="w-full" asChild>
@@ -63,7 +58,7 @@ function ResetPasswordOutcome({
             <Link href={loginUrl}>Back to sign in</Link>
           </Button>
         </div>
-      </>
+      </div>
     );
   }
 
@@ -85,15 +80,15 @@ function ResetPasswordOutcome({
   }
 
   return (
-    <>
-      <Alert variant="destructive" className="mb-6">
-        <AlertCircle className="size-4" />
-        <AlertTitle>Missing parameter</AlertTitle>
-        <AlertDescription>
-          The reset token is missing. Please use the link provided in your email
-          or request a new link.
-        </AlertDescription>
-      </Alert>
+    <div className="flex flex-col gap-7">
+      <div className="flex flex-col gap-2 text-center">
+        <h1 className="text-2xl font-semibold text-balance sm:text-3xl">
+          This link is incomplete
+        </h1>
+        <p className="text-muted-foreground">
+          Open the link from your email again, or request a new one.
+        </p>
+      </div>
 
       <div className="flex flex-col gap-3">
         <Button className="w-full" asChild>
@@ -103,7 +98,7 @@ function ResetPasswordOutcome({
           <Link href={loginUrl}>Back to sign in</Link>
         </Button>
       </div>
-    </>
+    </div>
   );
 }
 

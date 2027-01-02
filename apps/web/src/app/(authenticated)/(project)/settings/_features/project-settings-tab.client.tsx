@@ -53,7 +53,7 @@ export function ProjectSettingsTab({ projectId }: ProjectSettingsTabProps) {
 
       <SettingsSection
         title="Integrations"
-        description="Where new feedback of this project goes on to."
+        description="Where new feedback from this project is sent."
       >
         <SettingsCard>
           <SettingsRow

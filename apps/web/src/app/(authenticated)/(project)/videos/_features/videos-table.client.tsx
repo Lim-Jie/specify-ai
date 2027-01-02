@@ -57,9 +57,10 @@ export function VideosTable({ videos, projectId }: VideosTableProps) {
                 <TableCell>
                   <VideoPoster posterUrl={video.posterUrl} />
                 </TableCell>
-                <TableCell className="font-medium">
+                <TableCell className="max-w-80 min-w-40 truncate font-medium">
                   <Link
                     href={href}
+                    title={video.title}
                     onClick={(event) => event.stopPropagation()}
                     className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                   >

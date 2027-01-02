@@ -84,7 +84,7 @@ function SetUpOptions({
           <p className="text-base font-medium">Or connect with an API key</p>
         </>
       ) : null}
-      <TrelloKeyForm />
+      <TrelloKeyForm submitVariant={hasOAuth ? "outline" : "default"} />
     </div>
   );
 }

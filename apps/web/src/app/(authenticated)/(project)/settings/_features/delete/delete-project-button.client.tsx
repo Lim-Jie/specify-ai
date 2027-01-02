@@ -77,7 +77,10 @@ export function DeleteProjectButton({ projectId }: DeleteProjectButtonProps) {
         </AlertDialogHeader>
         <div className="flex flex-col gap-2">
           <Label htmlFor="confirm-delete">
-            Type <span className="font-semibold">{projectName}</span> to confirm
+            <span>
+              Type <span className="font-semibold">{projectName}</span> to
+              confirm
+            </span>
           </Label>
           <Input
             id="confirm-delete"

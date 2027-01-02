@@ -55,7 +55,7 @@ export function SendWebhookTestEventContent({
   const result = sendTestEvent.data;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label htmlFor={`webhook-test-event-type-${endpointId}`}>Event</Label>
         <div className="flex flex-wrap items-center gap-2">
@@ -73,7 +73,12 @@ export function SendWebhookTestEventContent({
               id={`webhook-test-event-type-${endpointId}`}
               className="min-w-56 flex-1"
             >
-              <SelectValue />
+              <SelectValue>
+                {
+                  WEBHOOK_EVENT_TYPE_OPTIONS.find(({ value }) => value === type)
+                    ?.label
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {WEBHOOK_EVENT_TYPE_OPTIONS.map((option) => (

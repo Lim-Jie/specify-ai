@@ -5,7 +5,9 @@ export const UpdateReviewerNotificationsSchema = z.object({
   // An empty field clears the address.
   email: z.union([
     z.literal(""),
-    z.email("Enter a valid email address").max(254, "Enter a shorter address"),
+    z
+      .email("Enter a valid email address.")
+      .max(254, "Enter a shorter address."),
   ]),
   isDeveloper: z.boolean(),
   // Sends the confirmation again to an address that is not confirmed yet.
