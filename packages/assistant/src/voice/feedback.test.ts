@@ -50,7 +50,7 @@ function send(
     conversationId: () => "conversation_1",
     readDiagnosticTrail,
   });
-  return save(subject, CONTENT);
+  return save(subject, CONTENT, "draft-1");
 }
 
 beforeEach(() => {
@@ -70,6 +70,7 @@ describe("createCommentSender", () => {
     expect(sentComment()).toMatchObject({
       comment: "Pay does nothing\n\nPressing Pay leaves the page as it was.",
       voiceConversationId: "conversation_1",
+      metadata: { draftId: "draft-1" },
       diagnosticTrail: TRAIL,
     });
   });

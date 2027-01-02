@@ -20,7 +20,11 @@ export type Draft<Subject> = {
 
 type DraftsInput<Subject> = {
   /** Sends the comment and answers its Feedback id. */
-  save: (subject: Subject, content: DraftContent) => Promise<string>;
+  save: (
+    subject: Subject,
+    content: DraftContent,
+    draftId: string,
+  ) => Promise<string>;
   onChange: (draft: Draft<Subject>) => void;
 };
 
@@ -54,7 +58,7 @@ export function createDrafts<Subject>({
   async function send(draft: Draft<Subject>) {
     update(draft, { status: "saving" });
     try {
-      const feedbackId = await save(draft.subject, draft.content);
+      const feedbackId = await save(draft.subject, draft.content, draft.id);
       update(draft, { status: "saved", feedbackId });
       return feedbackId;
     } catch (error) {

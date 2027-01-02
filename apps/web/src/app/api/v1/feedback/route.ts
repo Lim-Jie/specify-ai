@@ -21,6 +21,7 @@ import {
 } from "./_services/create-feedback.schema";
 import { createFeedbackScreenshot } from "@/app/_domains/feedback/_services/create-feedback-screenshot";
 import { getFeedbackCapacity } from "@/app/_domains/feedback/_services/get-feedback-capacity";
+import { findDraftedFeedback } from "./_services/find-drafted-feedback";
 import { listFeedbacks } from "./_services/list-feedbacks";
 
 // The two pictures of a suggestion, and the data beside them.
@@ -102,6 +103,13 @@ export async function POST(req: NextRequest) {
   }
 
   const data = parsed.data;
+
+  const saved = await findDraftedFeedback({
+    projectId: project.id,
+    reviewerId: reviewer.id,
+    data,
+  });
+  if (saved) return NextResponse.json(saved, { status: 200 });
 
   // Both pictures are checked before either is stored, so a refused submit
   // leaves no file behind.
