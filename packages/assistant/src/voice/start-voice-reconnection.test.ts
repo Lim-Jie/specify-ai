@@ -115,4 +115,15 @@ describe("the room", () => {
     // Left on purpose: this page does not call it back.
     expect(joined).toHaveLength(1);
   });
+
+  it("is joined again when Back restores the page", async () => {
+    openPage();
+    await vi.waitFor(() => expect(joined).toHaveLength(1));
+    window.dispatchEvent(new Event("pagehide"));
+    await vi.advanceTimersByTimeAsync(5000);
+    window.dispatchEvent(new Event("pageshow"));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(joined).toHaveLength(2);
+    expect(joined[1]?.state).toBe("connected");
+  });
 });

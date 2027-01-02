@@ -279,6 +279,8 @@ export async function joinRoom({
   function leavePage() {
     leaving = true;
     void room.disconnect();
+    // Only a page that Back restores as it was left gets to see this.
+    window.addEventListener("pageshow", () => onClose("lost"), { once: true });
   }
 
   function toCloseReason(reason?: DisconnectReason): CloseReason {
