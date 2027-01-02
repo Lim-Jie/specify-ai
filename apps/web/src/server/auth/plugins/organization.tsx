@@ -1,10 +1,12 @@
 import { ORGANIZATION_ROLES } from "@/app/_domains/organization";
-import { expireOrganizationTestimonialRequest } from "@/app/_domains/testimonial/_services/expire-organization-testimonial-request";
+import { deleteOrganizationContents } from "@/app/(authenticated)/organization/_services/delete-organization-contents";
 import { mailer } from "@/lib/mailer/client";
 import { SENDER_EMAIL } from "@/lib/mailer/constants";
 import { OrganizationInvitation } from "@/lib/mailer/templates/organization-invitation";
+import { PreconditionFailedError } from "@/server/errors/domain-errors";
 import { getAppUrl } from "@/utils/url/get-app-url";
 import { render } from "@react-email/components";
+import { APIError } from "better-auth/api";
 import { organization } from "better-auth/plugins";
 
 // Widened so an invitation role outside the known set reads as `undefined`.
@@ -23,12 +25,19 @@ export const organizationPlugin = organization({
     },
   },
   organizationHooks: {
-    // Before, not after: the deletion nulls the request's Organization link.
-    beforeDeleteOrganization: async ({ organization: org }) => {
-      await expireOrganizationTestimonialRequest({
-        organizationId: org.id,
-        now: new Date(),
-      });
+    beforeDeleteOrganization: async ({ organization: org, user }) => {
+      try {
+        await deleteOrganizationContents({
+          organizationId: org.id,
+          userId: user.id,
+        });
+      } catch (error) {
+        // The message is the copy that the toast shows.
+        if (error instanceof PreconditionFailedError) {
+          throw new APIError("PRECONDITION_FAILED", { message: error.message });
+        }
+        throw error;
+      }
     },
   },
   sendInvitationEmail: async (data) => {

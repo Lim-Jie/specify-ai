@@ -1,16 +1,8 @@
-import { SubscriptionStatus } from "@/app/_domains/subscription";
+import { findRunningSubscription } from "@/app/_domains/subscription/_services/find-running-subscription";
 import { expireOrganizationTestimonialRequest } from "@/app/_domains/testimonial/_services/expire-organization-testimonial-request";
 import { deleteProject } from "@/app/(authenticated)/(project)/settings/_services/delete-project";
 import { PreconditionFailedError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
-
-// What Stripe no longer charges, and never will. The deletion of a single
-// Organization waits for the same statuses.
-const ENDED_STATUSES: string[] = [
-  SubscriptionStatus.Canceled,
-  SubscriptionStatus.Incomplete,
-  SubscriptionStatus.IncompleteExpired,
-];
 
 /**
  * Runs before a User is deleted: deletes the Organizations they own alone, with
@@ -46,14 +38,10 @@ export async function deleteOwnedOrganizations(
     );
   }
 
-  const subscription = await db.subscription.findFirst({
-    where: {
-      referenceId: { in: organizations.map(({ id }) => id) },
-      stripeSubscriptionId: { not: null },
-      status: { notIn: ENDED_STATUSES },
-    },
-    select: { referenceId: true },
-  });
+  const subscription = await findRunningSubscription(
+    { organizationIds: organizations.map(({ id }) => id) },
+    db,
+  );
   const paying = organizations.find(
     ({ id }) => id === subscription?.referenceId,
   );
