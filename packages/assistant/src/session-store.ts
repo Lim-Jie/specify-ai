@@ -11,6 +11,8 @@ export type TranscriptLine = {
   text: string;
   /** Still being said: the words may change. */
   live?: boolean;
+  /** Typed, and the assistant does not have it yet. */
+  unsent?: boolean;
   /** When its first and its latest words came, in epoch milliseconds. */
   at?: number;
   until?: number;

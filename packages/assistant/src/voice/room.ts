@@ -63,14 +63,20 @@ type RoomInput = {
   /** The assistant did not come, or came and left. */
   onAbsence: (absent: boolean) => void;
   onClose: (reason: CloseReason) => void;
-  /** Typed messages that wait for an assistant to listen. */
-  outbox: string[];
+  outbox: Outbox;
+};
+
+/** What the User typed and the assistant does not have yet. */
+export type Outbox = {
+  /** The oldest first. */
+  list: () => readonly Pick<TranscriptLine, "id" | "text">[];
+  sent: (id: string) => void;
 };
 
 export type VoiceRoom = {
   setMuted: (muted: boolean) => Promise<void>;
-  /** Goes to the outbox when the assistant has not joined yet. */
-  sendText: (text: string) => void;
+  /** Sends what is in the outbox, as soon as the assistant listens. */
+  sendTyped: () => void;
   startAudio: () => Promise<void>;
   /** The next answer comes from this model. */
   setModel: (model: string) => void;
@@ -86,6 +92,7 @@ export type VoiceRoom = {
 
 const AGENT_JOIN_TIMEOUT_MS = 25_000;
 const END_CALL_TIMEOUT_MS = 8000;
+const RESEND_AFTER_MS = 5000;
 
 const STATES: Partial<Record<string, VoiceState>> = {
   idle: "listening",
@@ -132,6 +139,8 @@ export async function joinRoom({
   let switching = Promise.resolve();
   let reconnecting = false;
   const settled = new Set<string>();
+  /** On their way, so that none goes twice. */
+  const sending = new Set<string>();
   let absenceTimer: ReturnType<typeof setTimeout> | undefined;
 
   const findAgent = () =>
@@ -142,12 +151,28 @@ export async function joinRoom({
     absenceTimer = setTimeout(() => onAbsence(true), AGENT_JOIN_TIMEOUT_MS);
   }
 
-  function send(text: string) {
-    void room.localParticipant
-      .sendText(text, { topic: CHAT_TOPIC })
-      .catch((error: unknown) => {
-        console.warn("[specify] the message was not sent:", error);
-      });
+  const readAgentState = () =>
+    STATES[findAgent()?.attributes[AGENT_STATE_ATTRIBUTE] ?? ""];
+
+  async function send({ id, text }: { id: string; text: string }) {
+    if (sending.has(id)) return;
+    sending.add(id);
+    try {
+      await room.localParticipant.sendText(text, { topic: CHAT_TOPIC });
+      outbox.sent(id);
+    } catch (error) {
+      console.warn("[specify] the message is not sent yet:", error);
+      // The assistant may say nothing more that would send it again.
+      setTimeout(sendTyped, RESEND_AFTER_MS);
+    } finally {
+      sending.delete(id);
+    }
+  }
+
+  function sendTyped() {
+    // Only once the assistant has a state is its handler for them in place.
+    if (reconnecting || !readAgentState()) return;
+    for (const message of outbox.list()) void send(message);
   }
 
   function refreshState() {
@@ -160,13 +185,12 @@ export async function joinRoom({
       onState("reconnecting");
       return;
     }
-    const state = STATES[attributes[AGENT_STATE_ATTRIBUTE] ?? ""];
+    const state = readAgentState();
     onState(state ?? "connecting");
     if (!state) return;
     clearTimeout(absenceTimer);
     onAbsence(false);
-    // Only now is its handler for typed messages in place.
-    outbox.splice(0).forEach(send);
+    sendTyped();
   }
 
   function reportConnection() {
@@ -340,12 +364,7 @@ export async function joinRoom({
       switching = switching.then(switchMicrophone);
       return switching;
     },
-    sendText(text) {
-      const isListening =
-        STATES[findAgent()?.attributes[AGENT_STATE_ATTRIBUTE] ?? ""];
-      if (isListening) send(text);
-      else outbox.push(text);
-    },
+    sendTyped,
     async startAudio() {
       await room.startAudio().catch(() => undefined);
       onAudioBlocked(!room.canPlaybackAudio);
