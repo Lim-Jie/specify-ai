@@ -274,4 +274,26 @@ describe("requestFeedbackTranscript", () => {
     );
     expect(sendEvent).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["unavailable", unavailable],
+    ["missing", null],
+  ])(
+    "can be asked again when the job of a transcript that was %s could not start",
+    async (_, transcript) => {
+      const { db, rows } = fakeDb({ feedback: narrated, transcript });
+      const sendEvent = vi
+        .fn<(feedbackId: string) => Promise<void>>()
+        .mockRejectedValueOnce(new Error("The job queue does not answer."))
+        .mockResolvedValueOnce();
+      const ask = () =>
+        requestFeedbackTranscript(input, { db, transcribes: true, sendEvent });
+
+      await expect(ask()).rejects.toThrow("The job queue does not answer.");
+      expect(rows.transcript?.state).toBe("unavailable");
+
+      await expect(ask()).resolves.toEqual({ id: "feedback_1" });
+      expect(rows.transcript?.state).toBe("pending");
+    },
+  );
 });

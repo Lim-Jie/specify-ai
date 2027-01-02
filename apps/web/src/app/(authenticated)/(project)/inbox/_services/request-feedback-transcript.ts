@@ -114,7 +114,16 @@ export async function requestFeedbackTranscript(
     throw new ConflictError("The transcript is already being prepared.");
   }
 
-  await sendEvent(feedbackId);
+  try {
+    await sendEvent(feedbackId);
+  } catch (error) {
+    // No job will settle it, and a pending transcript refuses every later try.
+    await db.feedbackTranscript.updateMany({
+      where: { feedbackId, state: "pending" },
+      data: { state: "unavailable", settledAt: new Date() },
+    });
+    throw error;
+  }
 
   return { id: feedbackId };
 }
