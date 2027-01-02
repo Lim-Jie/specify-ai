@@ -8,8 +8,14 @@ export type Draft = {
   stillToDo?: string;
 };
 
-/** Send or Discard on the screen, instead of an answer aloud. */
-export type Press = { draft: Draft; decision: "saved" | "discarded" };
+/**
+ * Send or Discard on the screen, instead of an answer aloud, or `lost` when the
+ * User left the page that the draft was on.
+ */
+export type Press = {
+  draft: Draft;
+  decision: "saved" | "discarded" | "lost";
+};
 
 /**
  * Nothing is sent that the User could not have answered: a draft can be sent
@@ -63,7 +69,7 @@ export class DraftGuard {
     if (this.#draft !== null) this.#answered = true;
   }
 
-  /** The User decided on the screen. */
+  /** The User decided on the screen, or can no longer do so. */
   pressed(draftId: string, decision: Press["decision"]) {
     const draft = this.#undecided.get(draftId);
     // Claude decided on it at the same moment, and says so itself.

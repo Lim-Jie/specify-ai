@@ -76,6 +76,12 @@ describe("a button that was pressed", () => {
     );
   });
 
+  it("is not claimed for a draft that went with its page", () => {
+    const note = describePress({ draft, decision: "lost" });
+    expect(note).toContain("left the page before they answered");
+    expect(note).not.toContain("pressed");
+  });
+
   it("is told with what is left to do", () => {
     const stillToDo = "Make the footer <b>darker</b>.";
     expect(

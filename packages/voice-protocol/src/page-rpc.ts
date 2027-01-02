@@ -247,7 +247,8 @@ export const AGENT_RPC = {
     method: "agent.draftDecision",
     params: z.object({
       draftId: z.string(),
-      decision: z.enum(["saved", "discarded"]),
+      /** `lost` when they left the page, and the draft with it, before that. */
+      decision: z.enum(["saved", "discarded", "lost"]),
       feedbackId: z.string().optional(),
     }),
     result: z.object({}),
