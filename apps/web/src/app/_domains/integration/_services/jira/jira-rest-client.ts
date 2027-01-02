@@ -522,10 +522,9 @@ export async function createJiraIssue(
     description: AdfDocument;
     labels: string[];
   },
-): Promise<{ id: string; key: string; statusCategory: string }> {
-  let created: CreateIssueResponse;
+): Promise<{ id: string; key: string }> {
   try {
-    created = await jiraRequest<CreateIssueResponse>(
+    const { id, key } = await jiraRequest<CreateIssueResponse>(
       authorization,
       cloudId,
       "/rest/api/3/issue",
@@ -542,6 +541,7 @@ export async function createJiraIssue(
         },
       },
     );
+    return { id, key };
   } catch (error) {
     // 404 = the Jira project is gone or no longer visible to this grant. 400 =
     // the payload was rejected, which is configuration drift (a required field
@@ -558,18 +558,6 @@ export async function createJiraIssue(
     }
     throw error;
   }
-
-  const detail = await jiraRequest<IssueStatusResponse>(
-    authorization,
-    cloudId,
-    `/rest/api/3/issue/${encodeURIComponent(created.id)}?fields=status`,
-  );
-
-  return {
-    id: created.id,
-    key: created.key,
-    statusCategory: detail.fields.status.statusCategory.key,
-  };
 }
 
 /**

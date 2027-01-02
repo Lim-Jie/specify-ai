@@ -51,6 +51,8 @@ export const createGitHubIssue = inngest.createFunction(
     // emit of `feedback/created` (backfills, admin re-triggers) will short-circuit
     // here instead of creating a second GH issue.
     if (found.issueLink) {
+      // Also where a run that made the Issue and then failed ends up.
+      await pushPendingStatus(feedbackId);
       return { skipped: "github_issue_already_exists" };
     }
 
@@ -169,17 +171,21 @@ export const createGitHubIssue = inngest.createFunction(
       },
     });
 
-    if (!mirrored) {
-      await convergeTracker(
-        { feedbackId: feedback.id },
-        gitHubTrackerAdapter(prisma),
-        prismaStatusConvergence(prisma, { awaitEvents: true }),
-      );
-    }
+    await pushPendingStatus(feedback.id);
 
     return { issueNumber: issue.number, issueUrl: issue.html_url };
   },
 );
+
+// The Issue may still have to follow the Status: one the Feedback had from the
+// start, or one set while the Issue was being made.
+function pushPendingStatus(feedbackId: string) {
+  return convergeTracker(
+    { feedbackId, onlyPending: true },
+    gitHubTrackerAdapter(prisma),
+    prismaStatusConvergence(prisma, { awaitEvents: true }),
+  );
+}
 
 function readFeedback(feedbackId: string) {
   return prisma.feedback.findUnique({

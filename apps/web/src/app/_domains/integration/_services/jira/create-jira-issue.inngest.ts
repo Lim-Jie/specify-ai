@@ -4,7 +4,10 @@ import {
   formatIssueAdf,
   formatJiraSummary,
 } from "../../_helpers/jira/format-issue-adf";
-import { createJiraIssue as createIssue } from "./jira-rest-client";
+import {
+  createJiraIssue as createIssue,
+  fetchJiraIssueStatus,
+} from "./jira-rest-client";
 import { isJiraStatusCategoryMirroring } from "../../_helpers/jira/transition-mapping";
 import { getJiraAuthorization } from "./token-access";
 import { buildScreenshotLink } from "../../_helpers/screenshot-link";
@@ -53,6 +56,8 @@ export const createJiraIssue = inngest.createFunction(
     // Handler-level idempotency: any re-emit of `feedback/created` (backfills,
     // admin re-triggers) short-circuits instead of creating a second issue.
     if (found.jiraIssueLink) {
+      // Also where a run that made the Issue and then failed ends up.
+      await pushPendingStatus(feedbackId);
       return { skipped: "jira_issue_already_exists" };
     }
 
@@ -128,40 +133,57 @@ export const createJiraIssue = inngest.createFunction(
       narratedRecordingRemoved: isNarratedRecordingRemoved(feedback),
     });
 
-    let issue;
-    try {
-      issue = await createIssue(authorization, installation.cloudId, {
-        jiraProjectId: link.jiraProjectId,
-        issueTypeId: link.issueTypeId,
-        summary: formatJiraSummary(
-          {
-            comment: feedback.comment,
-            recordingDurationMs: feedback.recordingDurationMs,
-            firstSentence: readTitleFirstSentence(feedback.transcript),
-          },
-          readTicketId(feedback),
-        ),
-        description,
-        labels: link.defaultLabels,
-      });
-    } catch (error) {
-      // Configuration drift can't be retried away. Mark the link so the settings
-      // UI can surface it rather than letting the failure die in the retry queue.
-      if (error instanceof JiraIssueConfigurationError) {
-        await prisma.projectJiraLink.update({
-          where: { id: link.id },
-          data: { linkHealthIssue: error.reason },
+    // A step, so a retry after a failure below reuses the issue instead of
+    // creating a second one. An error loses its class on the way out of a step,
+    // so a refused configuration leaves as a result.
+    const created = await step.run("create-issue", async () => {
+      try {
+        const issue = await createIssue(authorization, installation.cloudId, {
+          jiraProjectId: link.jiraProjectId,
+          issueTypeId: link.issueTypeId,
+          summary: formatJiraSummary(
+            {
+              comment: feedback.comment,
+              recordingDurationMs: feedback.recordingDurationMs,
+              firstSentence: readTitleFirstSentence(feedback.transcript),
+            },
+            readTicketId(feedback),
+          ),
+          description,
+          labels: link.defaultLabels,
         });
-        return { skipped: "jira_configuration_rejected", reason: error.reason };
+        return { issue };
+      } catch (error) {
+        if (error instanceof JiraIssueConfigurationError) {
+          return { rejectedFor: error.reason };
+        }
+        throw error;
       }
-      throw error;
+    });
+
+    // Configuration drift can't be retried away. Mark the link so the settings
+    // UI can surface it rather than letting the failure die in the retry queue.
+    if ("rejectedFor" in created) {
+      const reason = created.rejectedFor;
+      await prisma.projectJiraLink.update({
+        where: { id: link.id },
+        data: { linkHealthIssue: reason },
+      });
+      return { skipped: "jira_configuration_rejected", reason };
     }
 
-    const status = FeedbackStatusEnum.parse(feedback.status);
-    const mirrored = isJiraStatusCategoryMirroring(
-      issue.statusCategory,
-      status,
+    const { issue } = created;
+    const current = await fetchJiraIssueStatus(
+      authorization,
+      installation.cloudId,
+      issue.id,
     );
+    // Null is an issue this account may not see. It was made just now, so it is
+    // taken as not started.
+    const statusCategory = current?.statusCategory ?? "new";
+
+    const status = FeedbackStatusEnum.parse(feedback.status);
+    const mirrored = isJiraStatusCategoryMirroring(statusCategory, status);
     await prisma.feedbackJiraIssueLink.create({
       data: {
         feedbackId: feedback.id,
@@ -169,7 +191,7 @@ export const createJiraIssue = inngest.createFunction(
         issueId: issue.id,
         issueKey: issue.key,
         issueUrl: `${installation.siteUrl}/browse/${issue.key}`,
-        issueStatusCategory: issue.statusCategory,
+        issueStatusCategory: statusCategory,
         // A Feedback already Rejected, Resolved or Archived gets an open issue,
         // so the link starts pending (ADR-0025).
         mirroredStatus: mirrored ? status : null,
@@ -187,17 +209,21 @@ export const createJiraIssue = inngest.createFunction(
       });
     }
 
-    if (!mirrored) {
-      await convergeTracker(
-        { feedbackId: feedback.id },
-        jiraTrackerAdapter(prisma),
-        prismaStatusConvergence(prisma, { awaitEvents: true }),
-      );
-    }
+    await pushPendingStatus(feedback.id);
 
     return { issueId: issue.id, issueKey: issue.key };
   },
 );
+
+// The Issue may still have to follow the Status: one the Feedback had from the
+// start, or one set while the Issue was being made.
+function pushPendingStatus(feedbackId: string) {
+  return convergeTracker(
+    { feedbackId, onlyPending: true },
+    jiraTrackerAdapter(prisma),
+    prismaStatusConvergence(prisma, { awaitEvents: true }),
+  );
+}
 
 function readFeedback(feedbackId: string) {
   return prisma.feedback.findUnique({
