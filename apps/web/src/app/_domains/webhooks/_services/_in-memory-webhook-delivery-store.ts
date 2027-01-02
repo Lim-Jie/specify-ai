@@ -118,23 +118,21 @@ export function inMemoryWebhookDeliveryStore({
         ).length,
       );
     },
-    recordAttempt({
-      deliveryId,
-      attempt,
-      progress,
-      endpointHealth,
-      disabledAt,
-    }) {
-      state.attempts.push({ ...attempt, deliveryId });
+    recordAttempt({ deliveryId, attempt, getOutcome }) {
       const delivery = state.deliveries.find(({ id }) => id === deliveryId);
-      if (!delivery) return Promise.resolve();
-      if (progress) Object.assign(delivery, progress);
-
       const endpoint = state.endpoints.find(
-        ({ id }) => id === delivery.endpointId,
+        ({ id }) => id === delivery?.endpointId,
       );
-      if (endpoint && endpointHealth) Object.assign(endpoint, endpointHealth);
-      if (endpoint && disabledAt) {
+      if (!delivery || !endpoint) {
+        return Promise.reject(new Error("The Delivery is gone."));
+      }
+      const outcome = getOutcome({ status: delivery.status, endpoint });
+      const { progress, endpointHealth, disabledAt } = outcome;
+
+      state.attempts.push({ ...attempt, deliveryId });
+      if (progress) Object.assign(delivery, progress);
+      if (endpointHealth) Object.assign(endpoint, endpointHealth);
+      if (disabledAt) {
         Object.assign(endpoint, {
           disabledAt,
           disabledCause: "specify",
@@ -154,7 +152,7 @@ export function inMemoryWebhookDeliveryStore({
           }
         }
       }
-      return Promise.resolve();
+      return Promise.resolve(outcome);
     },
     failDelivery({ deliveryId, stopReason, completedAt }) {
       const delivery = state.deliveries.find(({ id }) => id === deliveryId);

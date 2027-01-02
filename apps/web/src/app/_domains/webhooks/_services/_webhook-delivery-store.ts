@@ -68,6 +68,25 @@ export type EndpointHealth = {
   failureEmailSent: boolean;
 };
 
+/** What an Attempt is weighed against, as it stands when it is written. */
+export type DeliveryStanding = {
+  status: WebhookDeliveryStatus;
+  endpoint: Pick<
+    DeliveryToAttempt["endpoint"],
+    "failingSince" | "failureEmailSent"
+  >;
+};
+
+/**
+ * What an Attempt changes besides its own record. A null `progress` or
+ * `endpointHealth` leaves those fields as they are.
+ */
+type AttemptOutcome = {
+  progress: DeliveryProgress | null;
+  endpointHealth: EndpointHealth | null;
+  disabledAt: Date | null;
+};
+
 /**
  * What the run one Attempt service reads and writes. Prisma in production, an
  * in-memory fake in the tests.
@@ -79,18 +98,18 @@ export type WebhookDeliveryStore = {
   countAutomaticAttempts(deliveryId: string): Promise<number>;
   /**
    * Stores the Attempt, the Delivery's progress and the endpoint's health
-   * together, or none of them; a null `progress` or `endpointHealth` leaves
-   * those fields as they are. With `disabledAt`, the endpoint also becomes
-   * Disabled by Specify, and every other Delivery under way to it fails
-   * with the "endpoint Disabled" stop reason.
+   * together, or none of them, and returns what `getOutcome` decided. It is
+   * given the state at the time of the write, which no other Attempt to the
+   * endpoint changes until this one is stored: another may have ended while
+   * this one waited for its response. With `disabledAt`, the endpoint also
+   * becomes Disabled by Specify, and every other Delivery under way to it
+   * fails with the "endpoint Disabled" stop reason.
    */
-  recordAttempt(input: {
+  recordAttempt<Outcome extends AttemptOutcome>(input: {
     deliveryId: string;
     attempt: NewWebhookAttempt;
-    progress: DeliveryProgress | null;
-    endpointHealth: EndpointHealth | null;
-    disabledAt: Date | null;
-  }): Promise<void>;
+    getOutcome: (standing: DeliveryStanding) => Outcome;
+  }): Promise<Outcome>;
   /**
    * Fails the Delivery with the stop reason if it is still under way
    * (`pending` or `retrying`); leaves a finished one as it is.

@@ -705,6 +705,24 @@ describe("runWebhookAttempt, endpoint health", () => {
     ]);
   });
 
+  it("does not disable an endpoint that answered another Delivery meanwhile", async () => {
+    const t = setup({
+      endpoint: { failingSince: new Date(NOW.getTime() - 6 * DAY) },
+    });
+    t.send.mockImplementationOnce(() => {
+      Object.assign(t.endpoints[0] ?? {}, { failingSince: null });
+      return Promise.resolve(serverError);
+    });
+
+    await t.run();
+
+    expect(t.endpoints[0]).toMatchObject({
+      disabledAt: null,
+      failingSince: NOW,
+    });
+    expect(t.delivery()?.status).toBe("retrying");
+  });
+
   it("requests only the endpoint Disabled email when the eighth failure also crosses 5 days", async () => {
     const t = setup({
       delivery: { status: "retrying" },
@@ -847,6 +865,38 @@ describe("runWebhookAttempt, manual mode", () => {
     });
     expect(t.send).toHaveBeenCalledOnce();
   });
+
+  it.each([2, 6])(
+    "keeps its success when an automatic failure arrives after it, %i days into a streak",
+    async (days) => {
+      const t = setup({
+        delivery: { status: "retrying", nextAttemptAt: NOW },
+        attempts: [automaticAttempt(1)],
+        endpoint: { failingSince: new Date(NOW.getTime() - days * DAY) },
+      });
+      t.send.mockImplementationOnce(async () => {
+        await t.run("manual");
+        return serverError;
+      });
+
+      await expect(t.run()).resolves.toMatchObject({
+        isSent: true,
+        deliveryStatus: "succeeded",
+        retryAt: null,
+      });
+
+      expect(t.delivery()).toMatchObject({
+        status: "succeeded",
+        nextAttemptAt: null,
+      });
+      expect(t.endpoints[0]).toMatchObject({
+        disabledAt: null,
+        failingSince: null,
+      });
+      expect(t.attempts).toHaveLength(3);
+      expect(t.requestEmail).not.toHaveBeenCalled();
+    },
+  );
 
   it("marks a Delivery stopped by a Disabled endpoint succeeded and drops its stop reason", async () => {
     const t = setup({

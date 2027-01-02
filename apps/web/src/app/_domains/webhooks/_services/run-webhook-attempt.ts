@@ -11,6 +11,7 @@ import type { WebhookDeliveryStatus } from "../_types/webhook-delivery-status";
 import { getWebhookAllowedIpRanges } from "./get-webhook-allowed-ip-ranges";
 import { prismaWebhookDeliveryStore } from "./_prisma-webhook-delivery-store";
 import type {
+  DeliveryStanding,
   DeliveryToAttempt,
   WebhookDeliveryStore,
 } from "./_webhook-delivery-store";
@@ -155,13 +156,13 @@ function getRefusal(
 
 /** The Delivery's status once the outcome is written. */
 function getStatusAfter(
-  delivery: DeliveryToAttempt,
+  { status }: DeliveryStanding,
   outcome: ReturnType<typeof getWebhookAttemptOutcome>,
 ): WebhookDeliveryStatus {
   if (outcome.progress) return outcome.progress.status;
   // Disabling fails every Delivery under way to the endpoint, this one too.
-  if (outcome.disabledAt && isUnderWay(delivery.status)) return "failed";
-  return delivery.status;
+  if (outcome.disabledAt && isUnderWay(status)) return "failed";
+  return status;
 }
 
 /**
@@ -232,17 +233,10 @@ export async function runWebhookAttempt(
     mode === "automatic"
       ? (await store.countAutomaticAttempts(deliveryId)) + 1
       : 0;
-  const write = getWebhookAttemptOutcome({
-    mode,
-    isSuccess: outcome.isSuccess,
-    endpoint,
-    rank,
-    attemptedAt,
-    finishedAt: now(),
-  });
+  const finishedAt = now();
 
   const isResponse = outcome.kind === "response";
-  await store.recordAttempt({
+  const write = await store.recordAttempt({
     deliveryId,
     attempt: {
       attemptedAt,
@@ -255,9 +249,18 @@ export async function runWebhookAttempt(
       requestHeaders: headers,
       isManual: mode === "manual",
     },
-    progress: write.progress,
-    endpointHealth: write.endpointHealth,
-    disabledAt: write.disabledAt,
+    getOutcome: (standing) => {
+      const left = getWebhookAttemptOutcome({
+        mode,
+        isSuccess: outcome.isSuccess,
+        isDeliveryOver: !isUnderWay(standing.status),
+        endpoint: standing.endpoint,
+        rank,
+        attemptedAt,
+        finishedAt,
+      });
+      return { ...left, deliveryStatus: getStatusAfter(standing, left) };
+    },
   });
   // After the write, so a mailer problem can never undo or fail the Attempt.
   if (write.email) await requestEmail(write.email, endpoint.id);
@@ -267,7 +270,7 @@ export async function runWebhookAttempt(
     statusCode: isResponse ? outcome.statusCode : null,
     failureReason: isResponse ? null : outcome.reason,
     durationMs: outcome.durationMs,
-    deliveryStatus: getStatusAfter(delivery, write),
+    deliveryStatus: write.deliveryStatus,
     retryAt:
       mode === "automatic" ? (write.progress?.nextAttemptAt ?? null) : null,
   };
