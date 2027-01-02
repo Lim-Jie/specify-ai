@@ -1,5 +1,6 @@
 import { MAX_RPC_PAYLOAD_BYTES } from "@workspace/voice-protocol";
 import {
+  cutText,
   hasPrivateName,
   hidePageSecrets,
   isInField,
@@ -186,7 +187,7 @@ function linkTarget(element: Element) {
 }
 
 function clip(text: string, length: number) {
-  return text.length > length ? `${text.slice(0, length - 1)}…` : text;
+  return text.length > length ? `${cutText(text, length - 1)}…` : text;
 }
 
 function isTransparent(color: string) {

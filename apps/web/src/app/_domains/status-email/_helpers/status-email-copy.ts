@@ -1,4 +1,5 @@
 import type { FeedbackStatus } from "@/app/_domains/feedback";
+import { cutText } from "@workspace/widget-core";
 
 type ClientStatusCopy = { label: string; sentence: string };
 
@@ -38,7 +39,7 @@ export function toSingleLine(value: string, maxLength: number) {
   const line = value.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ");
   const collapsed = line.replace(/\s+/g, " ").trim();
   return collapsed.length > maxLength
-    ? `${collapsed.slice(0, maxLength - 1).trimEnd()}…`
+    ? `${cutText(collapsed, maxLength - 1).trimEnd()}…`
     : collapsed;
 }
 

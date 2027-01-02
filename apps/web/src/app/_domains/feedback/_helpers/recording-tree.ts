@@ -1,3 +1,4 @@
+import { cutText } from "@workspace/widget-core";
 import { z } from "zod";
 
 // The page as a Recording holds it: rrweb's serialized nodes, keyed by node id,
@@ -144,7 +145,7 @@ export function createRecordingTree() {
     if (type && node.tagName === "input") label += `[type="${type}"]`;
     const role = attribute(node, "role");
     if (role) label += `[role="${role}"]`;
-    const name = (
+    const text = (
       attribute(node, "aria-label") ??
       attribute(node, "placeholder") ??
       attribute(node, "alt") ??
@@ -153,8 +154,8 @@ export function createRecordingTree() {
       (node.tagName === "select" ? "" : textOf(node))
     )
       .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, LABEL_MAX_LENGTH);
+      .trim();
+    const name = cutText(text, LABEL_MAX_LENGTH);
     if (name && !MASKED_ONLY.test(name)) label += ` "${name}"`;
     return label;
   }

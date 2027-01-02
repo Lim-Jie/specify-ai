@@ -1,4 +1,4 @@
-import { resolveElement } from "@workspace/widget-core";
+import { cutText, resolveElement } from "@workspace/widget-core";
 import type {
   FeedbackItem,
   Labels,
@@ -241,7 +241,7 @@ export function createPinLayer(
     flag.setNumber(number);
     element.setAttribute(
       "aria-label",
-      labels.pinAriaLabel(item.comment.slice(0, EXCERPT_LENGTH)),
+      labels.pinAriaLabel(cutText(item.comment, EXCERPT_LENGTH)),
     );
     element.classList.toggle("pin-active", item.id === active?.id);
     return flag;

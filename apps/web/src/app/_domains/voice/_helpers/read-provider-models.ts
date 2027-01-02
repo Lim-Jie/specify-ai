@@ -3,6 +3,7 @@ import {
   type OfferedModel,
   OfferedModelSchema,
 } from "@workspace/voice-protocol";
+import { cutText } from "@workspace/widget-core";
 import { z } from "zod";
 
 // What the lists say of a model, each in words of its own. A field that a
@@ -112,7 +113,7 @@ function readModel(
   const name = model.display_name ?? model.displayName ?? model.name;
   const { data } = OfferedModelSchema.safeParse({
     id,
-    name: name && !name.startsWith("models/") ? name.trim().slice(0, 100) : id,
+    name: name && !name.startsWith("models/") ? cutText(name.trim(), 100) : id,
   });
   return data ?? null;
 }

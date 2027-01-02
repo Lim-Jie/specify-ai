@@ -131,6 +131,7 @@ export {
 export type { ElementContext } from "./utils/element-context.js";
 export { getBrowserInfo } from "./utils/browser.js";
 export { splitComment } from "./utils/comment-parts.js";
+export { cutText } from "./utils/cut-text.js";
 export { changeWords, isColour } from "./utils/change-words.js";
 export { inkOn } from "./utils/ink-on.js";
 export type { ChangeWords } from "./utils/change-words.js";

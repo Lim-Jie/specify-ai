@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { DIAGNOSTICS_MAX_MESSAGE_BYTES } from "../constants.js";
 import { stubPage } from "../test-page.js";
 import { createDiagnosticsRecorder } from "./recorder.js";
 
@@ -71,6 +72,22 @@ describe("createDiagnosticsRecorder", () => {
         }),
       },
     ]);
+  });
+
+  it("keeps no half of an emoji where a long message is cut", () => {
+    stubWindow();
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const recorder = createDiagnosticsRecorder({
+      apiOrigin: "https://api.example",
+    });
+    recorder.start();
+    const fits = "a".repeat(DIAGNOSTICS_MAX_MESSAGE_BYTES - 1);
+
+    console.info(`${fits}\u{1F600}`);
+    recorder.stop();
+    expect(recorder.snapshot().console[0]?.message).toBe(
+      `${fits}… [truncated]`,
+    );
   });
 
   it("hides the secret of the page address in a message that repeats it", () => {

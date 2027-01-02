@@ -1,5 +1,9 @@
 import type { SuggestedChange } from "@workspace/voice-protocol";
-import { readPageRedactor, withoutPageSecrets } from "@workspace/widget-core";
+import {
+  cutText,
+  readPageRedactor,
+  withoutPageSecrets,
+} from "@workspace/widget-core";
 
 import { byteLength } from "./rpc-reply.js";
 
@@ -31,7 +35,7 @@ function shorten(
   limit: number,
 ): SuggestedChange {
   const cut = (text: string) =>
-    text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
+    text.length > limit ? `${cutText(text, limit - 1)}…` : text;
   return {
     kind,
     property,

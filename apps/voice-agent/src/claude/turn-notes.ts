@@ -1,3 +1,5 @@
+import { cutText } from "@workspace/widget-core";
+
 import type { Press } from "../page/draft-guard.js";
 import type { CutOff } from "../turn/replies.js";
 import { asData } from "./claude-prompt.js";
@@ -19,7 +21,10 @@ export function describeCutOff({ written, heard }: CutOff) {
     ];
   }
   const last =
-    heard.length > HEARD_LENGTH ? `…${heard.slice(-HEARD_LENGTH)}` : heard;
+    heard.length > HEARD_LENGTH
+      ? // Never the second half of an emoji: a provider may refuse it.
+        `…${heard.slice(-HEARD_LENGTH).replace(/^[\uDC00-\uDFFF]/, "")}`
+      : heard;
   return [
     `Your last reply was cut off. The last the user heard was: ${quoted(last)} ${missed}`,
   ];
@@ -50,7 +55,7 @@ function restOf(written: string, heard: string) {
 }
 
 function shorten(text: string, length: number) {
-  return text.length > length ? `${text.slice(0, length)}…` : text;
+  return text.length > length ? `${cutText(text, length)}…` : text;
 }
 
 function quoted(text: string) {

@@ -5,6 +5,7 @@ import {
 } from "@workspace/voice-protocol";
 import {
   createServerRedactor,
+  cutText,
   withoutSecretsInLog,
 } from "@workspace/widget-core";
 import { z } from "zod";
@@ -107,6 +108,6 @@ function failed(code: "invalid_params" | "failed", message: string) {
 
 function describe(error: unknown) {
   return error instanceof Error
-    ? error.message.slice(0, 300)
+    ? cutText(error.message, 300)
     : "Unknown error.";
 }

@@ -70,6 +70,12 @@ describe("formatIssueTitle", () => {
     );
   });
 
+  it("keeps no half of an emoji where a long comment is cut", () => {
+    expect(
+      formatIssueTitle({ comment: `${"a".repeat(79)}\u{1F600} more` }),
+    ).toBe(`${"a".repeat(79)}...`);
+  });
+
   it("names a narrated Recording whose note is empty", () => {
     expect(
       formatIssueTitle({ comment: "", recordingDurationMs: 108_000 }),

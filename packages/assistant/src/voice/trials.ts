@@ -3,6 +3,7 @@ import {
   MAX_SUGGESTED_CHANGES,
   MAX_SUGGESTED_HTML_LENGTH,
 } from "@workspace/voice-protocol";
+import { cutText } from "@workspace/widget-core";
 
 import { labelOf } from "./element-summary.js";
 import { coreOf } from "./element-text.js";
@@ -238,10 +239,13 @@ export function createTrials() {
         place: { selector: selectorOf(anchor.element), side: anchor.side },
       }),
       ...(kind === "add" && {
-        after: writeHtml(
-          element,
-          new Map(movedIn.map((one) => [one, selectorOf(one)])),
-        ).slice(0, MAX_SUGGESTED_HTML_LENGTH),
+        after: cutText(
+          writeHtml(
+            element,
+            new Map(movedIn.map((one) => [one, selectorOf(one)])),
+          ),
+          MAX_SUGGESTED_HTML_LENGTH,
+        ),
       }),
     };
   }
@@ -331,12 +335,12 @@ export function createTrials() {
           after,
           selector,
           ...whereIs(net),
-          label: label.slice(0, MAX_LABEL_LENGTH),
+          label: cutText(label, MAX_LABEL_LENGTH),
           ...(written && written.length <= MAX_WRITTEN_LENGTH && { written }),
         };
         return {
           ...listed,
-          selector: listed.selector.slice(0, MAX_SELECTOR_LENGTH),
+          selector: cutText(listed.selector, MAX_SELECTOR_LENGTH),
         };
       });
     },

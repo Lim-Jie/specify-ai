@@ -120,6 +120,16 @@ describe("normalizeCustomMetadata", () => {
     ]);
   });
 
+  it("never keeps half an emoji of a key or a value that is too long", () => {
+    const key = "k".repeat(CUSTOM_METADATA_MAX_KEY_LENGTH - 1);
+    const value = "v".repeat(CUSTOM_METADATA_MAX_VALUE_LENGTH - 1);
+
+    expect(
+      normalizeCustomMetadata({ [`${key}\u{1F600}`]: `${value}\u{1F600}` })
+        .customMetadata,
+    ).toEqual({ [key]: value });
+  });
+
   it.each([
     ["a nested object", { a: 1 }],
     ["an array", [1, 2]],

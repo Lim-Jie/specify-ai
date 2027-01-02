@@ -1,3 +1,4 @@
+import { cutText } from "./cut-text.js";
 import { hidePageSecrets } from "./page-secrets.js";
 import { hasPrivateName, MASKED, readPublicText } from "./private-text.js";
 import type { SelectorStrategies } from "./selector.js";
@@ -22,7 +23,7 @@ function ownNameOf(el: Element) {
 
 /** What the element is called, private or not: never to leave the page. */
 function rawLabelOf(el: Element) {
-  return ownNameOf(el) ?? el.textContent.trim().slice(0, 50);
+  return ownNameOf(el) ?? cutText(el.textContent.trim(), 50);
 }
 
 /** What the element is called, without anything the site or a User keeps private. */
@@ -30,7 +31,7 @@ function labelOf(el: Element) {
   const name = hasPrivateName(el) ? null : ownNameOf(el);
   if (name !== null) return hidePageSecrets(name, el);
   // Before it is cut, which could leave half a secret.
-  return hidePageSecrets(readPublicText(el, ""), el).slice(0, 50);
+  return cutText(hidePageSecrets(readPublicText(el, ""), el), 50);
 }
 
 /**
@@ -92,7 +93,7 @@ function collectNearbyText(el: Element, maxLength = 200): string {
 
   const joined = parts.join(" | ");
   return joined.length > maxLength
-    ? `${joined.slice(0, maxLength)}...`
+    ? `${cutText(joined, maxLength)}...`
     : joined;
 }
 

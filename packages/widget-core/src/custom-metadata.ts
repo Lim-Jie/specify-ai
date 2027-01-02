@@ -5,6 +5,7 @@ import {
 } from "./constants.js";
 import { isSensitiveParam } from "./diagnostics/redact.js";
 import type { CustomMetadata, CustomMetadataValue } from "./types.js";
+import { cutText } from "./utils/cut-text.js";
 
 export type CustomMetadataWarning =
   | { kind: "not-an-object"; message: string }
@@ -85,7 +86,7 @@ export function normalizeCustomMetadata(
 
     let key = fullKey;
     if (key.length > CUSTOM_METADATA_MAX_KEY_LENGTH) {
-      key = key.slice(0, CUSTOM_METADATA_MAX_KEY_LENGTH);
+      key = cutText(key, CUSTOM_METADATA_MAX_KEY_LENGTH);
       warnings.push({
         kind: "key-truncated",
         key: fullKey,
@@ -108,7 +109,7 @@ export function normalizeCustomMetadata(
       typeof kept === "string" &&
       kept.length > CUSTOM_METADATA_MAX_VALUE_LENGTH
     ) {
-      kept = kept.slice(0, CUSTOM_METADATA_MAX_VALUE_LENGTH);
+      kept = cutText(kept, CUSTOM_METADATA_MAX_VALUE_LENGTH);
       warnings.push({
         kind: "value-truncated",
         key: fullKey,
