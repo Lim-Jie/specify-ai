@@ -1,4 +1,5 @@
-import { formatTicketId, readTicketQuery } from "@/app/_domains/feedback";
+import { formatTicketId } from "@/app/_domains/feedback";
+import { buildSearchFilter } from "@/app/_domains/feedback/_helpers/build-search-filter";
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
 import { prisma } from "@workspace/db";
@@ -36,34 +37,20 @@ export async function listArchivedFeedback(
     throw new ForbiddenError("Access denied.");
   }
 
-  const ticket = search ? readTicketQuery(search) : null;
   const where = {
+    ...buildSearchFilter(search ?? "", project.ticketPrefix),
     projectId,
     status: "closed",
-    ...(search
-      ? {
-          OR: [
-            { comment: { contains: search, mode: "insensitive" as const } },
-            // A ticket ID, such as `ACM-12` or `12`, finds its Feedback too.
-            ...(ticket
-              ? [
-                  {
-                    ticketNumber: ticket.ticketNumber,
-                    ...(ticket.ticketPrefix
-                      ? { project: { ticketPrefix: ticket.ticketPrefix } }
-                      : {}),
-                  },
-                ]
-              : []),
-          ],
-        }
-      : {}),
   };
 
   const [items, totalCount] = await Promise.all([
     db.feedback.findMany({
       where,
-      orderBy: { [sortBy]: sortOrder },
+      orderBy: [
+        { [sortBy]: sortOrder },
+        // Archived together, rows share a date: this keeps each on one page.
+        { ticketNumber: "desc" },
+      ],
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {

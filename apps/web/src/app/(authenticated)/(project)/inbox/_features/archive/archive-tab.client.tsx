@@ -6,7 +6,7 @@ import { VideoSourceLine } from "@/app/_domains/video/_components/video-source-l
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { resolveS3Url } from "@/utils/url/resolve-s3-url";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type ColumnDef } from "@tanstack/react-table";
 import {
   Avatar,
@@ -62,11 +62,11 @@ export function ArchiveTab({ projectId }: ArchiveTabProps) {
   };
   const changeSearch = (nextSearch: string) => {
     setSearch(nextSearch);
-    clearSelection();
+    changePage(1);
   };
   const changeSorting = (nextSorting: Array<{ id: string; desc: boolean }>) => {
     setSorting(nextSorting);
-    clearSelection();
+    changePage(1);
   };
 
   const toggleSelected = (feedbackId: string) =>
@@ -93,14 +93,18 @@ export function ArchiveTab({ projectId }: ArchiveTabProps) {
     sorting[0]?.desc === false ? ("asc" as const) : ("desc" as const);
 
   const archiveQuery = useQuery(
-    trpc.authenticated.projects.feedback.listArchived.queryOptions({
-      projectId,
-      page,
-      pageSize: PAGE_SIZE,
-      search: search || undefined,
-      sortBy,
-      sortOrder,
-    }),
+    trpc.authenticated.projects.feedback.listArchived.queryOptions(
+      {
+        projectId,
+        page,
+        pageSize: PAGE_SIZE,
+        search: search || undefined,
+        sortBy,
+        sortOrder,
+      },
+      // The table stays, and the search box in it keeps the cursor.
+      { placeholderData: keepPreviousData },
+    ),
   );
 
   const totalCount = archiveQuery.data?.totalCount;
@@ -143,7 +147,8 @@ export function ArchiveTab({ projectId }: ArchiveTabProps) {
               table.getRowModel().rows.map((row) => row.original.id),
             )
           }
-          disabled={isPending}
+          // Until the new rows are there, it would select the ones before.
+          disabled={isPending || archiveQuery.isPlaceholderData}
         />
       ),
       cell: ({ row }) => (

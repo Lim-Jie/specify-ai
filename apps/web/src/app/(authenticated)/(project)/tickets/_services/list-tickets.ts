@@ -1,9 +1,6 @@
 import { readInboxFeedbackTitle } from "@/app/(authenticated)/(project)/inbox/_services/_inbox-feedback-projection";
-import {
-  formatTicketId,
-  readRequestType,
-  readTicketQuery,
-} from "@/app/_domains/feedback";
+import { formatTicketId, readRequestType } from "@/app/_domains/feedback";
+import { buildSearchFilter } from "@/app/_domains/feedback/_helpers/build-search-filter";
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 import type { Prisma } from "@workspace/db/types";
@@ -65,7 +62,7 @@ export async function listTickets(
   const where: Prisma.FeedbackWhereInput = {
     projectId,
     AND: [
-      searchWhere(filters.search.trim(), project.ticketPrefix),
+      buildSearchFilter(filters.search, project.ticketPrefix),
       filters.statuses.length > 0
         ? { status: { in: filters.statuses } }
         : { status: { not: "closed" } },
@@ -149,30 +146,6 @@ export async function listTickets(
     page,
     pageCount,
     pageSize: PAGE_SIZE,
-  };
-}
-
-function searchWhere(
-  search: string,
-  ticketPrefix: string,
-): Prisma.FeedbackWhereInput {
-  if (!search) return {};
-  const contains = {
-    // Prisma hands `%` and `_` to the database as wildcards.
-    contains: search.replace(/[\\%_]/g, "\\$&"),
-    mode: "insensitive" as const,
-  };
-  const ticket = readTicketQuery(search);
-
-  return {
-    OR: [
-      { comment: contains },
-      // Said rather than written: its first sentence stands in as the title.
-      { comment: "", transcript: { firstSentence: contains } },
-      ...(ticket && (ticket.ticketPrefix ?? ticketPrefix) === ticketPrefix
-        ? [{ ticketNumber: ticket.ticketNumber }]
-        : []),
-    ],
   };
 }
 
