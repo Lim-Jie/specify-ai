@@ -95,3 +95,24 @@ it("says at once that a first conversation could not start", async () => {
   await vi.advanceTimersByTimeAsync(0);
   expect(notice()).toBe("The assistant could not start.");
 });
+
+describe("the room", () => {
+  it("is kept when a link only downloads a file", async () => {
+    openPage();
+    await vi.waitFor(() => expect(joined).toHaveLength(1));
+    window.dispatchEvent(new Event("beforeunload"));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(joined).toHaveLength(1);
+    expect(joined[0]?.state).toBe("connected");
+  });
+
+  it("is left at once when the User goes to another page", async () => {
+    openPage();
+    await vi.waitFor(() => expect(joined).toHaveLength(1));
+    window.dispatchEvent(new Event("pagehide"));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(joined[0]?.state).toBe("disconnected");
+    // Left on purpose: this page does not call it back.
+    expect(joined).toHaveLength(1);
+  });
+});
