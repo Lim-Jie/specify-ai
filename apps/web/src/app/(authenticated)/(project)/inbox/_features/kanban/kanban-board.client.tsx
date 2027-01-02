@@ -243,8 +243,12 @@ export function KanbanBoard({
     });
   }
 
+  // A card that a filter hides, or that left the board meanwhile, is out of
+  // sight, so no bulk action may reach it.
+  const selectedItems = filtered.filter((f) => selectedIds.has(f.id));
+
   function handleBulkAction(status: FeedbackStatus) {
-    const ids = Array.from(selectedIds);
+    const ids = selectedItems.map((f) => f.id);
     if (ids.length === 0) return;
     bulkUpdateStatus(ids, status);
     setSelectedIds(new Set());
@@ -252,7 +256,7 @@ export function KanbanBoard({
 
   const bulkToolbar = (
     <BulkActionToolbar
-      selectedItems={feedback.filter((f) => selectedIds.has(f.id))}
+      selectedItems={selectedItems}
       onMoveToStatus={(status) => handleBulkAction(status)}
       onArchive={() => handleBulkAction("closed")}
       onClearSelection={() => setSelectedIds(new Set())}
