@@ -21,7 +21,7 @@ export function ModelPerformanceTable({ models }: ModelPerformanceTableProps) {
   return (
     <Table>
       <TableHeader>
-        <TableRow>
+        <TableRow className="*:first:pl-5 *:last:pr-5 hover:bg-transparent">
           <TableHead className="w-full">Model</TableHead>
           <TableHead className="text-right">Answers</TableHead>
           <TableHead className="text-right">First words</TableHead>
@@ -34,7 +34,7 @@ export function ModelPerformanceTable({ models }: ModelPerformanceTableProps) {
       </TableHeader>
       <TableBody>
         {models.map((row) => (
-          <TableRow key={row.model}>
+          <TableRow key={row.model} className="*:first:pl-5 *:last:pr-5">
             <TableCell className="font-medium">
               {modelName(row.model)}
             </TableCell>

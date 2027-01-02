@@ -55,7 +55,7 @@ export function VisitSiteScene({
             <Shown
               from={FOCUS_ADDRESS}
               until={ENTER}
-              className="absolute -inset-px rounded-md border border-ring ring-2 ring-ring/50"
+              className="absolute -inset-px rounded-md border border-ring ring-2 ring-ring/25"
             />
             <span className="truncate text-muted-foreground">{host}</span>
             <Shown

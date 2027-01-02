@@ -124,8 +124,8 @@ export function CreateProjectDialog({
         {openFromParent === undefined && (
           <DialogTrigger asChild>
             {children ?? (
-              <Button size="sm" className="w-full">
-                <Plus className="size-4" />
+              <Button className="w-full">
+                <Plus />
                 New project
               </Button>
             )}

@@ -11,13 +11,9 @@ import {
   FormMessage,
 } from "@workspace/ui/components/form";
 import { Input } from "@workspace/ui/components/input";
-import { LinkIcon } from "lucide-react";
 import { useFormContext } from "react-hook-form";
 import { TestimonialPhotoField } from "./testimonial-photo-field.client";
 import type { TestimonialPrefill } from "./use-submit-testimonial";
-
-const FIELD_LABEL_CLASS_NAME = "text-base";
-const FIELD_INPUT_CLASS_NAME = "h-12 px-4 text-base md:text-base";
 
 type TestimonialCreditFieldsProps = {
   token: string;
@@ -42,13 +38,9 @@ export function TestimonialCreditFields({
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className={FIELD_LABEL_CLASS_NAME}>Name</FormLabel>
+              <FormLabel>Name</FormLabel>
               <FormControl>
-                <Input
-                  className={FIELD_INPUT_CLASS_NAME}
-                  autoComplete="name"
-                  {...field}
-                />
+                <Input autoComplete="name" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -60,12 +52,9 @@ export function TestimonialCreditFields({
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className={FIELD_LABEL_CLASS_NAME}>
-                Title (optional)
-              </FormLabel>
+              <FormLabel>Title (optional)</FormLabel>
               <FormControl>
                 <Input
-                  className={FIELD_INPUT_CLASS_NAME}
                   placeholder="Founder"
                   autoComplete="organization-title"
                   {...field}
@@ -81,15 +70,9 @@ export function TestimonialCreditFields({
           name="organization"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className={FIELD_LABEL_CLASS_NAME}>
-                Organization
-              </FormLabel>
+              <FormLabel>Organization</FormLabel>
               <FormControl>
-                <Input
-                  className={FIELD_INPUT_CLASS_NAME}
-                  autoComplete="organization"
-                  {...field}
-                />
+                <Input autoComplete="organization" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -101,20 +84,16 @@ export function TestimonialCreditFields({
           name="website"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className={FIELD_LABEL_CLASS_NAME}>
-                Website (optional)
-              </FormLabel>
+              <FormLabel>Website (optional)</FormLabel>
               <FormControl>
                 <Input
-                  className={FIELD_INPUT_CLASS_NAME}
                   type="url"
                   placeholder="https://example.com"
                   autoComplete="url"
                   {...field}
                 />
               </FormControl>
-              <FormDescription className="flex items-center gap-1.5">
-                <LinkIcon aria-hidden className="size-3.5 shrink-0" />
+              <FormDescription>
                 Your testimonial will link to this site.
               </FormDescription>
               <FormMessage />
@@ -149,7 +128,7 @@ export function TestimonialCreditFields({
             <div className="flex items-start gap-3">
               <FormControl>
                 <Checkbox
-                  className="mt-0.5 size-5"
+                  className="mt-0.5"
                   checked={field.value}
                   onCheckedChange={(checked) =>
                     field.onChange(checked === true)

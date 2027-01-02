@@ -18,7 +18,7 @@ export function SignInFix({ query, children }: SignInFixProps) {
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="text-sm text-muted-foreground">{children}</p>
       <Button
-        variant="ghost"
+        variant="outline"
         size="sm"
         onClick={() => void query.refetch()}
         disabled={query.isFetching}

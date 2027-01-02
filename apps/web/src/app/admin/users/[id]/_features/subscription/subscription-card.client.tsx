@@ -13,8 +13,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
-import { Skeleton } from "@workspace/ui/components/skeleton";
 import { format } from "date-fns";
+import { FactList } from "../fact-list";
+import { SubscriptionCardLoading } from "./subscription-card-loading.server";
 import { SubscriptionCreateDialog } from "./subscription-create-dialog.client";
 import { SubscriptionEditDialog } from "./subscription-edit-dialog.client";
 
@@ -34,28 +35,14 @@ export function SubscriptionCard({ userId }: SubscriptionCardProps) {
   );
 
   return matchQueryStatus(subscriptionQuery, {
-    Loading: (
-      <Card>
-        <CardHeader>
-          <p className="text-sm text-muted-foreground">Subscription</p>
-          <Skeleton className="h-6 w-32" />
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <Skeleton className="h-10 w-full" />
-        </CardContent>
-        <CardFooter className="justify-end">
-          <Skeleton className="h-9 w-28" />
-        </CardFooter>
-      </Card>
-    ),
+    Loading: <SubscriptionCardLoading />,
     Errored: (error) => (
       <Card>
         <CardHeader>
-          <p className="text-sm text-muted-foreground">Subscription</p>
-          <CardTitle>Failed to load the subscription</CardTitle>
+          <CardTitle>Subscription</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-destructive">{getErrorMessage(error)}</p>
+          <p className="text-base text-destructive">{getErrorMessage(error)}</p>
         </CardContent>
       </Card>
     ),
@@ -64,48 +51,50 @@ export function SubscriptionCard({ userId }: SubscriptionCardProps) {
     Empty: (
       <Card>
         <CardHeader>
-          <p className="text-sm text-muted-foreground">Subscription</p>
-          <CardTitle>Not subscribed</CardTitle>
+          <CardTitle>Subscription</CardTitle>
         </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            No active subscription
+        <CardContent className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <p className="text-base text-muted-foreground">
+            No active subscription.
           </p>
-        </CardContent>
-        <CardFooter className="justify-end">
           <SubscriptionCreateDialog userId={userId} />
-        </CardFooter>
+        </CardContent>
       </Card>
     ),
     Success: ({ data: subscription }) => (
       <Card>
         <CardHeader>
-          <p className="text-sm text-muted-foreground">Subscription</p>
-          <CardTitle>{subscription.plan}</CardTitle>
+          <CardTitle>Subscription</CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm text-muted-foreground">Status</p>
-              <Badge
-                variant={
-                  subscription.status === "active" ? "default" : "secondary"
-                }
-              >
-                {subscription.status &&
-                  getSubscriptionStatusLabel(subscription.status)}
-              </Badge>
-            </div>
-            {subscription.periodEnd && (
-              <div>
-                <p className="text-sm text-muted-foreground">Until</p>
-                <p className="font-medium">
-                  {format(new Date(subscription.periodEnd), "PPP")}
-                </p>
-              </div>
-            )}
-          </div>
-        </CardContent>
+        <FactList
+          facts={[
+            {
+              label: "Plan",
+              value: <span className="capitalize">{subscription.plan}</span>,
+            },
+            {
+              label: "Status",
+              value: (
+                <Badge
+                  variant={
+                    subscription.status === "active" ? "success" : "secondary"
+                  }
+                >
+                  {subscription.status &&
+                    getSubscriptionStatusLabel(subscription.status)}
+                </Badge>
+              ),
+            },
+            ...(subscription.periodEnd
+              ? [
+                  {
+                    label: "Until",
+                    value: format(new Date(subscription.periodEnd), "PPP"),
+                  },
+                ]
+              : []),
+          ]}
+        />
         <CardFooter className="justify-end">
           <SubscriptionEditDialog userId={userId} subscription={subscription} />
         </CardFooter>

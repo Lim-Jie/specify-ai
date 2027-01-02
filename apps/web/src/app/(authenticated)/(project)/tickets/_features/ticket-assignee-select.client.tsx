@@ -48,7 +48,9 @@ export function TicketAssigneeSelect({
       <SelectTrigger
         size="sm"
         aria-label={`Assignee of ${ticketId}`}
-        className="w-40 border-transparent bg-transparent px-2 shadow-none hover:border-input data-[size=sm]:h-7 dark:bg-transparent"
+        // The frame shows under the pointer. A finger has no such hint, so it
+        // gets the arrow, which takes a column of its own.
+        className="-ml-2 w-32 border-transparent px-2 text-sm hover:border-input data-[state=open]:border-input dark:bg-transparent pointer-coarse:w-38 [&>svg]:hidden pointer-coarse:[&>svg]:block"
       >
         <SelectValue>
           {shown ? (

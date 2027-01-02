@@ -24,7 +24,7 @@ export function UsageRow({ usage, direction }: UsageRowProps) {
         <span>
           {isInput ? "Tokens in" : "Tokens out"}
           {isInput && usage.cachedInputTokens > 0 && (
-            <span className="block text-xs text-muted-foreground">
+            <span className="block text-sm text-muted-foreground">
               {formatTokens(usage.cachedInputTokens)} from cache
             </span>
           )}

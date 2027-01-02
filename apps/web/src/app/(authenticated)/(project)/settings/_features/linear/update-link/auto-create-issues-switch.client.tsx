@@ -33,8 +33,8 @@ export function AutoCreateIssuesSwitch({
   );
 
   return (
-    <div className="flex items-center justify-between">
-      <Label htmlFor="linear-auto-create" className="text-sm">
+    <div className="flex items-center justify-between gap-4">
+      <Label htmlFor="linear-auto-create">
         Auto-create issues from feedback
       </Label>
       <Switch

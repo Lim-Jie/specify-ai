@@ -51,8 +51,9 @@ export function RemoveSpeechKeyButton({
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
+          className="text-destructive hover:text-destructive"
           disabled={deleteKey.isPending}
           aria-label="Remove the speech-to-text key"
         >

@@ -25,8 +25,8 @@ export function FeedbackSourceLine({
   const { videoId, pageUrl, reviewer } = feedback;
 
   return (
-    <div className="flex items-center justify-between gap-5 rounded-lg border px-3 py-2 text-sm">
-      <dl className="flex min-w-0 items-center gap-5">
+    <div className="flex items-center justify-between gap-5 text-sm">
+      <dl className="flex min-w-0 flex-1 items-center gap-5">
         {videoId !== null && (
           <Source label="Video">
             <FeedbackVideoLink
@@ -35,7 +35,7 @@ export function FeedbackSourceLine({
               videoTitle={feedback.videoTitle}
             />
             {feedback.startMs !== null && (
-              <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+              <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
                 {formatFeedbackTime(feedback.startMs, feedback.endMs)}
               </span>
             )}
@@ -59,10 +59,10 @@ export function FeedbackSourceLine({
       {feedback.voiceConversationId && (
         <Button
           variant="link"
-          className="h-auto gap-1 p-0 font-normal has-[>svg]:px-0"
+          className="h-auto gap-1.5 p-0 text-sm font-normal has-[>svg]:px-0"
           onClick={onViewConversation}
         >
-          <MessageSquare className="size-3.5" aria-hidden />
+          <MessageSquare className="size-4" aria-hidden />
           Conversation
         </Button>
       )}
@@ -79,9 +79,7 @@ type SourceProps = {
 function Source({ label, className, children }: SourceProps) {
   return (
     <div className={cn("flex min-w-0 items-center gap-1.5", className)}>
-      <dt className="shrink-0 text-xs font-medium text-muted-foreground">
-        {label}
-      </dt>
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
       <dd className="flex min-w-0 items-center gap-1.5">{children}</dd>
     </div>
   );

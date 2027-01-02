@@ -29,7 +29,6 @@ import {
 } from "@workspace/ui/components/form";
 import { Input } from "@workspace/ui/components/input";
 import { format } from "date-fns";
-import { CalendarCog } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -52,10 +51,7 @@ export function BillingSettingsDialog({
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <CalendarCog className="size-4" />
-          Billing cycle
-        </Button>
+        <Button variant="outline">Billing cycle</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
@@ -148,7 +144,7 @@ function BillingSettingsForm({
             </FormItem>
           )}
         />
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-2.5">
           <DialogClose asChild>
             <Button type="button" variant="outline">
               Cancel

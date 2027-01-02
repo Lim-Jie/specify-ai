@@ -28,7 +28,7 @@ export function EstimatedCostRow({ usage }: EstimatedCostRowProps) {
       <dd className="text-right tabular-nums">
         {formatCost(usage)}
         {unpriced && (
-          <span className="block text-xs font-normal text-muted-foreground">
+          <span className="block text-sm font-normal text-muted-foreground">
             {unpriced}
           </span>
         )}

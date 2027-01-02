@@ -1,55 +1,27 @@
 "use client";
 
 import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
-import { useActiveProject } from "@/app/_domains/project/active-project/active-project-provider.client";
+import { ActiveProjectContent } from "@/app/_domains/project/active-project/active-project-content.client";
 import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@workspace/ui/components/empty";
-import { Skeleton } from "@workspace/ui/components/skeleton";
-import { FolderOpen } from "lucide-react";
-
-import { ConversationsList } from "./conversations-list.client";
+  ConversationsList,
+  ConversationsSkeleton,
+} from "./conversations-list.client";
 
 export function ConversationsPage() {
-  const { activeProject, isPending } = useActiveProject();
-
-  if (isPending) {
-    return (
-      <div className="flex flex-col gap-4 p-6">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
-
-  if (!activeProject) {
-    return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <FolderOpen />
-          </EmptyMedia>
-          <EmptyTitle>Select a project</EmptyTitle>
-          <EmptyDescription>
-            Choose a project from the sidebar to see its conversations.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
-
   return (
     <DashboardPageContent
+      title="Conversations"
       breadcrumbs={[
         { label: "Users", link: "/users" },
         { label: "Conversations" },
       ]}
     >
-      <ConversationsList projectId={activeProject.id} />
+      <ActiveProjectContent
+        loading={<ConversationsSkeleton />}
+        emptyDescription="Choose a project from the sidebar to see its conversations."
+      >
+        {({ id }) => <ConversationsList projectId={id} />}
+      </ActiveProjectContent>
     </DashboardPageContent>
   );
 }

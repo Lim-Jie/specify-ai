@@ -14,7 +14,6 @@ import {
   AlertTitle,
 } from "@workspace/ui/components/alert";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import Link from "next/link";
 
 type InstallSectionProps = {
   projectId: string;
@@ -30,8 +29,8 @@ export function InstallSection({ projectId }: InstallSectionProps) {
   return matchQueryStatus(projectQuery, {
     Loading: (
       <div className="flex flex-col gap-3">
-        <Skeleton className="h-22 w-full" />
-        <Skeleton className="h-56 w-full" />
+        <Skeleton className="h-24 w-full rounded-lg" />
+        <Skeleton className="h-56 w-full rounded-lg" />
       </div>
     ),
     Errored: (error) => (
@@ -49,16 +48,6 @@ export function InstallSection({ projectId }: InstallSectionProps) {
       <div className="flex flex-col gap-3">
         <CodeSnippet language="Shell" code={SPECIFY_INSTALL_COMMAND} />
         <InstallSnippet publicId={project.publicId} origin={origin} />
-        <p className="text-sm text-muted-foreground">
-          See every step in{" "}
-          <Link
-            href="/settings/developers"
-            className="text-primary hover:underline"
-          >
-            Developer docs
-          </Link>
-          .
-        </p>
       </div>
     ),
   });

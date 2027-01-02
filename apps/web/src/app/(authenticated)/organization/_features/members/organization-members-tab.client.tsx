@@ -28,21 +28,10 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import { Facehash } from "facehash";
-import { LogOut, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 import { toast } from "sonner";
 import { InvitationActionsDropdown } from "./invitation-actions-dropdown.client";
 import { MemberActionsDropdown } from "./member-actions-dropdown.client";
-
-function getRoleBadgeVariant(role: string) {
-  switch (role) {
-    case "owner":
-      return "default" as const;
-    case "admin":
-      return "secondary" as const;
-    default:
-      return "outline" as const;
-  }
-}
 
 export function OrganizationMembersTab() {
   const trpc = useTRPC();
@@ -81,7 +70,7 @@ export function OrganizationMembersTab() {
     trpc.authenticated.organization.leave.mutationOptions({
       onSuccess: async () => {
         await refetchActiveOrg();
-        toast.success("You have left the organization");
+        toast.success("You have left the organization.");
       },
       onError: (error) => {
         toast.error(error.message || "Error leaving the organization.");
@@ -95,15 +84,15 @@ export function OrganizationMembersTab() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="overflow-hidden rounded-xl border bg-card">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Member</TableHead>
-            <TableHead>Email</TableHead>
+            <TableHead className="pl-5 max-sm:w-full md:pl-6">Member</TableHead>
             <TableHead>Role</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="w-[80px]">Actions</TableHead>
+            <TableHead>
+              <span className="sr-only">Actions</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -114,9 +103,9 @@ export function OrganizationMembersTab() {
 
             return (
               <TableRow key={member.id}>
-                <TableCell>
+                <TableCell className="py-3 pl-5 wrap-anywhere whitespace-normal md:pl-6">
                   <div className="flex items-center gap-3">
-                    <Avatar className="h-8 w-8">
+                    <Avatar className="size-8 shrink-0 max-sm:hidden">
                       {member.user.image && (
                         <AvatarImage
                           src={
@@ -131,37 +120,32 @@ export function OrganizationMembersTab() {
                         <Facehash name={member.user.email} size={32} />
                       </AvatarFallback>
                     </Avatar>
-                    <span className="font-medium">{memberName}</span>
+                    <div className="flex flex-col">
+                      <span className="font-medium">{memberName}</span>
+                      {member.user.name && (
+                        <span className="text-sm text-muted-foreground">
+                          {member.user.email}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {member.user.email}
-                </TableCell>
-                <TableCell>
-                  <Badge variant={getRoleBadgeVariant(member.role)}>
-                    {getRoleLabel(member.role)}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="outline" className="text-muted-foreground">
-                    Active
-                  </Badge>
-                </TableCell>
-                <TableCell>
+                <TableCell>{getRoleLabel(member.role)}</TableCell>
+                <TableCell className="pr-3.5 text-right">
                   {isCurrentUser && !isMemberOwner && (
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       disabled={leaveOrganization.isPending}
                       onClick={handleLeave}
                     >
-                      <LogOut className="mr-1 size-4" />
                       Leave
                     </Button>
                   )}
                   {canManage && !isCurrentUser && !isMemberOwner && (
                     <MemberActionsDropdown
                       memberId={member.id}
+                      memberName={memberName}
                       memberRole={member.role}
                       isOwner={isOwner}
                     />
@@ -174,14 +158,17 @@ export function OrganizationMembersTab() {
           {matchQueryStatus(invitationsQuery, {
             Loading: (
               <TableRow>
-                <TableCell colSpan={5}>
+                <TableCell colSpan={3} className="px-5 md:px-6">
                   <Skeleton className="h-8 w-full" />
                 </TableCell>
               </TableRow>
             ),
             Errored: (error) => (
               <TableRow>
-                <TableCell colSpan={5} className="text-sm text-destructive">
+                <TableCell
+                  colSpan={3}
+                  className="px-5 text-sm whitespace-normal text-destructive md:px-6"
+                >
                   Failed to load the pending invitations.{" "}
                   {getErrorMessage(error)}
                 </TableCell>
@@ -194,35 +181,29 @@ export function OrganizationMembersTab() {
               <>
                 {data.map((invitation) => (
                   <TableRow key={invitation.id}>
-                    <TableCell>
+                    <TableCell className="py-3 pl-5 wrap-anywhere whitespace-normal md:pl-6">
                       <div className="flex items-center gap-3">
-                        <Avatar className="h-8 w-8">
-                          <AvatarFallback className="text-xs">
-                            <Mail className="size-4" />
+                        <Avatar className="size-8 shrink-0 max-sm:hidden">
+                          <AvatarFallback>
+                            <Mail aria-hidden className="size-4" />
                           </AvatarFallback>
                         </Avatar>
-                        <span className="font-medium text-muted-foreground">
-                          {invitation.email}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="text-muted-foreground">
+                            {invitation.email}
+                          </span>
+                          <Badge variant="secondary">Pending</Badge>
+                        </div>
                       </div>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {invitation.email}
-                    </TableCell>
                     <TableCell>
-                      <Badge
-                        variant={getRoleBadgeVariant(
-                          invitation.role ?? "member",
-                        )}
-                      >
-                        {getRoleLabel(invitation.role ?? "member")}
-                      </Badge>
+                      {getRoleLabel(invitation.role ?? "member")}
                     </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">Pending</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <InvitationActionsDropdown invitationId={invitation.id} />
+                    <TableCell className="pr-3.5 text-right">
+                      <InvitationActionsDropdown
+                        invitationId={invitation.id}
+                        email={invitation.email}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -233,7 +214,7 @@ export function OrganizationMembersTab() {
           {hasNoRows && (
             <TableRow>
               <TableCell
-                colSpan={5}
+                colSpan={3}
                 className="py-8 text-center text-muted-foreground"
               >
                 No members

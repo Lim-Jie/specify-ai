@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  SettingsActionRow,
+  SettingsCard,
+} from "@/app/(authenticated)/_components/settings-section";
 import { defaultRedirect } from "@/app/_constants/routes";
 import type { GetOrganizationDetailsOutput } from "@/app/(authenticated)/organization/_services/get-organization-details";
 import { organization, useActiveOrganization } from "@/lib/auth";
@@ -24,19 +28,9 @@ import {
 } from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { AlertTriangleIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
-
-function DeleteOrganizationSkeleton() {
-  return (
-    <div className="flex flex-col gap-4">
-      <Skeleton className="h-16 max-w-sm" />
-      <Skeleton className="h-9 w-40 self-end" />
-    </div>
-  );
-}
 
 export function DeleteOrganizationSection() {
   const trpc = useTRPC();
@@ -50,17 +44,16 @@ export function DeleteOrganizationSection() {
   );
 
   return matchQueryStatus(organizationQuery, {
-    Loading: <DeleteOrganizationSkeleton />,
+    Loading: <Skeleton className="h-20 w-full rounded-xl" />,
     Errored: (error) => (
-      <Alert variant="destructive" className="max-w-sm">
-        <AlertTriangleIcon />
+      <Alert variant="destructive">
         <AlertTitle>Failed to load the organization</AlertTitle>
         <AlertDescription>{getErrorMessage(error)}</AlertDescription>
       </Alert>
     ),
     // The read waits for the active Organization, so it is idle rather than
     // loading until that session query resolves.
-    Empty: <DeleteOrganizationSkeleton />,
+    Empty: <Skeleton className="h-20 w-full rounded-xl" />,
     Success: ({ data }) => <DeleteOrganizationCard organization={data} />,
   });
 }
@@ -96,7 +89,7 @@ function DeleteOrganizationCard({
         return;
       }
 
-      toast.success("Organization deleted successfully");
+      toast.success("Organization deleted successfully.");
       setOpen(false);
       router.push(defaultRedirect);
     } catch {
@@ -107,52 +100,50 @@ function DeleteOrganizationCard({
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <Alert variant="destructive" className="max-w-sm">
-        <AlertTriangleIcon />
-        <AlertDescription>
-          {isDefault
-            ? "The default organization cannot be deleted."
-            : "Deleting the organization is irreversible. All associated data will be lost."}
-        </AlertDescription>
-      </Alert>
+    <SettingsCard>
+      <SettingsActionRow
+        action={
+          <AlertDialog open={open} onOpenChange={setOpen}>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="outline"
+                className="text-destructive hover:text-destructive"
+                disabled={isDefault}
+              >
+                Delete organization
+              </Button>
+            </AlertDialogTrigger>
 
-      <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogTrigger asChild>
-          <Button
-            variant="destructive"
-            className="w-fit self-end"
-            disabled={isDefault}
-          >
-            Delete organization
-          </Button>
-        </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete organization?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This action is irreversible. All data for the organization{" "}
+                  <strong>{currentOrganization.name}</strong> will be
+                  permanently deleted.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
 
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <div className="flex items-center gap-3">
-              <AlertTriangleIcon className="h-5 w-5 text-destructive" />
-              <AlertDialogTitle>Delete organization</AlertDialogTitle>
-            </div>
-            <AlertDialogDescription className="pt-2">
-              This action is irreversible. All data for the organization{" "}
-              <strong>{currentOrganization.name}</strong> will be permanently
-              deleted.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={isPending}
-              onClick={handleDelete}
-            >
-              {isPending ? "Deleting..." : "Confirm deletion"}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={isPending}>
+                  Cancel
+                </AlertDialogCancel>
+                <Button
+                  variant="destructive"
+                  disabled={isPending}
+                  onClick={handleDelete}
+                >
+                  {isPending ? "Deleting..." : "Confirm deletion"}
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        }
+      >
+        {isDefault
+          ? "The default organization cannot be deleted."
+          : "Deletes the organization and all its data. This cannot be undone."}
+      </SettingsActionRow>
+    </SettingsCard>
   );
 }

@@ -22,7 +22,7 @@ export function UsageFigures({ usage, limits }: UsageFiguresProps) {
   const month = limits?.month;
 
   return (
-    <dl className="grid divide-y border-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+    <dl className="grid divide-y rounded-xl border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
       <Figure
         label={
           <>
@@ -97,13 +97,13 @@ type FigureProps = {
 
 function Figure({ label, value, detail, limit }: FigureProps) {
   return (
-    <div className="flex flex-col gap-1 py-4 sm:px-6 sm:first:pl-0">
+    <div className="flex min-w-0 flex-col gap-1 p-6">
       <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
         {label}
       </dt>
-      <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
+      <dd className="text-3xl font-semibold tabular-nums">{value}</dd>
       {detail && (
-        <dd className="text-xs text-muted-foreground tabular-nums">{detail}</dd>
+        <dd className="text-sm text-muted-foreground tabular-nums">{detail}</dd>
       )}
       {limit && <LimitLine limit={limit} />}
     </div>
@@ -120,18 +120,17 @@ function LimitLine({ limit: { name, used, cap, format } }: LimitLineProps) {
   const isReached = used >= cap;
 
   return (
-    <dd className="mt-2 flex flex-col gap-1.5">
+    <dd className="mt-3 flex flex-col gap-2">
       <Progress
         value={Math.min(100, percent)}
         className={cn(
-          "h-1.5",
           isReached && "[&>[data-slot=progress-indicator]]:bg-destructive",
         )}
         aria-label={`${name} limit used`}
       />
       <span
         className={cn(
-          "text-xs tabular-nums",
+          "text-sm tabular-nums",
           isReached ? "text-destructive" : "text-muted-foreground",
         )}
       >

@@ -6,16 +6,17 @@ type WebhookEndpointBadgeProps = {
 };
 
 const BADGES = {
-  active: { label: "Active", variant: "outline" },
   failing: { label: "Failing", variant: "destructive" },
   disabled: { label: "Disabled", variant: "secondary" },
 } as const;
 
 /**
- * Active, Failing or Disabled, as the list row and the endpoint page header
- * show it.
+ * Failing or Disabled, as the list row and the endpoint page header show it.
+ * An endpoint that works needs no mark.
  */
 export function WebhookEndpointBadge({ health }: WebhookEndpointBadgeProps) {
+  if (health === "active") return null;
+
   const { label, variant } = BADGES[health];
   return <Badge variant={variant}>{label}</Badge>;
 }

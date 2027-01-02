@@ -6,7 +6,7 @@ import {
   AlertTitle,
 } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { ResetPasswordForm } from "./_features/reset-password-form/reset-password-form.client";
 
@@ -23,11 +23,10 @@ function ResetPasswordOutcome({
 }: ResetPasswordOutcomeProps) {
   if (success === "true") {
     return (
-      <div className="space-y-6">
-        <div className="space-y-2 text-center">
-          <h1 className="flex items-center justify-center gap-2 text-2xl font-bold">
-            <CheckCircle2 className="size-5" />
-            <span>Password reset!</span>
+      <div className="flex flex-col gap-7">
+        <div className="flex flex-col gap-2 text-center">
+          <h1 className="text-2xl font-semibold text-balance sm:text-3xl">
+            Password reset
           </h1>
           <p className="text-muted-foreground">
             Your password has been reset successfully. You can now sign in with
@@ -36,7 +35,7 @@ function ResetPasswordOutcome({
         </div>
 
         <div className="flex justify-center">
-          <Button variant="default" className="" asChild>
+          <Button asChild>
             <Link href={loginUrl}>Sign in</Link>
           </Button>
         </div>
@@ -56,7 +55,7 @@ function ResetPasswordOutcome({
           </AlertDescription>
         </Alert>
 
-        <div className="space-y-4">
+        <div className="flex flex-col gap-3">
           <Button className="w-full" asChild>
             <Link href={forgotPasswordUrl}>Request a new link</Link>
           </Button>
@@ -70,9 +69,11 @@ function ResetPasswordOutcome({
 
   if (token) {
     return (
-      <div className="space-y-6">
-        <div className="space-y-2 text-center">
-          <h1 className="text-2xl font-bold">Reset your password</h1>
+      <div className="flex flex-col gap-7">
+        <div className="flex flex-col gap-2 text-center">
+          <h1 className="text-2xl font-semibold text-balance sm:text-3xl">
+            Reset your password
+          </h1>
           <p className="text-muted-foreground">
             Enter your new password below to reset your account password.
           </p>
@@ -94,7 +95,7 @@ function ResetPasswordOutcome({
         </AlertDescription>
       </Alert>
 
-      <div className="space-y-4">
+      <div className="flex flex-col gap-3">
         <Button className="w-full" asChild>
           <Link href={forgotPasswordUrl}>Request a new link</Link>
         </Button>
@@ -109,11 +110,5 @@ function ResetPasswordOutcome({
 export default async function ResetPasswordPage({ searchParams }: PageParams) {
   const { success, error, token } = await searchParams;
 
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-sm">
-        <ResetPasswordOutcome success={success} error={error} token={token} />
-      </div>
-    </div>
-  );
+  return <ResetPasswordOutcome success={success} error={error} token={token} />;
 }

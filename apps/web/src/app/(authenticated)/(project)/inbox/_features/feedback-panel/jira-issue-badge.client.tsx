@@ -18,7 +18,7 @@ type JiraIssueBadgeProps = {
 // so the dot maps on the category and works across arbitrary workflows.
 const STATUS_CATEGORY_COLOR: Record<string, string> = {
   new: "bg-muted-foreground",
-  indeterminate: "bg-blue-500",
+  indeterminate: "bg-warning",
   done: "bg-success",
 };
 
@@ -59,7 +59,7 @@ export function JiraIssueBadge({
         href={issueLink.issueUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <span
           className={`size-2 rounded-full ${dotColor}`}
@@ -79,7 +79,7 @@ export function JiraIssueBadge({
       onClick={() => createIssueMutation.mutate({ feedbackId })}
       disabled={createIssueMutation.isPending}
     >
-      <JiraIcon className="mr-1 size-3.5" />
+      <JiraIcon />
       Create Jira issue
     </Button>
   );

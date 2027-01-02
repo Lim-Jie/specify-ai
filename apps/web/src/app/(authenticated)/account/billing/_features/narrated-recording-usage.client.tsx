@@ -1,24 +1,23 @@
 "use client";
 
+import {
+  SettingsRow,
+  SettingsRowsSkeleton,
+} from "@/app/(authenticated)/_components/settings-section";
 import { formatDurationInMinutes } from "@/app/_domains/subscription";
 import type { NarratedRecordingUsage as Usage } from "@/app/_domains/subscription/_services/get-narrated-recording-usage";
 import { useActiveOrganization } from "@/lib/auth";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
-import { Skeleton } from "@workspace/ui/components/skeleton";
-import { cn } from "@workspace/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 
-type NarratedRecordingUsageProps = { className?: string };
-
 /**
- * How many narrated Recordings the Organization has received against its Plan.
+ * The row of a card that says how many narrated Recordings the Organization
+ * has received against its Plan.
  * Renders nothing off the cloud, where nothing is counted, and nothing on a
  * failed read: the counter is information, not a gate.
  */
-export function NarratedRecordingUsage({
-  className,
-}: NarratedRecordingUsageProps) {
+export function NarratedRecordingUsage() {
   const trpc = useTRPC();
   const { data: activeOrg } = useActiveOrganization();
 
@@ -30,50 +29,34 @@ export function NarratedRecordingUsage({
   );
 
   return matchQueryStatus(usageQuery, {
-    Loading: <Skeleton className={cn("h-10 w-56", className)} />,
+    Loading: <SettingsRowsSkeleton rows={1} />,
     Errored: <></>,
     Empty: <></>,
     Success: ({ data: usage }) =>
-      usage.isCloud ? (
-        <UsageLines usage={usage} className={className} />
-      ) : (
-        <></>
-      ),
+      usage.isCloud ? <UsageRow usage={usage} /> : <></>,
   });
 }
 
-type UsageLinesProps = { usage: Usage; className?: string };
+type UsageRowProps = { usage: Usage };
 
-function UsageLines({ usage, className }: UsageLinesProps) {
-  const duration = formatDurationInMinutes(usage.maxDurationSeconds);
-
-  if (usage.basis === "total") {
-    return (
-      <p className={cn("text-sm text-muted-foreground", className)}>
-        <span className="font-medium text-foreground tabular-nums">
-          {usage.used} of {usage.limit}
-        </span>{" "}
-        narrated recordings, up to {duration} each.
-      </p>
-    );
-  }
-
+function UsageRow({ usage }: UsageRowProps) {
   return (
-    <div className={cn("space-y-1", className)}>
-      <p className="text-sm font-medium">Narrated recordings</p>
-      <p className="text-sm">
-        <span className="tabular-nums">
+    <SettingsRow
+      label="Narrated recordings"
+      description={`Up to ${formatDurationInMinutes(usage.maxDurationSeconds)} each.`}
+    >
+      <div className="flex flex-col gap-1">
+        <p className="text-base tabular-nums">
           {usage.used} of {usage.limit}
-        </span>{" "}
-        this period.
-      </p>
-      <p className="text-sm text-muted-foreground">
-        {usage.startsAgainAt
-          ? `Starts again on ${formatDay(usage.startsAgainAt)}. `
-          : ""}
-        Up to {duration} each.
-      </p>
-    </div>
+          {usage.basis !== "total" && " this period"}
+        </p>
+        {usage.basis !== "total" && usage.startsAgainAt && (
+          <p className="text-sm text-muted-foreground">
+            Starts again on {formatDay(usage.startsAgainAt)}.
+          </p>
+        )}
+      </div>
+    </SettingsRow>
   );
 }
 

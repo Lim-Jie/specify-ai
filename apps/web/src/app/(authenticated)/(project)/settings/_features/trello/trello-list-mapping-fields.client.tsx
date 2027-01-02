@@ -118,7 +118,7 @@ function ListSelect({
   return (
     <Select value={value} onValueChange={onValueChange}>
       <FormControl>
-        <SelectTrigger>
+        <SelectTrigger className="w-full">
           <SelectValue placeholder="Select a list" />
         </SelectTrigger>
       </FormControl>

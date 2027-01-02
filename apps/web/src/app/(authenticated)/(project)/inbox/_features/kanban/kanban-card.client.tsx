@@ -12,7 +12,6 @@ import { DecisionStatusEnum } from "@/app/_domains/feedback";
 import { getBoardColumnId } from "../../_helpers/board-columns";
 import { getWaitingDays, isWaitingTooLong } from "../../_helpers/board-summary";
 import type { ListFeedbackOutput } from "../../_services/list-feedback";
-import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
 import { FeedbackStatusPill } from "@/app/_domains/feedback/_components/feedback-status-pill";
 import { FeedbackTitleText } from "../../_components/feedback-title-text";
 import { NarratedRecordingChip } from "../../_components/narrated-recording-chip";
@@ -52,8 +51,6 @@ function KanbanCardView({
   onToggleSelect,
   onSelect,
 }: KanbanCardViewProps) {
-  const appearance = getFeedbackStatusAppearance(feedback.status);
-  const StatusIcon = appearance.icon;
   const now = new Date();
   const isWaiting = isWaitingTooLong(feedback, now);
   const hasTracker = [
@@ -79,10 +76,10 @@ function KanbanCardView({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card py-3 transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm",
-        // The open hand says the card moves; the hover lift says it opens.
+        "flex flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card py-4 transition-colors hover:border-foreground/25",
+        // The open hand says the card moves.
         isDraggable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
-        isOverlay && "cursor-grabbing shadow-lg",
+        isOverlay && "cursor-grabbing shadow-md",
         // Source stays in flow but invisible; DragOverlay shows the moving copy.
         isDragging && "invisible",
         isSelected && "border-primary/40 bg-primary/5 hover:border-primary/60",
@@ -92,9 +89,9 @@ function KanbanCardView({
         onSelect?.(feedback.id);
       }}
     >
-      <div className="flex gap-2 px-3">
+      <div className="flex items-center gap-2.5 px-4 text-sm text-muted-foreground">
         <div
-          className="flex items-start pt-0.5"
+          className="flex"
           onClick={(e) => e.stopPropagation()}
           // Keeps a press on the checkbox from starting a drag of the card.
           onMouseDown={(e) => e.stopPropagation()}
@@ -106,13 +103,15 @@ function KanbanCardView({
             aria-label="Select feedback"
           />
         </div>
+        <TicketId ticketId={feedback.ticketId} />
+        <span className="ml-auto truncate">
+          {formatDistanceToNow(feedback.createdAt, { addSuffix: true })}
+        </span>
+      </div>
 
-        <StatusIcon
-          className={cn("mt-0.5 size-4 shrink-0", appearance.iconClassName)}
-        />
-
+      <div className="px-4">
         <FeedbackTitleText
-          className="line-clamp-3 min-w-0 flex-1 text-sm leading-snug font-medium"
+          className="line-clamp-3 text-base leading-snug font-medium wrap-anywhere"
           titleOnly
           text={feedback.comment}
           source={feedback.titleSource}
@@ -121,15 +120,10 @@ function KanbanCardView({
 
       <KanbanCardImage feedback={feedback} />
 
-      <div className="flex flex-col gap-2.5 px-3">
+      <div className="flex flex-col gap-3 px-4">
         {hasChips && (
           <div className="flex flex-wrap items-center gap-1.5">
-            {isDecided && (
-              <FeedbackStatusPill
-                status={feedback.status}
-                className="text-xs"
-              />
-            )}
+            {isDecided && <FeedbackStatusPill status={feedback.status} />}
             {feedback.suggestedChanges && <SuggestedChip />}
             {feedback.requestType && (
               <RequestTypeChip requestType={feedback.requestType} />
@@ -144,15 +138,9 @@ function KanbanCardView({
           </div>
         )}
 
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <TicketId ticketId={feedback.ticketId} />
-          <span aria-hidden>·</span>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ReviewerAvatar reviewer={feedback.reviewer} size={20} />
           <span className="min-w-0 truncate">{feedback.reviewer.name}</span>
-          <span aria-hidden>·</span>
-          <span className="shrink-0">
-            {formatDistanceToNow(feedback.createdAt, { addSuffix: true })}
-          </span>
           {feedback.assignee && (
             <div className="ml-auto shrink-0">
               <AssigneeAvatar assignee={feedback.assignee} />

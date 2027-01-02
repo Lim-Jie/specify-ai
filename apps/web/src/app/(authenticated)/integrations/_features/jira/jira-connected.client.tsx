@@ -22,6 +22,7 @@ import {
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { ServiceSummary } from "../../_components/service-summary";
 import type { GetJiraConnectionOptionsOutput } from "../../_services/get-jira-connection-options";
 import type { GetJiraInstallationOutput } from "../../_services/get-jira-installation";
 import { JiraApiTokenForm } from "./jira-api-token-form.client";
@@ -60,26 +61,85 @@ export function JiraConnected({ installation, options }: JiraConnectedProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col">
-        <span className="font-medium">{installation.siteName}</span>
-        <span className="text-sm break-words text-muted-foreground">
-          {siteHost}
-        </span>
-        <span className="text-sm text-muted-foreground">
-          Connected
-          {installation.installedByName
-            ? ` by ${installation.installedByName}`
-            : ""}{" "}
-          on{" "}
-          {new Date(installation.createdAt).toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })}{" "}
-          {usesApiToken ? "with an API token" : "with Atlassian sign-in"}
-          {installation.accountEmail ? ` of ${installation.accountEmail}` : ""}.
-        </span>
-      </div>
+      <ServiceSummary
+        name={installation.siteName}
+        description={
+          <>
+            {siteHost}
+            <br />
+            Connected
+            {installation.installedByName
+              ? ` by ${installation.installedByName}`
+              : ""}{" "}
+            on{" "}
+            {new Date(installation.createdAt).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            })}{" "}
+            {usesApiToken ? "with an API token" : "with Atlassian sign-in"}
+            {installation.accountEmail
+              ? ` of ${installation.accountEmail}`
+              : ""}
+            .
+          </>
+        }
+        actions={
+          <>
+            <Button variant="outline" size="sm" asChild>
+              <a
+                href={installation.siteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open in Jira
+                <ExternalLink aria-hidden />
+              </a>
+            </Button>
+
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-destructive hover:text-destructive"
+                >
+                  Disconnect
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Disconnect Jira?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will remove the connection and unlink all projects from
+                    this Jira site. Existing Jira issues will not be deleted.
+                    {usesApiToken && (
+                      <>
+                        {" "}
+                        The API token stays valid until it expires. Delete it
+                        under{" "}
+                        <JiraApiTokensLink>
+                          API tokens in your Atlassian account
+                        </JiraApiTokensLink>
+                        .
+                      </>
+                    )}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    variant="destructive"
+                    onClick={() => disconnectMutation.mutate()}
+                  >
+                    Disconnect
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </>
+        }
+      />
 
       {needsReconnect ? (
         <JiraReconnect
@@ -88,11 +148,11 @@ export function JiraConnected({ installation, options }: JiraConnectedProps) {
           options={options}
         />
       ) : (
-        <p className="text-sm text-muted-foreground">
+        <p className="max-w-2xl text-sm text-muted-foreground">
           {describeLinks(installation.linkedProjectCount)}{" "}
           <Link
             href="/settings"
-            className="underline underline-offset-4 hover:text-foreground"
+            className="text-foreground underline underline-offset-4"
           >
             Open project settings
           </Link>
@@ -101,52 +161,6 @@ export function JiraConnected({ installation, options }: JiraConnectedProps) {
             " Changes made in Jira arrive within two minutes."}
         </p>
       )}
-
-      <div className="flex gap-2">
-        <Button variant="outline" size="sm" asChild>
-          <a
-            href={installation.siteUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Open in Jira
-            <ExternalLink className="ml-1 size-3" />
-          </a>
-        </Button>
-
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="destructive" size="sm">
-              Disconnect
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Disconnect Jira?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This will remove the connection and unlink all projects from
-                this Jira site. Existing Jira issues will not be deleted.
-                {usesApiToken && (
-                  <>
-                    {" "}
-                    The API token stays valid until it expires. Delete it under{" "}
-                    <JiraApiTokensLink>
-                      API tokens in your Atlassian account
-                    </JiraApiTokensLink>
-                    .
-                  </>
-                )}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={() => disconnectMutation.mutate()}>
-                Disconnect
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
 
       {usesApiToken && !needsReconnect && options.canConnect && (
         <Collapsible className="flex flex-col gap-4">

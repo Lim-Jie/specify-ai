@@ -50,7 +50,7 @@ export function CreateOrganizationDialog({
     trpc.organization.create.mutationOptions({
       onSuccess: async (data) => {
         await refetchOrganizations();
-        toast.success("Organization created successfully");
+        toast.success("Organization created successfully.");
         handleOpenChange(false);
         switchOrganization.mutate(data.id);
       },

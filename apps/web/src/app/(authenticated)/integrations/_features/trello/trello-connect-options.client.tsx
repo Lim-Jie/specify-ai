@@ -68,20 +68,20 @@ function SetUpOptions({
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-sm text-muted-foreground">
+      <p className="max-w-2xl text-sm text-muted-foreground">
         Cards appear in the name of the Trello member who allows access, and
         Specify can reach every board that member can open. To limit both, use a
         Trello account made for Specify.
       </p>
       {hasOAuth ? (
         <>
-          <Button asChild>
+          <Button className="self-start" asChild>
             <a href="/api/trello/install">
-              <TrelloIcon className="size-4" />
+              <TrelloIcon aria-hidden />
               Connect to Trello
             </a>
           </Button>
-          <p className="text-sm font-medium">Or connect with an API key</p>
+          <p className="text-base font-medium">Or connect with an API key</p>
         </>
       ) : null}
       <TrelloKeyForm />

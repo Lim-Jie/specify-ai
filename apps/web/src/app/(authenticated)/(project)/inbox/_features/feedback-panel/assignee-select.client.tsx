@@ -40,7 +40,7 @@ export function AssigneeSelect({ feedbackId, value }: AssigneeSelectProps) {
           variant="link"
           size="sm"
           // On a wide screen, at the right of the field's label.
-          className="h-auto px-0 py-0 text-xs lg:absolute lg:top-0 lg:right-0"
+          className="h-auto px-0 py-0 text-sm lg:absolute lg:top-0 lg:right-0"
           onClick={() => updateAssignee(feedbackId, currentMemberId)}
         >
           Assign to me

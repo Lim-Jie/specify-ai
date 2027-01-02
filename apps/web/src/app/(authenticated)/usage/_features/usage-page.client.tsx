@@ -35,33 +35,40 @@ import { UsageSkeleton } from "./usage-skeleton";
 export function UsagePage() {
   const { data: organization } = useActiveOrganization();
   const settingsQuery = useUsageSettings();
+  const heading = (
+    <UsageHeading name={organization?.name} description={DESCRIPTION} />
+  );
+  const loading = (
+    <UsageSkeleton name={organization?.name} description={DESCRIPTION} />
+  );
 
   return (
-    <DashboardPageContent breadcrumbs={[{ label: "Usage" }]}>
-      <div className="flex flex-col gap-10">
+    <DashboardPageContent title="Usage" breadcrumbs={[{ label: "Usage" }]}>
+      <div className="flex flex-col gap-12">
         <ProjectUsageSection />
         <section
           aria-label="Organization usage"
-          className="flex flex-col gap-6 border-t pt-8"
+          className="flex flex-col gap-8"
         >
-          <UsageHeading
-            name={organization?.name}
-            description="All projects in the organization."
-          />
           {matchQueryStatus(settingsQuery, {
-            Loading: <UsageSkeleton />,
-            Errored: (error) => <UsageError error={error} />,
-            Empty: <UsageSkeleton />,
+            Loading: loading,
+            Errored: (error) => (
+              <>
+                {heading}
+                <UsageError error={error} />
+              </>
+            ),
+            Empty: loading,
             Success: ({ data: settings }) =>
               organization ? (
                 <Usage
                   // Another Organization has billing months of its own.
                   key={organization.id}
-                  organizationId={organization.id}
+                  organization={organization}
                   settings={settings}
                 />
               ) : (
-                <UsageSkeleton />
+                loading
               ),
           })}
         </section>
@@ -70,21 +77,27 @@ export function UsagePage() {
   );
 }
 
+const DESCRIPTION = "All projects in the organization.";
+
 type UsageProps = {
-  organizationId: string;
+  organization: { id: string; name: string };
   settings: GetUsageSettingsOutput;
 };
 
-function Usage({ organizationId, settings }: UsageProps) {
+function Usage({ organization, settings }: UsageProps) {
   const trpc = useTRPC();
   const limitsQuery = useQuery(
-    trpc.authenticated.usage.getLimits.queryOptions({ organizationId }),
+    trpc.authenticated.usage.getLimits.queryOptions({
+      organizationId: organization.id,
+    }),
   );
 
-  const common = { organizationId, settings };
+  const common = { organization, settings };
   // The usage still shows when the limits fail to load.
   return matchQueryStatus(limitsQuery, {
-    Loading: <UsageSkeleton />,
+    Loading: (
+      <UsageSkeleton name={organization.name} description={DESCRIPTION} />
+    ),
     Errored: (error) => (
       <UsageBody {...common} limits={null} limitsError={error} />
     ),
@@ -99,7 +112,7 @@ type UsageBodyProps = UsageProps & {
 };
 
 function UsageBody({
-  organizationId,
+  organization: { id: organizationId, name },
   settings,
   limits,
   limitsError,
@@ -113,28 +126,32 @@ function UsageBody({
     inUse?.kind === "subscription" && inUse.provider === "openai";
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <BillingPeriodSelect
-          periods={periods}
-          value={period}
-          onChange={setPeriod}
-        />
-        <div className="flex flex-wrap gap-2">
-          {limits?.canUpdate && (
-            <UsageLimitsDialog
-              organizationId={organizationId}
-              limits={limits.limits}
+    <>
+      <UsageHeading
+        name={name}
+        description={DESCRIPTION}
+        actions={
+          <>
+            <BillingPeriodSelect
+              periods={periods}
+              value={period}
+              onChange={setPeriod}
             />
-          )}
-          {settings.canUpdate && (
-            <BillingSettingsDialog
-              organizationId={organizationId}
-              billingStartsAt={settings.billingStartsAt ?? period.from}
-            />
-          )}
-        </div>
-      </div>
+            {limits?.canUpdate && (
+              <UsageLimitsDialog
+                organizationId={organizationId}
+                limits={limits.limits}
+              />
+            )}
+            {settings.canUpdate && (
+              <BillingSettingsDialog
+                organizationId={organizationId}
+                billingStartsAt={settings.billingStartsAt ?? period.from}
+              />
+            )}
+          </>
+        }
+      />
       {limitsError !== undefined && (
         <Alert variant="destructive">
           <AlertTitle>Failed to load the monthly limits</AlertTitle>
@@ -156,7 +173,7 @@ function UsageBody({
         // Limits cap the current billing month only.
         limits={isCurrentMonth ? limits : null}
       />
-    </div>
+    </>
   );
 }
 

@@ -14,10 +14,9 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@workspace/ui/components/alert";
-import { Button } from "@workspace/ui/components/button";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { AlertTriangle } from "lucide-react";
 import type { GetProjectSlackLinkOutput } from "../../_services/get-project-slack-link";
+import { ServiceNotice } from "../../_components/service-notice";
 import { ChannelPicker } from "./link-channel/channel-picker.client";
 import { SendTestMessage } from "./send-test-message/send-test-message.client";
 import { SlackEnabledSwitch } from "./update-link/slack-enabled-switch.client";
@@ -32,14 +31,9 @@ export function SlackSection({ projectId }: SlackSectionProps) {
 
   if (!canAccess("slackIntegration")) {
     return (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">
-          Slack integration is available on paid plans.
-        </p>
-        <Button className="w-fit" asChild>
-          <a href="/account/billing">Upgrade your plan</a>
-        </Button>
-      </div>
+      <ServiceNotice href="/account/billing" action="Upgrade your plan">
+        Slack integration is available on paid plans.
+      </ServiceNotice>
     );
   }
 
@@ -62,7 +56,7 @@ function SlackSectionInner({ orgId, projectId }: SlackSectionInnerProps) {
   );
 
   return matchQueryStatus(installationQuery, {
-    Loading: <Skeleton className="h-16 w-full" />,
+    Loading: <Skeleton className="h-8.5 w-full" />,
     Errored: (
       <Alert variant="destructive">
         <AlertDescription>
@@ -71,27 +65,17 @@ function SlackSectionInner({ orgId, projectId }: SlackSectionInnerProps) {
       </Alert>
     ),
     Empty: (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">
-          Connect Slack in organization settings to pick a channel.
-        </p>
-        <Button variant="link" className="w-fit px-0" asChild>
-          <a href="/integrations">Go to integrations</a>
-        </Button>
-      </div>
+      <ServiceNotice href="/integrations" action="Go to integrations">
+        Not connected
+      </ServiceNotice>
     ),
     Success: ({ data: installation }) =>
       // A token Slack refused lists no channel and sends no message.
       installation.needsReconnect ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted-foreground">
-            Slack has to be reconnected before messages can be sent. The channel
-            of this project is kept.
-          </p>
-          <Button variant="link" className="w-fit px-0" asChild>
-            <a href="/integrations">Go to integrations</a>
-          </Button>
-        </div>
+        <ServiceNotice href="/integrations" action="Go to integrations">
+          Slack has to be reconnected before messages can be sent. The channel
+          of this project is kept.
+        </ServiceNotice>
       ) : (
         <ProjectChannel projectId={projectId} />
       ),
@@ -146,7 +130,6 @@ type SlackChannelFailureProps = {
 function SlackChannelFailure({ link }: SlackChannelFailureProps) {
   return (
     <Alert variant="destructive">
-      <AlertTriangle />
       <AlertTitle>Messages do not reach #{link.channelName}</AlertTitle>
       <AlertDescription>
         {link.healthIssue && (

@@ -79,23 +79,25 @@ export function SidebarUserDropdown() {
                   <Facehash name={session?.user.email ?? userName} size={32} />
                 </AvatarFallback>
               </Avatar>
-              <div className="grid flex-1 text-left text-sm leading-tight">
+              <div className="grid flex-1 text-left text-base leading-tight">
                 <div className="flex items-center gap-1">
                   <span className="truncate font-semibold">{userName}</span>
                 </div>
-                <span className="truncate text-xs">{session?.user.email}</span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {session?.user.email}
+                </span>
               </div>
-              <ChevronsUpDown className="ml-auto size-4" />
+              <ChevronsUpDown className="ml-auto" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+            className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
             side={isMobile ? "bottom" : "right"}
             align="end"
             sideOffset={4}
           >
             <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+              <div className="flex items-center gap-2.5 px-2 py-1.5 text-left text-base text-foreground">
                 <Avatar className="h-8 w-8 rounded-lg">
                   {profilePicture ? (
                     <AvatarImage src={profilePicture} alt={userName} />
@@ -107,11 +109,11 @@ export function SidebarUserDropdown() {
                     />
                   </AvatarFallback>
                 </Avatar>
-                <div className="grid flex-1 text-left text-sm leading-tight">
+                <div className="grid flex-1 text-left text-base leading-tight">
                   <div className="flex items-center gap-1">
                     <span className="truncate font-semibold">{userName}</span>
                   </div>
-                  <span className="truncate text-xs">
+                  <span className="truncate text-xs text-muted-foreground">
                     {session?.user.email}
                   </span>
                 </div>
@@ -121,18 +123,15 @@ export function SidebarUserDropdown() {
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <Link href="/" className="flex items-center">
-                <Home className="mr-2 size-4" />
+                <Home />
                 <span>Back to site</span>
               </Link>
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
 
-            <DropdownMenuItem
-              onSelect={handleSignOut}
-              className="text-destructive"
-            >
-              <LogOut className="mr-2 size-4" />
+            <DropdownMenuItem onSelect={handleSignOut} variant="destructive">
+              <LogOut />
               Sign out
             </DropdownMenuItem>
           </DropdownMenuContent>

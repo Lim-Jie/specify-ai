@@ -137,7 +137,7 @@ export function JiraProjectPicker({
                 }}
               >
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select a Jira project" />
                   </SelectTrigger>
                 </FormControl>
@@ -192,7 +192,7 @@ export function JiraProjectPicker({
                       }}
                     >
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select an issue type" />
                         </SelectTrigger>
                       </FormControl>
@@ -219,6 +219,7 @@ export function JiraProjectPicker({
 
         <Button
           type="submit"
+          variant={jiraProjectId ? "default" : "outline"}
           disabled={linkMutation.isPending}
           className="w-fit"
         >

@@ -3,7 +3,6 @@
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import {
   Form,
@@ -77,19 +76,15 @@ export function StatusEmailSettings({ reviewer }: StatusEmailSettingsProps) {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit((values) => update.mutate(values))}
-        className="flex flex-col gap-4 border-t pt-4"
+        className="flex flex-col gap-5 border-t pt-6"
       >
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-medium">Status emails</h2>
-          <Badge
-            variant={
-              reviewer.emailState === "confirmed" ? "outline" : "secondary"
-            }
-          >
+          <h2 className="text-base font-semibold">Status emails</h2>
+          <p className="text-sm text-muted-foreground">
             {reviewer.isDeveloper
               ? "Off for developers"
               : STATE_LABELS[reviewer.emailState]}
-          </Badge>
+          </p>
         </div>
         <FormField
           control={form.control}
@@ -136,15 +131,18 @@ export function StatusEmailSettings({ reviewer }: StatusEmailSettingsProps) {
             </FormItem>
           )}
         />
-        <div className="-mx-2 flex flex-wrap items-center gap-1">
-          <Button type="submit" size="sm" disabled={update.isPending}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="submit"
+            variant={form.formState.isDirty ? "default" : "outline"}
+            disabled={update.isPending}
+          >
             {update.isPending ? "Saving..." : "Save"}
           </Button>
           {canResend && reviewer.email ? (
             <Button
               type="button"
               variant="ghost"
-              size="sm"
               disabled={update.isPending}
               onClick={() =>
                 update.mutate({

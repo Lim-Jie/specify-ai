@@ -55,16 +55,27 @@ export function DashboardWindow({
     >
       <div className="flex h-full">
         <div className="flex w-34 shrink-0 flex-col gap-0.5 border-r bg-sidebar p-2 text-sidebar-foreground">
-          <span className="px-1.5 pt-0.5 pb-2 text-xs font-medium">
+          <span className="flex items-center gap-1.5 px-1.5 pt-0.5 pb-2 text-xs font-bold">
+            <svg viewBox="0 0 28 28" className="size-4 shrink-0">
+              <path className="fill-primary" d="M9 5L25 18L9 25Z" />
+              <path fill="#fff" stroke="#9b9b9b" d="M3 3L19 16L3 23Z" />
+            </svg>
             Specify
+          </span>
+          <span className="flex flex-col px-1.5 pt-0.5 pb-2">
+            <SidebarLabel>Organization</SidebarLabel>
+            <span className="truncate font-semibold">Acme Studio</span>
           </span>
           <div className="relative">
             <span
               data-target="switcher"
-              className="flex items-center justify-between gap-1 px-1.5 py-1 font-medium text-sidebar-foreground/70"
+              className="flex items-center justify-between gap-1 px-1.5 py-1"
             >
-              <span className="truncate">{projectName}</span>
-              <ChevronsUpDown className="size-2.5 shrink-0" />
+              <span className="flex min-w-0 flex-col">
+                <SidebarLabel>Project</SidebarLabel>
+                <span className="truncate font-semibold">{projectName}</span>
+              </span>
+              <ChevronsUpDown className="size-2.5 shrink-0 text-muted-foreground" />
             </span>
             {projectMenu}
           </div>
@@ -74,10 +85,17 @@ export function DashboardWindow({
               className={cn(
                 "flex items-center gap-1.5 rounded-sm px-1.5 py-1",
                 label === page &&
-                  "bg-sidebar-accent font-medium text-sidebar-accent-foreground",
+                  "bg-sidebar-primary/8 font-semibold text-sidebar-accent-foreground",
               )}
             >
-              <Icon className="size-3" />
+              <Icon
+                className={cn(
+                  "size-3",
+                  label === page
+                    ? "text-primary-text"
+                    : "text-muted-foreground",
+                )}
+              />
               {label}
             </span>
           ))}
@@ -96,5 +114,18 @@ export function DashboardWindow({
       </div>
       {overlay}
     </BrowserWindow>
+  );
+}
+
+type SidebarLabelProps = {
+  children: string;
+};
+
+/** Says what the name under it is. */
+function SidebarLabel({ children }: SidebarLabelProps) {
+  return (
+    <span className="text-[9px] leading-3 text-muted-foreground">
+      {children}
+    </span>
   );
 }

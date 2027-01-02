@@ -23,25 +23,25 @@ import {
   getFeedbackPhaseLabel,
   PHASE_GROUPS,
 } from "@/app/_domains/feedback/_helpers/feedback-phase";
-import { getFeedbackStatusLabel } from "@/app/_domains/feedback/_helpers/feedback-status-label";
+import { readFeedbackStatusLabel } from "@/app/_domains/feedback/_helpers/feedback-status-label";
 
 const ARCHIVED = FeedbackStatusEnum.enum.closed;
 
 type StatusSelectProps = {
   feedbackId: string;
   value: string;
-  shape?: "pill" | "rounded";
+  /** Quiet in a table, where a badge in every row is too much. */
+  look?: "badge" | "quiet";
 };
 
 export function StatusSelect({
   feedbackId,
   value,
-  shape = "pill",
+  look = "badge",
 }: StatusSelectProps) {
   const { updateStatus } = useFeedbackMutations();
   const appearance = getFeedbackStatusAppearance(value);
   const StatusIcon = appearance.icon;
-  const parsed = FeedbackStatusEnum.safeParse(value);
 
   return (
     <DropdownMenu>
@@ -49,14 +49,26 @@ export function StatusSelect({
         <button
           type="button"
           className={cn(
-            "inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs font-medium transition-opacity hover:opacity-80",
-            shape === "pill" ? "rounded-full" : "rounded",
-            appearance.pillClassName,
+            "inline-flex h-8.5 cursor-pointer items-center gap-2 border text-sm whitespace-nowrap outline-ring transition-colors focus-visible:outline-2",
+            look === "badge"
+              ? ["rounded-full px-3 font-medium", appearance.pillClassName]
+              : "-ml-2 rounded-md border-transparent px-2 hover:border-input data-[state=open]:border-input",
           )}
         >
-          <StatusIcon className="size-3.5" />
-          {parsed.success ? getFeedbackStatusLabel(parsed.data) : value}
-          <ChevronDown className="size-3 opacity-60" />
+          <StatusIcon
+            className={cn(
+              "size-4 shrink-0",
+              look === "quiet" && appearance.iconClassName,
+            )}
+          />
+          {readFeedbackStatusLabel(value)}
+          <ChevronDown
+            className={cn(
+              "size-4 opacity-60",
+              // The frame under the pointer is the hint, a finger has none.
+              look === "quiet" && "hidden pointer-coarse:block",
+            )}
+          />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">

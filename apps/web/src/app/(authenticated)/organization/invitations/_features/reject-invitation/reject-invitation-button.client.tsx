@@ -3,7 +3,6 @@
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
-import { X } from "lucide-react";
 import { toast } from "sonner";
 
 type RejectInvitationButtonProps = {
@@ -19,7 +18,7 @@ export function RejectInvitationButton({
   const rejectMutation = useMutation(
     trpc.authenticated.organization.invitation.reject.mutationOptions({
       onSuccess: async () => {
-        toast.success("Invitation declined");
+        toast.success("Invitation declined.");
         await queryClient.invalidateQueries(
           trpc.authenticated.organization.invitation.listReceived.queryFilter(),
         );
@@ -36,9 +35,7 @@ export function RejectInvitationButton({
       size="sm"
       disabled={rejectMutation.isPending}
       onClick={() => rejectMutation.mutate({ invitationId })}
-      className="flex-1"
     >
-      <X className="size-4" />
       Decline
     </Button>
   );

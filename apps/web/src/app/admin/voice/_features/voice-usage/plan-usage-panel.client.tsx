@@ -11,6 +11,7 @@ import {
   AlertTitle,
 } from "@workspace/ui/components/alert";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import type { ReactNode } from "react";
 
 export function PlanUsagePanel() {
   const trpc = useTRPC();
@@ -18,10 +19,12 @@ export function PlanUsagePanel() {
 
   return matchQueryStatus(settingsQuery, {
     Loading: (
-      <div className="flex flex-col gap-4">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-      </div>
+      <PlanUsageFrame>
+        <div className="flex flex-col gap-5">
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+        </div>
+      </PlanUsageFrame>
     ),
     Errored: (error) => (
       <Alert variant="destructive">
@@ -32,7 +35,9 @@ export function PlanUsagePanel() {
     Empty: <NothingReported />,
     Success: ({ data: { planUsage, planUsageAt } }) =>
       planUsage && planUsage.windows.length > 0 ? (
-        <PlanUsageWindows planUsage={planUsage} reportedAt={planUsageAt} />
+        <PlanUsageFrame>
+          <PlanUsageWindows planUsage={planUsage} reportedAt={planUsageAt} />
+        </PlanUsageFrame>
       ) : (
         <NothingReported />
       ),
@@ -41,8 +46,19 @@ export function PlanUsagePanel() {
 
 function NothingReported() {
   return (
-    <p className="text-sm text-muted-foreground">
-      Nothing reported yet. This fills in after the assistant&apos;s first turn.
-    </p>
+    <PlanUsageFrame>
+      <p className="text-base text-muted-foreground">
+        Nothing reported yet. This fills in after the assistant&apos;s first
+        turn.
+      </p>
+    </PlanUsageFrame>
   );
+}
+
+type PlanUsageFrameProps = {
+  children: ReactNode;
+};
+
+function PlanUsageFrame({ children }: PlanUsageFrameProps) {
+  return <div className="rounded-xl border bg-card p-6">{children}</div>;
 }

@@ -119,7 +119,7 @@ export function TrelloBoardPicker({
                 }}
               >
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select a Trello board" />
                   </SelectTrigger>
                 </FormControl>
@@ -164,6 +164,7 @@ export function TrelloBoardPicker({
 
         <Button
           type="submit"
+          variant={boardId ? "default" : "outline"}
           disabled={linkMutation.isPending}
           className="w-fit"
         >

@@ -30,7 +30,7 @@ export function ChatGptWelcome() {
   return (
     <Dialog open={isWelcome && isRunning} onOpenChange={forgetReturn}>
       <DialogContent className="sm:max-w-sm" showCloseButton={false}>
-        <DialogHeader className="items-center sm:text-center">
+        <DialogHeader className="items-center text-center">
           <OpenAiIcon className="mb-2 size-8" aria-hidden />
           <DialogTitle>You&apos;re using your ChatGPT plan</DialogTitle>
           <DialogDescription>

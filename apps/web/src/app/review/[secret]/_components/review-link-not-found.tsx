@@ -3,9 +3,9 @@ import { PublicMessage } from "@/app/_components/public-message";
 
 export function ReviewLinkNotFound() {
   return (
-    <div className="flex min-h-screen flex-col bg-background px-4">
+    <div className="flex min-h-screen flex-col bg-background px-5">
       <header className="mx-auto flex w-full max-w-xl justify-center py-6">
-        <AppLogo className="text-lg" />
+        <AppLogo />
       </header>
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center pb-16">
         <PublicMessage

@@ -25,16 +25,12 @@ export function SuggestedChangesTable({ changes }: SuggestedChangesTableProps) {
     new Set(changes.map((change) => change.selector)).size > 1;
 
   return (
-    <div className="rounded-md border">
-      <Table className="table-fixed text-xs">
+    <div className="overflow-hidden rounded-lg border">
+      <Table className="table-fixed text-sm">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className="h-8 w-2/5 px-3 text-xs text-muted-foreground">
-              Change
-            </TableHead>
-            <TableHead className="h-8 px-3 text-xs text-muted-foreground">
-              Before and after
-            </TableHead>
+            <TableHead className="w-2/5 px-4">Change</TableHead>
+            <TableHead className="px-4">Before and after</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -44,7 +40,7 @@ export function SuggestedChangesTable({ changes }: SuggestedChangesTableProps) {
               key={index}
               className="hover:bg-transparent"
             >
-              <TableCell className="px-3 py-2 align-top whitespace-normal">
+              <TableCell className="px-4 py-3 align-top whitespace-normal">
                 <p className="break-words">{getSuggestedChangeName(change)}</p>
                 {hasSeveralElements && (
                   <p
@@ -55,7 +51,7 @@ export function SuggestedChangesTable({ changes }: SuggestedChangesTableProps) {
                   </p>
                 )}
               </TableCell>
-              <TableCell className="px-3 py-2 align-top whitespace-normal">
+              <TableCell className="px-4 py-3 align-top whitespace-normal">
                 <ChangeValues change={change} />
               </TableCell>
             </TableRow>
@@ -86,7 +82,7 @@ function ChangeValues({ change }: ChangeValuesProps) {
       {/* One unit, so the arrow wraps with the value it points at. */}
       <span className="inline-flex min-w-0 items-center gap-1.5">
         <ArrowRight
-          className="size-3 shrink-0 text-muted-foreground"
+          className="size-3.5 shrink-0 text-muted-foreground"
           aria-hidden
         />
         <span className="sr-only">becomes</span>
@@ -113,7 +109,7 @@ function ChangeValue({ value, isStyle }: ChangeValueProps) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
       {isCssColor(value) && <ColorSwatch color={value} />}
-      <code className="min-w-0 font-mono text-[11px] break-words">{value}</code>
+      <code className="min-w-0 font-mono text-xs break-words">{value}</code>
     </span>
   );
 }

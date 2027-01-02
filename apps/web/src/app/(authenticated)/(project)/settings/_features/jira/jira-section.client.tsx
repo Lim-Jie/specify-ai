@@ -11,8 +11,8 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@workspace/ui/components/alert";
-import { Button } from "@workspace/ui/components/button";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import { ServiceNotice } from "../../_components/service-notice";
 import { JiraProjectPicker } from "./link-project/jira-project-picker.client";
 import { LinkedJiraProjectView } from "./linked-jira-project-view.client";
 
@@ -26,14 +26,9 @@ export function JiraSection({ projectId }: JiraSectionProps) {
 
   if (!canAccess("jiraIntegration")) {
     return (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">
-          Jira integration is available on paid plans.
-        </p>
-        <Button className="w-fit" asChild>
-          <a href="/account/billing">Upgrade your plan</a>
-        </Button>
-      </div>
+      <ServiceNotice href="/account/billing" action="Upgrade your plan">
+        Jira integration is available on paid plans.
+      </ServiceNotice>
     );
   }
 
@@ -56,7 +51,7 @@ function JiraSectionInner({ orgId, projectId }: JiraSectionInnerProps) {
   );
 
   return matchQueryStatus(installationQuery, {
-    Loading: <Skeleton className="h-16 w-full" />,
+    Loading: <Skeleton className="h-8.5 w-full" />,
     Errored: (
       <Alert variant="destructive">
         <AlertDescription>
@@ -65,14 +60,9 @@ function JiraSectionInner({ orgId, projectId }: JiraSectionInnerProps) {
       </Alert>
     ),
     Empty: (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">
-          Connect a Jira site in organization settings to link a Jira project.
-        </p>
-        <Button variant="link" className="w-fit px-0" asChild>
-          <a href="/integrations">Go to integrations</a>
-        </Button>
-      </div>
+      <ServiceNotice href="/integrations" action="Go to integrations">
+        Not connected
+      </ServiceNotice>
     ),
     Success: ({ data: installation }) =>
       // A site that was never finalized or lost its authorization cannot serve
@@ -83,15 +73,10 @@ function JiraSectionInner({ orgId, projectId }: JiraSectionInnerProps) {
           siteUrl={installation.siteUrl}
         />
       ) : (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted-foreground">
-            The Jira connection needs attention before a Jira project can be
-            linked.
-          </p>
-          <Button variant="link" className="w-fit px-0" asChild>
-            <a href="/integrations">Go to integrations</a>
-          </Button>
-        </div>
+        <ServiceNotice href="/integrations" action="Go to integrations">
+          The Jira connection needs attention before a Jira project can be
+          linked.
+        </ServiceNotice>
       ),
   });
 }

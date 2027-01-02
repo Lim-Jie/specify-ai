@@ -14,9 +14,10 @@ import { TotalUsersCard } from "./_features/total-users-card/total-users-card.cl
 export default async function AdminDashboardPage() {
   return (
     <DashboardPageContent
+      title="Dashboard"
       breadcrumbs={[{ label: "Dashboard", link: "/admin" }]}
     >
-      <div className="space-y-4">
+      <div className="flex flex-col gap-5">
         <HeadlineStrip>
           {isCloud() && <MrrCard />}
           <TotalUsersCard />
@@ -25,7 +26,7 @@ export default async function AdminDashboardPage() {
         </HeadlineStrip>
 
         {isCloud() && (
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-5 lg:grid-cols-3">
             <RetentionCard />
             <ActivationFunnelCard />
             <AdoptionCard />

@@ -17,6 +17,7 @@ import {
 import { Button } from "@workspace/ui/components/button";
 import Link from "next/link";
 import { toast } from "sonner";
+import { ServiceSummary } from "../../_components/service-summary";
 import type { GetSlackInstallationOutput } from "../../_services/get-slack-installation";
 
 type SlackConnectedProps = {
@@ -56,25 +57,76 @@ export function SlackConnected({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col">
-        <span className="font-medium">{installation.teamName}</span>
-        <span className="text-sm text-muted-foreground">
-          Connected {isTokenPasted ? "with a bot token" : "through Slack"}
-          {installation.installedByName
-            ? ` by ${installation.installedByName}`
-            : ""}{" "}
-          on{" "}
-          {new Date(installation.createdAt).toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })}
-          .
-        </span>
-      </div>
+      <ServiceSummary
+        name={installation.teamName}
+        description={
+          <>
+            Connected {isTokenPasted ? "with a bot token" : "through Slack"}
+            {installation.installedByName
+              ? ` by ${installation.installedByName}`
+              : ""}{" "}
+            on{" "}
+            {new Date(installation.createdAt).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            })}
+            .
+          </>
+        }
+        actions={
+          installation.canManage && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-destructive hover:text-destructive"
+                >
+                  Disconnect
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Disconnect Slack?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This removes the connection and the channel of every
+                    project, and stops all Slack notifications. Existing
+                    messages in Slack are not deleted.
+                  </AlertDialogDescription>
+                  {isTokenPasted && (
+                    <p className="text-sm text-muted-foreground">
+                      The token itself keeps working in Slack. To delete it,
+                      delete the app on{" "}
+                      <a
+                        href={SLACK_APPS_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-foreground underline underline-offset-4"
+                      >
+                        your apps page in Slack
+                      </a>
+                      .
+                    </p>
+                  )}
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    variant="destructive"
+                    onClick={() => disconnectMutation.mutate()}
+                  >
+                    Disconnect
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )
+        }
+      />
 
       {children ?? (
-        <p className="text-sm text-muted-foreground">
+        <p className="max-w-2xl text-sm text-muted-foreground">
           {describeLinkedProjects(installation.linkedProjects)}{" "}
           <Link
             href="/settings"
@@ -84,47 +136,6 @@ export function SlackConnected({
           </Link>
           .
         </p>
-      )}
-
-      {installation.canManage && (
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="destructive" size="sm" className="self-start">
-              Disconnect
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Disconnect Slack?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This removes the connection and the channel of every project,
-                and stops all Slack notifications. Existing messages in Slack
-                are not deleted.
-              </AlertDialogDescription>
-              {isTokenPasted && (
-                <p className="text-sm text-muted-foreground">
-                  The token itself keeps working in Slack. To delete it, delete
-                  the app on{" "}
-                  <a
-                    href={SLACK_APPS_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-foreground underline underline-offset-4"
-                  >
-                    your apps page in Slack
-                  </a>
-                  .
-                </p>
-              )}
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={() => disconnectMutation.mutate()}>
-                Disconnect
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       )}
     </div>
   );

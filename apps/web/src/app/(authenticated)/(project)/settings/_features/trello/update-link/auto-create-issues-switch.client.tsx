@@ -33,8 +33,8 @@ export function AutoCreateIssuesSwitch({
   );
 
   return (
-    <div className="flex items-center justify-between">
-      <Label htmlFor="trello-auto-create" className="text-sm">
+    <div className="flex items-center justify-between gap-4">
+      <Label htmlFor="trello-auto-create">
         Auto-create cards from feedback
       </Label>
       <Switch

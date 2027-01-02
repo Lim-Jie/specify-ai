@@ -16,12 +16,10 @@ export function CustomMetadataSection({
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <h4 className="text-xs font-medium text-muted-foreground uppercase">
-        Custom metadata
-      </h4>
+      <h4 className="text-sm text-muted-foreground">Custom metadata</h4>
       <dl className="flex min-w-0 flex-col gap-0.5">
         {rows.map(({ key, value }) => (
-          <div key={key} className="flex min-w-0 items-center gap-2 text-sm">
+          <div key={key} className="flex min-w-0 items-center gap-2 text-base">
             <dt
               className="max-w-[45%] shrink-0 truncate text-muted-foreground"
               title={key}
@@ -29,7 +27,7 @@ export function CustomMetadataSection({
               {key}
             </dt>
             <dd
-              className="min-w-0 flex-1 truncate font-mono text-xs"
+              className="min-w-0 flex-1 truncate font-mono text-sm"
               title={value}
             >
               {value}
@@ -38,7 +36,7 @@ export function CustomMetadataSection({
               content={value}
               variant="ghost"
               size="icon-xs"
-              className="size-6 shrink-0 text-muted-foreground"
+              className="shrink-0 text-muted-foreground"
               aria-label={`Copy ${key}`}
               title={`Copy ${key}`}
             />

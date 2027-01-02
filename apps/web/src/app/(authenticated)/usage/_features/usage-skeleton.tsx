@@ -1,11 +1,28 @@
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import { UsageHeading } from "./usage-heading";
 
-export function UsageSkeleton() {
+type UsageSkeletonProps = {
+  /** Of the Organization, which is known before its usage. */
+  name: string | undefined;
+  description: string;
+};
+
+export function UsageSkeleton({ name, description }: UsageSkeletonProps) {
   return (
-    <div className="flex flex-col gap-8">
-      <Skeleton className="h-9 w-56" />
+    <>
+      <UsageHeading
+        name={name}
+        description={description}
+        actions={
+          <>
+            <Skeleton className="h-10 w-52" />
+            <Skeleton className="h-10 w-28" />
+            <Skeleton className="h-10 w-30" />
+          </>
+        }
+      />
       <UsageOverviewSkeleton />
-    </div>
+    </>
   );
 }
 
@@ -13,19 +30,14 @@ export function UsageSkeleton() {
 export function UsageOverviewSkeleton() {
   return (
     <>
-      <div className="grid gap-6 border-y py-4 sm:grid-cols-3">
-        {[0, 1, 2].map((cell) => (
-          <div key={cell} className="flex flex-col gap-2">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-8 w-28" />
-          </div>
-        ))}
+      <Skeleton className="h-63 w-full rounded-xl sm:h-29" />
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-6 w-28" />
+        <Skeleton className="h-68 w-full rounded-xl" />
       </div>
-      <Skeleton className="h-56 w-full" />
-      <div className="flex flex-col gap-2">
-        {[0, 1, 2].map((row) => (
-          <Skeleton key={row} className="h-10 w-full" />
-        ))}
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-6 w-20" />
+        <Skeleton className="h-47 w-full rounded-xl" />
       </div>
     </>
   );

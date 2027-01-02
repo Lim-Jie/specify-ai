@@ -1,7 +1,10 @@
 "use client";
 
 import { RelativeTime } from "@/app/_components/relative-time.client";
-import { FeedbackLinkCard } from "@/app/_domains/feedback/_components/feedback-link-card";
+import {
+  FeedbackLinkCard,
+  FeedbackLinkList,
+} from "@/app/_domains/feedback/_components/feedback-link-card";
 import { matchesFeedbackSearch } from "@/app/_domains/feedback/_helpers/matches-feedback-search";
 import { FeedbackLinkIcons } from "@/app/_domains/feedback/feedback-links/feedback-link-icons.client";
 import { useTRPC } from "@/lib/trpc/trpc-client";
@@ -9,6 +12,12 @@ import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@workspace/ui/components/empty";
 import {
   InputGroup,
   InputGroupAddon,
@@ -53,19 +62,16 @@ export function RecentFeedback({ projectId }: RecentFeedbackProps) {
     feedbackQuery.data?.find((item) => item.id === selectedFeedbackId) ?? null;
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-4">
       {matchQueryStatus(feedbackQuery, {
-        Loading: (
-          <>
-            <Skeleton className="h-5 w-28" />
-            <Skeleton className="h-24 w-full rounded-xl" />
-            <Skeleton className="h-24 w-full rounded-xl" />
-          </>
-        ),
+        Loading: <RecentFeedbackSkeleton />,
         Errored: (error) => (
-          <p className="py-8 text-center text-sm text-destructive">
-            {getErrorMessage(error)}
-          </p>
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>Failed to load comments</EmptyTitle>
+              <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ),
         Empty: (
           <FeedbackList
@@ -92,6 +98,20 @@ export function RecentFeedback({ projectId }: RecentFeedbackProps) {
         projectId={projectId}
       />
     </section>
+  );
+}
+
+/** The heading with its search, the filters, then the first comments. */
+export function RecentFeedbackSkeleton() {
+  return (
+    <>
+      <div className="flex h-10 items-center justify-between gap-2">
+        <Skeleton className="h-6 w-32" />
+        <Skeleton className="h-10 w-60 max-sm:hidden" />
+      </div>
+      <Skeleton className="h-8.5 w-full max-w-120" />
+      <Skeleton className="h-82 w-full rounded-xl" />
+    </>
   );
 }
 
@@ -129,15 +149,15 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
         <h2
           ref={headingRef}
           tabIndex={-1}
-          className="rounded-sm text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="rounded-sm text-xl font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Comments{" "}
-          <span className="text-muted-foreground tabular-nums">
+          <span className="font-normal text-muted-foreground tabular-nums">
             {feedback.length}
           </span>
         </h2>
         {feedback.length > 0 && (
-          <InputGroup className="w-full sm:w-[240px]">
+          <InputGroup className="w-full sm:w-60">
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>
@@ -153,7 +173,7 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
       </div>
       {feedback.length > 0 && (
         <FeedbackStatusFilter
-          // After the search, so a badge says how many it would show.
+          // After the search, so each says how many it would show.
           feedback={found}
           value={filter}
           onChange={setFilter}
@@ -178,11 +198,11 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
         returnFocusRef={headingRef}
       />
       {shown.length === 0 ? (
-        <p className="rounded-xl border border-dashed py-8 text-center text-sm text-muted-foreground">
+        <p className="py-16 text-center text-base text-muted-foreground">
           {getEmptyMessage(feedback.length, search, filter)}
         </p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <FeedbackLinkList>
           {shown.map((item) => (
             <li key={item.id}>
               <FeedbackLinkCard
@@ -200,13 +220,16 @@ function FeedbackList({ projectId, feedback, onOpen }: FeedbackListProps) {
                 }}
               >
                 <span className="min-w-0 wrap-anywhere">
-                  {item.reviewer.name && `${item.reviewer.name} · `}
-                  <RelativeTime date={item.createdAt} />
+                  {item.reviewer.name && `${item.reviewer.name} `}
+                  <span className="whitespace-nowrap">
+                    {item.reviewer.name && "· "}
+                    <RelativeTime date={item.createdAt} />
+                  </span>
                 </span>
               </FeedbackLinkCard>
             </li>
           ))}
-        </ul>
+        </FeedbackLinkList>
       )}
       {shown.length < matching.length && (
         <Button

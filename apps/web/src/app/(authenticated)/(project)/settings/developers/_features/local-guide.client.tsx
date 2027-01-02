@@ -43,7 +43,6 @@ export function LocalGuide({
 }: LocalGuideProps) {
   return (
     <GuidePage
-      title="Local"
       intro={
         <>
           Run all of Specify on your computer to try it yourself. The voice

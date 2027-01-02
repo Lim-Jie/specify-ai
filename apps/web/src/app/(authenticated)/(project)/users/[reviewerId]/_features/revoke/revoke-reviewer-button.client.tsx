@@ -14,7 +14,6 @@ import {
   AlertDialogTrigger,
 } from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
-import { UserX } from "lucide-react";
 import { toast } from "sonner";
 
 type RevokeReviewerButtonProps = {
@@ -47,11 +46,10 @@ export function RevokeReviewerButton({
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
           className="text-destructive hover:text-destructive"
         >
-          <UserX className="size-4" />
           Revoke
         </Button>
       </AlertDialogTrigger>

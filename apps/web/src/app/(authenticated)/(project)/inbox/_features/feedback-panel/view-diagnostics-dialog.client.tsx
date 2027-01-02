@@ -25,7 +25,7 @@ export function ViewDiagnosticsDialog({
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
-          <Terminal className="size-3.5" />
+          <Terminal />
           View diagnostics
         </Button>
       </DialogTrigger>

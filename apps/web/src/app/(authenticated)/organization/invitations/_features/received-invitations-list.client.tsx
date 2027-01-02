@@ -1,17 +1,11 @@
 "use client";
 
+import { SettingsCard } from "@/app/(authenticated)/_components/settings-section";
 import { getRoleLabel } from "@/app/_domains/organization/_helpers/organization-roles";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
-import { Badge } from "@workspace/ui/components/badge";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card";
+import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import {
   Empty,
   EmptyDescription,
@@ -19,31 +13,9 @@ import {
   EmptyTitle,
 } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import type { ReactNode } from "react";
 import { AcceptInvitationButton } from "./accept-invitation/accept-invitation-button.client";
 import { RejectInvitationButton } from "./reject-invitation/reject-invitation-button.client";
-
-function LoadingSkeleton() {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {[1, 2].map((i) => (
-        <Card key={i}>
-          <CardHeader>
-            <Skeleton className="h-5 w-40" />
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col gap-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-4 w-24" />
-            </div>
-          </CardContent>
-          <CardFooter>
-            <Skeleton className="h-9 w-full" />
-          </CardFooter>
-        </Card>
-      ))}
-    </div>
-  );
-}
 
 export function ReceivedInvitationsList() {
   const trpc = useTRPC();
@@ -52,14 +24,20 @@ export function ReceivedInvitationsList() {
   );
 
   return matchQueryStatus(invitationsQuery, {
-    Loading: <LoadingSkeleton />,
+    Loading: (
+      <SettingsCard>
+        <InvitationRow
+          name={<Skeleton className="h-5 w-40" />}
+          details={<Skeleton className="h-5 w-56" />}
+        >
+          <Skeleton className="h-8.5 w-40" />
+        </InvitationRow>
+      </SettingsCard>
+    ),
     Errored: (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>Error</EmptyTitle>
-          <EmptyDescription>Unable to load invitations.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <Alert variant="destructive">
+        <AlertDescription>Unable to load invitations.</AlertDescription>
+      </Alert>
     ),
     Empty: (
       <Empty>
@@ -72,44 +50,48 @@ export function ReceivedInvitationsList() {
       </Empty>
     ),
     Success: ({ data }) => (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <SettingsCard>
         {data.map((invitation) => (
-          <Card key={invitation.id}>
-            <CardHeader>
-              <CardTitle className="text-base">
-                {invitation.organization.name}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-col gap-2 text-sm">
-                <div className="flex items-center gap-2">
-                  <span className="text-muted-foreground">Organization:</span>
-                  <span>{invitation.organization.name}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-muted-foreground">Role:</span>
-                  <Badge variant="outline">
-                    {getRoleLabel(invitation.role ?? "member")}
-                  </Badge>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-muted-foreground">Expires on:</span>
-                  <span>
-                    {new Date(invitation.expiresAt).toLocaleDateString("en-US")}
-                  </span>
-                </div>
-              </div>
-            </CardContent>
-            <CardFooter className="flex gap-2">
-              <AcceptInvitationButton
-                invitationId={invitation.id}
-                organizationId={invitation.organizationId}
-              />
-              <RejectInvitationButton invitationId={invitation.id} />
-            </CardFooter>
-          </Card>
+          <InvitationRow
+            key={invitation.id}
+            name={invitation.organization.name}
+            details={
+              <>
+                {getRoleLabel(invitation.role ?? "member")} · Expires on{" "}
+                {new Date(invitation.expiresAt).toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                })}
+              </>
+            }
+          >
+            <RejectInvitationButton invitationId={invitation.id} />
+            <AcceptInvitationButton
+              invitationId={invitation.id}
+              organizationId={invitation.organizationId}
+            />
+          </InvitationRow>
         ))}
-      </div>
+      </SettingsCard>
     ),
   });
+}
+
+type InvitationRowProps = {
+  name: ReactNode;
+  details: ReactNode;
+  children: ReactNode;
+};
+
+function InvitationRow({ name, details, children }: InvitationRowProps) {
+  return (
+    <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center md:px-6">
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="text-base font-medium break-words">{name}</div>
+        <div className="text-sm text-muted-foreground">{details}</div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2.5">{children}</div>
+    </div>
+  );
 }

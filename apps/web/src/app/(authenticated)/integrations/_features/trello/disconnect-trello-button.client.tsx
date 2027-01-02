@@ -46,7 +46,11 @@ export function DisconnectTrelloButton({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" size="sm" className="self-start">
+        <Button
+          variant="outline"
+          size="sm"
+          className="text-destructive hover:text-destructive"
+        >
           Disconnect
         </Button>
       </AlertDialogTrigger>
@@ -64,7 +68,7 @@ export function DisconnectTrelloButton({
                 href={TRELLO_ACCOUNT_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="underline underline-offset-4 hover:text-foreground"
+                className="text-foreground underline underline-offset-4"
               >
                 Trello account settings
               </a>
@@ -74,7 +78,10 @@ export function DisconnectTrelloButton({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={() => disconnectMutation.mutate()}>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() => disconnectMutation.mutate()}
+          >
             Disconnect
           </AlertDialogAction>
         </AlertDialogFooter>

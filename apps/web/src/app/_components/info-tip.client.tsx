@@ -19,9 +19,9 @@ export function InfoTip({ label, children }: InfoTipProps) {
     <Tooltip>
       <TooltipTrigger
         aria-label={label}
-        className="rounded-full text-muted-foreground hover:text-foreground"
+        className="rounded-full text-muted-foreground transition-colors hover:text-foreground"
       >
-        <Info className="size-3.5" aria-hidden />
+        <Info className="size-4" aria-hidden />
       </TooltipTrigger>
       <TooltipContent className="max-w-72">{children}</TooltipContent>
     </Tooltip>

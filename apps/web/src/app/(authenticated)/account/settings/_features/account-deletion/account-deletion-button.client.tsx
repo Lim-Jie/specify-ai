@@ -4,11 +4,7 @@ import { signOut } from "@/lib/auth";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@workspace/ui/components/alert";
+import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -29,7 +25,6 @@ import {
   FormMessage,
 } from "@workspace/ui/components/form";
 import { PasswordInput } from "@workspace/ui/components/password-input";
-import { AlertCircleIcon, AlertTriangleIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { useForm } from "react-hook-form";
@@ -52,7 +47,7 @@ export function AccountDeletionButton() {
   const deleteAccountMutation = useMutation(
     trpc.authenticated.account.delete.mutationOptions({
       onSuccess: async () => {
-        toast.success("Your account has been deleted successfully");
+        toast.success("Your account has been deleted successfully.");
         setOpen(false);
 
         // Sign out and redirect
@@ -86,20 +81,19 @@ export function AccountDeletionButton() {
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" className="w-fit self-end">
+        <Button
+          variant="outline"
+          className="text-destructive hover:text-destructive"
+        >
           Delete account
         </Button>
       </AlertDialogTrigger>
 
       <AlertDialogContent>
         <AlertDialogHeader>
-          <div className="flex items-center gap-3">
-            <AlertTriangleIcon className="h-5 w-5 text-destructive" />
-            <AlertDialogTitle>Permanently delete your account</AlertDialogTitle>
-          </div>
-          <AlertDialogDescription className="pt-2">
-            This action is irreversible. All your data will be permanently
-            deleted and you will not be able to recover your account.
+          <AlertDialogTitle>Permanently delete your account?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This cannot be undone. Your account and your data are deleted.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -107,14 +101,12 @@ export function AccountDeletionButton() {
           <form
             method="post"
             onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-6"
           >
             {form.formState.errors.root && (
               <Alert variant="destructive">
-                <AlertCircleIcon />
-                <AlertTitle>Error</AlertTitle>
                 <AlertDescription>
-                  <p>{form.formState.errors.root.message}</p>
+                  {form.formState.errors.root.message}
                 </AlertDescription>
               </Alert>
             )}

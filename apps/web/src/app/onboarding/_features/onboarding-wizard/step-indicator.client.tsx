@@ -15,13 +15,12 @@ function StepIndicator({ step, currentStep }: StepIndicatorProps) {
   const isCurrent = currentStep === step;
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2.5">
       <div
         className={cn(
-          "flex size-8 items-center justify-center rounded-full text-sm font-medium transition-colors",
+          "flex size-8 items-center justify-center rounded-full text-base font-semibold transition-colors",
           isCompleted && "bg-primary text-primary-foreground",
-          isCurrent &&
-            "bg-primary text-primary-foreground ring-4 ring-primary/20",
+          isCurrent && "bg-primary text-primary-foreground",
           !isCompleted && !isCurrent && "bg-muted text-muted-foreground",
         )}
       >
@@ -29,7 +28,7 @@ function StepIndicator({ step, currentStep }: StepIndicatorProps) {
       </div>
       <span
         className={cn(
-          "hidden text-sm sm:inline",
+          "hidden text-base sm:inline",
           isCurrent ? "font-medium text-foreground" : "text-muted-foreground",
         )}
       >

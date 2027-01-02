@@ -9,33 +9,22 @@ import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@workspace/ui/components/item";
 import { cn } from "@workspace/ui/lib/utils";
-import { AlertTriangle, KeyRound, Server } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { CONSOLE_GRID } from "../_components/console-grid";
 import {
   type AssistantStatusLine,
   describeAssistantStatus,
 } from "../_helpers/describe-assistant-status";
 import { AssistantStatusSkeleton } from "./console-skeleton";
 
-const AMBER_ICON = "text-amber-700 dark:text-amber-300";
-
 type AssistantStatusProps = {
   organizationId: string;
 };
 
 /**
- * What the voice assistant runs on, in a card as wide as a Project's. It is
- * tinted only while something has to be connected, on the Integrations page.
+ * What the voice assistant runs on, in one row. It is tinted only while
+ * something has to be connected, on the Integrations page.
  */
 export function AssistantStatus({ organizationId }: AssistantStatusProps) {
   const trpc = useTRPC();
@@ -96,53 +85,34 @@ function AssistantStatusCard({
   needsAction,
 }: AssistantStatusLine) {
   return (
-    <div className={CONSOLE_GRID}>
-      <Item
-        variant="outline"
-        size="sm"
-        className={cn(
-          "min-h-26 gap-y-1.5 rounded-[0.75rem] bg-card",
-          needsAction && "border-amber-500/30 bg-amber-500/10",
-        )}
-      >
-        <ItemMedia
-          variant="icon"
-          className={cn(
-            "group-has-[[data-slot=item-description]]/item:translate-y-0 group-has-[[data-slot=item-description]]/item:self-center",
-            needsAction && ["border-amber-500/30 bg-card", AMBER_ICON],
-          )}
-        >
+    <section
+      className={cn(
+        "flex flex-col gap-x-10 gap-y-4 rounded-xl border bg-card p-6 md:min-h-24 md:flex-row md:items-center",
+        needsAction && "border-warning/30 bg-warning/5",
+      )}
+    >
+      <h2 className="shrink-0 text-lg font-semibold">Voice assistant</h2>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-base font-medium [&_svg]:size-4.5 [&_svg]:shrink-0">
           <StatusIcon icon={icon} />
-        </ItemMedia>
-        {/* Too narrow for this text beside it, the button takes its own line. */}
-        <ItemContent className="basis-36">
-          <ItemTitle className="flex-wrap gap-y-0">
-            {title}
-            {plan && <Badge variant="secondary">{plan}</Badge>}
-          </ItemTitle>
-          <ItemDescription className="line-clamp-none text-xs">
-            {description}
-          </ItemDescription>
-        </ItemContent>
-        <ItemActions className="ml-auto">
-          <Button
-            asChild
-            size="sm"
-            variant={needsAction ? "default" : "outline"}
-          >
-            <Link href={`/integrations#${anchor}`}>{action}</Link>
-          </Button>
-        </ItemActions>
-      </Item>
-    </div>
+          {title}
+          {plan && <Badge variant="secondary">{plan}</Badge>}
+        </p>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
+      <Button asChild variant="outline" className="self-start md:self-center">
+        <Link href={`/integrations#${anchor}`}>{action}</Link>
+      </Button>
+    </section>
   );
 }
 
 type StatusIconProps = Pick<AssistantStatusLine, "icon">;
 
 function StatusIcon({ icon }: StatusIconProps) {
-  if (icon === "warning") return <AlertTriangle className={AMBER_ICON} />;
-  if (icon === "server") return <Server />;
-  if (icon === "none") return <KeyRound />;
+  if (icon === "server") return null;
+  if (icon === "warning" || icon === "none") {
+    return <TriangleAlert aria-hidden className="text-warning" />;
+  }
   return <ConnectionIcon connection={icon} />;
 }

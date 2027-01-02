@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  SettingsCard,
+  SettingsFooter,
+} from "@/app/(authenticated)/_components/settings-section";
 import type { GetWebhookEndpointOutput } from "@/app/_domains/webhooks/_services/get-webhook-endpoint";
 import {
   UpdateWebhookEndpointSchema,
@@ -72,18 +76,24 @@ export function UpdateWebhookEndpointForm({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit((values) => updateEndpoint.mutate(values))}
-        className="flex min-w-0 flex-col gap-6"
       >
-        <WebhookEndpointFields disabled={updateEndpoint.isPending} />
-        <div>
-          <Button
-            type="submit"
-            size="sm"
-            disabled={!form.formState.isDirty || updateEndpoint.isPending}
-          >
-            {updateEndpoint.isPending ? "Saving..." : "Save changes"}
-          </Button>
-        </div>
+        <SettingsCard>
+          <div className="p-5 md:p-6">
+            <WebhookEndpointFields
+              disabled={updateEndpoint.isPending}
+              className="md:grid-cols-2"
+            />
+          </div>
+          <SettingsFooter>
+            <Button
+              type="submit"
+              variant={form.formState.isDirty ? "default" : "outline"}
+              disabled={!form.formState.isDirty || updateEndpoint.isPending}
+            >
+              {updateEndpoint.isPending ? "Saving..." : "Save changes"}
+            </Button>
+          </SettingsFooter>
+        </SettingsCard>
       </form>
     </Form>
   );

@@ -7,7 +7,6 @@ import {
   formatTokens,
   formatCost,
 } from "@/app/_domains/voice/_helpers/format-usage";
-import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { CONSOLE_GRID } from "../_components/console-grid";
 import type { ListProjectSummariesOutput } from "../_services/list-project-summaries";
@@ -48,32 +47,26 @@ type ProjectCardProps = {
 // button's ::after covers the card, and the site link is raised above it.
 function ProjectCard({ project, onOpen }: ProjectCardProps) {
   return (
-    <div className="group relative flex w-full flex-col gap-5 rounded-xl border bg-card p-5 transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm has-[button:focus-visible]:border-ring has-[button:focus-visible]:ring-[3px] has-[button:focus-visible]:ring-ring/50">
-      <span className="flex w-full items-start justify-between gap-3">
-        <span className="min-w-0">
-          <button
-            type="button"
-            onClick={onOpen}
-            className="block max-w-full cursor-pointer truncate text-left font-medium outline-none after:absolute after:inset-0 after:rounded-xl"
-          >
-            {project.name}
-          </button>
-          <SiteUrlLink
-            siteUrl={project.siteUrl}
-            className="relative z-10 block w-fit max-w-full truncate text-xs text-muted-foreground"
-          />
-        </span>
-        <ArrowRight
-          className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-          aria-hidden
+    <div className="relative flex w-full flex-col gap-5 rounded-xl border bg-card p-6 transition-colors hover:border-foreground/25">
+      <div className="flex min-w-0 flex-col">
+        <button
+          type="button"
+          onClick={onOpen}
+          className="max-w-full cursor-pointer self-start truncate text-left text-lg font-semibold outline-none after:absolute after:inset-0 after:rounded-xl after:ring-ring focus-visible:after:ring-2"
+        >
+          {project.name}
+        </button>
+        <SiteUrlLink
+          siteUrl={project.siteUrl}
+          className="relative z-10 w-fit max-w-full truncate text-sm text-muted-foreground"
         />
-      </span>
-      <span className="grid w-full grid-cols-4 gap-2">
+      </div>
+      <div className="grid grid-cols-4 gap-2">
         <CardMetric label="Comments" value={project.feedbackCount} />
         <CardMetric label="Users" value={project.reviewerCount} />
         <CardMetric label="Tokens" value={formatTokens(project.tokens)} />
         <CardMetric label="Cost" value={formatCost(project)} />
-      </span>
+      </div>
     </div>
   );
 }

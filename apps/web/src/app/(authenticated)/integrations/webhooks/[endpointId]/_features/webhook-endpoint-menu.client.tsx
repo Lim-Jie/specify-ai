@@ -36,19 +36,19 @@ export function WebhookEndpointMenu({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="icon" aria-label="Endpoint actions">
-            <MoreHorizontal className="size-4" />
+            <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {canToggle &&
             (isDisabled ? (
               <DropdownMenuItem disabled={isPending} onSelect={enable}>
-                <Play className="size-4" />
+                <Play />
                 Enable endpoint
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem disabled={isPending} onSelect={disable}>
-                <Pause className="size-4" />
+                <Pause />
                 Disable endpoint
               </DropdownMenuItem>
             ))}
@@ -57,7 +57,7 @@ export function WebhookEndpointMenu({
             variant="destructive"
             onSelect={() => setIsDeleteOpen(true)}
           >
-            <Trash2 className="size-4" />
+            <Trash2 />
             Delete endpoint
           </DropdownMenuItem>
         </DropdownMenuContent>

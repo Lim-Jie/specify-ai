@@ -55,15 +55,14 @@ export function CopyFeedbackMarkdown({
   const label = "Copy markdown";
   const buttonProps = {
     type: "button",
-    variant: "outline",
     disabled: copyMutation.isPending,
     onClick: () => copyMutation.mutate(),
   } as const;
 
   if (!isIconOnly) {
     return (
-      <Button {...buttonProps} size="sm">
-        <Copy className="size-3.5" />
+      <Button {...buttonProps} variant="outline" size="sm">
+        <Copy />
         {label}
       </Button>
     );
@@ -74,11 +73,13 @@ export function CopyFeedbackMarkdown({
       <TooltipTrigger asChild>
         <Button
           {...buttonProps}
+          variant="ghost"
           size="icon-sm"
-          className="size-7"
+          // Its icon, not its box, ends where the text under it does.
+          className="-mr-2 text-muted-foreground"
           aria-label={label}
         >
-          <Copy className="size-3.5" />
+          <Copy />
         </Button>
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>

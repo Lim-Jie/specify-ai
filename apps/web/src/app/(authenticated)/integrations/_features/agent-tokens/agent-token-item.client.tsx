@@ -24,8 +24,7 @@ type AgentTokenItemProps = {
   token: ListAgentTokensOutput[number];
 };
 
-function formatDate(date: Date | string | null): string {
-  if (!date) return "Never";
+function formatDate(date: Date | string): string {
   return new Date(date).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -68,7 +67,7 @@ export function AgentTokenItem({ token }: AgentTokenItemProps) {
     trpc.authenticated.integrations.agentToken.revoke.mutationOptions({
       onSuccess: async () => {
         await invalidateTokens();
-        toast.success("Token revoked");
+        toast.success("Token revoked.");
       },
       onError: (error) => toast.error(error.message),
     }),
@@ -78,7 +77,7 @@ export function AgentTokenItem({ token }: AgentTokenItemProps) {
     trpc.authenticated.integrations.agentToken.delete.mutationOptions({
       onSuccess: async () => {
         await invalidateTokens();
-        toast.success("Token deleted");
+        toast.success("Token deleted.");
       },
       onError: (error) => toast.error(error.message),
     }),
@@ -87,29 +86,39 @@ export function AgentTokenItem({ token }: AgentTokenItemProps) {
   if (!activeOrg?.id) return null;
 
   return (
-    <div className="flex items-start gap-4 py-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate font-medium">{token.name}</span>
-        <code className="text-xs text-muted-foreground">
-          specify_agent_••••{token.tokenLastFour}
-        </code>
-        <div className="text-xs text-muted-foreground">
-          {formatScopes(token.scopes)} · Last used{" "}
-          {formatDate(token.lastUsedAt)}
+    <div className="flex items-center gap-4 py-4 pr-3.5 pl-5 md:pl-6">
+      <div className="grid min-w-0 flex-1 gap-x-10 gap-y-1 md:grid-cols-2 md:items-center">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="flex min-w-0 items-center gap-2.5">
+            <span className="truncate text-base font-medium">{token.name}</span>
+            {!token.isActive && <Badge variant="secondary">Revoked</Badge>}
+          </span>
+          <code className="truncate font-mono text-sm text-muted-foreground">
+            specify_agent_••••{token.tokenLastFour}
+          </code>
+        </div>
+        <div className="flex min-w-0 flex-col gap-0.5 text-sm text-muted-foreground">
+          <span>{formatScopes(token.scopes)}</span>
+          <span>
+            {token.lastUsedAt
+              ? `Last used ${formatDate(token.lastUsedAt)}`
+              : "Never used"}
+          </span>
         </div>
       </div>
 
       <div className="flex items-center gap-2">
-        <Badge variant={token.isActive ? "default" : "destructive"}>
-          {token.isActive ? "Active" : "Revoked"}
-        </Badge>
-
-        <div className="flex shrink-0 gap-1">
+        {/* As wide as two buttons, so that the columns of all rows line up. */}
+        <div className="flex w-18 shrink-0 justify-end gap-1">
           {token.isActive && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-8">
-                  <ShieldOff className="size-3.5" />
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Revoke ${token.name}`}
+                >
+                  <ShieldOff />
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
@@ -140,8 +149,12 @@ export function AgentTokenItem({ token }: AgentTokenItemProps) {
 
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-8">
-                <Trash2 className="size-3.5" />
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Delete ${token.name}`}
+              >
+                <Trash2 />
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>

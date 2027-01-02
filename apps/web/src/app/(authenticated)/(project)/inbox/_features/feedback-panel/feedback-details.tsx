@@ -36,7 +36,7 @@ export function FeedbackDetails({
         </InfoBlock>
       )}
 
-      <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
         <InfoBlock label="Reported">
           <FullTime date={feedback.createdAt} />
         </InfoBlock>
@@ -47,7 +47,7 @@ export function FeedbackDetails({
           <InfoBlock label="Environment">
             <p>{environment.browser ?? "Unknown browser"}</p>
             {environment.details && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {environment.details}
               </p>
             )}
@@ -66,7 +66,7 @@ export function FeedbackDetails({
         <InfoBlock
           label={`Suggested changes (${feedback.suggestedChanges.length})`}
         >
-          <p className="mb-2 text-muted-foreground">{SUGGESTION_NOTICE}</p>
+          <p className="mb-3 text-muted-foreground">{SUGGESTION_NOTICE}</p>
           <SuggestedChangesTable changes={feedback.suggestedChanges} />
         </InfoBlock>
       )}

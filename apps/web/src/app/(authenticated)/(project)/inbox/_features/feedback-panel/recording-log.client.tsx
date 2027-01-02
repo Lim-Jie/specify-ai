@@ -81,7 +81,7 @@ export function RecordingLog({
     });
 
   return (
-    <aside className="flex w-80 shrink-0 flex-col border-l">
+    <aside className="flex h-2/5 w-full shrink-0 flex-col border-t lg:h-auto lg:w-88 lg:border-t-0 lg:border-l">
       <div
         role="group"
         aria-label="Log sources"
@@ -93,7 +93,7 @@ export function RecordingLog({
             variant={hidden.has(source) ? "ghost" : "secondary"}
             size="sm"
             aria-pressed={!hidden.has(source)}
-            className={cn("h-7 px-2 text-xs", {
+            className={cn("px-2.5", {
               "text-muted-foreground": hidden.has(source),
             })}
             onClick={() => toggleSource(source)}
@@ -197,14 +197,14 @@ function RecordingLogEntries({
       }}
     >
       {leftOutLine && (
-        <li className="flex items-start gap-2 px-3 py-1.5 text-xs text-muted-foreground">
-          <ListX aria-hidden className="mt-px size-3.5 shrink-0" />
+        <li className="flex items-start gap-2 px-4 py-2 text-sm text-muted-foreground">
+          <ListX aria-hidden className="mt-0.5 size-4 shrink-0" />
           {leftOutLine}
         </li>
       )}
       {voiceStateLine && (
-        <li className="flex items-start gap-2 px-3 py-1.5 text-sm text-muted-foreground">
-          <Mic aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+        <li className="flex items-start gap-2 px-4 py-2 text-sm text-muted-foreground">
+          <Mic aria-hidden className="mt-0.5 size-4 shrink-0" />
           {voiceStateLine}
         </li>
       )}
@@ -218,13 +218,13 @@ function RecordingLogEntries({
             disabled={!clock}
             onClick={() => clock && onSeek(recordingLogTime(entry, clock))}
             className={cn(
-              "flex w-full items-start gap-2 border-l-2 border-transparent px-3 py-1.5 text-left text-xs",
-              clock && "cursor-pointer hover:bg-muted/60",
-              index === current && "border-primary bg-muted",
+              "flex w-full items-start gap-2 border-l-2 border-transparent px-3.5 py-2 text-left text-sm",
+              clock && "cursor-pointer hover:bg-accent/60",
+              index === current && "border-primary bg-accent",
               clock && index > current && "opacity-50",
             )}
           >
-            <span className="w-12 shrink-0 text-right font-mono text-muted-foreground tabular-nums">
+            <span className="w-16 shrink-0 text-right font-mono text-xs leading-5 whitespace-nowrap text-muted-foreground tabular-nums">
               {formatTimelineOffset(entry.offsetMs)}
             </span>
             <RecordingLogEntryContent entry={entry} />
@@ -251,7 +251,7 @@ function RecordingLogEntryContent({ entry }: RecordingLogEntryContentProps) {
 
   if (entry.kind === "voice") {
     return (
-      <span className="flex min-w-0 flex-1 items-start gap-1.5 text-sm leading-snug">
+      <span className="flex min-w-0 flex-1 items-start gap-1.5">
         <Mic
           aria-label="Said"
           className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
@@ -266,7 +266,7 @@ function RecordingLogEntryContent({ entry }: RecordingLogEntryContentProps) {
     const isError = level === "error" || level === "warn";
     const repeatLabel = consoleRepeatLabel(count);
     return (
-      <span className="flex min-w-0 flex-1 gap-2 font-mono">
+      <span className="flex min-w-0 flex-1 items-start gap-2 font-mono text-xs leading-5">
         <span
           className={cn(
             "shrink-0 uppercase",
@@ -275,13 +275,13 @@ function RecordingLogEntryContent({ entry }: RecordingLogEntryContentProps) {
         >
           {level}
         </span>
-        <span className="min-w-0 flex-1 break-all whitespace-pre-wrap">
+        <span className="min-w-0 flex-1 wrap-anywhere whitespace-pre-wrap">
           {message}
         </span>
         {repeatLabel && (
           <span
             aria-label={`Repeated ${count} times`}
-            className="shrink-0 rounded bg-muted px-1 text-muted-foreground tabular-nums"
+            className="shrink-0 rounded-sm bg-muted px-1 text-muted-foreground tabular-nums"
           >
             {repeatLabel}
           </span>
@@ -293,7 +293,7 @@ function RecordingLogEntryContent({ entry }: RecordingLogEntryContentProps) {
   const { method, url, status, duration } = entry.entry;
   const failed = status === 0 || status >= 400;
   return (
-    <span className="flex min-w-0 flex-1 gap-2 font-mono">
+    <span className="flex min-w-0 flex-1 items-start gap-2 font-mono text-xs leading-5">
       <span className="shrink-0 text-muted-foreground">{method}</span>
       <span className="min-w-0 flex-1 truncate" title={url}>
         {url}

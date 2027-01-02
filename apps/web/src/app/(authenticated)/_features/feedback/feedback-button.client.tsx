@@ -29,7 +29,7 @@ export function FeedbackButton() {
   const sendFeedbackMutation = useMutation(
     trpc.authenticated.sendFeedback.mutationOptions({
       onSuccess: () => {
-        toast.success("Thank you for your feedback!");
+        toast.success("Thank you for your feedback.");
         form.reset();
         setOpen(false);
       },
@@ -47,7 +47,7 @@ export function FeedbackButton() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm">
-          <MessageSquareIcon className="size-3.5" />
+          <MessageSquareIcon />
           Feedback
         </Button>
       </PopoverTrigger>
@@ -56,14 +56,14 @@ export function FeedbackButton() {
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-3"
         >
-          <p className="text-sm font-medium">Send feedback</p>
+          <p className="text-base font-semibold">Send feedback</p>
           <Textarea
             placeholder="Your feedback..."
             rows={4}
             {...form.register("message")}
           />
           {form.formState.errors.message && (
-            <p className="text-xs text-destructive">
+            <p className="text-sm text-destructive">
               {form.formState.errors.message.message}
             </p>
           )}

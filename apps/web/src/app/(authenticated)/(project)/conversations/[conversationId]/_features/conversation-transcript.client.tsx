@@ -17,14 +17,14 @@ export function ConversationTranscript({
 }: ConversationTranscriptProps) {
   if (messages.length === 0) {
     return (
-      <p className="rounded-md border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
+      <p className="text-base text-muted-foreground">
         Nothing was said in this conversation.
       </p>
     );
   }
 
   return (
-    <ol className="flex min-w-0 flex-col gap-4">
+    <ol className="flex min-w-0 flex-col gap-6">
       {toTranscriptEntries(messages).map((entry) => {
         switch (entry.kind) {
           case "day":

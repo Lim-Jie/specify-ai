@@ -36,11 +36,11 @@ export function SlackConnectOptions({
 
   if (!setUp.isInPlan) {
     return (
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col items-start gap-4">
         <p className="text-sm text-muted-foreground">
           Slack is available on paid plans.
         </p>
-        <Button className="w-fit" asChild>
+        <Button asChild>
           <a href="/account/billing">Upgrade your plan</a>
         </Button>
       </div>
@@ -64,23 +64,19 @@ export function SlackConnectOptions({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <Collapsible className="flex flex-wrap items-center gap-x-2.5 gap-y-5">
       <Button asChild>
         <a href="/api/slack/install">
-          <SlackIcon aria-hidden className="size-4" />
+          <SlackIcon aria-hidden />
           {isReconnect ? "Reconnect to Slack" : "Add to Slack"}
         </a>
       </Button>
-      <Collapsible className="flex flex-col gap-4">
-        <CollapsibleTrigger asChild>
-          <Button variant="link" className="self-start px-0">
-            Use a bot token instead
-          </Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <SlackTokenSteps isReconnect={isReconnect} />
-        </CollapsibleContent>
-      </Collapsible>
-    </div>
+      <CollapsibleTrigger asChild>
+        <Button variant="outline">Use a bot token instead</Button>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="basis-full">
+        <SlackTokenSteps isReconnect={isReconnect} />
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

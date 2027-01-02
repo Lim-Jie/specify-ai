@@ -24,7 +24,7 @@ export function ActivationFunnelCard() {
   return (
     <DashboardPanel title="Activation">
       <SignupsRow />
-      <p className="border-t pt-3 text-xs text-muted-foreground">
+      <p className="border-t pt-4 text-sm text-muted-foreground">
         Organizations created in the last 90 days
       </p>
       <FunnelBars />

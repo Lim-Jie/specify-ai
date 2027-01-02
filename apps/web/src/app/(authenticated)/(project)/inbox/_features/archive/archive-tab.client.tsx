@@ -17,7 +17,6 @@ import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { formatDistanceToNow } from "date-fns";
 import { TicketId } from "@/app/_domains/feedback/_components/ticket-id";
-import { AlertCircle } from "lucide-react";
 import * as React from "react";
 import { FeedbackTitleText } from "../../_components/feedback-title-text";
 import { NarratedRecordingChip } from "../../_components/narrated-recording-chip";
@@ -32,10 +31,8 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@workspace/ui/components/empty";
-import { Archive } from "lucide-react";
 
 type ArchivedItem = ListArchivedFeedbackOutput["items"][number];
 
@@ -162,10 +159,10 @@ export function ArchiveTab({ projectId }: ArchiveTabProps) {
       accessorKey: "comment",
       header: "Comment",
       cell: ({ row }) => (
-        <div className="flex max-w-[360px] items-center gap-1.5">
+        <div className="flex max-w-90 items-center gap-2.5">
           <TicketId ticketId={row.original.ticketId} />
           <FeedbackTitleText
-            className="min-w-0 truncate text-sm"
+            className="min-w-0 truncate text-base"
             text={row.original.comment}
             source={row.original.titleSource}
           />
@@ -185,7 +182,7 @@ export function ArchiveTab({ projectId }: ArchiveTabProps) {
         if (videoTitle !== null) {
           return (
             <VideoSourceLine
-              className="max-w-[300px]"
+              className="max-w-75"
               title={videoTitle}
               startMs={startMs}
               endMs={endMs}
@@ -202,7 +199,7 @@ export function ArchiveTab({ projectId }: ArchiveTabProps) {
         }
         return (
           <p
-            className="max-w-[300px] truncate text-xs text-muted-foreground"
+            className="max-w-75 truncate text-sm text-muted-foreground"
             title={pageUrl}
           >
             {displayUrl}
@@ -214,7 +211,9 @@ export function ArchiveTab({ projectId }: ArchiveTabProps) {
       accessorKey: "reviewer",
       header: "Reviewer",
       cell: ({ row }) => (
-        <span className="text-sm">{row.original.reviewer.name}</span>
+        <span className="text-sm text-muted-foreground">
+          {row.original.reviewer.name}
+        </span>
       ),
     },
     {
@@ -224,21 +223,21 @@ export function ArchiveTab({ projectId }: ArchiveTabProps) {
         const assignee = row.original.assignee;
         if (!assignee) {
           return (
-            <span className="text-xs text-muted-foreground">Unassigned</span>
+            <span className="text-sm text-muted-foreground">Unassigned</span>
           );
         }
         return (
-          <div className="flex items-center gap-1.5">
-            <Avatar className="size-5">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Avatar className="size-6">
               <AvatarImage
                 src={assignee.image ? resolveS3Url(assignee.image) : undefined}
                 className="object-cover"
               />
-              <AvatarFallback className="text-[10px]">
+              <AvatarFallback className="text-xs">
                 {assignee.name.charAt(0).toUpperCase()}
               </AvatarFallback>
             </Avatar>
-            <span className="text-sm">{assignee.name}</span>
+            <span>{assignee.name}</span>
           </div>
         );
       },
@@ -249,7 +248,7 @@ export function ArchiveTab({ projectId }: ArchiveTabProps) {
         <DataTableColumnHeader column={column} title="Archived" />
       ),
       cell: ({ row }) => (
-        <span className="text-xs text-muted-foreground">
+        <span className="text-sm text-muted-foreground">
           {formatDistanceToNow(new Date(row.original.updatedAt), {
             addSuffix: true,
           })}
@@ -272,16 +271,13 @@ export function ArchiveTab({ projectId }: ArchiveTabProps) {
   return matchQueryStatus(archiveQuery, {
     Loading: (
       <div className="flex flex-col gap-4">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-10 w-full sm:w-80" />
+        <Skeleton className="h-96 w-full rounded-xl" />
       </div>
     ),
     Errored: (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <AlertCircle />
-          </EmptyMedia>
           <EmptyTitle>Failed to load archive</EmptyTitle>
           <EmptyDescription>
             Something went wrong. Please try again later.
@@ -292,9 +288,6 @@ export function ArchiveTab({ projectId }: ArchiveTabProps) {
     Empty: (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <Archive />
-          </EmptyMedia>
           <EmptyTitle>No archived feedback</EmptyTitle>
           <EmptyDescription>
             Feedback items moved to archive will appear here.

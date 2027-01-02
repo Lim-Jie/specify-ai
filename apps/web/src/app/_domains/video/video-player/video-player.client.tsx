@@ -35,9 +35,9 @@ export function VideoPlayer({
   const height = video.height ?? 9;
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       <div
-        className="relative mx-auto overflow-hidden rounded-lg bg-black"
+        className="relative mx-auto overflow-hidden rounded-xl bg-black"
         style={{
           aspectRatio: `${width} / ${height}`,
           // Capping the width, not the height, keeps the box at the video's
@@ -82,13 +82,15 @@ export function VideoPlayer({
             / {formatTimecode(player.durationMs)}
           </span>
         </span>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {controls}
-          <PlaybackRateMenu
-            playbackRate={player.playbackRate}
-            onPlaybackRateChange={player.setPlaybackRate}
-          />
-        </div>
+        <PlaybackRateMenu
+          playbackRate={player.playbackRate}
+          onPlaybackRateChange={player.setPlaybackRate}
+        />
+        {controls && (
+          <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
+            {controls}
+          </div>
+        )}
       </div>
     </div>
   );

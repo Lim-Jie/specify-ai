@@ -130,7 +130,7 @@ export function TicketsToolbar({
         onChange={(assignee) => void setView({ assignee, page: null })}
       />
       {isFiltered && (
-        <Button variant="ghost" size="sm" onClick={clearFilters}>
+        <Button variant="ghost" onClick={clearFilters}>
           <X />
           Clear filters
         </Button>

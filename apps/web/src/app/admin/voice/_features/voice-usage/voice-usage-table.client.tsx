@@ -22,7 +22,7 @@ export function VoiceUsageTable({ usage }: VoiceUsageTableProps) {
   return (
     <Table>
       <TableHeader>
-        <TableRow>
+        <TableRow className="*:first:pl-5 *:last:pr-5 hover:bg-transparent">
           <TableHead className="w-full">Project</TableHead>
           <TableHead className="text-right">Conversations</TableHead>
           <TableHead className="text-right">Turns</TableHead>
@@ -33,11 +33,14 @@ export function VoiceUsageTable({ usage }: VoiceUsageTableProps) {
       </TableHeader>
       <TableBody>
         {usage.projects.map((project) => (
-          <TableRow key={project.projectId}>
+          <TableRow
+            key={project.projectId}
+            className="*:first:pl-5 *:last:pr-5"
+          >
             <TableCell>
               <span className="font-medium">{project.projectName}</span>
               {project.organizationName && (
-                <span className="block text-xs text-muted-foreground">
+                <span className="block text-sm text-muted-foreground">
                   {project.organizationName}
                 </span>
               )}
@@ -47,7 +50,7 @@ export function VoiceUsageTable({ usage }: VoiceUsageTableProps) {
         ))}
       </TableBody>
       <TableFooter>
-        <TableRow>
+        <TableRow className="*:first:pl-5 *:last:pr-5">
           <TableCell>All projects</TableCell>
           <UsageCells totals={usage.total} />
         </TableRow>

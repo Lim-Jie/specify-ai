@@ -5,14 +5,13 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
 } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { cn } from "@workspace/ui/lib/utils";
 import { formatTimecode } from "@/app/_domains/video/_helpers/format-timecode";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { useQuery } from "@tanstack/react-query";
-import { FileWarning, Pause, Play } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { recordingTimelineMarks } from "../../_helpers/recording-log";
 import {
@@ -127,15 +126,12 @@ export function RecordingStage({
   }, [skipTo]);
 
   return (
-    <div className="flex min-h-0 flex-1">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="relative min-h-0 flex-1 bg-muted/30">
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="relative min-h-0 flex-1 bg-muted/50">
           {status === "unplayable" ? (
             <Empty className="h-full">
               <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <FileWarning />
-                </EmptyMedia>
                 <EmptyDescription>
                   This recording cannot be played. See the screenshot for the
                   reported state.
@@ -176,14 +172,14 @@ export function RecordingStage({
               )}
               {isPageLoadShown && (
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <span className="rounded-md bg-background/90 px-3 py-1.5 text-sm font-medium shadow-sm">
+                  <span className="rounded-md border bg-background/90 px-3 py-1.5 text-base font-medium">
                     Page load
                   </span>
                 </div>
               )}
               {caption && (
                 <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center px-6">
-                  <p className="max-w-2xl rounded-md bg-foreground/80 px-3 py-1.5 text-center text-sm leading-snug text-background">
+                  <p className="max-w-2xl rounded-md bg-foreground/80 px-3 py-1.5 text-center text-base leading-snug text-background">
                     {caption}
                   </p>
                 </div>
@@ -204,17 +200,17 @@ export function RecordingStage({
           />
         )}
         {voiceNotice && (
-          <p className="shrink-0 border-t px-4 py-2 text-xs text-muted-foreground">
+          <p className="shrink-0 border-t px-5 py-2.5 text-sm text-muted-foreground">
             {VOICE_NOTICE_TEXT[voiceNotice]}
           </p>
         )}
         {isResourceNoticeShown && (
-          <p className="shrink-0 border-t px-4 py-2 text-xs text-muted-foreground">
+          <p className="shrink-0 border-t px-5 py-2.5 text-sm text-muted-foreground">
             This page may look different from what the reviewer saw. The
             screenshot is exact.
           </p>
         )}
-        <div className="flex shrink-0 items-center gap-3 border-t px-4 py-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2">
           <Button
             variant="ghost"
             size="icon"

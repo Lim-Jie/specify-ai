@@ -1,34 +1,18 @@
 import type { PhaseCount } from "@/app/_domains/feedback/_helpers/feedback-phase";
-import type { FeedbackPhase } from "@/app/_domains/feedback/_types/feedback-phase";
-
-type PhaseStep = PhaseCount & {
-  /** The phase whose colour the step stands on. Null without comments. */
-  fillPhase: FeedbackPhase | null;
-};
 
 /**
- * The steps of a track that the phases fill in order, each by its share of the
- * comments. The steps stand at equal distances, the first at the start of the
- * track and the last at its end.
+ * How far the comments have come on their way through the phases, taken
+ * together: 0 while every one stands in the first phase, 1 once every one
+ * stands in the last. Null without comments.
  */
-export function getPhaseSteps(counts: PhaseCount[]): PhaseStep[] {
+export function getPhaseProgress(counts: PhaseCount[]): number | null {
   const total = getTotalCount(counts);
-  const filled = counts.filter(({ count }) => count > 0);
-  const lastIndex = counts.length - 1;
-
-  return counts.map((phaseCount, index) => {
-    let end = 0;
-    const under = filled.find(({ count }) => {
-      end += count;
-      // In whole numbers: thirds do not survive a division.
-      return end * lastIndex > index * total;
-    });
-    // Nothing starts at the very end, so the last fill is under the last step.
-    return {
-      ...phaseCount,
-      fillPhase: (under ?? filled.at(-1))?.phase ?? null,
-    };
-  });
+  if (total === 0) return null;
+  const steps = counts.reduce(
+    (sum, { count }, index) => sum + count * index,
+    0,
+  );
+  return steps / (total * (counts.length - 1));
 }
 
 export function getTotalCount(counts: PhaseCount[]): number {
@@ -36,8 +20,8 @@ export function getTotalCount(counts: PhaseCount[]): number {
 }
 
 /**
- * As in "3 comments, 25% of all comments", for those who do not see the
- * colours.
+ * As in "3 comments, 25% of all comments", for those who do not see the line
+ * above the phases.
  */
 export function describePhaseShare(
   count: number,

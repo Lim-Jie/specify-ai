@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
-import { ExternalLink, MoreVertical, Trash2 } from "lucide-react";
+import { ExternalLink, MoreHorizontal, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -36,7 +36,8 @@ export function VideoPageHeader({ video }: VideoPageHeaderProps) {
   const reviewUrl = video.state === "ready" ? video.shareUrl : null;
 
   return (
-    <header className="flex flex-wrap items-start justify-between gap-3">
+    // As the shared header of a page, with a title that can be edited in place.
+    <header className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
       <VideoTitleEditor
         title={video.title}
         isSaving={renameMutation.isPending}
@@ -44,7 +45,7 @@ export function VideoPageHeader({ video }: VideoPageHeaderProps) {
           renameMutation.mutateAsync({ videoId: video.id, title })
         }
       />
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2.5">
         <VideoSharePopover
           shareUrl={video.shareUrl}
           annotationsOpen={video.annotationsOpen}
@@ -58,27 +59,22 @@ export function VideoPageHeader({ video }: VideoPageHeaderProps) {
           }
         />
         {reviewUrl ? (
-          <Button variant="outline" size="sm" asChild>
+          <Button variant="outline" asChild>
             <a href={reviewUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink />
               Open review page
             </a>
           </Button>
         ) : (
-          <Button variant="outline" size="sm" disabled>
+          <Button variant="outline" disabled>
             <ExternalLink />
             Open review page
           </Button>
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Video actions"
-              className="size-8"
-            >
-              <MoreVertical />
+            <Button variant="outline" size="icon" aria-label="Video actions">
+              <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -86,7 +82,7 @@ export function VideoPageHeader({ video }: VideoPageHeaderProps) {
               variant="destructive"
               onSelect={() => setIsDeleteOpen(true)}
             >
-              <Trash2 className="size-4" />
+              <Trash2 />
               Delete
             </DropdownMenuItem>
           </DropdownMenuContent>

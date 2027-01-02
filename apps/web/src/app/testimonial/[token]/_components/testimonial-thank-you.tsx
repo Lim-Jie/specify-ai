@@ -22,7 +22,7 @@ export function TestimonialThankYou({ testimonial }: TestimonialThankYouProps) {
       title="Thank you"
       description="Your testimonial will appear on the site after review. To change anything, reply to the email you received."
     >
-      <figure className="space-y-4 rounded-lg border p-6">
+      <figure className="flex flex-col gap-4 rounded-xl border bg-card p-6">
         <div
           className="flex gap-0.5"
           role="img"
@@ -34,13 +34,13 @@ export function TestimonialThankYou({ testimonial }: TestimonialThankYouProps) {
               aria-hidden
               className={
                 index < testimonial.rating
-                  ? "size-4 fill-yellow-400 text-yellow-400"
-                  : "size-4 text-muted-foreground"
+                  ? "size-4 fill-primary text-primary"
+                  : "size-4 text-border"
               }
             />
           ))}
         </div>
-        <blockquote className="whitespace-pre-line">
+        <blockquote className="text-base whitespace-pre-line">
           {testimonial.text}
         </blockquote>
         <figcaption className="flex items-center gap-3 text-sm">

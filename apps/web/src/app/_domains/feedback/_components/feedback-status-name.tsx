@@ -1,13 +1,12 @@
 import { cn } from "@workspace/ui/lib/utils";
 import { getFeedbackPhaseLabel } from "../_helpers/feedback-phase";
-import { getFeedbackStatusLabel } from "../_helpers/feedback-status-label";
+import { readFeedbackStatusLabel } from "../_helpers/feedback-status-label";
 import type { FeedbackPhase } from "../_types/feedback-phase";
-import type { FeedbackStatus } from "../_types/feedback-status";
 import { getFeedbackPhaseAppearance } from "./feedback-phase-appearance";
 import { getFeedbackStatusAppearance } from "./feedback-status-appearance";
 
 type FeedbackStatusNameProps = {
-  status: FeedbackStatus;
+  status: string;
   iconClassName?: string;
 };
 
@@ -24,7 +23,7 @@ export function FeedbackStatusName({
         className={cn("size-3.5", appearance.iconClassName, iconClassName)}
         aria-hidden
       />
-      {getFeedbackStatusLabel(status)}
+      {readFeedbackStatusLabel(status)}
     </>
   );
 }

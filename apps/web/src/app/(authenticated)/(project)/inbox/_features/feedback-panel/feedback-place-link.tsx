@@ -17,11 +17,11 @@ export function FeedbackPageLink({
       href={pageUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex max-w-full min-w-0 items-center gap-1 text-primary hover:underline"
+      className="inline-flex max-w-full min-w-0 items-center gap-1 text-primary-text hover:underline"
       title={pageUrl}
     >
       <span className={textClassName}>{formatPagePath(pageUrl)}</span>
-      <ExternalLink className="size-3 shrink-0" aria-hidden />
+      <ExternalLink className="size-3.5 shrink-0" aria-hidden />
     </a>
   );
 }
@@ -41,7 +41,7 @@ export function FeedbackVideoLink({
   return (
     <Link
       href={`/videos/${videoId}?feedbackId=${feedbackId}`}
-      className="max-w-full min-w-0 text-primary hover:underline"
+      className="max-w-full min-w-0 text-primary-text hover:underline"
       title={videoTitle ?? undefined}
     >
       <span className="block truncate">{videoTitle}</span>

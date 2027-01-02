@@ -11,7 +11,7 @@ export function InviteMemberButton() {
   return (
     <>
       <Button onClick={() => setOpen(true)}>
-        <Plus className="size-4" />
+        <Plus />
         Invite member
       </Button>
       <InviteMemberDialog open={open} onOpenChange={setOpen} />

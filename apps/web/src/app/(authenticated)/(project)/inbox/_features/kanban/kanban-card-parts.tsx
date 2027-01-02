@@ -27,13 +27,13 @@ type AssigneeAvatarProps = {
 
 export function AssigneeAvatar({ assignee }: AssigneeAvatarProps) {
   return (
-    <Avatar className="size-5" title={assignee.name}>
+    <Avatar className="size-6" title={assignee.name}>
       <AvatarImage
         src={assignee.image ? resolveS3Url(assignee.image) : undefined}
         className="object-cover"
       />
       {/* No colour of its own: on the board, colour tells the users apart. */}
-      <AvatarFallback className="text-[9px] font-semibold">
+      <AvatarFallback className="text-xs font-medium">
         {getInitials(assignee.name)}
       </AvatarFallback>
     </Avatar>
@@ -82,7 +82,7 @@ type WaitingChipProps = {
 
 export function WaitingChip({ days }: WaitingChipProps) {
   return (
-    <FeedbackChip className="border-transparent bg-amber-500/15 text-amber-700 dark:text-amber-300">
+    <FeedbackChip className="border-warning/25 bg-warning/8 text-warning">
       <Clock />
       Waiting {days} days
     </FeedbackChip>

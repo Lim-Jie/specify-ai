@@ -66,9 +66,8 @@ export function FeedbackOverview({
   onPlayerOpenChange,
 }: FeedbackOverviewProps) {
   const heading = (
-    // The button is taller than the key: the margins give back that height, and
-    // keep it clear of the tabs above.
-    <div className="flex items-center justify-between gap-3 lg:-mt-1 lg:-mb-2">
+    // The button is taller than the key: the margin gives back that height.
+    <div className="flex items-center justify-between gap-3 lg:-mb-2">
       <TicketId ticketId={feedback.ticketId} />
       {isLargeScreen && (
         <CopyFeedbackMarkdown
@@ -91,11 +90,11 @@ export function FeedbackOverview({
           />
         </div>
       ) : (
-        <div className="flex flex-col gap-2 pr-8 lg:pr-0">
+        <div className="flex flex-col gap-2">
           {heading}
           <FeedbackTitleText
-            className="text-lg leading-snug font-semibold break-words whitespace-pre-wrap"
-            descriptionClassName="text-sm break-words whitespace-pre-wrap"
+            className="text-xl font-semibold break-words whitespace-pre-wrap"
+            descriptionClassName="text-base break-words whitespace-pre-wrap"
             text={feedback.comment}
             source={feedback.titleSource}
           />
@@ -128,7 +127,7 @@ export function FeedbackOverview({
           }
           badge={
             feedback.videoId !== null && feedback.startMs !== null ? (
-              <span className="absolute top-2 left-2 rounded border bg-background/90 px-1.5 py-0.5 font-mono text-xs text-foreground tabular-nums">
+              <span className="absolute top-2 left-2 rounded-sm border bg-background/90 px-1.5 py-0.5 font-mono text-xs text-foreground tabular-nums">
                 {formatFeedbackTime(feedback.startMs, feedback.endMs)}
               </span>
             ) : undefined

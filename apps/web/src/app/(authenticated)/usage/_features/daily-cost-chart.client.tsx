@@ -14,7 +14,7 @@ type DailyCostChartProps = {
 };
 
 const CHART_CONFIG = {
-  cost: { label: "Cost", theme: { light: "#257de0", dark: "#338ced" } },
+  cost: { label: "Cost", color: "var(--chart-1)" },
 };
 
 export function DailyCostChart({ days }: DailyCostChartProps) {
@@ -61,7 +61,7 @@ type DayTooltipProps = {
 
 function DayTooltip({ day }: DayTooltipProps) {
   return (
-    <div className="flex flex-col gap-1 rounded-lg border bg-background px-3 py-2 text-xs shadow-xl">
+    <div className="flex flex-col gap-1 rounded-lg border bg-popover px-3.5 py-2.5 text-sm shadow-md">
       <p className="text-muted-foreground">
         {format(parseISO(day.day), "EEEE, MMM d")}
       </p>

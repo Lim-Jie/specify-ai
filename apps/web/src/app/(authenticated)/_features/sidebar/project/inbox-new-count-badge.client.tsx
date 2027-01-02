@@ -23,7 +23,7 @@ export function InboxNewCountBadge({ projectId }: InboxNewCountBadgeProps) {
   return (
     <SidebarMenuBadge
       aria-label={`${count} new feedback`}
-      className="bg-primary/10 text-primary peer-hover/menu-button:text-primary peer-data-[active=true]/menu-button:text-primary"
+      className="bg-sidebar-primary/10"
     >
       {count > 99 ? "99+" : count}
     </SidebarMenuBadge>

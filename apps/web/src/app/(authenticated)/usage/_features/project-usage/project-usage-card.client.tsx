@@ -87,7 +87,7 @@ type UsageChartProps = {
 
 function UsageChart({ data: { usage, days } }: UsageChartProps) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <TokensPerDayChart days={days} />
       <ModelUsageTable models={usage.models} />
     </div>
@@ -102,7 +102,7 @@ type UsageCardProps = {
 function UsageCard({ action, children }: UsageCardProps) {
   return (
     <Card>
-      <CardHeader className="flex flex-wrap items-center justify-between">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-3">
         <CardTitle>Token usage</CardTitle>
         {action && <CardAction>{action}</CardAction>}
       </CardHeader>
@@ -111,7 +111,7 @@ function UsageCard({ action, children }: UsageCardProps) {
   );
 }
 
-const LOADING = <Skeleton className="h-60 w-full" />;
+const LOADING = <Skeleton className="h-70 w-full" />;
 
 type UsageErrorProps = {
   error: unknown;
@@ -119,7 +119,7 @@ type UsageErrorProps = {
 
 function UsageError({ error }: UsageErrorProps) {
   return (
-    <p className="py-8 text-center text-sm text-destructive">
+    <p className="py-10 text-center text-base text-destructive">
       {getErrorMessage(error)}
     </p>
   );
@@ -127,7 +127,7 @@ function UsageError({ error }: UsageErrorProps) {
 
 function NoUsage() {
   return (
-    <p className="py-8 text-center text-sm text-muted-foreground">
+    <p className="py-10 text-center text-base text-muted-foreground">
       No tokens used.
     </p>
   );

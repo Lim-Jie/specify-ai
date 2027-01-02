@@ -11,8 +11,8 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@workspace/ui/components/alert";
-import { Button } from "@workspace/ui/components/button";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import { ServiceNotice } from "../../_components/service-notice";
 import { RepoPicker } from "./link-repo/repo-picker.client";
 import { LinkedRepoView } from "./linked-repo-view.client";
 
@@ -26,14 +26,9 @@ export function GitHubSection({ projectId }: GitHubSectionProps) {
 
   if (!canAccess("githubIntegration")) {
     return (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">
-          GitHub integration is available on paid plans.
-        </p>
-        <Button className="w-fit" asChild>
-          <a href="/account/billing">Upgrade your plan</a>
-        </Button>
-      </div>
+      <ServiceNotice href="/account/billing" action="Upgrade your plan">
+        GitHub integration is available on paid plans.
+      </ServiceNotice>
     );
   }
 
@@ -56,7 +51,7 @@ function GitHubSectionInner({ orgId, projectId }: GitHubSectionInnerProps) {
   );
 
   return matchQueryStatus(installationQuery, {
-    Loading: <Skeleton className="h-16 w-full" />,
+    Loading: <Skeleton className="h-8.5 w-full" />,
     Errored: (error) => (
       <Alert variant="destructive">
         <AlertTitle>Failed to load the GitHub integration</AlertTitle>
@@ -64,14 +59,9 @@ function GitHubSectionInner({ orgId, projectId }: GitHubSectionInnerProps) {
       </Alert>
     ),
     Empty: (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">
-          Connect GitHub in organization settings to enable issue creation.
-        </p>
-        <Button variant="link" className="w-fit px-0" asChild>
-          <a href="/integrations">Go to integrations</a>
-        </Button>
-      </div>
+      <ServiceNotice href="/integrations" action="Go to integrations">
+        Not connected
+      </ServiceNotice>
     ),
     Success: () => <LinkOrPickRepo projectId={projectId} />,
   });

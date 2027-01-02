@@ -28,58 +28,9 @@ export function BoardSummaryStrip({
   const summary = getBoardSummary(feedback, new Date());
 
   return (
-    <div className="rounded-lg border bg-card">
-      <div className="grid grid-cols-4 divide-x">
-        {columns.map((col) => {
-          const appearance = getBoardColumnAppearance(col.id);
-          const StatusIcon = appearance.icon;
-          const itemIds = feedback
-            .filter((f) => getBoardColumnId(f.status) === col.id)
-            .map((f) => f.id);
-
-          return (
-            <div key={col.id} className="flex flex-col gap-1 px-4 py-3">
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <ColumnSelectCheckbox
-                  className="mr-1"
-                  columnTitle={col.title}
-                  itemIds={itemIds}
-                  selectedIds={selectedIds}
-                  onToggle={() => onToggleSelectAll(col.id, itemIds)}
-                />
-                <StatusIcon
-                  className={cn("size-3.5", appearance.iconClassName)}
-                />
-                {col.title}
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-semibold tracking-tight tabular-nums">
-                  {itemIds.length}
-                </span>
-                {col.id === "new" && summary.unassignedNewCount > 0 && (
-                  <span className="text-xs text-muted-foreground">
-                    {summary.unassignedNewCount} unassigned
-                  </span>
-                )}
-                {col.id === "new" &&
-                  summary.oldestNewWaitingDays >= WAITING_THRESHOLD_DAYS && (
-                    <span className="text-xs text-amber-700 dark:text-amber-300">
-                      oldest {summary.oldestNewWaitingDays}d
-                    </span>
-                  )}
-                {col.id === "resolved" && summary.total > 0 && (
-                  <span className="text-xs text-muted-foreground">
-                    {summary.resolvedPercent}% of the board
-                  </span>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
+    <div className="flex flex-col gap-4">
       {/* Distribution bar: one segment per status, sized by its share. */}
-      <div className="flex h-1 overflow-hidden rounded-b-lg bg-muted">
+      <div className="flex h-1 overflow-hidden rounded-full bg-muted">
         {summary.statusCounts.map(({ status, count }) => {
           if (!count) return null;
           return (
@@ -91,6 +42,52 @@ export function BoardSummaryStrip({
               )}
               style={{ width: `${(count / summary.total) * 100}%` }}
             />
+          );
+        })}
+      </div>
+
+      {/* One heading over each column of the board. */}
+      <div className="grid grid-cols-4 gap-4">
+        {columns.map((col) => {
+          const appearance = getBoardColumnAppearance(col.id);
+          const StatusIcon = appearance.icon;
+          const itemIds = feedback
+            .filter((f) => getBoardColumnId(f.status) === col.id)
+            .map((f) => f.id);
+
+          return (
+            // Its checkbox stands over the ones of the cards below.
+            <div key={col.id} className="flex flex-col gap-1 px-6.25">
+              <div className="flex items-center gap-2.5 text-base">
+                <ColumnSelectCheckbox
+                  columnTitle={col.title}
+                  itemIds={itemIds}
+                  selectedIds={selectedIds}
+                  onToggle={() => onToggleSelectAll(col.id, itemIds)}
+                />
+                <StatusIcon
+                  className={cn("size-4", appearance.iconClassName)}
+                />
+                <span className="font-medium">{col.title}</span>
+                <span className="text-muted-foreground tabular-nums">
+                  {itemIds.length}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-x-2.5 text-sm text-muted-foreground empty:hidden">
+                {col.id === "new" && summary.unassignedNewCount > 0 && (
+                  <span>{summary.unassignedNewCount} unassigned</span>
+                )}
+                {col.id === "new" &&
+                  summary.oldestNewWaitingDays >= WAITING_THRESHOLD_DAYS && (
+                    <span className="text-warning">
+                      oldest {summary.oldestNewWaitingDays}d
+                    </span>
+                  )}
+                {col.id === "resolved" && summary.total > 0 && (
+                  <span>{summary.resolvedPercent}% of the board</span>
+                )}
+              </div>
+            </div>
           );
         })}
       </div>

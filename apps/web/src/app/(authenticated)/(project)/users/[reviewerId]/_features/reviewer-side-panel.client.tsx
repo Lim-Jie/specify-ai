@@ -1,7 +1,6 @@
 "use client";
 
 import { ReviewerAvatar } from "@/app/_domains/project/_components/reviewer-avatar.client";
-import { Badge } from "@workspace/ui/components/badge";
 import { format, formatDistanceToNow } from "date-fns";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,26 +18,17 @@ type ReviewerSidePanelProps = {
 
 export function ReviewerSidePanel({ reviewer }: ReviewerSidePanelProps) {
   return (
-    <aside className="flex flex-col gap-5 rounded-xl border bg-card p-5">
-      <div className="flex flex-col items-start gap-3">
-        <ReviewerAvatar reviewer={reviewer} size={72} />
-        <h1 className="text-lg leading-tight font-semibold break-words">
-          {reviewer.name}
-        </h1>
-      </div>
+    <aside className="flex flex-col gap-6 rounded-xl border bg-card p-6">
+      <ReviewerAvatar reviewer={reviewer} size={56} />
 
-      <dl className="flex flex-col gap-2.5 text-sm">
-        <Fact label="Access">
-          <Badge variant={reviewer.isActive ? "outline" : "secondary"}>
-            {reviewer.isActive ? "Active" : "Revoked"}
-          </Badge>
-        </Fact>
+      <dl className="flex flex-col gap-3 text-base">
+        <Fact label="Access">{reviewer.isActive ? "Active" : "Revoked"}</Fact>
         <Fact label="Comments">{reviewer.feedback.length}</Fact>
         <Fact label="Conversations">
           {reviewer.conversationCount > 0 ? (
             <Link
               href={`/conversations?user=${reviewer.id}`}
-              className="underline underline-offset-4"
+              className="text-primary-text hover:underline"
             >
               {reviewer.conversationCount}
             </Link>
@@ -83,11 +73,11 @@ function AccessActions({ reviewer }: AccessActionsProps) {
   const router = useRouter();
 
   return (
-    <div className="flex flex-col gap-3 border-t pt-4">
+    <div className="flex flex-col gap-4 border-t pt-6">
       {reviewer.isActive && reviewer.pin && (
         <ReviewerPinInvite pin={reviewer.pin} siteUrl={reviewer.siteUrl} />
       )}
-      <div className="-mx-2 flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center gap-2">
         {reviewer.isActive ? (
           <>
             <ReplaceReviewerPinButton reviewer={reviewer} />

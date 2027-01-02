@@ -1,9 +1,17 @@
 "use client";
 
-import { DashboardSection } from "@/app/(authenticated)/_features/dashboard/dashboard-section";
-import { Alert, AlertDescription } from "@workspace/ui/components/alert";
-import { AlertTriangleIcon } from "lucide-react";
-
+import {
+  SettingsActionRow,
+  SettingsCard,
+  SettingsRow,
+  SettingsSection,
+} from "@/app/(authenticated)/_components/settings-section";
+import { GithubIcon } from "@workspace/ui/components/icons/github-icon";
+import { JiraIcon } from "@workspace/ui/components/icons/jira-icon";
+import { LinearIcon } from "@workspace/ui/components/icons/linear-icon";
+import { SlackIcon } from "@workspace/ui/components/icons/slack-icon";
+import { TrelloIcon } from "@workspace/ui/components/icons/trello-icon";
+import Link from "next/link";
 import { DeleteProjectButton } from "./delete/delete-project-button.client";
 import { GitHubSection } from "./github/github-section.client";
 import { InstallSection } from "./install/install-section.client";
@@ -20,86 +28,97 @@ type ProjectSettingsTabProps = {
 export function ProjectSettingsTab({ projectId }: ProjectSettingsTabProps) {
   return (
     <div className="flex flex-col gap-12">
-      <DashboardSection
-        title="Project information"
-        description="Edit the name, URL, and widget configuration."
-        cardTitle="General settings"
-        cardClassName="lg:max-w-lg"
-      >
+      <SettingsSection title="Project information">
         <UpdateProjectForm projectId={projectId} />
-      </DashboardSection>
+      </SettingsSection>
 
-      <DashboardSection
+      <SettingsSection
         title="Install"
-        description="One import adds the comment widget and the voice assistant to the site."
-        cardTitle="Install snippet"
-        cardClassName="lg:max-w-lg"
+        description={
+          <>
+            One import adds the comment widget and the voice assistant to the
+            site. See every step in{" "}
+            <Link
+              href="/settings/developers"
+              className="text-foreground underline underline-offset-4"
+            >
+              Developer docs
+            </Link>
+            .
+          </>
+        }
       >
         <InstallSection projectId={projectId} />
-      </DashboardSection>
+      </SettingsSection>
 
-      <DashboardSection
-        title="GitHub"
-        description="Link a GitHub repository to automatically create issues from feedback."
-        cardTitle="GitHub integration"
-        cardClassName="lg:max-w-lg"
+      <SettingsSection
+        title="Integrations"
+        description="Where new feedback of this project goes on to."
       >
-        <GitHubSection projectId={projectId} />
-      </DashboardSection>
+        <SettingsCard>
+          <SettingsRow
+            label={<ServiceName icon={<GithubIcon />}>GitHub</ServiceName>}
+            description="Feedback becomes issues in a repository."
+          >
+            <GitHubSection projectId={projectId} />
+          </SettingsRow>
+          <SettingsRow
+            label={
+              <ServiceName icon={<LinearIcon colored />}>Linear</ServiceName>
+            }
+            description="Feedback is mirrored as issues of a team."
+          >
+            <LinearSection projectId={projectId} />
+          </SettingsRow>
+          <SettingsRow
+            label={<ServiceName icon={<JiraIcon colored />}>Jira</ServiceName>}
+            description="Feedback is mirrored as issues of a Jira project."
+          >
+            <JiraSection projectId={projectId} />
+          </SettingsRow>
+          <SettingsRow
+            label={
+              <ServiceName icon={<TrelloIcon colored />}>Trello</ServiceName>
+            }
+            description="Feedback is mirrored as cards on a board."
+          >
+            <TrelloSection projectId={projectId} />
+          </SettingsRow>
+          <SettingsRow
+            label={
+              <ServiceName icon={<SlackIcon colored />}>Slack</ServiceName>
+            }
+            description="A channel gets a message when new feedback arrives."
+          >
+            <SlackSection projectId={projectId} />
+          </SettingsRow>
+        </SettingsCard>
+      </SettingsSection>
 
-      <DashboardSection
-        title="Linear"
-        description="Link a Linear team to mirror feedback into Linear as issues."
-        cardTitle="Linear integration"
-        cardClassName="lg:max-w-lg"
-      >
-        <LinearSection projectId={projectId} />
-      </DashboardSection>
-
-      <DashboardSection
-        title="Jira"
-        description="Link a Jira project to mirror feedback into Jira as issues."
-        cardTitle="Jira integration"
-        cardClassName="lg:max-w-lg"
-      >
-        <JiraSection projectId={projectId} />
-      </DashboardSection>
-
-      <DashboardSection
-        title="Trello"
-        description="Link a Trello board to mirror feedback into Trello as cards."
-        cardTitle="Trello integration"
-        cardClassName="lg:max-w-lg"
-      >
-        <TrelloSection projectId={projectId} />
-      </DashboardSection>
-
-      <DashboardSection
-        title="Slack"
-        description="Post a message to a channel when new feedback arrives."
-        cardTitle="Slack integration"
-        cardClassName="lg:max-w-lg"
-      >
-        <SlackSection projectId={projectId} />
-      </DashboardSection>
-
-      <DashboardSection
-        title="Danger zone"
-        description="Deletion is permanent and irreversible."
-        cardTitle="Delete project"
-        cardClassName="lg:max-w-lg"
-      >
-        <div className="flex flex-col gap-4">
-          <Alert variant="destructive">
-            <AlertTriangleIcon />
-            <AlertDescription>
-              Warning: deleting this project is irreversible. All reviewers,
-              feedback, and associated files will be permanently deleted.
-            </AlertDescription>
-          </Alert>
-          <DeleteProjectButton projectId={projectId} />
-        </div>
-      </DashboardSection>
+      <SettingsSection title="Danger zone">
+        <SettingsCard>
+          <SettingsActionRow
+            action={<DeleteProjectButton projectId={projectId} />}
+          >
+            Deletes the project with all of its reviewers, feedback and files.
+            This cannot be undone.
+          </SettingsActionRow>
+        </SettingsCard>
+      </SettingsSection>
     </div>
+  );
+}
+
+type ServiceNameProps = {
+  icon: React.ReactNode;
+  children: string;
+};
+
+function ServiceName({ icon, children }: ServiceNameProps) {
+  return (
+    <h3 className="flex items-center gap-2.5 [&>svg]:size-5 [&>svg]:shrink-0">
+      {icon}
+      {children}
+    </h3>
   );
 }

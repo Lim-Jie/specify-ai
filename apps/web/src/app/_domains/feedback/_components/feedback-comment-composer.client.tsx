@@ -42,7 +42,7 @@ export function FeedbackCommentComposer({
 
   return (
     <form
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         void send();
@@ -60,15 +60,15 @@ export function FeedbackCommentComposer({
         maxLength={FEEDBACK_COMMENT_MAX_LENGTH}
         placeholder="Add a comment"
         aria-label="Add a comment"
-        className="min-h-20 text-sm"
+        className="min-h-20"
       />
       {error && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">{notice}</p>
+        <p className="text-sm text-muted-foreground">{notice}</p>
         <Button
           type="submit"
           size="sm"

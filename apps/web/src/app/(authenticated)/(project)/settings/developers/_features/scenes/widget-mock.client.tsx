@@ -100,7 +100,7 @@ export function Widget({
         {ITEMS.map(({ label, icon: Icon }) => {
           const item = (
             <>
-              <Icon className="size-3 text-primary" />
+              <Icon className="size-3 text-[#02527e] dark:text-[#4f9cc8]" />
               <span className="text-[9px] leading-3 font-medium">{label}</span>
             </>
           );
@@ -141,7 +141,7 @@ export function Widget({
           target="widget"
           className="grid size-8 place-items-center rounded-full border bg-popover shadow-md"
         >
-          <span className="grid size-3.5 text-primary">
+          <span className="grid size-3.5 text-[#02527e] dark:text-[#4f9cc8]">
             <Shown
               from={from}
               until={openedAt}

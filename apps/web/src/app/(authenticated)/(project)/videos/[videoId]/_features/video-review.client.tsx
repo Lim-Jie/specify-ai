@@ -14,10 +14,9 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@workspace/ui/components/empty";
-import { Download, MessageSquare, Upload } from "lucide-react";
+import { Download } from "lucide-react";
 import { useQueryState } from "nuqs";
 import { useEffect, useRef, useState } from "react";
 
@@ -37,9 +36,6 @@ export function VideoReview({ video, onPlaybackError }: VideoReviewProps) {
     return (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <Upload />
-          </EmptyMedia>
           <EmptyTitle>Upload in progress</EmptyTitle>
           <EmptyDescription>
             This video can be reviewed once its upload completes.
@@ -124,7 +120,7 @@ function VideoReviewWorkspace({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <section>
         <VideoPlayer
           video={video}
@@ -149,13 +145,13 @@ function VideoReviewWorkspace({
           not. */}
       <aside
         ref={feedbackColumnRef}
-        className="flex flex-col gap-3 lg:max-h-[calc(100svh-var(--document-top,0px)-1rem)] lg:self-start"
+        className="flex flex-col gap-4 lg:max-h-[calc(100svh-var(--document-top,0px)-4rem)] lg:self-start"
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-medium">
+          <h2 className="text-lg font-semibold">
             Feedback{" "}
-            <span className="text-muted-foreground">
-              ({video.feedback.length})
+            <span className="font-normal text-muted-foreground tabular-nums">
+              {video.feedback.length}
             </span>
           </h2>
           <Button
@@ -169,11 +165,8 @@ function VideoReviewWorkspace({
           </Button>
         </div>
         {video.feedback.length === 0 ? (
-          <Empty className="border">
+          <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <MessageSquare />
-              </EmptyMedia>
               <EmptyTitle>No feedback yet</EmptyTitle>
               <EmptyDescription>
                 Feedback left on the review page will appear here.
@@ -181,8 +174,7 @@ function VideoReviewWorkspace({
             </EmptyHeader>
           </Empty>
         ) : (
-          // The 1px padding keeps the active card's ring clear of the clip edge.
-          <ol className="flex flex-col gap-2 lg:-m-px lg:min-h-0 lg:overflow-y-auto lg:p-px">
+          <ol className="divide-y overflow-hidden rounded-xl border bg-card lg:min-h-0 lg:overflow-y-auto">
             {video.feedback.map((feedback) => (
               <li key={feedback.id}>
                 <VideoFeedbackCard

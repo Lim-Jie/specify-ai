@@ -34,9 +34,9 @@ export function FeedbackPropertiesRail({
   return (
     <aside
       aria-label="Properties and activity"
-      className="flex min-w-0 flex-col gap-5 border-t bg-muted/30 p-5 lg:col-start-2 lg:row-span-full lg:row-start-1 lg:border-t-0 lg:border-l lg:pt-12"
+      className="flex min-w-0 flex-col gap-8 border-t p-5 lg:col-start-2 lg:row-span-full lg:row-start-1 lg:border-t-0 lg:border-l lg:px-6 lg:pt-16"
     >
-      <dl className="flex flex-col gap-1 lg:gap-5">
+      <dl className="flex flex-col gap-2 lg:gap-5">
         <Property label="Status">
           <StatusSelect feedbackId={feedback.id} value={feedback.status} />
         </Property>
@@ -79,7 +79,7 @@ function SourceProperties({ feedback }: SourcePropertiesProps) {
         <div className="flex max-w-full flex-col items-start gap-1 py-1.5">
           <Link
             href={`/users/${reviewer.id}`}
-            className="flex max-w-full items-center gap-1.5 hover:underline"
+            className="flex max-w-full items-center gap-2 hover:underline"
           >
             <ReviewerAvatar reviewer={reviewer} size={20} />
             <span className="truncate" title={reviewer.name}>
@@ -89,7 +89,7 @@ function SourceProperties({ feedback }: SourcePropertiesProps) {
           {feedback.voiceConversationId && (
             <Link
               href={`/conversations/${feedback.voiceConversationId}`}
-              className="text-xs text-primary hover:underline"
+              className="text-primary-text hover:underline"
             >
               View conversation
             </Link>
@@ -105,7 +105,7 @@ function SourceProperties({ feedback }: SourcePropertiesProps) {
               videoTitle={feedback.videoTitle}
             />
             {feedback.startMs !== null && (
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+              <span className="font-mono text-sm text-muted-foreground tabular-nums">
                 {formatFeedbackTime(feedback.startMs, feedback.endMs)}
               </span>
             )}
@@ -132,11 +132,11 @@ type PropertyProps = {
 /** Its name on the left of the value, or above it on a wide screen. */
 function Property({ label, children }: PropertyProps) {
   return (
-    <div className="relative grid grid-cols-[5rem_minmax(0,1fr)] gap-x-2 lg:grid-cols-1 lg:gap-y-1.5">
-      <dt className="flex h-8 items-center text-xs text-muted-foreground lg:h-auto lg:font-medium lg:uppercase">
+    <div className="relative grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-2 lg:grid-cols-1 lg:gap-y-2">
+      <dt className="flex h-8.5 items-center text-sm text-muted-foreground lg:h-auto">
         {label}
       </dt>
-      <dd className="flex min-h-8 min-w-0 flex-col items-start justify-center text-sm lg:min-h-0">
+      <dd className="flex min-h-8.5 min-w-0 flex-col items-start justify-center text-sm lg:min-h-0">
         {children}
       </dd>
     </div>

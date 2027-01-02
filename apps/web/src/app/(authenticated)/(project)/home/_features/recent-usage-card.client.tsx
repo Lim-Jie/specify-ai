@@ -9,7 +9,6 @@ import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Button } from "@workspace/ui/components/button";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
   ToggleGroup,
@@ -39,26 +38,25 @@ export function RecentUsageCard({ projectId }: RecentUsageCardProps) {
   const pastWeekQuery = useRecentUsage(projectId, PAST_WEEK);
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border bg-card p-3">
-      <div className="flex items-center justify-between gap-2 px-2">
-        <h2 className="text-sm font-medium">Token usage</h2>
+    <section className="flex flex-col gap-5 rounded-xl border bg-card p-6">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Token usage</h2>
         <UsageRangeToggle value={range} onChange={setRange} />
       </div>
       {matchQueryStatus(range === TODAY ? todayQuery : pastWeekQuery, {
         Loading: LOADING,
         Errored: (error) => (
-          <p className="px-2 text-sm text-destructive">
-            {getErrorMessage(error)}
-          </p>
+          <p className="text-sm text-destructive">{getErrorMessage(error)}</p>
         ),
         Empty: LOADING,
-        Success: ({ data }) => (
-          <UsageCosts usage={data.usage} rangeLabel={range.label} />
-        ),
+        Success: ({ data }) => <UsageCosts usage={data.usage} />,
       })}
-      <Button asChild variant="outline" size="sm" className="mx-2 mb-2">
-        <Link href="/usage">View usage</Link>
-      </Button>
+      <Link
+        href="/usage"
+        className="self-start text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
+      >
+        View usage
+      </Link>
     </section>
   );
 }
@@ -96,13 +94,13 @@ function UsageRangeToggle({ value, onChange }: UsageRangeToggleProps) {
         if (next) onChange(next);
       }}
       spacing={0.5}
-      className="border bg-muted p-0.5"
+      className="-my-1 bg-muted p-0.5"
     >
       {[TODAY, PAST_WEEK].map(({ label }) => (
         <ToggleGroupItem
           key={label}
           value={label}
-          className="h-6 min-w-0 cursor-pointer rounded-sm px-2 text-xs text-muted-foreground hover:text-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs dark:data-[state=on]:bg-input"
+          className="h-7.5 min-w-0 cursor-pointer rounded-sm px-2 text-sm text-muted-foreground hover:text-foreground data-[state=on]:bg-background data-[state=on]:text-foreground dark:data-[state=on]:bg-input"
         >
           {label}
         </ToggleGroupItem>
@@ -113,24 +111,20 @@ function UsageRangeToggle({ value, onChange }: UsageRangeToggleProps) {
 
 type UsageCostsProps = {
   usage: TokenUsageSummary;
-  rangeLabel: string;
 };
 
-function UsageCosts({ usage, rangeLabel }: UsageCostsProps) {
+function UsageCosts({ usage }: UsageCostsProps) {
   return (
     <>
-      <p className="flex flex-col gap-1 px-2">
-        <span className="text-2xl font-semibold tabular-nums">
-          <span className="sr-only">Total cost: </span>
-          {formatCost(usage)}
-        </span>
-        <span className="text-xs text-muted-foreground">{rangeLabel}</span>
+      <p className="text-3xl font-semibold tabular-nums">
+        <span className="sr-only">Total cost: </span>
+        {formatCost(usage)}
       </p>
-      <div className="border-t px-2 pt-3 pb-1 text-sm">
+      <div className="border-t pt-4 text-sm">
         {usage.turns === 0 ? (
           <p className="text-muted-foreground">No tokens used.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-2.5">
             {usage.models.map((row) => (
               <li key={row.model} className="flex items-center gap-2">
                 <ModelIcon model={row.model} />
@@ -150,11 +144,8 @@ function UsageCosts({ usage, rangeLabel }: UsageCostsProps) {
 // As tall as the numbers it stands for, with three models.
 const LOADING = (
   <>
-    <div className="flex flex-col gap-1 px-2">
-      <Skeleton className="h-8 w-24" />
-      <Skeleton className="h-4 w-16" />
-    </div>
-    <div className="flex flex-col gap-2 border-t px-2 pt-3 pb-1">
+    <Skeleton className="h-8.5 w-28" />
+    <div className="flex flex-col gap-2.5 border-t pt-4">
       <Skeleton className="h-5 w-full" />
       <Skeleton className="h-5 w-full" />
       <Skeleton className="h-5 w-full" />

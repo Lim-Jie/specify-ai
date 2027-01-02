@@ -6,7 +6,7 @@ const DELIVERY_STATUS: Record<
   { label: string; dot: string }
 > = {
   pending: { label: "Pending", dot: "bg-muted-foreground" },
-  retrying: { label: "Retrying", dot: "bg-amber-500" },
+  retrying: { label: "Retrying", dot: "bg-warning" },
   succeeded: { label: "Succeeded", dot: "bg-success" },
   failed: { label: "Failed", dot: "bg-destructive" },
 };
@@ -21,7 +21,7 @@ export function WebhookDeliveryStatusLabel({
 }: WebhookDeliveryStatusLabelProps) {
   const { label, dot } = DELIVERY_STATUS[status];
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
       <span className={cn("size-1.5 rounded-full", dot)} aria-hidden />
       {label}
     </span>

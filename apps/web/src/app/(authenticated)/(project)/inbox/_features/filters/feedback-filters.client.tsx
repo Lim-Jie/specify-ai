@@ -123,7 +123,7 @@ export function FeedbackFilters({
 
   return (
     <div className="flex w-full flex-wrap items-center gap-2 sm:w-fit">
-      <InputGroup className="w-full sm:w-[200px]">
+      <InputGroup className="w-full sm:w-60">
         <InputGroupAddon>
           <Search />
         </InputGroupAddon>
@@ -139,9 +139,9 @@ export function FeedbackFilters({
           than offering a filter with nothing in it. The sort select stays
           available in every state: it needs no read of its own. */}
       {matchQueryStatus(sourcesQuery, {
-        Loading: <Skeleton className="h-9 w-full sm:w-[250px]" />,
+        Loading: <Skeleton className="h-10 w-full sm:w-62" />,
         Errored: (
-          <p className="text-sm text-destructive">
+          <p className="text-base text-destructive">
             Failed to load the source filter.
           </p>
         ),
@@ -166,7 +166,7 @@ export function FeedbackFilters({
                 placeholder="Filter by source"
                 showTrigger
                 showClear={!!selected}
-                className="w-full sm:w-[250px]"
+                className="w-full sm:w-62"
               />
               <ComboboxContent>
                 <ComboboxEmpty>No sources found.</ComboboxEmpty>
@@ -199,7 +199,7 @@ export function FeedbackFilters({
         }
       >
         <SelectTrigger
-          className="w-full sm:w-[190px]"
+          className="w-full sm:w-48"
           aria-label="Filter by request type"
         >
           <SelectValue />
@@ -224,7 +224,7 @@ export function FeedbackFilters({
       )}
 
       <Select value={sort} onValueChange={onSortChange}>
-        <SelectTrigger className="w-full sm:w-[160px]">
+        <SelectTrigger className="w-full sm:w-44">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

@@ -3,7 +3,6 @@
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { isComposing } from "@workspace/widget-core";
-import { ArrowRight } from "lucide-react";
 
 type ProjectNameStepProps = {
   name: string;
@@ -19,15 +18,17 @@ export function ProjectNameStep({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">What&apos;s your project called?</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-2xl font-semibold">
+          What&apos;s your project called?
+        </h1>
+        <p className="text-base text-muted-foreground">
           A project represents the client website where you&apos;ll collect
           feedback.
         </p>
       </div>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="project-name" className="text-sm font-medium">
+        <label htmlFor="project-name" className="text-base font-medium">
           Project name
         </label>
         <Input
@@ -50,7 +51,6 @@ export function ProjectNameStep({
 
       <Button onClick={onNext} disabled={!name.trim()} className="self-end">
         Continue
-        <ArrowRight className="size-4" />
       </Button>
     </div>
   );

@@ -1,19 +1,16 @@
 "use client";
 
+import {
+  SettingsField,
+  SettingsFooter,
+  SettingsFormError,
+} from "@/app/(authenticated)/_components/settings-section";
 import { useActiveOrganization } from "@/lib/auth";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@workspace/ui/components/form";
+import { Form, FormControl, FormField } from "@workspace/ui/components/form";
 import { Input } from "@workspace/ui/components/input";
 import { useForm, useWatch } from "react-hook-form";
 import slugify from "slugify";
@@ -30,7 +27,7 @@ export function UpdateOrganizationForm() {
     trpc.authenticated.organization.update.mutationOptions({
       onSuccess: async () => {
         await refetchActiveOrg();
-        toast.success("Organization updated successfully");
+        toast.success("Organization updated successfully.");
       },
       onError: (error) => {
         form.setError("root", {
@@ -60,22 +57,17 @@ export function UpdateOrganizationForm() {
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="flex flex-col gap-6"
-      >
-        {form.formState.errors.root && (
-          <p className="text-sm text-destructive">
-            {form.formState.errors.root.message}
-          </p>
-        )}
+      <form onSubmit={form.handleSubmit(onSubmit)} className="divide-y">
+        <SettingsFormError message={form.formState.errors.root?.message} />
 
         <FormField
           control={form.control}
           name="name"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Name</FormLabel>
+            <SettingsField
+              label="Name"
+              description={slugPreview && <>Slug: {slugPreview}</>}
+            >
               <FormControl>
                 <Input
                   placeholder="Organization name"
@@ -83,21 +75,19 @@ export function UpdateOrganizationForm() {
                   {...field}
                 />
               </FormControl>
-              {slugPreview && (
-                <FormDescription>Slug: {slugPreview}</FormDescription>
-              )}
-              <FormMessage />
-            </FormItem>
+            </SettingsField>
           )}
         />
 
-        <Button
-          type="submit"
-          disabled={updateOrganization.isPending}
-          className="self-end"
-        >
-          {updateOrganization.isPending ? "Updating..." : "Update"}
-        </Button>
+        <SettingsFooter>
+          <Button
+            type="submit"
+            variant={form.formState.isDirty ? "default" : "outline"}
+            disabled={updateOrganization.isPending}
+          >
+            {updateOrganization.isPending ? "Updating..." : "Update"}
+          </Button>
+        </SettingsFooter>
       </form>
     </Form>
   );

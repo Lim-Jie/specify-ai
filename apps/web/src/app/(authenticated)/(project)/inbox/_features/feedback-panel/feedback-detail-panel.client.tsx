@@ -1,6 +1,5 @@
 "use client";
 
-import { getFeedbackStatusAppearance } from "@/app/_domains/feedback/_components/feedback-status-appearance";
 import { useIsLargeScreen } from "@/app/_hooks/use-is-large-screen";
 import {
   Sheet,
@@ -53,7 +52,7 @@ export function FeedbackDetailPanel({
 }
 
 const TAB_CLASS_NAME =
-  "flex min-w-0 flex-col gap-5 p-5 lg:col-start-1 lg:row-start-1 lg:pt-16";
+  "flex min-w-0 flex-col gap-6 p-5 pb-8 lg:col-start-1 lg:row-start-1 lg:px-8 lg:pt-20";
 
 // The Overview is all a narrow screen has, so it is no tab there.
 const NOT_A_TAB = {
@@ -135,14 +134,7 @@ function FeedbackSheet({
             textForm.start();
           }}
           onDeleted={close}
-          className="absolute top-2 right-9 text-muted-foreground"
-        />
-
-        <div
-          className={cn(
-            "h-1 w-full shrink-0",
-            getFeedbackStatusAppearance(feedback.status).swatchClassName,
-          )}
+          className="absolute top-3 right-12 text-muted-foreground"
         />
 
         {/* On a wide screen the comment box sits under the Feedback, and the
@@ -150,11 +142,11 @@ function FeedbackSheet({
         <Tabs
           value={tab}
           onValueChange={showTab}
-          className="grid grow content-start gap-0 lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr]"
+          className="grid grow content-start gap-0 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]"
         >
           {isLargeScreen && (
             // Over the whole column, so it stays in view as the tab scrolls.
-            <div className="sticky top-0 z-10 col-start-1 row-span-full row-start-1 self-start bg-background px-5 py-3">
+            <div className="sticky top-0 z-10 col-start-1 row-span-full row-start-1 self-start bg-background px-8 py-3">
               <TabsList>
                 <TabsTrigger value="overview">Overview</TabsTrigger>
                 {voiceConversationId && (
@@ -201,7 +193,7 @@ function FeedbackSheet({
 
           <div
             className={cn(
-              "min-w-0 border-t p-5 lg:col-start-1 lg:row-start-2 lg:border-t-0 lg:pt-0",
+              "min-w-0 border-t p-5 lg:col-start-1 lg:row-start-2 lg:mx-8 lg:px-0 lg:py-8",
               // Out of sight, not gone: it keeps a comment half written.
               tab !== "overview" && "hidden",
             )}

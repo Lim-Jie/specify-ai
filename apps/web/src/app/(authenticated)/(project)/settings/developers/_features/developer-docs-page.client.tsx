@@ -1,21 +1,18 @@
 "use client";
 
-import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
-import { useActiveProject } from "@/app/_domains/project/active-project/active-project-provider.client";
+import { ActiveProjectContent } from "@/app/_domains/project/active-project/active-project-content.client";
 import { useInstanceOrigin } from "@/app/_hooks/use-instance-origin";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@workspace/ui/components/empty";
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@workspace/ui/components/alert";
+import { Empty, EmptyHeader, EmptyTitle } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { FolderOpen } from "lucide-react";
 import {
   getGuideAddresses,
   type Hosting,
@@ -38,40 +35,36 @@ export function DeveloperDocsPage({
   voiceUrl,
   checkoutPath = null,
 }: DeveloperDocsPageProps) {
-  const { activeProject, isPending } = useActiveProject();
-
-  if (isPending) return <Skeleton className="h-96 w-full rounded-xl" />;
-
-  if (!activeProject) {
-    return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <FolderOpen />
-          </EmptyMedia>
-          <EmptyTitle>Select a project</EmptyTitle>
-          <EmptyDescription>
-            Choose a project from the sidebar to add Specify to its site.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
-
   return (
-    <DashboardPageContent
-      breadcrumbs={[
-        { label: "Settings", link: "/settings" },
-        { label: "Developer docs" },
-      ]}
+    <ActiveProjectContent
+      loading={<GuideSkeleton />}
+      emptyDescription="Choose a project from the sidebar to add Specify to its site."
     >
-      <ProjectGuide
-        projectId={activeProject.id}
-        hosting={hosting}
-        voiceUrl={voiceUrl}
-        checkoutPath={checkoutPath}
-      />
-    </DashboardPageContent>
+      {(project) => (
+        <ProjectGuide
+          projectId={project.id}
+          hosting={hosting}
+          voiceUrl={voiceUrl}
+          checkoutPath={checkoutPath}
+        />
+      )}
+    </ActiveProjectContent>
+  );
+}
+
+/** The sentence at the top, and steps with their name beside them. */
+function GuideSkeleton() {
+  return (
+    <div className="flex flex-col gap-8">
+      <Skeleton className="h-11.5 w-full max-w-3xl" />
+      <Skeleton className="h-6.5 w-48" />
+      {[1, 2, 3].map((step) => (
+        <div key={step} className="grid gap-3 lg:grid-cols-3 lg:gap-8">
+          <Skeleton className="h-7 w-48" />
+          <Skeleton className="h-32 w-full rounded-lg lg:col-span-2" />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -102,14 +95,12 @@ function ProjectGuide({
   });
 
   return matchQueryStatus(projectQuery, {
-    Loading: <Skeleton className="h-96 w-full max-w-3xl rounded-xl" />,
+    Loading: <GuideSkeleton />,
     Errored: (error) => (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>Failed to load the project</EmptyTitle>
-          <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <Alert variant="destructive">
+        <AlertTitle>Failed to load the project</AlertTitle>
+        <AlertDescription>{getErrorMessage(error)}</AlertDescription>
+      </Alert>
     ),
     Empty: (
       <Empty>
