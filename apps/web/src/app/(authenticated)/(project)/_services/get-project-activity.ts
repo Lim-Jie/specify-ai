@@ -33,13 +33,19 @@ export async function getProjectActivity(
     _count: { _all: true },
     _max: { updatedAt: true },
   } as const;
-  const [feedback, conversations] = await Promise.all([
+  const [feedback, conversations, comments] = await Promise.all([
     db.feedback.aggregate(changes),
     db.voiceConversation.aggregate(changes),
+    // A comment leaves its Feedback untouched. None is edited, and a deleted one
+    // keeps its row, so the two counts tell every change.
+    db.feedbackComment.aggregate({
+      where: { feedback: { projectId } },
+      _count: { _all: true, deletedAt: true },
+    }),
   ]);
 
   return {
-    feedback: toVersion(feedback),
+    feedback: `${toVersion(feedback)}:${comments._count._all}:${comments._count.deletedAt}`,
     conversations: toVersion(conversations),
   };
 }

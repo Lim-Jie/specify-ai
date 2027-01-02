@@ -18,12 +18,16 @@ function fakeDb({
   project = { organizationId: "org_1" } as object | null,
   member = { id: "member_1" } as object | null,
   feedback = EMPTY as object,
+  comments = { _all: 0, deletedAt: 0 },
 } = {}) {
   return {
     project: { findUnique: vi.fn().mockResolvedValue(project) },
     member: { findFirst: vi.fn().mockResolvedValue(member) },
     feedback: { aggregate: vi.fn().mockResolvedValue(feedback) },
     voiceConversation: { aggregate: vi.fn().mockResolvedValue(EMPTY) },
+    feedbackComment: {
+      aggregate: vi.fn().mockResolvedValue({ _count: comments }),
+    },
   } as unknown as FakeDb;
 }
 
@@ -51,5 +55,16 @@ describe("getProjectActivity", () => {
     );
     expect(new Set(versions.map(({ feedback }) => feedback)).size).toBe(4);
     expect(new Set(versions.map((v) => v.conversations)).size).toBe(1);
+  });
+
+  it("differs after a comment on a Feedback and after its deletion", async () => {
+    const versions = await Promise.all(
+      [
+        { _all: 0, deletedAt: 0 },
+        { _all: 1, deletedAt: 0 },
+        { _all: 1, deletedAt: 1 },
+      ].map((comments) => getProjectActivity(input, fakeDb({ comments }))),
+    );
+    expect(new Set(versions.map(({ feedback }) => feedback)).size).toBe(3);
   });
 });
