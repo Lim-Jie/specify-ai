@@ -54,8 +54,14 @@ export type IssueLinkUpdate = {
 /** What a delivery names: the Issue, scoped to what identified the delivery. */
 export type IssueReference<T extends MirroringTracker = MirroringTracker> = {
   jira: { tracker: "jira"; issueId: string; installationId: string };
-  // A signed GitHub delivery names its repository; issue numbers are unique in it.
-  github: { tracker: "github"; repoFullName: string; issueNumber: number };
+  // A signed GitHub delivery names its repository; issue numbers are unique in
+  // it. The name changes with a rename, the id within its Installation does not.
+  github: {
+    tracker: "github";
+    repoFullName: string;
+    repo?: { id: number; installationId: number };
+    issueNumber: number;
+  };
   linear: { tracker: "linear"; issueId: string; installationId: string };
   // Scoped to the Project link whose board webhook delivered it.
   trello: { tracker: "trello"; cardId: string; projectTrelloLinkId: string };

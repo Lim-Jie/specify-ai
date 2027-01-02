@@ -16,7 +16,7 @@ import type {
 /**
  * The production dependencies of Status convergence: Prisma and Inngest.
  * `awaitEvents` is for Inngest functions, whose send must finish before they
- * return and whose retries cover a failed send.
+ * return.
  */
 export function prismaStatusConvergence(
   db: typeof prisma = prisma,
@@ -103,7 +103,14 @@ export function prismaStatusConvergence(
           case "github":
             return findGitHubIssueLink(db, {
               issueNumber: reference.issueNumber,
-              projectGitHubLink: { repoFullName: reference.repoFullName },
+              projectGitHubLink: reference.repo
+                ? {
+                    repoId: reference.repo.id,
+                    gitHubInstallation: {
+                      installationId: reference.repo.installationId,
+                    },
+                  }
+                : { repoFullName: reference.repoFullName },
             });
           case "linear":
             // Scoped to the Installation the signed delivery named, as Jira's is.

@@ -177,7 +177,10 @@ describe("POST /api/webhooks/jira/[token]", () => {
 
   it("answers a replayed delivery with the skipped marker", async () => {
     jiraWebhookPrisma.rateLimit.create.mockRejectedValue(
-      new Error("Unique constraint failed on the fields: (`key`)"),
+      Object.assign(
+        new Error("Unique constraint failed on the fields: (`key`)"),
+        { code: "P2002" },
+      ),
     );
 
     const response = await POST(...webhookRequest());

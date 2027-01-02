@@ -1,8 +1,8 @@
 import { inngest } from "@/server/inngest";
 import { buildEvent, githubWebhookIssuesEvent } from "@/server/inngest/events";
 import { prisma } from "@workspace/db";
-import crypto from "crypto";
 import type { TrackerWebhookOutcome } from "../../_types/webhook-outcome";
+import { runOncePerDelivery } from "../run-once-per-delivery";
 
 type HandleGitHubWebhookInput = {
   /** The `x-github-event` header, as the route read it. */
@@ -23,10 +23,21 @@ export async function handleGitHubWebhook({
   deliveryId,
   payload,
 }: HandleGitHubWebhookInput): Promise<TrackerWebhookOutcome> {
-  if (deliveryId && !(await isFirstDelivery(deliveryId))) {
-    return { status: "skipped", reason: "duplicate delivery" };
-  }
+  const handle = () => handleEvent(event, payload);
+  if (!deliveryId) return handle();
 
+  return (
+    (await runOncePerDelivery(`webhook:github:${deliveryId}`, handle)) ?? {
+      status: "skipped",
+      reason: "duplicate delivery",
+    }
+  );
+}
+
+async function handleEvent(
+  event: string | null,
+  payload: unknown,
+): Promise<TrackerWebhookOutcome> {
   if (event === "installation") {
     return handleInstallationEvent(payload as InstallationPayload);
   }
@@ -36,26 +47,6 @@ export async function handleGitHubWebhook({
   }
 
   return { status: "ignored", reason: `unhandled event type: ${event ?? ""}` };
-}
-
-/**
- * The delivery row is the only durable record that a delivery was seen, so a
- * unique constraint violation on its key is the replay signal.
- */
-async function isFirstDelivery(deliveryId: string) {
-  try {
-    await prisma.rateLimit.create({
-      data: {
-        id: crypto.randomUUID(),
-        key: `webhook:github:${deliveryId}`,
-        count: 1,
-        lastRequest: BigInt(Date.now()),
-      },
-    });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 type InstallationPayload = {
@@ -108,14 +99,14 @@ type IssuesPayload = {
     state_reason?: string | null;
     node_id?: string;
   };
-  repository: { full_name: string };
+  repository: { id?: number; full_name: string };
   installation?: { id: number };
 };
 
 async function handleIssuesEvent(
   payload: IssuesPayload,
 ): Promise<TrackerWebhookOutcome> {
-  const { action, issue, repository } = payload;
+  const { action, issue, repository, installation } = payload;
 
   // A deletion is forwarded too, so the sync re-reads the Issue and detaches
   // its link.
@@ -129,6 +120,10 @@ async function handleIssuesEvent(
       issueNumber: issue.number,
       issueState: issue.state,
       repoFullName: repository.full_name,
+      ...(repository.id !== undefined &&
+        installation && {
+          repo: { id: repository.id, installationId: installation.id },
+        }),
     }),
   );
 
