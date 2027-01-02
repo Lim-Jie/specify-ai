@@ -13,6 +13,10 @@ import { render } from "@react-email/components";
 import { prisma } from "@workspace/db";
 import { createElement } from "react";
 
+// A User who confirms a new address later on raises the same event, and the
+// idempotency key below holds for a day.
+const NEW_USER_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
 export const sendWelcomeEmail = inngest.createFunction(
   {
     id: "send-welcome-email",
@@ -30,10 +34,13 @@ export const sendWelcomeEmail = inngest.createFunction(
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { email: true, name: true },
+      select: { email: true, name: true, createdAt: true },
     });
 
     if (!user) return { skipped: "user_not_found" };
+    if (Date.now() - user.createdAt.getTime() > NEW_USER_MAX_AGE_MS) {
+      return { skipped: "not_a_new_user" };
+    }
 
     // createElement (not JSX) so this file stays .ts, matching the other
     // Inngest functions in this directory.
