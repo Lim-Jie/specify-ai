@@ -1,6 +1,7 @@
 import { LinearClient } from "@linear/sdk";
 
 import { IntegrationConfigurationError } from "../integration-configuration-error";
+import { isLinearRefusal } from "./linear-errors";
 import { LinearRequestError } from "./linear-request-error";
 
 const LINEAR_OAUTH_TOKEN_URL = "https://api.linear.app/oauth/token";
@@ -14,6 +15,22 @@ export function getLinearClient(
   { signal }: { signal?: AbortSignal } = {},
 ): LinearClient {
   return new LinearClient({ ...credential, ...(signal && { signal }) });
+}
+
+/**
+ * Whether Linear still takes what the client signs with, asked for the one thing
+ * every key and token may read. An outage is thrown on: it says nothing of them.
+ */
+export async function isAcceptedByLinear(
+  client: LinearClient,
+): Promise<boolean> {
+  try {
+    await client.viewer;
+    return true;
+  } catch (error) {
+    if (isLinearRefusal(error)) return false;
+    throw error;
+  }
 }
 
 /** Whether this server has its own OAuth app at Linear. */
