@@ -48,7 +48,9 @@ const LEVELS = {
   unknown: "good",
   good: "fair",
   poor: "weak",
-  lost: "lost",
+  // Nothing came from the User for a few seconds, which a microphone without
+  // any sound does too. Only the room itself knows that it was lost.
+  lost: "weak",
 } as const;
 
 const NOTHING_KNOWN: ConnectionReading = {
@@ -78,8 +80,8 @@ function readConnection({
     };
   }
   const level = LEVELS[own];
-  const isOwnBad = level === "weak" || level === "lost";
-  if (link === "dropped" || link === "faltering" || level === "lost") {
+  const isOwnBad = level === "weak";
+  if (link === "dropped" || link === "faltering") {
     // Fine until it broke, it can be either side, so it is nobody's.
     const lost = `${isOwnBad ? "Your" : "The"} connection was lost.`;
     return {

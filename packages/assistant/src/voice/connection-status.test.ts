@@ -66,10 +66,13 @@ describe("createConnectionMonitor", () => {
     it.each([
       ["good", "fair: Your connection is fair."],
       ["poor", "weak: Your connection is weak."],
+      ["lost", "weak: Your connection is weak."],
     ] as const)("tells a %s measurement of the User's side", (own, reading) => {
       monitor.setRoom({ ...FINE, own });
       vi.advanceTimersByTime(DOUBT_HOLD_MS);
       expect(last()).toBe(reading);
+      // They still hear each other, and can stop the assistant.
+      expect(shown.at(-1)?.isStopped).toBe(false);
     });
 
     it("tells that the User is offline before the room notices", () => {
@@ -101,18 +104,15 @@ describe("createConnectionMonitor", () => {
       expect(last()).toBe("lost: The connection was lost. Reconnecting.");
     });
 
-    it("names the User's side when it was weak before the room was lost", () => {
-      monitor.setRoom({ ...FINE, own: "poor" });
-      monitor.setRoom(CUT);
-      vi.advanceTimersByTime(BREAK_HOLD_MS);
-      expect(last()).toBe("lost: Your connection was lost. Reconnecting.");
-    });
-
-    it("tells that nothing of the User gets through", () => {
-      monitor.setRoom({ ...FINE, own: "lost" });
-      vi.advanceTimersByTime(BREAK_HOLD_MS);
-      expect(last()).toBe("lost: Your connection was lost. Reconnecting.");
-    });
+    it.each(["poor", "lost"] as const)(
+      "names the User's side when it was %s before the room was lost",
+      (own) => {
+        monitor.setRoom({ ...FINE, own });
+        monitor.setRoom(CUT);
+        vi.advanceTimersByTime(BREAK_HOLD_MS);
+        expect(last()).toBe("lost: Your connection was lost. Reconnecting.");
+      },
+    );
 
     it("keeps the bars of the User when the assistant is gone", () => {
       monitor.setAssistantGone(true);
