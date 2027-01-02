@@ -3,6 +3,24 @@ import { getStripeApi } from "@/server/stripe";
 import { isCloud } from "@/utils/environment/env";
 import type Stripe from "stripe";
 
+// Anyone can ask for the prices, so one answer of Stripe serves every caller
+// for a while.
+const PRICE_TTL_MS = 10 * 60 * 1000;
+const keptPrices = new Map<
+  string,
+  { price: Promise<Stripe.Price>; expiresAt: number }
+>();
+
+function retrievePrice(priceId: string) {
+  const kept = keptPrices.get(priceId);
+  if (kept && kept.expiresAt > Date.now()) return kept.price;
+
+  const price = getStripeApi().prices.retrieve(priceId);
+  keptPrices.set(priceId, { price, expiresAt: Date.now() + PRICE_TTL_MS });
+  price.catch(() => keptPrices.delete(priceId));
+  return price;
+}
+
 export async function getPlansPrices({ planNames }: { planNames: string[] }) {
   const pricesMap: Record<
     string,
@@ -20,10 +38,9 @@ export async function getPlansPrices({ planNames }: { planNames: string[] }) {
     }
 
     try {
-      const stripe = getStripeApi();
-      const monthlyPrice = await stripe.prices.retrieve(plan.priceId);
+      const monthlyPrice = await retrievePrice(plan.priceId);
       const annualPrice = plan.annualDiscountPriceId
-        ? await stripe.prices.retrieve(plan.annualDiscountPriceId)
+        ? await retrievePrice(plan.annualDiscountPriceId)
         : null;
 
       pricesMap[planName] = {

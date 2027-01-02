@@ -33,6 +33,13 @@ export const auth = betterAuth({
     "/request-password-reset",
     "/reset-password",
     "/send-verification-email",
+    // The dashboard holds these to rules that Better Auth does not know: roles,
+    // Plans, and what has to happen before a User is deleted.
+    "/organization/create",
+    "/organization/invite-member",
+    "/organization/update-member-role",
+    "/delete-user",
+    "/admin/remove-user",
   ],
   rateLimit: {
     enabled: true,
