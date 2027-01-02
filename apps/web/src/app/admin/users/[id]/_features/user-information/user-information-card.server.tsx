@@ -1,4 +1,5 @@
 import { getUserDisplayName } from "@/app/_domains/user/_helpers/get-user-display-name";
+import { requireAdmin } from "@/server/auth/require-admin";
 import { Card, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { EmailInformation } from "./email/email-information.client";
 import { getUserInformation } from "@/app/admin/users/_services/get-user-information";
@@ -11,6 +12,8 @@ type UserInformationCardProps = {
 export async function UserInformationCard({
   userId,
 }: UserInformationCardProps) {
+  await requireAdmin();
+
   const user = await getUserInformation({ userId });
 
   if (!user) {
