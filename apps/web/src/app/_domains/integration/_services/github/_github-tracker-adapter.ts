@@ -38,22 +38,41 @@ export function gitHubTrackerAdapter(
     };
   }
 
+  // GitHub answers 410 for a deleted Issue and 404 for one it no longer has, and
+  // the same for every Issue of a repository the App lost or whose Issues are
+  // switched off. Only the first has left for good.
+  async function isGone(
+    error: unknown,
+    { octokit, issue }: Awaited<ReturnType<typeof readAccess>>,
+  ) {
+    if (!isNotFoundError(error)) return false;
+    try {
+      const { data } = await octokit.request("GET /repos/{owner}/{repo}", {
+        owner: issue.owner,
+        repo: issue.repo,
+      });
+      return data.has_issues;
+    } catch (repoError) {
+      if (isNotFoundError(repoError)) return false;
+      throw repoError;
+    }
+  }
+
   return {
     tracker: "github",
     async readIssue({ id }) {
-      const { octokit, issue } = await readAccess(id);
+      const access = await readAccess(id);
 
       try {
-        const { data } = await octokit.request(
+        const { data } = await access.octokit.request(
           "GET /repos/{owner}/{repo}/issues/{issue_number}",
-          issue,
+          access.issue,
         );
         return {
           state: { issueState: data.state === "closed" ? "closed" : "open" },
         };
       } catch (error) {
-        // GitHub answers 410 for a deleted Issue and 404 for one it no longer has.
-        if (isGoneError(error)) return "missing";
+        if (await isGone(error, access)) return "missing";
         throw error;
       }
     },
@@ -63,20 +82,20 @@ export function gitHubTrackerAdapter(
       // close reason is left as it was.
       if (issueState.issueState === state) return "nothing_to_write";
 
-      const { octokit, issue } = await readAccess(id);
+      const access = await readAccess(id);
 
       try {
-        await octokit.request(
+        await access.octokit.request(
           "PATCH /repos/{owner}/{repo}/issues/{issue_number}",
           {
-            ...issue,
+            ...access.issue,
             state,
             ...(stateReason && { state_reason: stateReason }),
           },
         );
         return { state: { issueState: state } };
       } catch (error) {
-        if (isGoneError(error)) return "missing";
+        if (await isGone(error, access)) return "missing";
         throw error;
       }
     },
@@ -87,7 +106,7 @@ export function gitHubTrackerAdapter(
   };
 }
 
-function isGoneError(error: unknown) {
+function isNotFoundError(error: unknown) {
   return (
     error instanceof Error &&
     "status" in error &&

@@ -9,6 +9,7 @@ import type { TrackerAdapter } from "../apply-observed-issue-state";
 import type { TrackerWriter } from "../converge-tracker";
 import {
   fetchJiraIssueStatus,
+  isJiraProjectVisible,
   JiraRequestError,
   listJiraTransitions,
   transitionJiraIssue,
@@ -25,10 +26,13 @@ export function jiraTrackerAdapter(
       select: {
         issueId: true,
         issueKey: true,
-        projectJiraLink: { select: { jiraInstallation: true } },
+        projectJiraLink: {
+          select: { jiraProjectId: true, jiraInstallation: true },
+        },
       },
     });
-    const installation = link.projectJiraLink.jiraInstallation;
+    const { jiraProjectId, jiraInstallation: installation } =
+      link.projectJiraLink;
 
     // A disconnected or refused Installation is a fact about the data, so the
     // next attempt reads the same row; an Atlassian outage still retries.
@@ -36,20 +40,41 @@ export function jiraTrackerAdapter(
       installation.organizationId,
     ).catch(rethrowDomainErrorsAsNonRetriable);
 
-    return { link, installation, authorization };
+    // Jira answers the same for a deleted issue and for one the account may no
+    // longer see. Only the first has left for good, so any other link is kept.
+    async function requireProjectInSight() {
+      const isVisible = await isJiraProjectVisible(
+        authorization,
+        installation.cloudId,
+        jiraProjectId,
+      );
+      if (!isVisible) {
+        throw new JiraRequestError(
+          404,
+          "The linked Jira project is out of sight.",
+          `/rest/api/3/project/${jiraProjectId}`,
+        );
+      }
+    }
+
+    return { link, installation, authorization, requireProjectInSight };
   }
 
   return {
     tracker: "jira",
     async readIssue({ id }) {
-      const { link, installation, authorization } = await readAccess(id);
+      const { link, installation, authorization, requireProjectInSight } =
+        await readAccess(id);
 
       const issue = await fetchJiraIssueStatus(
         authorization,
         installation.cloudId,
         link.issueId,
       );
-      if (!issue) return "missing";
+      if (!issue) {
+        await requireProjectInSight();
+        return "missing";
+      }
 
       // Moving an issue between Jira projects reissues its key (PAY-123 ->
       // ENG-45) and its browse URL. The id we sync on never changes, so this
@@ -76,7 +101,8 @@ export function jiraTrackerAdapter(
         return "nothing_to_write";
       }
 
-      const { link, installation, authorization } = await readAccess(id);
+      const { link, installation, authorization, requireProjectInSight } =
+        await readAccess(id);
 
       try {
         const transitions = await listJiraTransitions(
@@ -105,6 +131,7 @@ export function jiraTrackerAdapter(
         return { state: { issueStatusCategory: resolved.toStatusCategory } };
       } catch (error) {
         if (error instanceof JiraRequestError && error.status === 404) {
+          await requireProjectInSight();
           return "missing";
         }
         throw error;
