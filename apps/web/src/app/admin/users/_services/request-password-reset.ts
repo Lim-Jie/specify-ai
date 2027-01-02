@@ -1,6 +1,7 @@
 import { resetPasswordUrl } from "@/app/_constants/routes";
 import { auth } from "@/server/auth";
 import { BadRequestError, NotFoundError } from "@/server/errors/domain-errors";
+import { requireMailer } from "@/server/mailer/require-mailer";
 import { getAppUrl } from "@/utils/url/get-app-url";
 import { prisma } from "@workspace/db";
 
@@ -8,6 +9,8 @@ export async function requestPasswordReset(
   { userId, headers }: { userId: string; headers: Headers },
   db: typeof prisma = prisma,
 ) {
+  requireMailer();
+
   const user = await db.user.findUnique({
     where: { id: userId },
     select: {

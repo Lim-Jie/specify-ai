@@ -4,6 +4,7 @@ import { UploadButton } from "@/app/_components/upload-button.client";
 import { organization, useActiveOrganization } from "@/lib/auth";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { resolveS3Url } from "@/utils/url/resolve-s3-url";
+import { getErrorMessage } from "@/utils/error/get-error-message";
 import { getInitials } from "@/utils/text/get-initials";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -78,14 +79,17 @@ export function OrganizationLogoUpload() {
             });
 
             // 2. Store key via better-auth (updates DB + syncs cache)
-            await organization.update({
+            const { error } = await organization.update({
               organizationId: activeOrg.id,
               data: { logo: key },
             });
+            // update reports a refusal in its result instead of rejecting.
+            if (error) throw new Error(error.message);
 
             toast.success("Logo updated successfully.");
-          } catch {
-            toast.error("Error updating logo.");
+          } catch (error) {
+            setPreviewUrl(null);
+            toast.error(getErrorMessage(error));
           }
         }}
         onError={(error) => {

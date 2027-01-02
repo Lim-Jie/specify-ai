@@ -84,10 +84,12 @@ function EmailFields({ currentEmail, emailVerified }: EmailFieldsProps) {
       setIsPending(true);
       setShowSuccessMessage(false);
 
-      await changeEmail({
+      // changeEmail reports a refusal in its result instead of rejecting.
+      const { error } = await changeEmail({
         newEmail: data.newEmail,
         callbackURL: "/account/settings",
       });
+      if (error) throw new Error(error.message);
 
       toast.success("Verification email sent.");
       setShowSuccessMessage(true);
@@ -95,7 +97,7 @@ function EmailFields({ currentEmail, emailVerified }: EmailFieldsProps) {
     } catch (error) {
       let errorMessage = "Unable to change email. Please try again.";
 
-      if (error instanceof Error) {
+      if (error instanceof Error && error.message !== "") {
         errorMessage = error.message;
       }
 

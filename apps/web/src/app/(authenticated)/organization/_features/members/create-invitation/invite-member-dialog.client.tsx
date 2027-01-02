@@ -62,7 +62,7 @@ export function InviteMemberDialog({
         await queryClient.invalidateQueries(
           trpc.authenticated.organization.invitation.list.queryFilter(),
         );
-        toast.success("Invitation sent successfully.");
+        toast.success("Invitation created.");
         handleOpenChange(false);
       },
       onError: (error) => {

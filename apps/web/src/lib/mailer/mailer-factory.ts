@@ -38,7 +38,9 @@ export function createMailer(): Mailer {
       );
     }
     case "plunk":
-      return new PlunkMailer(process.env.PLUNK_SECRET_KEY ?? "");
+      return new PlunkMailer(
+        requireEnv("PLUNK_SECRET_KEY", process.env.PLUNK_SECRET_KEY),
+      );
     case "resend":
       // The Resend SDK already throws without a key: this only names the variable
       return new ResendMailer(

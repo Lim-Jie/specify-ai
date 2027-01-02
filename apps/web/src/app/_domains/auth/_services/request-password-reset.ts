@@ -1,6 +1,7 @@
 import { resetPasswordUrl } from "@/app/_constants/routes";
 import { auth } from "@/server/auth";
 import { NotFoundError } from "@/server/errors/domain-errors";
+import { requireMailer } from "@/server/mailer/require-mailer";
 
 export async function requestPasswordReset({
   email,
@@ -9,6 +10,8 @@ export async function requestPasswordReset({
   email: string;
   headers: Headers;
 }) {
+  requireMailer();
+
   const normalizedEmail = email.toLowerCase().trim();
 
   try {

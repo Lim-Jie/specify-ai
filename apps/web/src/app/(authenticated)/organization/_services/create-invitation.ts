@@ -1,5 +1,6 @@
 import { auth } from "@/server/auth";
 import { BadRequestError, ForbiddenError } from "@/server/errors/domain-errors";
+import { requireMailer } from "@/server/mailer/require-mailer";
 import { APIError } from "better-auth/api";
 import { prisma } from "@workspace/db";
 import type { CreateInvitationInput } from "./create-invitation.schema";
@@ -31,6 +32,8 @@ export async function createInvitation(
   if (!membership) {
     throw new ForbiddenError("You do not have permission to invite members.");
   }
+
+  requireMailer();
 
   try {
     return await auth.api.createInvitation({

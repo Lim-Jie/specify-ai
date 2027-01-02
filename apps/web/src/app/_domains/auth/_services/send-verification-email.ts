@@ -1,5 +1,6 @@
 import { auth } from "@/server/auth";
 import { NotFoundError } from "@/server/errors/domain-errors";
+import { requireMailer } from "@/server/mailer/require-mailer";
 
 export async function sendVerificationEmail({
   email,
@@ -8,6 +9,8 @@ export async function sendVerificationEmail({
   email: string;
   headers: Headers;
 }) {
+  requireMailer();
+
   const normalizedEmail = email.toLowerCase().trim();
 
   try {
