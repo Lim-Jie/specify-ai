@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { readNarratedStoreNote } from "./narrated-store-note";
 import { RECORDER_FILE_PATTERN } from "./recorder-file";
 import {
   NARRATED_RECORDING_PATH,
@@ -142,28 +143,6 @@ async function reportUploadProgress(page: Page, fraction: number) {
 }
 
 // The note the origin's store holds with the take.
-function readNarratedStoreNote(page: Page) {
-  return page.evaluate(async () => {
-    const database = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("specify-narrated-recording");
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    const row = await new Promise<{ note?: string } | undefined>(
-      (resolve, reject) => {
-        const request = database
-          .transaction("recording", "readonly")
-          .objectStore("recording")
-          .get("current");
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      },
-    );
-    database.close();
-    return row?.note ?? null;
-  });
-}
-
 async function startRecording(page: Page) {
   await page.getByRole("button", { name: "Start feedback" }).click();
   await page.getByRole("button", { name: "Record with your voice" }).click();
@@ -1008,12 +987,13 @@ for (const embed of EMBEDS) {
           events: expect.any(Number),
           audioBytes: expect.any(Number),
         });
-      await expect
-        .poll(async () => (await readNarratedStore(page))?.audioBytes ?? 0, {
-          timeout: 5_000,
-        })
-        .toBeGreaterThan(0);
-      expect((await readNarratedStore(page))?.events).toBeGreaterThan(0);
+      for (const written of ["audioBytes", "events"] as const) {
+        await expect
+          .poll(async () => (await readNarratedStore(page))?.[written] ?? 0, {
+            timeout: 5_000,
+          })
+          .toBeGreaterThan(0);
+      }
 
       await pill.getByRole("button", { name: "Stop recording" }).click();
       const card = page.getByRole("dialog", { name: "Recording ready" });
