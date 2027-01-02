@@ -49,7 +49,7 @@ export function GitHubAppSetUpForm({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit((data) => createManifest.mutate(data))}
-        className="flex flex-col gap-4"
+        className="flex max-w-lg flex-col gap-4"
       >
         {createManifest.error && (
           <Alert variant="destructive">
@@ -86,10 +86,8 @@ export function GitHubAppSetUpForm({
             {describeDisconnection(connectedOrganizations)}
           </p>
         )}
-        <ActionButton pending={createManifest.isPending}>
-          {!createManifest.isPending && (
-            <GithubIcon aria-hidden className="size-4" />
-          )}
+        <ActionButton pending={createManifest.isPending} className="self-start">
+          {!createManifest.isPending && <GithubIcon aria-hidden />}
           Create GitHub App
         </ActionButton>
       </form>

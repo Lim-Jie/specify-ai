@@ -2,6 +2,7 @@ import { getUserDisplayName } from "@/app/_domains/user/_helpers/get-user-displa
 import { Card, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { EmailInformation } from "./email/email-information.client";
 import { getUserInformation } from "@/app/admin/users/_services/get-user-information";
+import { FactList } from "../fact-list";
 
 type UserInformationCardProps = {
   userId: string;
@@ -19,15 +20,16 @@ export async function UserInformationCard({
   const username = getUserDisplayName(user);
 
   return (
-    <Card className="">
+    <Card className="pb-0 [&_dl]:border-b-0">
       <CardHeader>
-        <p className="text-sm text-muted-foreground">Informations</p>
-        <CardTitle>{username}</CardTitle>
-        <EmailInformation userId={userId} />
+        <CardTitle>User information</CardTitle>
       </CardHeader>
-      {/* <CardContent className="grid grid-cols-2 items-end">
-
-      </CardContent> */}
+      <FactList
+        facts={[
+          { label: "Name", value: username },
+          { label: "Email", value: <EmailInformation userId={userId} /> },
+        ]}
+      />
     </Card>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingsCard } from "@/app/(authenticated)/_components/settings-section";
 import { useActiveOrganization } from "@/lib/auth";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { useQuery } from "@tanstack/react-query";
@@ -43,7 +44,7 @@ export function ServiceList({
   });
 
   return (
-    <div className="rounded-lg border">
+    <SettingsCard>
       <ServiceRow
         {...row("github")}
         icon={<GithubIcon />}
@@ -84,7 +85,7 @@ export function ServiceList({
       >
         <SlackIntegrationSection />
       </ServiceRow>
-    </div>
+    </SettingsCard>
   );
 }
 

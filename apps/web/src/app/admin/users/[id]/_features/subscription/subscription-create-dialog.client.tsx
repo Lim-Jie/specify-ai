@@ -28,6 +28,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@workspace/ui/components/form";
+import { Input } from "@workspace/ui/components/input";
 import {
   Popover,
   PopoverContent,
@@ -100,9 +101,9 @@ export function SubscriptionCreateDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>Create subscription</Button>
+        <Button variant="outline">Create subscription</Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create subscription</DialogTitle>
           <DialogDescription>
@@ -111,7 +112,10 @@ export function SubscriptionCreateDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="flex flex-col gap-5"
+          >
             {/* organization */}
             <FormField
               control={form.control}
@@ -131,7 +135,7 @@ export function SubscriptionCreateDialog({
               )}
             />
 
-            <div className="grid grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Plan */}
               <FormField
                 control={form.control}
@@ -145,7 +149,7 @@ export function SubscriptionCreateDialog({
                       value={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select a plan" />
                         </SelectTrigger>
                       </FormControl>
@@ -175,7 +179,7 @@ export function SubscriptionCreateDialog({
                       value={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select a status" />
                         </SelectTrigger>
                       </FormControl>
@@ -198,16 +202,14 @@ export function SubscriptionCreateDialog({
               control={form.control}
               name="cancelAtPeriodEnd"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-start space-y-0 space-x-3">
+                <FormItem className="flex items-center gap-2.5">
                   <FormControl>
                     <Checkbox
                       checked={field.value}
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
-                  <div className="space-y-1 leading-none">
-                    <FormLabel>Cancel at period end</FormLabel>
-                  </div>
+                  <FormLabel>Cancel at period end</FormLabel>
                   <FormMessage />
                 </FormItem>
               )}
@@ -228,7 +230,7 @@ export function SubscriptionCreateDialog({
                           <Button
                             variant="outline"
                             className={cn(
-                              "w-full pl-3 text-left font-normal",
+                              "w-full px-3 text-left font-normal",
                               !field.value && "text-muted-foreground",
                             )}
                           >
@@ -237,7 +239,7 @@ export function SubscriptionCreateDialog({
                             ) : (
                               <span>Pick a date</span>
                             )}
-                            <CalendarIcon className="ml-auto size-4 opacity-50" />
+                            <CalendarIcon className="ml-auto text-muted-foreground" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
@@ -268,7 +270,7 @@ export function SubscriptionCreateDialog({
                           <Button
                             variant="outline"
                             className={cn(
-                              "w-full pl-3 text-left font-normal",
+                              "w-full px-3 text-left font-normal",
                               !field.value && "text-muted-foreground",
                             )}
                           >
@@ -277,7 +279,7 @@ export function SubscriptionCreateDialog({
                             ) : (
                               <span>Pick a date</span>
                             )}
-                            <CalendarIcon className="ml-auto size-4 opacity-50" />
+                            <CalendarIcon className="ml-auto text-muted-foreground" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
@@ -311,7 +313,7 @@ export function SubscriptionCreateDialog({
                           <Button
                             variant="outline"
                             className={cn(
-                              "w-full pl-3 text-left font-normal",
+                              "w-full px-3 text-left font-normal",
                               !field.value && "text-muted-foreground",
                             )}
                           >
@@ -320,7 +322,7 @@ export function SubscriptionCreateDialog({
                             ) : (
                               <span>Pick a date</span>
                             )}
-                            <CalendarIcon className="ml-auto size-4 opacity-50" />
+                            <CalendarIcon className="ml-auto text-muted-foreground" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
@@ -351,7 +353,7 @@ export function SubscriptionCreateDialog({
                           <Button
                             variant="outline"
                             className={cn(
-                              "w-full pl-3 text-left font-normal",
+                              "w-full px-3 text-left font-normal",
                               !field.value && "text-muted-foreground",
                             )}
                           >
@@ -360,7 +362,7 @@ export function SubscriptionCreateDialog({
                             ) : (
                               <span>Pick a date</span>
                             )}
-                            <CalendarIcon className="ml-auto size-4 opacity-50" />
+                            <CalendarIcon className="ml-auto text-muted-foreground" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
@@ -380,17 +382,16 @@ export function SubscriptionCreateDialog({
             </div>
 
             {/* Stripe Fields */}
-            <div className="flex flex-col space-y-6 sm:flex-row sm:space-y-0 sm:space-x-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Stripe customer ID */}
               <FormField
                 control={form.control}
                 name="stripeCustomerId"
                 render={({ field }) => (
-                  <FormItem className="flex-1">
+                  <FormItem>
                     <FormLabel>Stripe customer ID</FormLabel>
                     <FormControl>
-                      <input
-                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
+                      <Input
                         placeholder="Enter Stripe customer ID"
                         {...field}
                       />
@@ -405,11 +406,10 @@ export function SubscriptionCreateDialog({
                 control={form.control}
                 name="stripeSubscriptionId"
                 render={({ field }) => (
-                  <FormItem className="flex-1">
+                  <FormItem>
                     <FormLabel>Stripe subscription ID</FormLabel>
                     <FormControl>
-                      <input
-                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
+                      <Input
                         placeholder="Enter Stripe subscription ID"
                         {...field}
                       />

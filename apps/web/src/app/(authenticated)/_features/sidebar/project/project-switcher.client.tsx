@@ -39,10 +39,15 @@ export function ProjectSwitcher() {
     <>
       <DropdownMenu>
         <SidebarGroupLabel asChild>
-          <DropdownMenuTrigger className="relative w-full cursor-pointer justify-between gap-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:z-10 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
-            <span className="truncate">
-              <span className="sr-only">Project: </span>
-              {activeProject?.name}
+          <DropdownMenuTrigger className="relative h-auto w-full cursor-pointer justify-between gap-2 py-1.5 text-left hover:bg-sidebar-accent focus-visible:z-10 data-[state=open]:bg-sidebar-accent">
+            <span className="flex min-w-0 flex-col">
+              <span aria-hidden className="text-xs font-normal">
+                Project
+              </span>
+              <span className="truncate text-base font-semibold text-sidebar-foreground">
+                <span className="sr-only">Project: </span>
+                {activeProject?.name}
+              </span>
             </span>
             <ChevronsUpDown />
           </DropdownMenuTrigger>

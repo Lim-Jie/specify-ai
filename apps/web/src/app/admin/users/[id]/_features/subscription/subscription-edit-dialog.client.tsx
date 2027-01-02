@@ -102,8 +102,6 @@ export function SubscriptionEditDialog({
         ? new Date(subscription.trialEnd)
         : undefined,
       cancelAtPeriodEnd: subscription.cancelAtPeriodEnd ?? false,
-      // stripeCustomerId: subscription?.stripeCustomerId || "",
-      // stripeSubscriptionId: subscription?.stripeSubscriptionId || "",
     },
     mode: "onChange",
   });
@@ -119,9 +117,9 @@ export function SubscriptionEditDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>Edit</Button>
+        <Button variant="outline">Edit</Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit subscription</DialogTitle>
           <DialogDescription>
@@ -130,7 +128,10 @@ export function SubscriptionEditDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="flex flex-col gap-5"
+          >
             {/* organization */}
             <FormField
               control={form.control}
@@ -163,7 +164,7 @@ export function SubscriptionEditDialog({
                     value={field.value}
                   >
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full">
                         <SelectValue placeholder="Select a status" />
                       </SelectTrigger>
                     </FormControl>
@@ -193,7 +194,7 @@ export function SubscriptionEditDialog({
                     value={field.value}
                   >
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full">
                         <SelectValue placeholder="Select a plan" />
                       </SelectTrigger>
                     </FormControl>
@@ -215,16 +216,14 @@ export function SubscriptionEditDialog({
               control={form.control}
               name="cancelAtPeriodEnd"
               render={({ field }) => (
-                <FormItem className="flex flex-row items-start space-y-0 space-x-3">
+                <FormItem className="flex items-center gap-2.5">
                   <FormControl>
                     <Checkbox
                       checked={field.value}
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
-                  <div className="space-y-1 leading-none">
-                    <FormLabel>Cancel at period end</FormLabel>
-                  </div>
+                  <FormLabel>Cancel at period end</FormLabel>
                   <FormMessage />
                 </FormItem>
               )}
@@ -245,7 +244,7 @@ export function SubscriptionEditDialog({
                           <Button
                             variant="outline"
                             className={cn(
-                              "w-full pl-3 text-left font-normal",
+                              "w-full px-3 text-left font-normal",
                               !field.value && "text-muted-foreground",
                             )}
                           >
@@ -254,7 +253,7 @@ export function SubscriptionEditDialog({
                             ) : (
                               <span>Pick a date</span>
                             )}
-                            <CalendarIcon className="ml-auto size-4 opacity-50" />
+                            <CalendarIcon className="ml-auto text-muted-foreground" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
@@ -285,7 +284,7 @@ export function SubscriptionEditDialog({
                           <Button
                             variant="outline"
                             className={cn(
-                              "w-full pl-3 text-left font-normal",
+                              "w-full px-3 text-left font-normal",
                               !field.value && "text-muted-foreground",
                             )}
                           >
@@ -294,7 +293,7 @@ export function SubscriptionEditDialog({
                             ) : (
                               <span>Pick a date</span>
                             )}
-                            <CalendarIcon className="ml-auto size-4 opacity-50" />
+                            <CalendarIcon className="ml-auto text-muted-foreground" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
@@ -328,7 +327,7 @@ export function SubscriptionEditDialog({
                           <Button
                             variant="outline"
                             className={cn(
-                              "w-full pl-3 text-left font-normal",
+                              "w-full px-3 text-left font-normal",
                               !field.value && "text-muted-foreground",
                             )}
                           >
@@ -337,7 +336,7 @@ export function SubscriptionEditDialog({
                             ) : (
                               <span>Pick a date</span>
                             )}
-                            <CalendarIcon className="ml-auto size-4 opacity-50" />
+                            <CalendarIcon className="ml-auto text-muted-foreground" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
@@ -368,7 +367,7 @@ export function SubscriptionEditDialog({
                           <Button
                             variant="outline"
                             className={cn(
-                              "w-full pl-3 text-left font-normal",
+                              "w-full px-3 text-left font-normal",
                               !field.value && "text-muted-foreground",
                             )}
                           >
@@ -377,7 +376,7 @@ export function SubscriptionEditDialog({
                             ) : (
                               <span>Pick a date</span>
                             )}
-                            <CalendarIcon className="ml-auto size-4 opacity-50" />
+                            <CalendarIcon className="ml-auto text-muted-foreground" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
@@ -394,47 +393,6 @@ export function SubscriptionEditDialog({
                   </FormItem>
                 )}
               />
-            </div>
-
-            {/* Stripe Fields */}
-            <div className="flex flex-col space-y-6 sm:flex-row sm:space-y-0 sm:space-x-4">
-              {/* Stripe customer ID */}
-              {/* <FormField
-                control={form.control}
-                name="stripeCustomerId"
-                render={({ field }) => (
-                  <FormItem className="flex-1">
-                    <FormLabel>Stripe customer ID</FormLabel>
-                    <FormControl>
-                      <input
-                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
-                        placeholder="Enter Stripe customer ID"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              /> */}
-
-              {/* Stripe subscription ID */}
-              {/* <FormField
-                control={form.control}
-                name="stripeSubscriptionId"
-                render={({ field }) => (
-                  <FormItem className="flex-1">
-                    <FormLabel>Stripe subscription ID</FormLabel>
-                    <FormControl>
-                      <input
-                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
-                        placeholder="Enter Stripe subscription ID"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              /> */}
             </div>
 
             <DialogFooter>

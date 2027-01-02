@@ -4,7 +4,6 @@ import { usePlanGate } from "@/app/_domains/subscription";
 import { isCloud } from "@/utils/environment/env";
 import {
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -19,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { OrganizationHeading } from "./organization-heading.client";
 
 const ITEMS = [
   { label: "Console", href: "/console" as const, icon: LayoutDashboard },
@@ -34,15 +34,14 @@ export function OrganizationNavigation() {
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Organization</SidebarGroupLabel>
-      <SidebarMenu>
+      <OrganizationHeading />
+      <SidebarMenu className="mt-1">
         {ITEMS.map(({ label, href, icon: Icon }) => (
           <SidebarMenuItem key={href}>
             <SidebarMenuButton
               asChild
               isActive={pathname === href || pathname.startsWith(`${href}/`)}
               tooltip={label}
-              className="data-[active=true]:[&>svg]:text-primary"
             >
               <Link href={href} onClick={() => setOpenMobile(false)}>
                 <Icon />
@@ -58,17 +57,12 @@ export function OrganizationNavigation() {
               asChild
               isActive={pathname.startsWith("/account/billing")}
               tooltip={isFreePlan ? "Upgrade" : "Billing"}
-              className="data-[active=true]:[&>svg]:text-primary"
             >
               <Link
                 href="/account/billing"
                 onClick={() => setOpenMobile(false)}
               >
-                {isFreePlan ? (
-                  <Sparkles className="text-amber-500" />
-                ) : (
-                  <CreditCard />
-                )}
+                {isFreePlan ? <Sparkles /> : <CreditCard />}
                 <span>{isFreePlan ? "Upgrade" : "Billing"}</span>
               </Link>
             </SidebarMenuButton>

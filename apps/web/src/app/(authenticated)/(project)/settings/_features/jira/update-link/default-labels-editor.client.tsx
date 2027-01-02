@@ -49,20 +49,18 @@ export function DefaultLabelsEditor({
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor="jira-default-labels" className="text-sm">
-        Default labels
-      </Label>
+      <Label htmlFor="jira-default-labels">Default labels</Label>
       <Input
         id="jira-default-labels"
         value={value}
         onChange={(event) => setValue(event.target.value)}
         placeholder="specify, triage"
       />
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Comma-separated. Labels cannot contain spaces.
       </p>
       {invalidLabels.length > 0 && (
-        <p className="text-xs text-destructive">
+        <p className="text-sm text-destructive">
           Remove spaces from: {invalidLabels.join(", ")}
         </p>
       )}

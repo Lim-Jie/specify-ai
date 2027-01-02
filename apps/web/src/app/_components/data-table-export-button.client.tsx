@@ -46,13 +46,7 @@ export function DataTableExportButton({
   }, [data, filename]);
 
   return (
-    <Button
-      onClick={handleExport}
-      disabled={disabled}
-      variant="outline"
-      size="sm"
-      className="gap-2"
-    >
+    <Button onClick={handleExport} disabled={disabled} variant="outline">
       <Download className="size-4" />
       Export
     </Button>

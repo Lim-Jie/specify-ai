@@ -7,7 +7,6 @@ import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
-import { Badge } from "@workspace/ui/components/badge";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { formatDistance } from "date-fns";
 import Link from "next/link";
@@ -26,36 +25,34 @@ export function ReviewerActivityList({ projectId }: ReviewerActivityListProps) {
   );
 
   return matchQueryStatus(reviewersQuery, {
-    Loading: <Skeleton className="h-64 w-full rounded-xl" />,
+    Loading: <Skeleton className="h-56 w-full rounded-xl" />,
     Errored: (error) => (
       <ActivityPanel count={null}>
-        <p className="px-2 pb-2 text-sm text-destructive">
-          {getErrorMessage(error)}
-        </p>
+        <p className="text-sm text-destructive">{getErrorMessage(error)}</p>
       </ActivityPanel>
     ),
     Empty: (
       <ActivityPanel count={0}>
-        <p className="px-2 pb-2 text-sm text-muted-foreground">No users yet.</p>
+        <p className="text-sm text-muted-foreground">No users yet.</p>
       </ActivityPanel>
     ),
     Success: ({ data: reviewers }) => (
       <ActivityPanel count={reviewers.length}>
         {/* On a phone it sits above the comments, which should stay in reach. */}
-        <ul className="max-h-72 overflow-y-auto lg:max-h-none">
+        <ul className="-mx-2 -mb-2 flex max-h-72 flex-col gap-1 overflow-y-auto lg:max-h-none">
           {sortByLastActive(reviewers).map((reviewer) => (
             <li key={reviewer.id}>
               <Link
                 href={`/users/${reviewer.id}`}
-                className="flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent"
+                className="flex items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-accent"
               >
-                <ReviewerAvatar reviewer={reviewer} size={32} />
+                <ReviewerAvatar reviewer={reviewer} size={36} />
                 <span className="min-w-0 flex-1 text-sm">
-                  <span className="block truncate font-medium">
+                  <span className="block truncate text-base font-medium">
                     {reviewer.name}
                   </span>
                   {isConversationLive(reviewer.openConversationAt, now) ? (
-                    <span className="flex items-center gap-1.5 text-xs text-success">
+                    <span className="flex items-center gap-1.5 text-success">
                       <span
                         className="size-1.5 rounded-full bg-success"
                         aria-hidden
@@ -63,7 +60,7 @@ export function ReviewerActivityList({ projectId }: ReviewerActivityListProps) {
                       Active now
                     </span>
                   ) : (
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <span className="block truncate text-muted-foreground">
                       {reviewer.lastActiveAt
                         ? `Active ${formatDistance(reviewer.lastActiveAt, now, { addSuffix: true })}`
                         : "Not active yet"}
@@ -71,7 +68,7 @@ export function ReviewerActivityList({ projectId }: ReviewerActivityListProps) {
                   )}
                 </span>
                 {!reviewer.isActive && (
-                  <Badge variant="secondary">Revoked</Badge>
+                  <span className="text-sm text-muted-foreground">Revoked</span>
                 )}
               </Link>
             </li>
@@ -90,11 +87,13 @@ type ActivityPanelProps = {
 
 function ActivityPanel({ count, children }: ActivityPanelProps) {
   return (
-    <aside className="flex flex-col gap-2 rounded-xl border bg-card p-3">
-      <h2 className="px-2 pt-1 text-sm font-medium">
+    <aside className="flex flex-col gap-4 rounded-xl border bg-card p-6">
+      <h2 className="text-lg font-semibold">
         Users{" "}
         {count !== null && (
-          <span className="text-muted-foreground tabular-nums">{count}</span>
+          <span className="font-normal text-muted-foreground tabular-nums">
+            {count}
+          </span>
         )}
       </h2>
       {children}

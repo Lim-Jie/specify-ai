@@ -10,11 +10,9 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { AlertCircle, MessagesSquare } from "lucide-react";
 import { useQueryState } from "nuqs";
 import { useState } from "react";
 
@@ -25,7 +23,7 @@ type ConversationsListProps = {
 };
 
 const PAGE_SIZE = 50;
-const SKELETON_ROWS = 4;
+const SKELETON_ROWS = 10;
 
 export function ConversationsList({ projectId }: ConversationsListProps) {
   const trpc = useTRPC();
@@ -40,19 +38,10 @@ export function ConversationsList({ projectId }: ConversationsListProps) {
   );
 
   return matchQueryStatus(conversationsQuery, {
-    Loading: (
-      <div className="flex flex-col gap-2">
-        {Array.from({ length: SKELETON_ROWS }).map((_, index) => (
-          <Skeleton key={index} className="h-12 w-full" />
-        ))}
-      </div>
-    ),
+    Loading: <ConversationsSkeleton />,
     Errored: (error) => (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <AlertCircle />
-          </EmptyMedia>
           <EmptyTitle>Failed to load conversations</EmptyTitle>
           <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
         </EmptyHeader>
@@ -62,9 +51,6 @@ export function ConversationsList({ projectId }: ConversationsListProps) {
     Empty: (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <MessagesSquare />
-          </EmptyMedia>
           <EmptyTitle>No conversations yet</EmptyTitle>
           <EmptyDescription>
             What your users say to the voice assistant will appear here.
@@ -74,24 +60,21 @@ export function ConversationsList({ projectId }: ConversationsListProps) {
     ),
     Success: ({ data }) => (
       <div className="flex flex-col gap-4">
-        <div className="flex justify-end">
-          <ReviewerFilter
-            reviewers={data.reviewers}
-            value={reviewerId}
-            onChange={(next) => void setReviewerId(next)}
-          />
-        </div>
+        <ReviewerFilter
+          reviewers={data.reviewers}
+          value={reviewerId}
+          onChange={(next) => void setReviewerId(next)}
+        />
         {data.conversations.length > 0 ? (
           <ConversationsTable conversations={data.conversations} />
         ) : (
-          <p className="rounded-xl border border-dashed py-8 text-center text-sm text-muted-foreground">
+          <p className="py-16 text-center text-base text-muted-foreground">
             No conversations with this user.
           </p>
         )}
         {data.hasMore && (
           <Button
             variant="outline"
-            size="sm"
             className="self-center"
             disabled={conversationsQuery.isPlaceholderData}
             onClick={() => setLimit(limit + PAGE_SIZE)}
@@ -102,4 +85,22 @@ export function ConversationsList({ projectId }: ConversationsListProps) {
       </div>
     ),
   });
+}
+
+export function ConversationsSkeleton() {
+  return (
+    <div className="flex flex-col gap-4">
+      <Skeleton className="h-10 w-full sm:w-48" />
+      <div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
+        {Array.from({ length: SKELETON_ROWS }).map((_, index) => (
+          <div key={index} className="flex h-13 items-center gap-6 px-5">
+            <Skeleton className="size-7 shrink-0 rounded-full" />
+            <Skeleton className="h-4 w-28 shrink-0" />
+            <Skeleton className="h-4 flex-1" />
+            <Skeleton className="hidden h-4 w-32 shrink-0 sm:block" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }

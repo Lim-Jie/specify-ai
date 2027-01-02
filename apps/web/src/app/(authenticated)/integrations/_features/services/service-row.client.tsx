@@ -5,7 +5,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@workspace/ui/components/collapsible";
-import { ItemMedia } from "@workspace/ui/components/item";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { cn } from "@workspace/ui/lib/utils";
 import { ChevronDown, CircleAlert, CircleCheck } from "lucide-react";
@@ -62,15 +61,17 @@ export function ServiceRow({
       id={id}
       open={chosen ?? false}
       onOpenChange={setChosen}
-      className="scroll-mt-20 border-b last:border-b-0"
+      className="group/row scroll-mt-20"
     >
       <h3>
-        <CollapsibleTrigger className="group flex w-full items-center gap-4 p-4 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset">
-          <ItemMedia variant="icon">{icon}</ItemMedia>
+        <CollapsibleTrigger className="group flex w-full items-center gap-4 px-5 py-4 text-left transition-colors outline-none group-first/row:rounded-t-xl group-last/row:rounded-b-xl hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset data-[state=open]:rounded-b-none md:px-6">
+          <span className="shrink-0 [&>svg]:size-5">{icon}</span>
           <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <span className="flex min-w-0 flex-col gap-1">
-              <span className="font-medium">{name}</span>
-              <span className="text-muted-foreground">{description}</span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-base font-medium">{name}</span>
+              <span className="text-sm text-muted-foreground">
+                {description}
+              </span>
             </span>
             {isLoading ? (
               <Skeleton className="h-5 w-24" />
@@ -85,7 +86,7 @@ export function ServiceRow({
         </CollapsibleTrigger>
       </h3>
       <CollapsibleContent>
-        <div className="max-w-lg px-4 pt-2 pb-6 sm:ml-12">{children}</div>
+        <div className="px-5 pt-2 pb-6 md:pr-6 md:pl-15">{children}</div>
       </CollapsibleContent>
     </Collapsible>
   );
@@ -101,7 +102,7 @@ function ConnectionLabel({ connection }: ConnectionLabelProps) {
   return (
     <span
       className={cn(
-        "flex items-center gap-1.5",
+        "flex items-center gap-1.5 text-sm",
         !isConnected && !needsAttention && "text-muted-foreground",
         needsAttention && "font-medium text-destructive",
       )}

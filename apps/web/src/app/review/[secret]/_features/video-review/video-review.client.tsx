@@ -39,11 +39,11 @@ export function VideoReview({ secret, initialFeedbackId }: VideoReviewProps) {
   return matchQueryStatus(reviewPageQuery, {
     Loading: (
       <ReviewShell
-        title={<Skeleton className="h-5 w-48" />}
+        title={<Skeleton className="h-8 w-72 max-w-full md:h-9" />}
         reviewerName={null}
       >
-        <Skeleton className="aspect-video w-full rounded-lg" />
-        <Skeleton className="h-64 w-full rounded-lg" />
+        <Skeleton className="aspect-video w-full rounded-xl" />
+        <Skeleton className="h-80 w-full rounded-xl" />
       </ReviewShell>
     ),
     Errored: (error) => (
@@ -59,7 +59,11 @@ export function VideoReview({ secret, initialFeedbackId }: VideoReviewProps) {
     Empty: <ReviewLinkNotFound />,
     Success: ({ data }) => (
       <ReviewShell
-        title={<h1 className="font-medium">{data.video.title}</h1>}
+        title={
+          <h1 className="text-2xl font-semibold text-balance break-words md:text-3xl">
+            {data.video.title}
+          </h1>
+        }
         reviewerName={data.reviewer?.name ?? null}
         emailAction={
           data.reviewer ? (
@@ -96,20 +100,19 @@ function ReviewShell({
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <AppLogo className="text-base" />
-            <span className="text-muted-foreground">/</span>
-            <div className="min-w-0 truncate">{title}</div>
-          </div>
-          <div className="flex items-center gap-2">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3.5 md:px-8">
+          <AppLogo />
+          <div className="flex items-center gap-3">
             {emailAction}
             <ReviewerChip name={reviewerName} />
           </div>
         </div>
       </header>
-      <main className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        {children}
+      <main className="mx-auto flex max-w-7xl flex-col gap-7 px-5 pt-7 pb-16 md:px-8">
+        {title}
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22.5rem]">
+          {children}
+        </div>
       </main>
     </div>
   );

@@ -51,11 +51,11 @@ export function GitHubIssueBadge({
         href={issueLink.issueUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
-        <GithubIcon className="size-3.5" />
+        <GithubIcon className="size-4" />
         <span>#{issueLink.issueNumber}</span>
-        <span className="text-xs">({issueLink.issueState})</span>
+        <span>({issueLink.issueState})</span>
       </a>
     );
   }
@@ -69,7 +69,7 @@ export function GitHubIssueBadge({
       onClick={() => createIssueMutation.mutate({ feedbackId })}
       disabled={createIssueMutation.isPending}
     >
-      <GithubIcon className="mr-1 size-3.5" />
+      <GithubIcon />
       Create GitHub issue
     </Button>
   );

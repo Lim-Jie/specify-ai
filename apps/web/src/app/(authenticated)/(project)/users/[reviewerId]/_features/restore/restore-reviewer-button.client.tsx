@@ -3,7 +3,6 @@
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
-import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 type RestoreReviewerButtonProps = {
@@ -32,12 +31,11 @@ export function RestoreReviewerButton({
 
   return (
     <Button
-      variant="ghost"
+      variant="outline"
       size="sm"
       disabled={restoreReviewer.isPending}
       onClick={() => restoreReviewer.mutate({ reviewerId })}
     >
-      <RotateCcw className="size-4" />
       Restore
     </Button>
   );

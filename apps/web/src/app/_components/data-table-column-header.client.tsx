@@ -25,13 +25,12 @@ export function DataTableColumnHeader<TData, TValue>({
   }
 
   return (
-    <div className={cn("flex items-center space-x-2", className)}>
+    <div className={cn("flex items-center gap-1", className)}>
       <span>{title}</span>
 
       <Button
         variant="ghost"
-        size="icon"
-        className=""
+        size="icon-xs"
         onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
       >
         {column.getIsSorted() === false && <ArrowUpDown className="size-4" />}

@@ -14,7 +14,6 @@ import {
   AlertDialogTrigger,
 } from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
-import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 type DeleteReviewerButtonProps = {
@@ -51,11 +50,10 @@ export function DeleteReviewerButton({
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
           className="text-destructive hover:text-destructive"
         >
-          <Trash2 className="size-4" />
           Delete
         </Button>
       </AlertDialogTrigger>

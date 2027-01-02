@@ -26,10 +26,10 @@ type Testimonial = ListTestimonialsOutput[number];
 
 const STATUS_BADGES: Record<
   string,
-  { label: string; variant: "default" | "secondary" | "outline" }
+  { label: string; variant: "success" | "secondary" | "outline" }
 > = {
   pending: { label: "Pending review", variant: "secondary" },
-  published: { label: "Published", variant: "default" },
+  published: { label: "Published", variant: "success" },
   rejected: { label: "Rejected", variant: "outline" },
 };
 
@@ -41,14 +41,14 @@ export function TestimonialsList() {
 
   return matchQueryStatus(testimonialsQuery, {
     Loading: (
-      <div className="flex flex-col gap-4">
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-40 w-full" />
+      <div className="flex flex-col divide-y rounded-xl border bg-card">
+        <TestimonialRowSkeleton />
+        <TestimonialRowSkeleton />
+        <TestimonialRowSkeleton />
       </div>
     ),
     Errored: (error) => (
-      <Empty>
+      <Empty className="rounded-xl border">
         <EmptyHeader>
           <EmptyTitle>Failed to load testimonials</EmptyTitle>
           <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
@@ -56,7 +56,7 @@ export function TestimonialsList() {
       </Empty>
     ),
     Empty: (
-      <Empty>
+      <Empty className="rounded-xl border">
         <EmptyHeader>
           <EmptyTitle>No testimonials</EmptyTitle>
           <EmptyDescription>
@@ -66,7 +66,7 @@ export function TestimonialsList() {
       </Empty>
     ),
     Success: ({ data }) => (
-      <ul className="flex flex-col gap-4">
+      <ul className="flex flex-col divide-y rounded-xl border bg-card">
         {data.map((testimonial) => (
           <li key={testimonial.id}>
             <TestimonialRow testimonial={testimonial} />
@@ -91,9 +91,9 @@ function TestimonialRow({ testimonial }: TestimonialRowProps) {
     .join(", ");
 
   return (
-    <figure className="space-y-4 rounded-lg border p-6">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+    <figure className="flex flex-col gap-4 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div
             className="flex gap-0.5"
             role="img"
@@ -105,8 +105,8 @@ function TestimonialRow({ testimonial }: TestimonialRowProps) {
                 aria-hidden
                 className={
                   index < testimonial.rating
-                    ? "size-4 fill-yellow-400 text-yellow-400"
-                    : "size-4 text-muted-foreground"
+                    ? "size-4 fill-primary text-primary"
+                    : "size-4 text-border"
                 }
               />
             ))}
@@ -139,22 +139,20 @@ function TestimonialRow({ testimonial }: TestimonialRowProps) {
           ) : null}
         </div>
       </div>
-      <blockquote className="whitespace-pre-line">
+      <blockquote className="max-w-prose text-base whitespace-pre-line">
         {testimonial.text}
       </blockquote>
       <figcaption className="flex items-center gap-3 text-sm">
-        <Avatar className="size-10">
-          {testimonial.photoKey ? (
+        {testimonial.photoKey ? (
+          <Avatar className="size-10">
             <AvatarImage
               src={resolveS3Url(testimonial.photoKey)}
               alt={testimonial.authorName}
             />
-          ) : null}
-          <AvatarFallback>
-            {testimonial.authorName.charAt(0).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-        <div>
+            <AvatarFallback />
+          </Avatar>
+        ) : null}
+        <div className="flex min-w-0 flex-col gap-0.5">
           <div>
             <span className="font-medium">{testimonial.authorName}</span>
             {byline ? (
@@ -166,7 +164,7 @@ function TestimonialRow({ testimonial }: TestimonialRowProps) {
               href={testimonial.websiteUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-muted-foreground underline-offset-4 hover:underline"
+              className="truncate text-muted-foreground underline-offset-4 hover:underline"
             >
               {testimonial.websiteUrl}
             </a>
@@ -174,5 +172,15 @@ function TestimonialRow({ testimonial }: TestimonialRowProps) {
         </div>
       </figcaption>
     </figure>
+  );
+}
+
+function TestimonialRowSkeleton() {
+  return (
+    <div className="flex flex-col gap-4 p-6">
+      <Skeleton className="h-6 w-72 max-w-full" />
+      <Skeleton className="h-12 w-full max-w-prose" />
+      <Skeleton className="h-10 w-56 max-w-full" />
+    </div>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { RelativeTime } from "@/app/_components/relative-time.client";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
 import {
@@ -65,7 +64,7 @@ type EntryTimeProps = { at: Date | string };
 
 function EntryTime({ at }: EntryTimeProps) {
   return (
-    <span className="shrink-0 text-xs text-muted-foreground">
+    <span className="shrink-0 text-muted-foreground">
       <RelativeTime date={new Date(at)} />
     </span>
   );
@@ -83,15 +82,15 @@ export function FeedbackTimelineEntries({
   isConnected = false,
 }: FeedbackTimelineEntriesProps) {
   return (
-    <ol className="flex flex-col gap-3">
+    <ol className="flex flex-col gap-4">
       {entries.map((entry) => (
         <li
           key={entry.id}
           className={cn(
-            "relative flex gap-2.5 text-sm",
+            "relative flex gap-3 text-sm",
             // From under this entry's icon to the top of the next one's.
             isConnected &&
-              "not-last:before:absolute not-last:before:top-6 not-last:before:-bottom-2.5 not-last:before:left-2 not-last:before:w-px not-last:before:-translate-x-1/2 not-last:before:bg-border",
+              "not-last:before:absolute not-last:before:top-6 not-last:before:-bottom-3.5 not-last:before:left-2 not-last:before:w-px not-last:before:-translate-x-1/2 not-last:before:bg-border",
           )}
         >
           <TimelineIcon entry={entry} />
@@ -157,17 +156,17 @@ function TimelineEntryBody({
     <>
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
         <span className="font-medium">{name}</span>
-        <Badge variant="outline" className="px-1.5 py-0 text-[11px]">
+        <span className="text-muted-foreground">
           {getTimelineActorSide(entry.actor)}
-        </Badge>
+        </span>
         {/* One unit, so Delete never wraps to a line of its own. */}
         <div className="flex grow items-center justify-between gap-1.5">
           <EntryTime at={entry.createdAt} />
           {entry.canDelete && onDelete && (
             <Button
-              variant="ghost"
+              variant="link"
               size="sm"
-              className="h-6 px-2 text-xs text-muted-foreground"
+              className="h-auto px-0 text-sm text-muted-foreground hover:text-foreground"
               disabled={isDeleting}
               onClick={() => onDelete(entry.id)}
             >
@@ -178,7 +177,7 @@ function TimelineEntryBody({
       </div>
       <p
         className={cn(
-          "break-words whitespace-pre-wrap",
+          "text-base break-words whitespace-pre-wrap",
           entry.isDeleted && "text-muted-foreground italic",
         )}
       >

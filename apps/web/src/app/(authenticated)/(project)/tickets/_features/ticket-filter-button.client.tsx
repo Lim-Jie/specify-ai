@@ -31,11 +31,10 @@ export function TicketFilterButton<T extends string>({
   return (
     <Button
       variant="outline"
-      size="sm"
       {...props}
       className={cn(
         "max-w-64",
-        values.length > 0 && "border-foreground/30 bg-accent",
+        values.length > 0 && "border-foreground/40 bg-accent dark:bg-accent",
         className,
       )}
     >

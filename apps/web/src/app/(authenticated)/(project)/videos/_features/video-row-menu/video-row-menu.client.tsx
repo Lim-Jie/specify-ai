@@ -37,9 +37,9 @@ export function VideoRowMenu({ video, projectId }: VideoRowMenuProps) {
   const handleCopyLink = async (url: string) => {
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("Link copied");
+      toast.success("Link copied.");
     } catch {
-      toast.error("Could not copy the link to the clipboard");
+      toast.error("Could not copy the link to the clipboard.");
     }
   };
 
@@ -52,8 +52,8 @@ export function VideoRowMenu({ video, projectId }: VideoRowMenuProps) {
     <div onClick={(event) => event.stopPropagation()}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Video actions">
-            <MoreHorizontal className="size-4" />
+          <Button variant="ghost" size="icon-sm" aria-label="Video actions">
+            <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -63,16 +63,16 @@ export function VideoRowMenu({ video, projectId }: VideoRowMenuProps) {
                 <DropdownMenuItem
                   onSelect={() => void handleCopyLink(shareUrl)}
                 >
-                  <Copy className="size-4" />
+                  <Copy />
                   Copy link
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem onSelect={() => setOpenDialog("rename")}>
-                <Pencil className="size-4" />
+                <Pencil />
                 Rename
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setOpenDialog("replaceLink")}>
-                <Link2 className="size-4" />
+                <Link2 />
                 Rotate link
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -82,7 +82,7 @@ export function VideoRowMenu({ video, projectId }: VideoRowMenuProps) {
             variant="destructive"
             onSelect={() => setOpenDialog("delete")}
           >
-            <Trash2 className="size-4" />
+            <Trash2 />
             Delete
           </DropdownMenuItem>
         </DropdownMenuContent>

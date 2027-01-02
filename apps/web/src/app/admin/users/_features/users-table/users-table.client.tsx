@@ -31,7 +31,7 @@ const columns: ColumnDef<ListUsersOutput["users"][number]>[] = [
         <div className="flex flex-col gap-1">
           <Link href={`/admin/users/${row.original.id}`}>
             <div className="flex items-center gap-2">
-              <span>{name || "N/A"}</span>
+              <span className="font-medium">{name || "N/A"}</span>
               {subscriptionPlan && (
                 <Badge
                   variant={
@@ -39,13 +39,13 @@ const columns: ColumnDef<ListUsersOutput["users"][number]>[] = [
                       ? "default"
                       : "secondary"
                   }
-                  className="w-fit px-1 py-0 text-xs capitalize"
+                  className="capitalize"
                 >
                   {subscriptionPlan.toLowerCase()}
                 </Badge>
               )}
             </div>
-            <div className="text-xs text-muted-foreground">
+            <div className="text-sm text-muted-foreground">
               {organizationName ?? "N/A"}
             </div>
           </Link>
@@ -213,7 +213,7 @@ export function UsersTable() {
       isLoading={isLoading}
       isError={isError}
       errorMessage={getErrorMessage(error)}
-      searchInputPlaceholder="Search for a user..."
+      searchInputPlaceholder="Search users"
       onSortingChange={handleSortingChange}
       exportConfig={{
         enabled: true,

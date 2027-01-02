@@ -24,10 +24,10 @@ export function TestimonialSubmission({
   if (submitted) return <TestimonialThankYou testimonial={submitted} />;
 
   return (
-    <div>
-      {/* Each step asks its own question, so the page title is for screen
-          readers only. */}
-      <h1 className="sr-only">Share your experience</h1>
+    <div className="flex flex-col gap-8">
+      <h1 className="text-center text-base text-muted-foreground">
+        Share your experience
+      </h1>
       <TestimonialForm token={token} prefill={prefill} {...formProps} />
     </div>
   );

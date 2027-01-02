@@ -1,6 +1,6 @@
 "use client";
 
-import { FeedbackStatusPill } from "@/app/_domains/feedback/_components/feedback-status-pill";
+import { FeedbackStatusName } from "@/app/_domains/feedback/_components/feedback-status-name";
 import { TicketId } from "@/app/_domains/feedback/_components/ticket-id";
 import { SelectionMarker } from "@/app/_domains/video/_components/selection-marker";
 import { formatFeedbackTime } from "@/app/_domains/video/_helpers/format-timecode";
@@ -40,11 +40,11 @@ export function VideoFeedbackCard({
       onClick={onSelect}
       aria-pressed={isActive}
       className={cn(
-        "flex w-full items-start gap-3 rounded-lg border bg-card p-3 text-left text-card-foreground transition-colors",
-        isActive ? "border-primary ring-1 ring-primary" : "hover:bg-muted/50",
+        "flex w-full cursor-pointer items-start gap-4 p-4 text-left ring-ring transition-colors outline-none ring-inset focus-visible:ring-2",
+        isActive ? "bg-primary/5" : "hover:bg-accent/60",
       )}
     >
-      <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded bg-black">
+      <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-md bg-black">
         {feedback.screenshotUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- Screenshots come from the deployment's own storage host, and image optimization is off in next.config.mjs
           <img
@@ -55,20 +55,23 @@ export function VideoFeedbackCard({
         ) : null}
         {geometry ? <SelectionMarker geometry={geometry} /> : null}
       </div>
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-          <TicketId ticketId={feedback.ticketId} />
-          <span className="font-mono font-medium tabular-nums">
-            {formatFeedbackTime(feedback.startMs ?? 0, feedback.endMs)}
-          </span>
-          <span className="truncate text-muted-foreground">
-            {feedback.reviewer.name}
-          </span>
-          <FeedbackStatusPill status={feedback.status} className="ml-auto" />
-        </div>
-        <p className="line-clamp-3 text-sm leading-snug break-words whitespace-pre-wrap">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <p className="line-clamp-3 text-base leading-snug font-medium break-words whitespace-pre-wrap">
           {feedback.comment}
         </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <FeedbackStatusName
+              status={feedback.status}
+              iconClassName="size-4"
+            />
+          </span>
+          <TicketId ticketId={feedback.ticketId} />
+          <span className="font-mono tabular-nums">
+            {formatFeedbackTime(feedback.startMs ?? 0, feedback.endMs)}
+          </span>
+          <span className="max-w-full truncate">{feedback.reviewer.name}</span>
+        </div>
       </div>
     </button>
   );

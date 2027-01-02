@@ -53,7 +53,7 @@ export function MockField({
       >
         <Shown
           {...focus}
-          className="absolute -inset-px rounded-md border border-ring ring-2 ring-ring/50"
+          className="absolute -inset-px rounded-md border border-ring ring-2 ring-ring/25"
         />
         <motion.span
           className="absolute text-muted-foreground"

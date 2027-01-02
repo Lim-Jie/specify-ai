@@ -3,7 +3,7 @@ import { CONSOLE_GRID } from "../_components/console-grid";
 
 export function ConsoleSkeleton() {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-12">
       <AssistantStatusSkeleton />
       <ProjectsSkeleton />
     </div>
@@ -12,23 +12,19 @@ export function ConsoleSkeleton() {
 
 // As tall as the card itself, so the projects stay where they are.
 export function AssistantStatusSkeleton() {
-  return (
-    <div className={CONSOLE_GRID}>
-      <Skeleton className="h-26 w-full rounded-[0.75rem]" />
-    </div>
-  );
+  return <Skeleton className="h-45 w-full rounded-xl md:h-24" />;
 }
 
 export function ProjectsSkeleton() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <Skeleton className="h-5 w-24" />
-        <Skeleton className="h-4 w-48" />
+        <Skeleton className="h-6.5 w-28" />
+        <Skeleton className="h-5.75 w-72 max-w-full" />
       </div>
       <div className={CONSOLE_GRID}>
         {[0, 1, 2].map((card) => (
-          <Skeleton key={card} className="h-32 w-full rounded-xl" />
+          <Skeleton key={card} className="h-38.5 w-full rounded-xl" />
         ))}
       </div>
     </div>

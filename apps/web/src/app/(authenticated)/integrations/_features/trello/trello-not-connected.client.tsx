@@ -21,7 +21,7 @@ export function TrelloNotConnected({
         </Alert>
       ) : null}
       <TrelloReturnNotice />
-      <p className="text-sm text-muted-foreground">
+      <p className="max-w-2xl text-sm text-muted-foreground">
         No Trello account connected. Once it is, each comment can become a card
         on a Trello board, and a status changed on either side changes on the
         other.

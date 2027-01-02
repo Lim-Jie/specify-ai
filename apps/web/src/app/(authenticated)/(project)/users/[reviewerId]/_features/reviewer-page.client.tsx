@@ -1,6 +1,7 @@
 "use client";
 
 import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
+import { DashboardPageHeader } from "@/app/_components/dashboard/dashboard-page-header";
 import { DashboardSideLayout } from "@/app/_components/dashboard/dashboard-side-layout";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
@@ -10,11 +11,9 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { AlertCircle } from "lucide-react";
 import { ReviewerFeedbackList } from "./reviewer-feedback-list.client";
 import { ReviewerSidePanel } from "./reviewer-side-panel.client";
 import { ReviewerUsageCard } from "./reviewer-usage-card.client";
@@ -31,6 +30,7 @@ export function ReviewerPage({ reviewerId }: ReviewerPageProps) {
 
   return (
     <DashboardPageContent
+      title={reviewerQuery.data?.name}
       breadcrumbs={[
         { label: "Users", link: "/users" },
         { label: reviewerQuery.data?.name ?? "User" },
@@ -38,36 +38,44 @@ export function ReviewerPage({ reviewerId }: ReviewerPageProps) {
     >
       {matchQueryStatus(reviewerQuery, {
         Loading: (
-          <DashboardSideLayout
-            side={<Skeleton className="h-80 w-full rounded-xl" />}
-          >
-            <Skeleton className="h-64 w-full rounded-xl" />
-            <Skeleton className="h-24 w-full rounded-xl" />
-            <Skeleton className="h-24 w-full rounded-xl" />
-          </DashboardSideLayout>
+          <>
+            {/* The name of the user. */}
+            <Skeleton className="mb-7 h-8 w-56 md:h-9" />
+            <DashboardSideLayout
+              side={<Skeleton className="h-140 w-full rounded-xl" />}
+            >
+              <Skeleton className="h-72 w-full rounded-xl" />
+              <Skeleton className="h-72 w-full rounded-xl" />
+            </DashboardSideLayout>
+          </>
         ),
         Errored: (error) => (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <AlertCircle />
-              </EmptyMedia>
-              <EmptyTitle>Failed to load user</EmptyTitle>
-              <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <>
+            <DashboardPageHeader title="User" />
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>Failed to load user</EmptyTitle>
+                <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </>
         ),
         Empty: (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>User not found</EmptyTitle>
-            </EmptyHeader>
-          </Empty>
+          <>
+            <DashboardPageHeader title="User" />
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>User not found</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          </>
         ),
         Success: ({ data: reviewer }) => (
           <DashboardSideLayout side={<ReviewerSidePanel reviewer={reviewer} />}>
-            <ReviewerUsageCard reviewerId={reviewerId} />
-            <ReviewerFeedbackList feedback={reviewer.feedback} />
+            <div className="flex flex-col gap-12">
+              <ReviewerUsageCard reviewerId={reviewerId} />
+              <ReviewerFeedbackList feedback={reviewer.feedback} />
+            </div>
           </DashboardSideLayout>
         ),
       })}

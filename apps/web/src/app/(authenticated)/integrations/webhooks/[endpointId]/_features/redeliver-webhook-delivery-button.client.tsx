@@ -12,7 +12,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@workspace/ui/components/tooltip";
-import { AlertCircle, RotateCw } from "lucide-react";
+import { RotateCw } from "lucide-react";
 import { WebhookDeliveryResponse } from "../../../_features/webhooks/webhook-delivery-response";
 
 type RedeliverWebhookDeliveryButtonProps = {
@@ -95,7 +95,6 @@ export function RedeliverWebhookDeliveryButton({
 
       {redeliver.isError && (
         <Alert variant="destructive" className="max-w-sm">
-          <AlertCircle />
           <AlertDescription>
             {getErrorMessage(redeliver.error)}
           </AlertDescription>
@@ -104,7 +103,7 @@ export function RedeliverWebhookDeliveryButton({
 
       {result && (
         <div
-          className="flex max-w-sm flex-col items-end gap-1 text-xs"
+          className="flex max-w-sm flex-col items-end gap-1 text-sm"
           aria-live="polite"
         >
           <span className="flex items-center gap-2">

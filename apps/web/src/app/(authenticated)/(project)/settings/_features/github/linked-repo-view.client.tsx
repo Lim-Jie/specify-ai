@@ -1,6 +1,5 @@
 "use client";
 
-import { GithubIcon } from "@workspace/ui/components/icons/github-icon";
 import { ExternalLink } from "lucide-react";
 import type { GetProjectGitHubLinkOutput } from "../../_services/get-project-github-link";
 import { UnlinkRepoButton } from "./unlink-repo/unlink-repo-button.client";
@@ -13,26 +12,24 @@ type LinkedRepoViewProps = {
 
 export function LinkedRepoView({ projectId, link }: LinkedRepoViewProps) {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2">
-        <GithubIcon className="size-4 text-muted-foreground" />
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <a
           href={`https://github.com/${link.repoFullName}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm font-medium hover:underline"
+          className="inline-flex min-w-0 items-center gap-1.5 text-base font-medium underline-offset-4 hover:underline"
         >
-          {link.repoFullName}
-          <ExternalLink className="ml-1 inline size-3" />
+          <span className="min-w-0 break-words">{link.repoFullName}</span>
+          <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
         </a>
+        <UnlinkRepoButton projectId={projectId} />
       </div>
 
       <AutoCreateIssuesSwitch
         projectId={projectId}
         checked={link.autoCreateIssues}
       />
-
-      <UnlinkRepoButton projectId={projectId} />
     </div>
   );
 }

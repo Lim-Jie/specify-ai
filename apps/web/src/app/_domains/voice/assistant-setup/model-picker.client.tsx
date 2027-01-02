@@ -185,7 +185,7 @@ function ModelOption({ id, name, isPicked, onPick }: ModelOptionProps) {
       <span className="flex min-w-0 flex-col">
         <span className="truncate">{name}</span>
         {name !== id && (
-          <span className="truncate text-xs text-muted-foreground">{id}</span>
+          <span className="truncate text-sm text-muted-foreground">{id}</span>
         )}
       </span>
       {isPicked && <Check className="ml-auto" aria-label="In use" />}

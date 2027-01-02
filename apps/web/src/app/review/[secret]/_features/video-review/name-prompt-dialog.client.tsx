@@ -117,7 +117,7 @@ function NamePromptForm({ secret, videoId, onClaimed }: NamePromptFormProps) {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit((data) => claimReviewer.mutate(data))}
-        className="space-y-4"
+        className="flex flex-col gap-6"
       >
         <DialogHeader>
           <DialogTitle>Choose a name</DialogTitle>
@@ -127,7 +127,7 @@ function NamePromptForm({ secret, videoId, onClaimed }: NamePromptFormProps) {
           </DialogDescription>
         </DialogHeader>
         {form.formState.errors.root ? (
-          <p className="text-sm text-destructive">
+          <p className="text-base text-destructive">
             {form.formState.errors.root.message}
           </p>
         ) : null}

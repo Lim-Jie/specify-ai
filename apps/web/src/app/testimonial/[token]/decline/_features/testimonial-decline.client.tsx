@@ -26,7 +26,8 @@ export function TestimonialDecline({ token }: TestimonialDeclineProps) {
           type="button"
           onClick={decline}
           pending={isPending}
-          className="h-12 min-w-36 px-8 text-base"
+          size="lg"
+          className="min-w-36"
         >
           Don&apos;t ask me again
         </ActionButton>

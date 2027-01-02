@@ -60,7 +60,7 @@ export function ForgotPasswordForm() {
       <form
         method="post"
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-4"
+        className="flex flex-col gap-5"
       >
         {/* Server Error */}
         {form.formState.errors.root && (
@@ -116,11 +116,11 @@ export function ForgotPasswordForm() {
       </form>
 
       {/* Back to Login Link */}
-      <div className="mt-4 text-center text-sm">
+      <div className="text-center text-base">
         <span className="text-muted-foreground">Remember your password? </span>
         <Link
           href={loginUrl}
-          className="font-medium text-primary hover:underline"
+          className="font-medium text-primary-text underline-offset-4 hover:underline"
         >
           Sign in
         </Link>

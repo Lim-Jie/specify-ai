@@ -48,23 +48,19 @@ export function LinearConnectMethods({
   if (!hasOAuth) return <LinearApiKeyForm submitLabel={submitLabel} />;
 
   return (
-    <div className="flex flex-col gap-4">
+    <Collapsible className="flex flex-wrap items-center gap-x-2.5 gap-y-5">
       <Button asChild>
         <a href="/api/linear/install">
-          <LinearIcon aria-hidden className="size-4" />
+          <LinearIcon aria-hidden />
           {submitLabel}
         </a>
       </Button>
-      <Collapsible className="flex flex-col gap-4">
-        <CollapsibleTrigger asChild>
-          <Button variant="ghost" size="sm" className="self-start">
-            Use an API key instead
-          </Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <LinearApiKeyForm submitLabel={`${submitLabel} with a key`} />
-        </CollapsibleContent>
-      </Collapsible>
-    </div>
+      <CollapsibleTrigger asChild>
+        <Button variant="outline">Use an API key instead</Button>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="basis-full">
+        <LinearApiKeyForm submitLabel={`${submitLabel} with a key`} />
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

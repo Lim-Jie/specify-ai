@@ -1,25 +1,16 @@
 "use client";
 
+import {
+  SettingsField,
+  SettingsFooter,
+  SettingsFormError,
+} from "@/app/(authenticated)/_components/settings-section";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@workspace/ui/components/form";
+import { Form, FormControl, FormField } from "@workspace/ui/components/form";
 import { PasswordInput } from "@workspace/ui/components/password-input";
-import { AlertCircleIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { UpdatePasswordInput } from "@/app/(authenticated)/account/settings/_services/update-password.schema";
@@ -40,7 +31,7 @@ export function PasswordForm() {
   const changePasswordMutation = useMutation(
     trpc.authenticated.account.password.update.mutationOptions({
       onSuccess: () => {
-        toast.success("Password changed successfully");
+        toast.success("Password changed successfully.");
         form.reset();
       },
       onError: (error) => {
@@ -59,24 +50,15 @@ export function PasswordForm() {
       <form
         method="post"
         onSubmit={form.handleSubmit(onSubmit)}
-        className="flex flex-col gap-6"
+        className="divide-y"
       >
-        {form.formState.errors.root && (
-          <Alert variant="destructive">
-            <AlertCircleIcon />
-            <AlertTitle>Error</AlertTitle>
-            <AlertDescription>
-              <p>{form.formState.errors.root.message}</p>
-            </AlertDescription>
-          </Alert>
-        )}
+        <SettingsFormError message={form.formState.errors.root?.message} />
 
         <FormField
           control={form.control}
           name="currentPassword"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Current password</FormLabel>
+            <SettingsField label="Current password">
               <FormControl>
                 <PasswordInput
                   placeholder="Enter your current password"
@@ -84,8 +66,7 @@ export function PasswordForm() {
                   {...field}
                 />
               </FormControl>
-              <FormMessage />
-            </FormItem>
+            </SettingsField>
           )}
         />
 
@@ -93,8 +74,10 @@ export function PasswordForm() {
           control={form.control}
           name="newPassword"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>New password</FormLabel>
+            <SettingsField
+              label="New password"
+              description="At least 8 characters, with a letter, a number, and a special character."
+            >
               <FormControl>
                 <PasswordInput
                   placeholder="Enter your new password"
@@ -102,12 +85,7 @@ export function PasswordForm() {
                   {...field}
                 />
               </FormControl>
-              <FormDescription>
-                Minimum 8 characters, with at least one uppercase, one
-                lowercase, and one number
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
+            </SettingsField>
           )}
         />
 
@@ -115,8 +93,7 @@ export function PasswordForm() {
           control={form.control}
           name="confirmPassword"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Confirm password</FormLabel>
+            <SettingsField label="Confirm password">
               <FormControl>
                 <PasswordInput
                   placeholder="Confirm your new password"
@@ -124,18 +101,21 @@ export function PasswordForm() {
                   {...field}
                 />
               </FormControl>
-              <FormMessage />
-            </FormItem>
+            </SettingsField>
           )}
         />
 
-        <Button
-          type="submit"
-          disabled={changePasswordMutation.isPending}
-          className="self-end"
-        >
-          {changePasswordMutation.isPending ? "Changing..." : "Change password"}
-        </Button>
+        <SettingsFooter>
+          <Button
+            type="submit"
+            variant={form.formState.isDirty ? "default" : "outline"}
+            disabled={changePasswordMutation.isPending}
+          >
+            {changePasswordMutation.isPending
+              ? "Changing..."
+              : "Change password"}
+          </Button>
+        </SettingsFooter>
       </form>
     </Form>
   );

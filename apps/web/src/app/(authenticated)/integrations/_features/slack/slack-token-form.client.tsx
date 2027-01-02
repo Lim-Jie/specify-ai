@@ -96,7 +96,10 @@ export function SlackTokenForm({ isReconnect }: SlackTokenFormProps) {
             </FormItem>
           )}
         />
-        <ActionButton pending={createConnection.isPending}>
+        <ActionButton
+          pending={createConnection.isPending}
+          className="self-start"
+        >
           {isReconnect ? "Reconnect Slack" : "Connect Slack"}
         </ActionButton>
       </form>

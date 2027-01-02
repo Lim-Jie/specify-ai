@@ -1,5 +1,3 @@
-import { UserRoundIcon } from "lucide-react";
-
 type ReviewerChipProps = {
   name: string | null;
 };
@@ -8,12 +6,12 @@ type ReviewerChipProps = {
 // show but the promise that a name will be asked.
 export function ReviewerChip({ name }: ReviewerChipProps) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-muted-foreground">
-      <UserRoundIcon className="size-3.5" />
+    <span className="text-sm text-muted-foreground">
       {name ? (
-        <span>
-          Commenting as <span className="text-foreground">{name}</span>
-        </span>
+        <>
+          Commenting as{" "}
+          <span className="font-medium text-foreground">{name}</span>
+        </>
       ) : (
         "You pick a name with your first comment"
       )}

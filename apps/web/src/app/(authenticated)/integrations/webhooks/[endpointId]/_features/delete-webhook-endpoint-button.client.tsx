@@ -4,20 +4,24 @@ import { Button } from "@workspace/ui/components/button";
 import { useState } from "react";
 import { DeleteWebhookEndpointDialog } from "./delete-webhook-endpoint-dialog.client";
 
-type DeleteWebhookEndpointSectionProps = {
+type DeleteWebhookEndpointButtonProps = {
   endpointId: string;
   url: string;
 };
 
-export function DeleteWebhookEndpointSection({
+export function DeleteWebhookEndpointButton({
   endpointId,
   url,
-}: DeleteWebhookEndpointSectionProps) {
+}: DeleteWebhookEndpointButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
     <>
-      <Button variant="destructive" onClick={() => setIsOpen(true)}>
+      <Button
+        variant="outline"
+        className="text-destructive hover:text-destructive"
+        onClick={() => setIsOpen(true)}
+      >
         Delete endpoint
       </Button>
       <DeleteWebhookEndpointDialog

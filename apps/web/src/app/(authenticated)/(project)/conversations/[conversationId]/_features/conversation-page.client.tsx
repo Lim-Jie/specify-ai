@@ -1,6 +1,8 @@
 "use client";
 
 import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
+import { DashboardPageHeader } from "@/app/_components/dashboard/dashboard-page-header";
+import { DashboardSideLayout } from "@/app/_components/dashboard/dashboard-side-layout";
 import { ReviewerAvatar } from "@/app/_domains/project/_components/reviewer-avatar.client";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
@@ -10,11 +12,9 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 
 import { TranscriptSkeleton } from "../_components/transcript-skeleton";
@@ -36,6 +36,11 @@ export function ConversationPage({ conversationId }: ConversationPageProps) {
 
   return (
     <DashboardPageContent
+      title={conversationQuery.data?.reviewer.name}
+      description={conversationQuery.data?.createdAt.toLocaleDateString(
+        "en-US",
+        { month: "short", day: "numeric", year: "numeric" },
+      )}
       breadcrumbs={[
         { label: "Users", link: "/users" },
         { label: "Conversations", link: "/conversations" },
@@ -44,62 +49,61 @@ export function ConversationPage({ conversationId }: ConversationPageProps) {
     >
       {matchQueryStatus(conversationQuery, {
         Loading: (
-          <div className="flex flex-col gap-6">
-            <Skeleton className="h-7 w-64" />
-            <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-              <TranscriptSkeleton />
-              <Skeleton className="h-24 w-full" />
+          <>
+            {/* The name of the user and the day. */}
+            <div className="mb-7 flex flex-col gap-1.5">
+              <Skeleton className="h-8 w-56 md:h-9" />
+              <Skeleton className="h-5.75 w-28" />
             </div>
-          </div>
+            <DashboardSideLayout
+              side={<Skeleton className="h-48 w-full rounded-xl" />}
+              sideOnPhone="below"
+            >
+              <TranscriptSkeleton />
+            </DashboardSideLayout>
+          </>
         ),
         Errored: (error) => (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <AlertCircle />
-              </EmptyMedia>
-              <EmptyTitle>Failed to load conversation</EmptyTitle>
-              <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <>
+            <DashboardPageHeader title="Conversation" />
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>Failed to load conversation</EmptyTitle>
+                <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </>
         ),
         Empty: (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>Conversation not found</EmptyTitle>
-            </EmptyHeader>
-          </Empty>
+          <>
+            <DashboardPageHeader title="Conversation" />
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>Conversation not found</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          </>
         ),
-        Success: ({ data: conversation }) => (
-          <div className="flex flex-col gap-6">
-            <header className="flex items-center gap-3">
-              <ReviewerAvatar reviewer={conversation.reviewer} size={48} />
-              <div className="min-w-0">
-                <h1 className="truncate text-xl font-semibold">
-                  <Link
-                    href={`/users/${conversation.reviewer.id}`}
-                    className="hover:underline"
-                  >
-                    {conversation.reviewer.name}
-                  </Link>
-                </h1>
-                <p className="text-sm text-muted-foreground">
-                  {conversation.createdAt.toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
-                </p>
+        Success: ({ data: { messages, reviewer, feedback } }) => (
+          <DashboardSideLayout
+            side={
+              <div className="flex flex-col gap-8">
+                <Link
+                  href={`/users/${reviewer.id}`}
+                  className="flex items-center gap-3 self-start rounded-md ring-ring outline-none hover:underline focus-visible:ring-2"
+                >
+                  <ReviewerAvatar reviewer={reviewer} size={40} />
+                  <span className="min-w-0 truncate text-base font-medium">
+                    {reviewer.name}
+                  </span>
+                </Link>
+                <ConversationFeedbackList feedback={feedback} />
               </div>
-            </header>
-            <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-              <ConversationTranscript
-                messages={conversation.messages}
-                reviewer={conversation.reviewer}
-              />
-              <ConversationFeedbackList feedback={conversation.feedback} />
-            </div>
-          </div>
+            }
+            sideOnPhone="below"
+          >
+            <ConversationTranscript messages={messages} reviewer={reviewer} />
+          </DashboardSideLayout>
         ),
       })}
     </DashboardPageContent>

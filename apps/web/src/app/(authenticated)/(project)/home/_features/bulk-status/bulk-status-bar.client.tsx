@@ -44,7 +44,7 @@ export function BulkStatusBar({
     <div
       role="group"
       aria-label="Selected comments"
-      className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-lg border bg-card p-2 pl-3 shadow-sm"
+      className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-lg border bg-card p-2 pl-4 shadow-md"
     >
       <span className="text-sm font-medium tabular-nums">
         {selectedCount} selected

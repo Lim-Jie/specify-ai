@@ -2,11 +2,26 @@ import { splitComment } from "@workspace/widget-core";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
-import type { RequestType } from "../_helpers/request-type";
+import {
+  REQUEST_TYPE_LABELS,
+  type RequestType,
+} from "../_helpers/request-type";
 import { getFeedbackStatusAppearance } from "./feedback-status-appearance";
-import { RequestTypeChip } from "./request-type-chip";
 import { TextWithColors } from "./text-with-colors";
 import { TicketId } from "./ticket-id";
+
+type FeedbackLinkListProps = {
+  children: React.ReactNode;
+};
+
+/** The frame around a list of `FeedbackLinkCard`, one `li` for each. */
+export function FeedbackLinkList({ children }: FeedbackLinkListProps) {
+  return (
+    <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+      {children}
+    </ul>
+  );
+}
 
 type FeedbackLinkCardProps = {
   feedback: {
@@ -18,7 +33,7 @@ type FeedbackLinkCardProps = {
     /** Only where the list shows pictures. */
     imageUrl?: string | null;
   };
-  /** Beside the badge, such as when it was given. */
+  /** Beside its ticket ID, such as when it was given. */
   children?: React.ReactNode;
 } & (
   | {
@@ -39,7 +54,7 @@ type CardSelection = {
 };
 
 const CARD_CLASS_NAME =
-  "flex w-full gap-3 rounded-lg border bg-card p-3 text-left transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm";
+  "flex w-full gap-4 px-5 py-4 text-left transition-colors hover:bg-accent/60";
 
 /** A Feedback in a list outside the Task board. */
 export function FeedbackLinkCard({
@@ -53,7 +68,7 @@ export function FeedbackLinkCard({
   const StatusIcon = appearance.icon;
   const titleText = splitComment(feedback.title).title;
   const title = (
-    <span className="line-clamp-3 text-sm leading-snug font-semibold wrap-anywhere">
+    <span className="line-clamp-3 text-base font-medium wrap-anywhere">
       <TextWithColors text={titleText} />
     </span>
   );
@@ -61,9 +76,9 @@ export function FeedbackLinkCard({
     <>
       {selection && (
         <span
-          // The whole strip at the card's edge is the checkbox, so a near miss
+          // The whole strip at the row's edge is the checkbox, so a near miss
           // does not open the Feedback.
-          className="relative -my-3 -mr-3 -ml-3 flex w-10 shrink-0 items-center justify-center"
+          className="relative -my-4 -mr-4 -ml-5 flex w-13 shrink-0 items-center justify-center"
           onClick={(event) => event.stopPropagation()}
         >
           <Checkbox
@@ -80,36 +95,37 @@ export function FeedbackLinkCard({
           src={feedback.imageUrl}
           alt=""
           loading="lazy"
-          className="aspect-[16/10] w-24 shrink-0 self-start rounded-md border object-cover object-top sm:w-32"
+          className="aspect-[16/10] w-20 shrink-0 self-start rounded-md border object-cover object-top sm:w-28"
         />
       )}
       {/* The controls go under the text where it would be left less than
           `basis-40`: beside a picture on a phone. */}
-      <span className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-2">
-        <span className="flex min-w-0 flex-1 basis-40 flex-col items-start gap-2">
-          <span className="flex items-start gap-2">
-            <StatusIcon
-              className={cn("mt-0.5 size-4 shrink-0", appearance.iconClassName)}
-            />
-            {onOpen ? (
-              // Its click reaches the card, which opens the Feedback.
-              <button
-                type="button"
-                className="text-left outline-none after:pointer-events-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
-              >
-                {title}
-              </button>
-            ) : (
-              title
-            )}
-          </span>
-          <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <TicketId
-              ticketId={feedback.ticketId}
-              className="rounded-full border bg-muted px-2 py-0.5 text-foreground"
-            />
+      <span className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-2">
+        <span className="flex min-w-0 flex-1 basis-40 flex-col items-start justify-center gap-1.5">
+          {onOpen ? (
+            // Its click reaches the row, which opens the Feedback.
+            <button
+              type="button"
+              // Its ring goes around the row, on the inside: the frame of the
+              // list cuts off what sticks out.
+              className="text-left outline-none after:pointer-events-none after:absolute after:inset-0 after:ring-ring after:ring-inset focus-visible:after:ring-2"
+            >
+              {title}
+            </button>
+          ) : (
+            title
+          )}
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <StatusIcon
+                className={cn("size-4 shrink-0", appearance.iconClassName)}
+              />
+              <TicketId ticketId={feedback.ticketId} />
+            </span>
             {feedback.requestType && (
-              <RequestTypeChip requestType={feedback.requestType} />
+              <span title="Request type">
+                {REQUEST_TYPE_LABELS[feedback.requestType]}
+              </span>
             )}
             {children}
           </span>
@@ -134,8 +150,7 @@ export function FeedbackLinkCard({
         className={cn(
           CARD_CLASS_NAME,
           "relative cursor-pointer",
-          selection?.isSelected &&
-            "border-primary/40 bg-primary/5 hover:border-primary/60 dark:border-primary dark:bg-primary/20 dark:hover:border-primary",
+          selection?.isSelected && "bg-primary/5 hover:bg-primary/8",
         )}
       >
         {content}
@@ -144,7 +159,13 @@ export function FeedbackLinkCard({
   }
 
   return (
-    <Link href={`/inbox?feedbackId=${feedback.id}`} className={CARD_CLASS_NAME}>
+    <Link
+      href={`/inbox?feedbackId=${feedback.id}`}
+      className={cn(
+        CARD_CLASS_NAME,
+        "ring-ring outline-none ring-inset focus-visible:ring-2",
+      )}
+    >
       {content}
     </Link>
   );

@@ -42,10 +42,10 @@ export function KanbanColumnBody({
     <div
       ref={setNodeRef}
       className={cn(
-        "flex flex-1 flex-col gap-2 rounded-lg border border-dashed p-2 transition-colors",
+        "flex flex-1 flex-col gap-2 rounded-xl border border-dashed p-2 transition-colors",
         isOver
           ? "border-primary/50 bg-primary/5"
-          : "border-transparent bg-muted/50",
+          : "border-transparent bg-muted/60",
       )}
     >
       <SortableContext
@@ -54,7 +54,7 @@ export function KanbanColumnBody({
         strategy={verticalListSortingStrategy}
       >
         {items.length === 0 ? (
-          <div className="py-8 text-center text-sm text-muted-foreground">
+          <div className="py-10 text-center text-base text-muted-foreground">
             No items
           </div>
         ) : (

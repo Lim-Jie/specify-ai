@@ -13,10 +13,10 @@ export function FigureUnavailable({ description }: FigureUnavailableProps) {
   return (
     <Empty className="items-start p-0 text-left md:p-0">
       <EmptyHeader className="items-start gap-1 text-left">
-        <EmptyTitle className="text-sm text-destructive">
+        <EmptyTitle className="text-base text-destructive">
           Failed to load statistics
         </EmptyTitle>
-        <EmptyDescription className="text-xs">{description}</EmptyDescription>
+        <EmptyDescription className="text-sm">{description}</EmptyDescription>
       </EmptyHeader>
     </Empty>
   );

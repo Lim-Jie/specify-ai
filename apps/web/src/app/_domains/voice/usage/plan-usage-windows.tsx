@@ -37,13 +37,12 @@ function PlanWindowRow({ window }: PlanWindowRowProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-3 text-sm">
+      <div className="flex items-baseline justify-between gap-3 text-base">
         <span className="font-medium">{label}</span>
         <span className="tabular-nums">{percent}% used</span>
       </div>
       <Progress
         value={Math.min(100, Math.max(0, percent))}
-        className="h-1.5"
         aria-label={label}
       />
       {window.resetsAt && (

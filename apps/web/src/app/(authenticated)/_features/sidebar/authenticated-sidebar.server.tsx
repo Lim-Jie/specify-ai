@@ -1,4 +1,4 @@
-import { AppLogoMark } from "@/app/_components/app-logo";
+import { AppLogo } from "@/app/_components/app-logo";
 import { SourceLink } from "@/app/_components/source-link";
 import {
   Sidebar,
@@ -7,7 +7,6 @@ import {
   SidebarHeader,
 } from "@workspace/ui/components/sidebar";
 import * as React from "react";
-import { OrganizationHeading } from "./organization/organization-heading.client";
 import { OrganizationNavigation } from "./organization/organization-navigation.client";
 import { ProjectNavigation } from "./project/project-navigation.client";
 import { SidebarUserDropdown } from "./sidebar-user-dropdown.client";
@@ -17,21 +16,18 @@ export async function AuthenticatedSidebar({
 }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar {...props}>
-      <SidebarHeader>
-        <div className="flex items-center gap-2">
-          <AppLogoMark className="shrink-0 px-1" />
-          <OrganizationHeading />
-        </div>
+      <SidebarHeader className="h-14 justify-center px-5 py-0">
+        <AppLogo />
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent className="gap-3 pt-3">
         <OrganizationNavigation />
         <ProjectNavigation />
       </SidebarContent>
 
       <SidebarFooter>
         <SidebarUserDropdown />
-        <SourceLink className="px-2 pb-1" />
+        <SourceLink className="px-2.5 pb-1" />
       </SidebarFooter>
     </Sidebar>
   );

@@ -50,9 +50,9 @@ export function SelectAllPopover({
         align="start"
         collisionPadding={8}
         aria-labelledby={titleId}
-        className="flex flex-col gap-2 p-2"
+        className="flex flex-col gap-2 p-2.5"
       >
-        <h3 id={titleId} className="px-2 pt-1 text-sm font-medium">
+        <h3 id={titleId} className="px-2 pt-1 text-base font-semibold">
           Select comments by phase
         </h3>
         {/* Gone while it is closed, so it opens with every row ticked. */}
@@ -156,7 +156,7 @@ function ChoiceRow({ count, checked, onToggle, children }: ChoiceRowProps) {
   return (
     <label
       className={cn(
-        "flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm",
+        "flex items-center gap-2 rounded-sm px-2 py-1.5 text-base",
         isEmpty ? "opacity-50" : "cursor-pointer hover:bg-accent",
       )}
     >

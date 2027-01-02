@@ -22,6 +22,7 @@ import { LinearIcon } from "@workspace/ui/components/icons/linear-icon";
 import { PasswordInput } from "@workspace/ui/components/password-input";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { ServiceSetUp } from "../../_components/service-set-up";
 import {
   type AddLinearApiKeyInput,
   AddLinearApiKeySchema,
@@ -64,62 +65,66 @@ export function LinearApiKeyForm({ submitLabel }: LinearApiKeyFormProps) {
       <form
         method="post"
         onSubmit={form.handleSubmit((data) => addKey.mutate(data))}
-        className="flex flex-col gap-4"
       >
-        <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm text-muted-foreground">
-          <li>
-            Open{" "}
-            <a
-              href={LINEAR_API_KEYS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-foreground underline underline-offset-4"
-            >
-              Security &amp; access
-            </a>{" "}
-            in your Linear settings.
-          </li>
-          <li>
-            Create a personal API key with full access, or with the permissions
-            Read and Create and update issues. It can be limited to the teams
-            you want to link.
-          </li>
-          <li>
-            Paste the key below. It is checked with Linear, then stored
-            encrypted.
-          </li>
-        </ol>
-        {addKey.error && (
-          <Alert variant="destructive">
-            <AlertTitle>Linear was not connected</AlertTitle>
-            <AlertDescription>{addKey.error.message}</AlertDescription>
-          </Alert>
-        )}
-        <FormField
-          control={form.control}
-          name="apiKey"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Linear API key</FormLabel>
-              <FormControl>
-                <PasswordInput
-                  autoComplete="off"
-                  disabled={addKey.isPending}
-                  {...field}
-                />
-              </FormControl>
-              <FormDescription>
-                Issues will appear in Linear under the name of the person whose
-                key this is.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
+        <ServiceSetUp
+          explanation={
+            <ol className="flex list-decimal flex-col gap-1.5 pl-5">
+              <li>
+                Open{" "}
+                <a
+                  href={LINEAR_API_KEYS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-foreground underline underline-offset-4"
+                >
+                  Security &amp; access
+                </a>{" "}
+                in your Linear settings.
+              </li>
+              <li>
+                Create a personal API key with full access, or with the
+                permissions Read and Create and update issues. It can be limited
+                to the teams you want to link.
+              </li>
+              <li>
+                Paste the key here. It is checked with Linear, then stored
+                encrypted.
+              </li>
+            </ol>
+          }
+        >
+          {addKey.error && (
+            <Alert variant="destructive">
+              <AlertTitle>Linear was not connected</AlertTitle>
+              <AlertDescription>{addKey.error.message}</AlertDescription>
+            </Alert>
           )}
-        />
-        <ActionButton pending={addKey.isPending}>
-          {!addKey.isPending && <LinearIcon aria-hidden className="size-4" />}
-          {submitLabel}
-        </ActionButton>
+          <FormField
+            control={form.control}
+            name="apiKey"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Linear API key</FormLabel>
+                <FormControl>
+                  <PasswordInput
+                    autoComplete="off"
+                    disabled={addKey.isPending}
+                    {...field}
+                  />
+                </FormControl>
+                <FormDescription>
+                  Issues will appear in Linear under the name of the person
+                  whose key this is.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <ActionButton pending={addKey.isPending} className="self-start">
+            {!addKey.isPending && <LinearIcon aria-hidden />}
+            {submitLabel}
+          </ActionButton>
+        </ServiceSetUp>
       </form>
     </Form>
   );

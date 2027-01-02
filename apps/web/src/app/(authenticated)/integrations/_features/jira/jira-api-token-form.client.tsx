@@ -23,6 +23,7 @@ import { PasswordInput } from "@workspace/ui/components/password-input";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
+import { ServiceSetUp } from "../../_components/service-set-up";
 import {
   type SubmitJiraApiTokenInput,
   SubmitJiraApiTokenSchema,
@@ -72,93 +73,97 @@ export function JiraApiTokenForm({
       <form
         method="post"
         onSubmit={form.handleSubmit((data) => submitToken.mutate(data))}
-        className="flex flex-col gap-4"
       >
-        <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-muted-foreground">
-          <li>
-            Open{" "}
-            <JiraApiTokensLink>
-              API tokens in your Atlassian account
-            </JiraApiTokensLink>{" "}
-            and choose Create API token with scopes.
-          </li>
-          <li>Name it, set its expiry date and choose Jira.</li>
-          <li>
-            Select the scopes <Scope>read:jira-work</Scope>,{" "}
-            <Scope>write:jira-work</Scope> and <Scope>read:jira-user</Scope>.
-          </li>
-          <li>Create the token, then paste it here.</li>
-        </ol>
+        <ServiceSetUp
+          explanation={
+            <ol className="flex list-decimal flex-col gap-1.5 pl-5">
+              <li>
+                Open{" "}
+                <JiraApiTokensLink>
+                  API tokens in your Atlassian account
+                </JiraApiTokensLink>{" "}
+                and choose Create API token with scopes.
+              </li>
+              <li>Name it, set its expiry date and choose Jira.</li>
+              <li>
+                Select the scopes <Scope>read:jira-work</Scope>,{" "}
+                <Scope>write:jira-work</Scope> and <Scope>read:jira-user</Scope>
+                .
+              </li>
+              <li>Create the token, then paste it here.</li>
+            </ol>
+          }
+        >
+          {submitToken.error && (
+            <Alert variant="destructive">
+              <AlertTitle>Jira was not connected</AlertTitle>
+              <AlertDescription>{submitToken.error.message}</AlertDescription>
+            </Alert>
+          )}
 
-        {submitToken.error && (
-          <Alert variant="destructive">
-            <AlertTitle>Jira was not connected</AlertTitle>
-            <AlertDescription>{submitToken.error.message}</AlertDescription>
-          </Alert>
-        )}
-
-        <FormField
-          control={form.control}
-          name="siteAddress"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Site address</FormLabel>
-              <FormControl>
-                <Input
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder="acme.atlassian.net"
-                  disabled={submitToken.isPending}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="email"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Account email</FormLabel>
-              <FormControl>
-                <Input
-                  type="email"
-                  autoComplete="off"
-                  placeholder="specify@acme.com"
-                  disabled={submitToken.isPending}
-                  {...field}
-                />
-              </FormControl>
-              <FormDescription>
-                Of the Atlassian account that created the token.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="apiToken"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>API token</FormLabel>
-              <FormControl>
-                <PasswordInput
-                  autoComplete="off"
-                  disabled={submitToken.isPending}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <ActionButton pending={submitToken.isPending}>
-          {submitLabel}
-        </ActionButton>
+          <FormField
+            control={form.control}
+            name="siteAddress"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Site address</FormLabel>
+                <FormControl>
+                  <Input
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder="acme.atlassian.net"
+                    disabled={submitToken.isPending}
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Account email</FormLabel>
+                <FormControl>
+                  <Input
+                    type="email"
+                    autoComplete="off"
+                    placeholder="specify@acme.com"
+                    disabled={submitToken.isPending}
+                    {...field}
+                  />
+                </FormControl>
+                <FormDescription>
+                  Of the Atlassian account that created the token.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="apiToken"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>API token</FormLabel>
+                <FormControl>
+                  <PasswordInput
+                    autoComplete="off"
+                    disabled={submitToken.isPending}
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <ActionButton pending={submitToken.isPending} className="self-start">
+            {submitLabel}
+          </ActionButton>
+        </ServiceSetUp>
       </form>
     </Form>
   );
@@ -168,7 +173,7 @@ type ScopeProps = { children: string };
 
 function Scope({ children }: ScopeProps) {
   return (
-    <code className="font-mono text-xs whitespace-nowrap text-foreground">
+    <code className="font-mono whitespace-nowrap text-foreground">
       {children}
     </code>
   );

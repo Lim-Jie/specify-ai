@@ -34,7 +34,7 @@ export function LinkedJiraProjectView({
   siteUrl,
 }: LinkedJiraProjectViewProps) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       {link.linkHealthIssue && (
         <Alert variant="destructive">
           <AlertDescription>
@@ -44,19 +44,24 @@ export function LinkedJiraProjectView({
         </Alert>
       )}
 
-      <div className="flex flex-col gap-1">
-        <a
-          href={`${siteUrl.replace(/\/$/, "")}/browse/${link.jiraProjectKey}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-sm font-medium hover:underline"
-        >
-          {link.jiraProjectKey} · {link.jiraProjectName}
-          <ExternalLink className="ml-1 inline size-3" />
-        </a>
-        <p className="text-sm text-muted-foreground">
-          Issue type: {link.issueTypeName}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <a
+            href={`${siteUrl.replace(/\/$/, "")}/browse/${link.jiraProjectKey}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-w-0 items-center gap-1.5 text-base font-medium underline-offset-4 hover:underline"
+          >
+            <span className="min-w-0 break-words">
+              {link.jiraProjectKey} · {link.jiraProjectName}
+            </span>
+            <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
+          </a>
+          <p className="text-sm text-muted-foreground">
+            Issue type: {link.issueTypeName}
+          </p>
+        </div>
+        <UnlinkJiraProjectButton projectId={projectId} />
       </div>
 
       <AutoCreateIssuesSwitch
@@ -65,8 +70,6 @@ export function LinkedJiraProjectView({
       />
 
       <DefaultLabelsEditor projectId={projectId} labels={link.defaultLabels} />
-
-      <UnlinkJiraProjectButton projectId={projectId} />
     </div>
   );
 }

@@ -26,7 +26,6 @@ export function CloudGuide({
 }: CloudGuideProps) {
   return (
     <GuidePage
-      title="Cloud"
       intro={
         <>
           Use the hosted dashboard. The voice assistant runs on your

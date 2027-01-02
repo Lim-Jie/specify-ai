@@ -2,7 +2,7 @@ import { FeedbackPhaseEnum } from "@/app/_domains/feedback/_helpers/feedback-pha
 import { describe, expect, it } from "vitest";
 import {
   describePhaseShare,
-  getPhaseSteps,
+  getPhaseProgress,
   getTotalCount,
 } from "./phase-share";
 
@@ -13,55 +13,40 @@ function countsOf(...counts: [number, number, number, number]) {
   }));
 }
 
-describe("getPhaseSteps", () => {
+describe("getPhaseProgress", () => {
   it.each([
     {
-      name: "gives every step the colour of the only phase in use",
+      name: "is at the start while every comment is new",
       counts: countsOf(22, 0, 0, 0),
-      fills: ["new", "new", "new", "new"],
+      progress: 0,
     },
     {
-      name: "does so when that phase is the last one",
+      name: "is at the end once every comment is resolved",
       counts: countsOf(0, 0, 0, 5),
-      fills: ["resolved", "resolved", "resolved", "resolved"],
+      progress: 1,
     },
     {
-      name: "fills half the track with half the comments",
-      counts: countsOf(50, 10, 20, 20),
-      fills: ["new", "new", "in_progress", "resolved"],
+      name: "is halfway with the comments half new and half resolved",
+      counts: countsOf(4, 0, 0, 4),
+      progress: 0.5,
     },
     {
-      name: "gives each step its own phase when all are alike",
-      counts: countsOf(3, 3, 3, 3),
-      fills: ["new", "acceptance", "in_progress", "resolved"],
+      name: "is exactly on the phase all of them are in",
+      counts: countsOf(0, 7, 0, 0),
+      progress: 1 / 3,
     },
     {
-      name: "starts the next phase on a step at exactly a third",
-      counts: countsOf(1, 1, 1, 0),
-      fills: ["new", "acceptance", "in_progress", "in_progress"],
+      name: "moves a little for one comment of many",
+      counts: countsOf(99, 0, 0, 1),
+      progress: 0.01,
     },
     {
-      name: "skips a phase without comments",
-      counts: countsOf(0, 1, 0, 1),
-      fills: ["acceptance", "acceptance", "resolved", "resolved"],
-    },
-    {
-      name: "keeps a small share visible at both ends",
-      counts: countsOf(1, 0, 998, 1),
-      fills: ["new", "in_progress", "in_progress", "resolved"],
-    },
-    {
-      name: "has no colour to give without comments",
+      name: "has nothing to say without comments",
       counts: countsOf(0, 0, 0, 0),
-      fills: [null, null, null, null],
+      progress: null,
     },
-  ])("$name", ({ counts, fills }) => {
-    expect(getPhaseSteps(counts)).toEqual(
-      counts.map((phaseCount, index) => ({
-        ...phaseCount,
-        fillPhase: fills[index],
-      })),
-    );
+  ])("$name", ({ counts, progress }) => {
+    expect(getPhaseProgress(counts)).toBe(progress);
   });
 });
 

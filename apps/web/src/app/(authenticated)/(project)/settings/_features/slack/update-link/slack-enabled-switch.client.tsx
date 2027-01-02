@@ -33,8 +33,8 @@ export function SlackEnabledSwitch({
   );
 
   return (
-    <div className="flex items-center justify-between">
-      <Label htmlFor="slack-enabled" className="text-sm">
+    <div className="flex items-center justify-between gap-4">
+      <Label htmlFor="slack-enabled">
         Post feedback notifications to Slack
       </Label>
       <Switch

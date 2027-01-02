@@ -86,7 +86,7 @@ export function OrganizationLogoUpload() {
             // update reports a refusal in its result instead of rejecting.
             if (error) throw new Error(error.message);
 
-            toast.success("Logo updated successfully");
+            toast.success("Logo updated successfully.");
           } catch (error) {
             setPreviewUrl(null);
             toast.error(getErrorMessage(error));

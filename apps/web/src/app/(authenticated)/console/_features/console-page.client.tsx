@@ -8,12 +8,11 @@ import { useActiveOrganization } from "@/lib/auth";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
-import { CreateProjectDialog } from "@/app/(authenticated)/_features/sidebar/project/create-project-dialog.client";
-import { Button } from "@workspace/ui/components/button";
-import { Plus } from "lucide-react";
+import { useActiveProject } from "@/app/_domains/project/active-project/active-project-provider.client";
 import { AssistantStatus } from "./assistant-status.client";
 import { ConsoleError } from "./console-error";
 import { ConsoleSkeleton, ProjectsSkeleton } from "./console-skeleton";
+import { NewProjectButton } from "./new-project-button";
 import { NoProjects } from "./no-projects";
 import { ProjectCards } from "./project-cards.client";
 
@@ -21,9 +20,15 @@ import { ProjectCards } from "./project-cards.client";
 export function ConsolePage() {
   const { data: organization } = useActiveOrganization();
   const settingsQuery = useUsageSettings();
+  const { projects } = useActiveProject();
 
   return (
-    <DashboardPageContent breadcrumbs={[{ label: "Console" }]}>
+    <DashboardPageContent
+      title="Console"
+      // Left out of an empty list, which has the same button under its text.
+      actions={projects.length > 0 && <NewProjectButton />}
+      breadcrumbs={[{ label: "Console" }]}
+    >
       {matchQueryStatus(settingsQuery, {
         Loading: <ConsoleSkeleton />,
         Errored: (error) => <ConsoleError error={error} />,
@@ -63,7 +68,7 @@ function Console({ organizationId, settings }: ConsoleProps) {
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-12">
       <AssistantStatus organizationId={organizationId} />
       {matchQueryStatus(projectsQuery, {
         Loading: <ProjectsSkeleton />,
@@ -73,28 +78,20 @@ function Console({ organizationId, settings }: ConsoleProps) {
           projects.length === 0 ? (
             <NoProjects />
           ) : (
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                  <h2 className="text-sm font-medium">
-                    Projects{" "}
-                    <span className="text-muted-foreground tabular-nums">
-                      {projects.length}
-                    </span>
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    Tokens and cost for {formatBillingPeriod(month)}.
-                  </p>
-                </div>
-                <CreateProjectDialog>
-                  <Button size="sm" variant="outline">
-                    <Plus />
-                    New project
-                  </Button>
-                </CreateProjectDialog>
+            <section className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                <h2 className="text-xl font-semibold">
+                  Projects{" "}
+                  <span className="font-normal text-muted-foreground tabular-nums">
+                    {projects.length}
+                  </span>
+                </h2>
+                <p className="text-base text-muted-foreground">
+                  Tokens and cost for {formatBillingPeriod(month)}.
+                </p>
               </div>
               <ProjectCards projects={projects} />
-            </div>
+            </section>
           ),
       })}
     </div>

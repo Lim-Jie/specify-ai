@@ -43,7 +43,6 @@ export function SelfHostedGuide({
 }: SelfHostedGuideProps) {
   return (
     <GuidePage
-      title="Self-hosted"
       intro={
         <>
           Run Specify on your own server with Docker. The voice assistant runs

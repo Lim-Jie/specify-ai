@@ -45,21 +45,25 @@ export function VideoSharePopover({
   return (
     <Popover onOpenChange={() => setIsConfirmingReplace(false)}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="outline">
           <Share2 />
           Share
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-96 space-y-4">
-        <div className="space-y-2">
+      <PopoverContent
+        align="end"
+        collisionPadding={20}
+        className="flex w-96 max-w-[calc(100vw-2.5rem)] flex-col gap-5 p-5"
+      >
+        <div className="flex flex-col items-start gap-2.5">
           <Label htmlFor="video-share-link">Share link</Label>
           {shareUrl ? (
-            <div className="flex gap-2">
+            <div className="flex w-full gap-2">
               <Input
                 id="video-share-link"
                 readOnly
                 value={shareUrl}
-                className="font-mono text-xs"
+                className="font-mono text-sm md:text-sm"
                 onFocus={(event) => event.currentTarget.select()}
               />
               <CopyButton
@@ -75,8 +79,8 @@ export function VideoSharePopover({
             </p>
           )}
           {isConfirmingReplace ? (
-            <div className="space-y-2 rounded-md bg-muted p-3">
-              <p className="text-sm">
+            <div className="flex w-full flex-col gap-3 rounded-lg bg-muted p-4">
+              <p className="text-base">
                 Everyone holding the current link loses access.
               </p>
               <div className="flex justify-end gap-2">
@@ -101,8 +105,7 @@ export function VideoSharePopover({
           ) : (
             <Button
               size="sm"
-              variant="ghost"
-              className="-ml-2"
+              variant="outline"
               onClick={() => setIsConfirmingReplace(true)}
             >
               Rotate link
@@ -110,7 +113,7 @@ export function VideoSharePopover({
           )}
         </div>
         <Separator />
-        <div className="space-y-1">
+        <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-4">
             <Label htmlFor="video-annotations-open">Annotations</Label>
             <div className="flex items-center gap-2">
@@ -125,7 +128,7 @@ export function VideoSharePopover({
               />
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             When closed, reviewers can watch the video and read its feedback but
             cannot add new feedback.
           </p>

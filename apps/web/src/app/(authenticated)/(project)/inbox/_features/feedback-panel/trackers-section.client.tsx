@@ -37,9 +37,7 @@ export function TrackersSection({ feedback, projectId }: TrackersSectionProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <h4 className="text-xs font-medium text-muted-foreground uppercase">
-        Trackers
-      </h4>
+      <h4 className="text-sm text-muted-foreground">Trackers</h4>
       <div className="flex flex-col items-start gap-2 *:max-w-full lg:items-stretch">
         {showGitHub && (
           <GitHubIssueBadge

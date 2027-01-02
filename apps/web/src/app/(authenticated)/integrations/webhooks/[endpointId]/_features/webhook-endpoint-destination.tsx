@@ -9,10 +9,10 @@ export function WebhookEndpointDestination({
   endpoint,
 }: WebhookEndpointDestinationProps) {
   return (
-    <dl className="grid gap-4 text-sm">
+    <dl className="grid items-start gap-x-10 gap-y-6 rounded-xl border bg-card p-5 text-base md:grid-cols-2 md:p-6">
       <div className="flex flex-col gap-1">
         <dt className="font-medium">Endpoint URL</dt>
-        <dd className="font-mono break-all text-muted-foreground">
+        <dd className="font-mono text-sm break-all text-muted-foreground">
           {endpoint.url}
         </dd>
       </div>
@@ -26,7 +26,10 @@ export function WebhookEndpointDestination({
         <dt className="font-medium">Events</dt>
         <dd className="flex flex-wrap gap-x-3 gap-y-1">
           {endpoint.eventTypes.map((type) => (
-            <code key={type} className="text-xs text-muted-foreground">
+            <code
+              key={type}
+              className="font-mono text-sm text-muted-foreground"
+            >
               {type}
             </code>
           ))}

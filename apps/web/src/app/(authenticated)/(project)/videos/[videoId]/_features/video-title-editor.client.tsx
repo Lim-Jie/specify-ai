@@ -39,7 +39,7 @@ export function VideoTitleEditor({
         <button
           type="button"
           title="Rename"
-          className="-mx-1 max-w-full cursor-text truncate rounded-sm px-1 text-left text-xl font-semibold transition-colors hover:bg-muted"
+          className="-mx-1.5 max-w-full cursor-text truncate rounded-md px-1.5 text-left text-2xl font-semibold ring-ring transition-colors outline-none hover:bg-accent focus-visible:ring-2 md:text-3xl"
           onClick={() => setIsEditing(true)}
         >
           {title}
@@ -105,7 +105,7 @@ function TitleForm({ title, isSaving, onRename, onDone }: TitleFormProps) {
                   aria-label="Title"
                   maxLength={200}
                   disabled={isSaving}
-                  className="h-9 max-w-xl text-xl font-semibold md:text-xl"
+                  className="h-12 max-w-2xl text-2xl font-semibold md:text-3xl"
                   {...field}
                 />
               </FormControl>

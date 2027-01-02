@@ -46,13 +46,16 @@ const NEUTRAL_TOKENS = ["muted", "border", "foreground"];
 
 /**
  * The hues the theme has a semantic token for. A hue absent from this table is
- * not reported, so the rule never asks for a token that does not exist: adding
- * `warning` and `info` to the theme is what unlocks yellow, amber and blue.
+ * not reported, so the rule never asks for a token that does not exist.
  */
 const HUE_TOKENS = {
   red: "destructive",
   green: "success",
   emerald: "success",
+  yellow: "warning",
+  amber: "warning",
+  sky: "info",
+  blue: "info",
   slate: NEUTRAL_TOKENS,
   gray: NEUTRAL_TOKENS,
   zinc: NEUTRAL_TOKENS,

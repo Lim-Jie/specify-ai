@@ -24,28 +24,25 @@ export default async function AdminUserDetailsPage({ params }: PageParams) {
   return (
     <DashboardPageContent
       title={pageTitle}
+      width="settings"
       breadcrumbs={[
         { label: "Dashboard", link: "/admin" },
         { label: "Users", link: "/admin/users" },
         { label: pageTitle },
       ]}
     >
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="flex flex-col gap-4 lg:col-span-1">
-          <Suspense fallback={<UserInformationCardLoading />}>
-            <UserInformationCard userId={id} />
-          </Suspense>
+      <div className="flex flex-col gap-5">
+        <Suspense fallback={<UserInformationCardLoading />}>
+          <UserInformationCard userId={id} />
+        </Suspense>
 
-          <Suspense fallback={<SubscriptionCardLoading />}>
-            <SubscriptionCard userId={id} />
-          </Suspense>
+        <Suspense fallback={<SubscriptionCardLoading />}>
+          <SubscriptionCard userId={id} />
+        </Suspense>
 
-          <Suspense fallback={<AccountCardLoading />}>
-            <AccountCard userId={id} />
-          </Suspense>
-        </div>
-
-        <div className="col-span-1 lg:col-span-2"></div>
+        <Suspense fallback={<AccountCardLoading />}>
+          <AccountCard userId={id} />
+        </Suspense>
       </div>
     </DashboardPageContent>
   );

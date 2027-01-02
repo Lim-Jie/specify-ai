@@ -1,5 +1,3 @@
-import { Card, CardContent } from "@workspace/ui/components/card";
-
 type DashboardPanelProps = {
   title: string;
   children: React.ReactNode;
@@ -7,11 +5,9 @@ type DashboardPanelProps = {
 
 export function DashboardPanel({ title, children }: DashboardPanelProps) {
   return (
-    <Card>
-      <CardContent className="space-y-3">
-        <h3 className="text-sm font-medium">{title}</h3>
-        {children}
-      </CardContent>
-    </Card>
+    <section className="flex flex-col gap-4 rounded-xl border bg-card p-6">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
   );
 }

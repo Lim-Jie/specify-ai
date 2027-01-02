@@ -47,7 +47,7 @@ export function MaskedSigningSecret({
   };
 
   return (
-    <div className="flex items-center gap-1 rounded-md border bg-muted/50 py-1.5 pr-1.5 pl-3">
+    <div className="flex items-center gap-1 py-3 pr-3.5 pl-5 md:pl-6">
       <code className="min-w-0 flex-1 font-mono text-sm break-all">
         {isVisible && value !== null ? value : MASK}
       </code>

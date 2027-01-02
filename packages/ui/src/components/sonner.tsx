@@ -18,18 +18,29 @@ function Toaster({ ...props }: ToasterProps) {
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
       icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
+        success: <CircleCheckIcon className="text-success size-4.5" />,
+        info: <InfoIcon className="text-info size-4.5" />,
+        warning: <TriangleAlertIcon className="text-warning size-4.5" />,
+        error: <OctagonXIcon className="text-destructive size-4.5" />,
+        loading: (
+          <Loader2Icon className="text-muted-foreground size-4.5 animate-spin" />
+        ),
+      }}
+      toastOptions={{
+        // Important, because the styles of the library are not in a layer.
+        classNames: {
+          toast: "gap-2.5! font-sans! text-base! shadow-md!",
+          title: "font-medium!",
+          description: "text-sm! text-muted-foreground!",
+          actionButton: "rounded-md! bg-foreground! text-background!",
+        },
       }}
       style={
         {
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          "--border-radius": "0.625rem",
         } as React.CSSProperties
       }
       {...props}

@@ -1,14 +1,4 @@
-import {
-  Body,
-  Container,
-  Head,
-  Html,
-  Link,
-  Tailwind,
-  Text,
-} from "@react-email/components";
-
-import { emailTailwindConfig } from "./tailwind.config";
+import { EmailLink, EmailNote, EmailText, PlainEmail } from "./email-layout";
 
 export type TestimonialRequestReminderEmailProps = {
   recipientName?: string;
@@ -16,49 +6,27 @@ export type TestimonialRequestReminderEmailProps = {
   declineUrl: string;
 };
 
-const paragraph = "mt-0 mb-[16px] text-[15px] leading-[22px] text-foreground";
-
 export function TestimonialRequestReminderEmail({
   recipientName,
   formUrl,
   declineUrl,
 }: TestimonialRequestReminderEmailProps) {
   return (
-    <Html lang="en" dir="ltr">
-      <Tailwind config={emailTailwindConfig}>
-        <Head />
-        <Body className="bg-background font-sans">
-          <Container className="mx-0 max-w-[560px] px-[8px] py-[8px]">
-            <Text className={paragraph}>
-              {recipientName ? `Hi ${recipientName},` : "Hi,"}
-            </Text>
-
-            <Text className={paragraph}>
-              A quick follow-up on our note from last week.
-            </Text>
-
-            <Text className={paragraph}>
-              If you have two minutes, we&apos;d really value your take on
-              Specify. Even one sentence makes a difference.
-            </Text>
-
-            <Text className={paragraph}>
-              <Link href={formUrl}>{formUrl}</Link>
-            </Text>
-
-            <Text className="mt-0 mb-[32px] text-[15px] leading-[22px] text-foreground">
-              Specify
-            </Text>
-
-            <Text className="mt-0 mb-0 text-[12px] leading-[18px] text-muted-foreground">
-              Don&apos;t want to be asked again?{" "}
-              <Link href={declineUrl} className="text-muted-foreground">
-                {declineUrl}
-              </Link>
-            </Text>
-          </Container>
-        </Body>
-      </Tailwind>
-    </Html>
+    <PlainEmail>
+      <EmailText>{recipientName ? `Hi ${recipientName},` : "Hi,"}</EmailText>
+      <EmailText>A quick follow-up on our note from last week.</EmailText>
+      <EmailText>
+        If you have two minutes, we&apos;d really value your take on Specify.
+        Even one sentence makes a difference.
+      </EmailText>
+      <EmailText>
+        <EmailLink href={formUrl}>{formUrl}</EmailLink>
+      </EmailText>
+      <EmailText>Specify</EmailText>
+      <EmailNote>
+        Don&apos;t want to be asked again?{" "}
+        <EmailLink href={declineUrl}>{declineUrl}</EmailLink>
+      </EmailNote>
+    </PlainEmail>
   );
 }

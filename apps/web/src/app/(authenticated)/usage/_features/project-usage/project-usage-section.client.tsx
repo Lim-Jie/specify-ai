@@ -6,11 +6,9 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { FolderOpen } from "lucide-react";
 import { UsageError } from "../usage-error";
 import { UsageHeading } from "../usage-heading";
 import { ProjectUsageCard } from "./project-usage-card.client";
@@ -51,7 +49,7 @@ const DESCRIPTION = "This project only.";
 const LOADING = (
   <>
     <UsageHeading name={undefined} description={DESCRIPTION} />
-    <Skeleton className="h-96 w-full rounded-xl" />
+    <Skeleton className="h-102 w-full rounded-xl" />
   </>
 );
 
@@ -59,9 +57,6 @@ function NoProjects() {
   return (
     <Empty>
       <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <FolderOpen />
-        </EmptyMedia>
         <EmptyTitle>No projects yet</EmptyTitle>
         <EmptyDescription>
           Create a project to see its token usage.

@@ -1,7 +1,6 @@
 "use client";
 
 import { cn } from "@workspace/ui/lib/utils";
-import { ImageOff } from "lucide-react";
 import { ScreenshotDialog } from "./screenshot-dialog.client";
 
 type SuggestionPicturesProps = {
@@ -49,9 +48,7 @@ type PictureColumnProps = {
 function PictureColumn({ label, urls, alt }: PictureColumnProps) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <h4 className="text-xs font-medium text-muted-foreground uppercase">
-        {label}
-      </h4>
+      <h4 className="text-sm text-muted-foreground">{label}</h4>
       {urls.length > 0 ? (
         <div className="flex flex-col gap-4">
           {urls.map((url) => (
@@ -59,10 +56,9 @@ function PictureColumn({ label, urls, alt }: PictureColumnProps) {
           ))}
         </div>
       ) : (
-        <div className="flex items-center justify-center gap-2 rounded-md border border-dashed py-6 text-xs text-muted-foreground">
-          <ImageOff className="size-4 opacity-50" />
+        <p className="rounded-lg border py-8 text-center text-sm text-muted-foreground">
           No picture captured
-        </div>
+        </p>
       )}
     </div>
   );

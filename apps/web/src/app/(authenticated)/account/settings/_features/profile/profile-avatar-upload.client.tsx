@@ -83,7 +83,7 @@ export function ProfileAvatarUpload() {
             // updateUser reports a refusal in its result instead of rejecting.
             if (error) throw new Error(error.message);
 
-            toast.success("Avatar updated successfully");
+            toast.success("Avatar updated successfully.");
           } catch (error) {
             setPreviewUrl(null);
             toast.error(getErrorMessage(error));

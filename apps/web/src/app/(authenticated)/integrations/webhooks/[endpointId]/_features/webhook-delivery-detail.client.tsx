@@ -7,19 +7,16 @@ import { useTRPC } from "@/lib/trpc/trpc-client";
 import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { useQuery } from "@tanstack/react-query";
-import { Badge } from "@workspace/ui/components/badge";
-import { CopyableText } from "@workspace/ui/components/copyable-text";
 import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@workspace/ui/components/empty";
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@workspace/ui/components/alert";
+import { CopyableText } from "@workspace/ui/components/copyable-text";
+import { Empty, EmptyHeader, EmptyTitle } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { cn } from "@workspace/ui/lib/utils";
 import { formatDistanceToNow } from "date-fns";
-import { AlertCircle, FileX } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { WebhookDeliveryResponse } from "../../../_features/webhooks/webhook-delivery-response";
 import { RedeliverWebhookDeliveryButton } from "./redeliver-webhook-delivery-button.client";
@@ -59,15 +56,10 @@ export function WebhookDeliveryDetail({
       </div>
     ),
     Errored: (error) => (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <AlertCircle />
-          </EmptyMedia>
-          <EmptyTitle>Failed to load the delivery</EmptyTitle>
-          <EmptyDescription>{getErrorMessage(error)}</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <Alert variant="destructive">
+        <AlertTitle>Failed to load the delivery</AlertTitle>
+        <AlertDescription>{getErrorMessage(error)}</AlertDescription>
+      </Alert>
     ),
     // A Delivery read always returns one or throws "not found".
     Empty: (
@@ -105,17 +97,17 @@ function DeliveryDetail({
     attempts.find(({ id }) => id === selectedId) ?? attempts.at(-1);
 
   return (
-    <div className="flex flex-col gap-4 text-sm">
+    <div className="flex flex-col gap-6 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
             Event ID
             <CopyableText className="font-mono text-foreground">
               {delivery.webhookEvent.publicId}
             </CopyableText>
           </span>
           {nextAttempt && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Attempt {nextAttempt.rank} of {WEBHOOK_ATTEMPT_MAX_COUNT} is
               scheduled{" "}
               <span title={nextAttempt.at.toLocaleString("en-US")}>
@@ -125,7 +117,7 @@ function DeliveryDetail({
             </p>
           )}
           {stopReason && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {STOP_REASON_MESSAGE[stopReason]}
             </p>
           )}
@@ -139,7 +131,7 @@ function DeliveryDetail({
       </div>
 
       {selected ? (
-        <div className="grid gap-4 md:grid-cols-[14rem_1fr]">
+        <div className="grid gap-x-8 gap-y-6 md:grid-cols-[13rem_minmax(0,1fr)]">
           <AttemptList
             attempts={attempts}
             selectedId={selected.id}
@@ -149,7 +141,7 @@ function DeliveryDetail({
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             This delivery has not been attempted yet.
           </p>
           {delivery.isPayloadDeleted && <PayloadDeletedNotice />}
@@ -180,16 +172,14 @@ function AttemptList({ attempts, selectedId, onSelect }: AttemptListProps) {
               onClick={() => onSelect(attempt.id)}
               aria-current={attempt.id === selectedId}
               className={cn(
-                "flex w-full flex-col items-start gap-1 rounded-md border px-2.5 py-2 text-left transition-colors hover:bg-muted",
-                attempt.id === selectedId && "border-foreground/20 bg-muted",
+                "flex w-full flex-col items-start gap-0.5 rounded-md px-3 py-2.5 text-left text-sm transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                attempt.id === selectedId && "bg-muted",
               )}
             >
-              <span className="flex w-full items-center justify-between gap-2 text-xs">
+              <span className="flex w-full items-center justify-between gap-2">
                 <span className="font-medium">Attempt {number}</span>
                 {attempt.isManual && (
-                  <Badge variant="secondary" className="font-normal">
-                    Manual
-                  </Badge>
+                  <span className="text-muted-foreground">Manual</span>
                 )}
               </span>
               <WebhookDeliveryResponse
@@ -197,7 +187,7 @@ function AttemptList({ attempts, selectedId, onSelect }: AttemptListProps) {
                 durationMs={attempt.durationMs}
               />
               <span
-                className="text-xs text-muted-foreground"
+                className="text-muted-foreground"
                 title={attempt.attemptedAt.toLocaleString("en-US")}
               >
                 {formatDistanceToNow(attempt.attemptedAt, { addSuffix: true })}
@@ -211,18 +201,13 @@ function AttemptList({ attempts, selectedId, onSelect }: AttemptListProps) {
 
 function PayloadDeletedNotice() {
   return (
-    <Empty className="border p-4">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <FileX />
-        </EmptyMedia>
-        <EmptyTitle>Payload deleted</EmptyTitle>
-        <EmptyDescription>
-          The feedback or project of this event was deleted, and its content
-          with it. The delivery cannot be redelivered.
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+    <div className="flex flex-col gap-0.5 text-sm">
+      <p className="font-medium">Payload deleted</p>
+      <p className="text-muted-foreground">
+        The feedback or project of this event was deleted, and its content with
+        it. The delivery cannot be redelivered.
+      </p>
+    </div>
   );
 }
 
@@ -237,7 +222,7 @@ function AttemptExchange({ delivery, attempt }: AttemptExchangeProps) {
     .join("\n");
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-5">
       <ExchangeSection title="Request headers">
         <CodeBlock>{headers}</CodeBlock>
       </ExchangeSection>
@@ -252,7 +237,7 @@ function AttemptExchange({ delivery, attempt }: AttemptExchangeProps) {
 
       <ExchangeSection title="Response">
         {attempt.responseStatus === null ? (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {attempt.failureReason ?? "No response was received."}
           </p>
         ) : (
@@ -279,8 +264,8 @@ type ExchangeSectionProps = {
 
 function ExchangeSection({ title, children }: ExchangeSectionProps) {
   return (
-    <section className="flex flex-col gap-1.5">
-      <h4 className="text-xs font-medium text-muted-foreground">{title}</h4>
+    <section className="flex flex-col gap-2">
+      <h4 className="text-sm font-medium">{title}</h4>
       {children}
     </section>
   );
@@ -292,7 +277,7 @@ type CodeBlockProps = {
 
 function CodeBlock({ children }: CodeBlockProps) {
   return (
-    <pre className="max-h-80 overflow-auto rounded-md border bg-muted/50 p-3 font-mono text-xs break-all whitespace-pre-wrap">
+    <pre className="max-h-80 overflow-auto rounded-lg bg-muted px-4 py-3 font-mono text-sm break-all whitespace-pre-wrap">
       {children}
     </pre>
   );

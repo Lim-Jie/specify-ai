@@ -66,7 +66,7 @@ export function FeedbackLinkIcons({ feedback }: FeedbackLinkIconsProps) {
         {...triggerProps}
         aria-label={`${count} of ${feedback.ticketId}: ${names}`}
         // The circles are small, so the area around them counts as well.
-        className="relative flex cursor-pointer items-center rounded-full outline-none after:absolute after:-inset-2 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="relative flex cursor-pointer items-center rounded-full outline-none after:absolute after:-inset-2 focus-visible:ring-2 focus-visible:ring-ring"
       >
         {circles.map((service) => (
           <ServiceCircle
@@ -80,7 +80,7 @@ export function FeedbackLinkIcons({ feedback }: FeedbackLinkIconsProps) {
             className={cn(
               CIRCLE_CLASS_NAME,
               STACKED_CLASS_NAME,
-              "border bg-muted px-0.75 text-[10px] font-medium text-foreground tabular-nums",
+              "border bg-muted px-1 text-xs font-medium text-foreground tabular-nums",
             )}
           >
             +{restCount}
@@ -102,7 +102,7 @@ export function FeedbackLinkIcons({ feedback }: FeedbackLinkIconsProps) {
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent focus-visible:bg-accent"
+                className="flex items-center gap-2 rounded-sm px-2 py-2 text-base outline-none hover:bg-accent focus-visible:bg-accent"
               >
                 <ServiceCircle service={service} />
                 {service === "github" ? (
@@ -111,7 +111,7 @@ export function FeedbackLinkIcons({ feedback }: FeedbackLinkIconsProps) {
                   <span className="truncate">{label}</span>
                 )}
                 {kind && (
-                  <span className="ml-auto shrink-0 pl-4 text-xs text-muted-foreground">
+                  <span className="ml-auto shrink-0 pl-4 text-sm text-muted-foreground">
                     {kind}
                   </span>
                 )}

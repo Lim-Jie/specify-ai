@@ -4,22 +4,21 @@
  * Email clients don't support CSS variables, so we duplicate the theme
  * colors from globals.css as static hex values. Keep these in sync when
  * the app theme changes.
+ * The dark ones are in `email-layout.tsx`.
  */
 export const emailTailwindConfig = {
   theme: {
     extend: {
       colors: {
         background: "#ffffff",
-        foreground: "#0a0a0a",
+        foreground: "#191919",
         card: "#ffffff",
-        "card-foreground": "#0a0a0a",
-        primary: "#171717",
-        "primary-foreground": "#fafafa",
+        primary: "#ff5c00",
+        "primary-foreground": "#ffffff",
+        "primary-text": "#c94700",
         secondary: "#f5f5f5",
-        "secondary-foreground": "#171717",
-        muted: "#f5f5f5",
-        "muted-foreground": "#737373",
-        border: "#e5e5e5",
+        "muted-foreground": "#5e5e5e",
+        border: "#dedede",
       },
     },
   },

@@ -48,7 +48,7 @@ export function TicketReporterFilter({
 
   return matchQueryStatus(reportersQuery, {
     // As wide as the button, so the filters after it stay where they are.
-    Loading: <Skeleton className="h-8 w-25" />,
+    Loading: <Skeleton className="h-10 w-28" />,
     Errored: (
       <p className="text-sm text-destructive">
         Failed to load the reporter filter.
@@ -161,7 +161,7 @@ function ReporterName({ reporter }: ReporterNameProps) {
           {reporter.name}
         </span>
         {details && (
-          <span className="block text-xs wrap-anywhere text-muted-foreground">
+          <span className="block text-sm wrap-anywhere text-muted-foreground">
             {details}
           </span>
         )}

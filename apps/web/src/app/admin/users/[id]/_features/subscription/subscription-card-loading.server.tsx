@@ -1,35 +1,19 @@
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card";
+import { Card, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import { FactList } from "../fact-list";
 
 export function SubscriptionCardLoading() {
   return (
-    <Card className="shadow-none lg:col-span-2">
+    <Card className="pb-0">
       <CardHeader>
-        <CardTitle>Current subscription</CardTitle>
+        <CardTitle>Subscription</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm text-muted-foreground">Subscription plan</p>
-              <Skeleton className="mt-2 h-6 w-32" />
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Status</p>
-              <Skeleton className="mt-2 h-6 w-20" />
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Period end</p>
-              <Skeleton className="mt-2 h-6 w-40" />
-            </div>
-          </div>
-        </div>
-      </CardContent>
+      <FactList
+        facts={[
+          { label: "Plan", value: <Skeleton className="h-5 w-32" /> },
+          { label: "Status", value: <Skeleton className="h-5 w-20" /> },
+        ]}
+      />
     </Card>
   );
 }

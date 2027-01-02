@@ -1,10 +1,5 @@
-import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
-import { OrganizationTabs } from "./_features/organization-tabs.client";
+import { OrganizationPage } from "./_features/organization-page.client";
 
-export default function organizationPage() {
-  return (
-    <DashboardPageContent breadcrumbs={[{ label: "Organization" }]}>
-      <OrganizationTabs />
-    </DashboardPageContent>
-  );
+export default function Page() {
+  return <OrganizationPage />;
 }

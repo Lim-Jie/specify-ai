@@ -38,7 +38,6 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@workspace/ui/components/input-group";
-import { Gauge } from "lucide-react";
 import { useState } from "react";
 import { type Control, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -61,8 +60,7 @@ export function UsageLimitsDialog({
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <Gauge className="size-4" />
+        <Button variant="outline">
           {hasUsageLimit(limits) ? "Edit limits" : "Set limits"}
         </Button>
       </DialogTrigger>
@@ -159,7 +157,7 @@ function UsageLimitsForm({
           suffix="million"
           scale={MILLION}
         />
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-2.5">
           <DialogClose asChild>
             <Button type="button" variant="outline">
               Cancel

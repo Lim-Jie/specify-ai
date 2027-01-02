@@ -4,7 +4,6 @@ import { organization, useListOrganizations } from "@/lib/auth";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
-import { Check } from "lucide-react";
 import { toast } from "sonner";
 
 type AcceptInvitationButtonProps = {
@@ -23,7 +22,7 @@ export function AcceptInvitationButton({
   const acceptMutation = useMutation(
     trpc.authenticated.organization.invitation.accept.mutationOptions({
       onSuccess: async () => {
-        toast.success("Invitation accepted");
+        toast.success("Invitation accepted.");
 
         await organization.setActive({ organizationId });
         await refetchOrganizations();
@@ -42,9 +41,7 @@ export function AcceptInvitationButton({
       size="sm"
       disabled={acceptMutation.isPending}
       onClick={() => acceptMutation.mutate({ invitationId })}
-      className="flex-1"
     >
-      <Check className="size-4" />
       Accept
     </Button>
   );

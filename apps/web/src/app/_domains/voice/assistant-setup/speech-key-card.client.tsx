@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@workspace/ui/components/button";
-import { Mic } from "lucide-react";
 import { useState } from "react";
 import { SPEECH_PROVIDER_FACTS } from "../_helpers/ai-providers";
 import { describeSpeechState } from "../_helpers/describe-assistant-setup";
@@ -97,7 +96,6 @@ function StoredKeyRow({
 
   return (
     <ConnectionRow
-      icon={<Mic />}
       title={SPEECH_PROVIDER_FACTS[provider].name}
       isInUse={isReady}
       description={

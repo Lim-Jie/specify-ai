@@ -5,7 +5,7 @@ type TranscriptMarkProps = {
 /** Where the conversation moves to another page or goes past midnight. */
 export function TranscriptMark({ mark }: TranscriptMarkProps) {
   return (
-    <li className="truncate text-xs text-muted-foreground">
+    <li className="truncate text-sm text-muted-foreground">
       {mark.kind === "day" ? (
         mark.at.toLocaleDateString("en-US", {
           month: "short",

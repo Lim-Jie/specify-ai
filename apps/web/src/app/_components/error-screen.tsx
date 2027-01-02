@@ -23,12 +23,14 @@ export function ErrorScreen({
       )}
     >
       <div className="flex max-w-md flex-col gap-2 text-balance">
-        <h1 className="text-lg font-medium tracking-tight">{title}</h1>
-        <p className="text-sm/relaxed text-muted-foreground">{description}</p>
+        <h1 className="text-2xl font-semibold">{title}</h1>
+        <p className="text-base text-muted-foreground">{description}</p>
       </div>
 
       {children ? (
-        <div className="flex items-center justify-center gap-2">{children}</div>
+        <div className="flex items-center justify-center gap-2.5">
+          {children}
+        </div>
       ) : null}
     </div>
   );

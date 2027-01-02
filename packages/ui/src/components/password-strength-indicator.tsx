@@ -48,10 +48,10 @@ function PasswordStrengthIndicator({
 
   const getSegmentColor = (index: number) => {
     if (index >= passedCount) return "bg-muted";
-    if (passedCount <= 1) return "bg-red-500";
-    if (passedCount === 2) return "bg-orange-500";
-    if (passedCount === 3) return "bg-amber-500";
-    return "bg-green-500";
+    if (passedCount <= 1) return "bg-destructive";
+    if (passedCount === 2) return "bg-warning";
+    if (passedCount === 3) return "bg-warning";
+    return "bg-success";
   };
 
   if (!password) return null;
@@ -68,7 +68,7 @@ function PasswordStrengthIndicator({
             aria-label="Password requirements"
             className="text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
           >
-            <Info className="size-3.5" />
+            <Info className="size-4" />
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-64">
@@ -79,7 +79,7 @@ function PasswordStrengthIndicator({
             {results.map((rule) => (
               <li key={rule.label} className="flex items-center gap-2 text-sm">
                 {rule.passed ? (
-                  <Check className="size-3.5 shrink-0 text-green-500" />
+                  <Check className="size-3.5 shrink-0 text-success" />
                 ) : (
                   <X className="size-3.5 shrink-0 text-muted-foreground" />
                 )}

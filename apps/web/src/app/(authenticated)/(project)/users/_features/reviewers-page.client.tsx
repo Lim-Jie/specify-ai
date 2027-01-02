@@ -2,56 +2,60 @@
 
 import { DashboardPageContent } from "@/app/_components/dashboard/dashboard-page-content";
 import { DashboardSideLayout } from "@/app/_components/dashboard/dashboard-side-layout";
+import { ActiveProjectContent } from "@/app/_domains/project/active-project/active-project-content.client";
 import { useActiveProject } from "@/app/_domains/project/active-project/active-project-provider.client";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@workspace/ui/components/empty";
+import { useTRPC } from "@/lib/trpc/trpc-client";
+import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { FolderOpen } from "lucide-react";
-
+import { CreateReviewerDialog } from "./create/create-reviewer-dialog.client";
 import { RecentConversations } from "./recent-conversations.client";
-import { ReviewersTab } from "./reviewers-tab.client";
+import { ReviewersSkeleton, ReviewersTab } from "./reviewers-tab.client";
 
 export function ReviewersPage() {
-  const { activeProject, isPending } = useActiveProject();
-
-  if (isPending) {
-    return (
-      <div className="flex flex-col gap-4 p-6">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
-
-  if (!activeProject) {
-    return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <FolderOpen />
-          </EmptyMedia>
-          <EmptyTitle>Select a project</EmptyTitle>
-          <EmptyDescription>
-            Choose a project from the sidebar to manage its users.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
+  const { activeProject } = useActiveProject();
 
   return (
-    <DashboardPageContent breadcrumbs={[{ label: "Users" }]}>
-      <DashboardSideLayout
-        side={<RecentConversations projectId={activeProject.id} />}
-        sideOnPhone="below"
+    <DashboardPageContent
+      title="Users"
+      actions={activeProject && <AddUser projectId={activeProject.id} />}
+      breadcrumbs={[{ label: "Users" }]}
+    >
+      <ActiveProjectContent
+        loading={
+          <DashboardSideLayout
+            side={<Skeleton className="h-96 w-full rounded-xl" />}
+            sideOnPhone="below"
+          >
+            <ReviewersSkeleton />
+          </DashboardSideLayout>
+        }
+        emptyDescription="Choose a project from the sidebar to manage its users."
       >
-        <ReviewersTab project={activeProject} />
-      </DashboardSideLayout>
+        {(project) => (
+          <DashboardSideLayout
+            side={<RecentConversations projectId={project.id} />}
+            sideOnPhone="below"
+          >
+            <ReviewersTab project={project} />
+          </DashboardSideLayout>
+        )}
+      </ActiveProjectContent>
     </DashboardPageContent>
+  );
+}
+
+type AddUserProps = {
+  projectId: string;
+};
+
+/** Left out of an empty list, which has the same button under its text. */
+function AddUser({ projectId }: AddUserProps) {
+  const trpc = useTRPC();
+  const { data: reviewers } = useQuery(
+    trpc.authenticated.projects.reviewer.list.queryOptions({ projectId }),
+  );
+
+  return reviewers?.length === 0 ? null : (
+    <CreateReviewerDialog projectId={projectId} />
   );
 }

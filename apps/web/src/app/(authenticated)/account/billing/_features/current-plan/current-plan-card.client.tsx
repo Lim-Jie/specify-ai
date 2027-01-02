@@ -1,19 +1,18 @@
 "use client";
 
+import {
+  SettingsCard,
+  SettingsRow,
+  SettingsSection,
+  SettingsSkeleton,
+} from "@/app/(authenticated)/_components/settings-section";
 import { UpgradeSubscriptionDialog } from "@/app/_domains/subscription/upgrade-subscription/upgrade-subscription-dialog.client";
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { useQuery } from "@tanstack/react-query";
-import { PLAN_FEATURES, SubscriptionStatus } from "@/app/_domains/subscription";
+import { PLAN_FEATURES } from "@/app/_domains/subscription";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
+import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card";
 import {
   Empty,
   EmptyContent,
@@ -21,13 +20,8 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@workspace/ui/components/empty";
-import { Separator } from "@workspace/ui/components/separator";
-import { Skeleton } from "@workspace/ui/components/skeleton";
-import { Check } from "lucide-react";
-import { ManageSubscriptionButton } from "../manage-subscription/manage-subscription-button.client";
 import { NarratedRecordingUsage } from "../narrated-recording-usage.client";
 import { BillingDetailsCard } from "./billing-details-card.client";
-import { StatusIndicators } from "./status-indicators.client";
 
 export function CurrentPlanCard() {
   const trpc = useTRPC();
@@ -38,67 +32,27 @@ export function CurrentPlanCard() {
 
   return matchQueryStatus(getOrganizationSubscriptionQuery, {
     Loading: (
-      <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex-1 space-y-3">
-              <Skeleton className="h-8 w-40" />
-              <Skeleton className="h-4 w-32" />
-            </div>
-            <Skeleton className="h-6 w-24" />
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-            {/* Left: Features skeleton */}
-            <div className="space-y-3">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="flex items-start gap-3">
-                  <Skeleton className="mt-0.5 size-4 shrink-0 rounded" />
-                  <Skeleton className="h-5 w-48" />
-                </div>
-              ))}
-            </div>
-            {/* Right: Pricing skeleton */}
-            <div className="rounded-lg border p-4">
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <Skeleton className="h-4 w-20" />
-                  <Skeleton className="h-4 w-24" />
-                </div>
-                <div className="flex justify-between">
-                  <Skeleton className="h-4 w-16" />
-                  <Skeleton className="h-4 w-20" />
-                </div>
-                <div className="border-t pt-3" />
-                <div className="flex justify-between">
-                  <Skeleton className="h-5 w-20" />
-                  <Skeleton className="h-5 w-24" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <SettingsSection title="Plan">
+        <SettingsSkeleton rows={4} />
+      </SettingsSection>
     ),
     Errored: (
-      <Card>
-        <CardHeader>
-          <CardTitle>Error</CardTitle>
-          <CardDescription>
-            An error occurred while loading your plan
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      <SettingsSection title="Plan">
+        <Alert variant="destructive">
+          <AlertDescription>
+            An error occurred while loading your plan.
+          </AlertDescription>
+        </Alert>
+      </SettingsSection>
     ),
     Empty: (
-      <Card>
-        <CardContent className="pt-6">
+      <SettingsSection title="Plan">
+        <SettingsCard>
           <Empty>
             <EmptyHeader>
               <EmptyTitle>No active subscription</EmptyTitle>
               <EmptyDescription>
-                You don&apos;t have an active subscription at the moment
+                You don&apos;t have an active subscription at the moment.
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
@@ -107,8 +61,8 @@ export function CurrentPlanCard() {
               />
             </EmptyContent>
           </Empty>
-        </CardContent>
-      </Card>
+        </SettingsCard>
+      </SettingsSection>
     ),
     Success: ({ data: subscription }) => {
       const formatDate = (date: string | Date) =>
@@ -120,77 +74,51 @@ export function CurrentPlanCard() {
 
       const billingPeriodText =
         subscription.periodStart && subscription.periodEnd
-          ? `Period from ${formatDate(subscription.periodStart)} to ${formatDate(subscription.periodEnd)}`
-          : "Billing period unavailable";
+          ? `${formatDate(subscription.periodStart)} to ${formatDate(subscription.periodEnd)}`
+          : "Unavailable";
 
       return (
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-2xl">
-                Subscription{" "}
-                <span className="capitalize">{subscription.plan}</span>
-              </CardTitle>
-
-              <StatusIndicators
-                cancelAtPeriodEnd={subscription.cancelAtPeriodEnd}
-              />
+        <SettingsSection title="Plan" action={<UpgradeSubscriptionDialog />}>
+          <SettingsCard>
+            <div className="flex flex-col gap-3 p-5 md:px-6">
+              <h3 className="text-lg font-semibold capitalize">
+                {subscription.plan}
+              </h3>
+              {subscription.plan in PLAN_FEATURES && (
+                <ul className="grid gap-x-10 gap-y-2 text-base text-muted-foreground sm:grid-cols-2 lg:grid-cols-3">
+                  {PLAN_FEATURES[
+                    subscription.plan as keyof typeof PLAN_FEATURES
+                  ]
+                    .filter((feature) => feature.id !== "kylo_features")
+                    .map((feature) => (
+                      <li key={feature.id}>{feature.label}</li>
+                    ))}
+                </ul>
+              )}
             </div>
 
-            <CardDescription>{billingPeriodText}</CardDescription>
-          </CardHeader>
+            <NarratedRecordingUsage />
 
-          <CardContent>
-            <Separator className="mb-8" />
-
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-              {/* Left: Plan Features */}
-              <div className="flex flex-col gap-6">
-                {subscription.plan in PLAN_FEATURES && (
-                  <div className="space-y-3">
-                    {PLAN_FEATURES[
-                      subscription.plan as keyof typeof PLAN_FEATURES
-                    ]
-                      .filter((feature) => feature.id !== "kylo_features")
-                      .map((feature, index) => (
-                        <div key={index} className="flex items-start gap-3">
-                          <Check className="mt-0.5 size-4 shrink-0 text-success" />
-                          <p className="text-sm">{feature.label}</p>
-                        </div>
-                      ))}
-                  </div>
-                )}
-
-                <NarratedRecordingUsage />
-
-                <UpgradeSubscriptionDialog />
+            <SettingsRow label="Billing period">
+              <div className="flex flex-col gap-1">
+                <p className="text-base">{billingPeriodText}</p>
+                <p className="text-sm text-muted-foreground">
+                  {subscription.cancelAtPeriodEnd
+                    ? "Cancels at the end of the billing period."
+                    : "Renews automatically."}
+                </p>
               </div>
+            </SettingsRow>
 
-              {/* Right: Billing Summary */}
+            <SettingsRow label="Price">
               <BillingDetailsCard
                 planName={subscription.plan}
                 stripeSubscriptionId={subscription.stripeSubscriptionId}
                 subscriptionStatus={subscription.status}
               />
-            </div>
-          </CardContent>
-
-          <CardFooter className="flex justify-end">
-            {subscription.status === SubscriptionStatus.Active ||
-            subscription.status === SubscriptionStatus.Trialing ? (
-              <div className="flex gap-2 pt-4">
-                {/* {!subscription.cancelAtPeriodEnd &&
-                  subscription.stripeSubscriptionId && (
-                    <CancelSubscriptionButton
-                      subscriptionId={subscription.stripeSubscriptionId}
-                    />
-                  )} */}
-
-                <ManageSubscriptionButton />
-              </div>
-            ) : null}
-          </CardFooter>
-        </Card>
+            </SettingsRow>
+          </SettingsCard>
+        </SettingsSection>
       );
     },
   });

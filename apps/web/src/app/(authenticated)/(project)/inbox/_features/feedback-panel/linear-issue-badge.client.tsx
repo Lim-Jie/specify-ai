@@ -17,12 +17,12 @@ type LinearIssueBadgeProps = {
 // The two greys separate backlog from unstarted; the opacity modifier keeps
 // them distinguishable while both follow the theme.
 const STATE_TYPE_COLOR: Record<string, string> = {
-  triage: "bg-purple-500",
+  triage: "bg-info",
   backlog: "bg-muted-foreground/60",
   unstarted: "bg-muted-foreground",
-  started: "bg-blue-500",
+  started: "bg-warning",
   completed: "bg-success",
-  canceled: "bg-rose-500",
+  canceled: "bg-destructive",
 };
 
 export function LinearIssueBadge({
@@ -61,7 +61,7 @@ export function LinearIssueBadge({
         href={issueLink.issueUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <span
           className={`size-2 rounded-full ${dotColor}`}
@@ -81,7 +81,7 @@ export function LinearIssueBadge({
       onClick={() => createIssueMutation.mutate({ feedbackId })}
       disabled={createIssueMutation.isPending}
     >
-      <LinearIcon className="mr-1 size-3.5" />
+      <LinearIcon />
       Create Linear issue
     </Button>
   );

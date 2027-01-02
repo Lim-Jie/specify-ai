@@ -30,7 +30,7 @@ export function AttachedGitHubLinks({
         linkId === null ? null : (
           <AttachedLinkRow
             key={linkId}
-            icon={<GithubIcon className="size-3.5 shrink-0" />}
+            icon={<GithubIcon className="size-4 shrink-0" />}
             name={<GitHubItemName label={label} />}
             url={url}
             label={label}
@@ -43,7 +43,7 @@ export function AttachedGitHubLinks({
         onLink={(url) => addLink.mutateAsync({ feedbackId, url })}
       >
         <Button variant="outline" size="sm">
-          <GithubIcon className="mr-1 size-3.5" />
+          <GithubIcon />
           Link another
         </Button>
       </LinkGitHubItemPopover>

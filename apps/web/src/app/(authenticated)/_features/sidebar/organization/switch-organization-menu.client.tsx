@@ -31,7 +31,7 @@ export function SwitchOrganizationMenu({
   if (!error && (organizations?.length ?? 0) < 2) {
     return (
       <DropdownMenuItem onSelect={onCreate}>
-        <Plus className="mr-2 size-4" />
+        <Plus />
         Create organization
       </DropdownMenuItem>
     );
@@ -40,7 +40,7 @@ export function SwitchOrganizationMenu({
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger className="cursor-pointer">
-        <ArrowLeftRight className="mr-2 size-4" />
+        <ArrowLeftRight />
         Switch organization
       </DropdownMenuSubTrigger>
       <DropdownMenuPortal>

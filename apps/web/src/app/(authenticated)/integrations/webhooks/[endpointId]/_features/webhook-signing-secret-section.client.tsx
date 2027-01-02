@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  SettingsActionRow,
+  SettingsCard,
+  SettingsSection,
+} from "@/app/(authenticated)/_components/settings-section";
 import type { GetWebhookEndpointOutput } from "@/app/_domains/webhooks/_services/get-webhook-endpoint";
 import {
   AlertDialog,
@@ -58,50 +63,59 @@ export function WebhookSigningSecretSection({
     : "A new secret replaces the current one, which stays valid for 24 hours so you can update your receiver.";
 
   return (
-    <div className="flex flex-col gap-4">
-      {isConfigured ? (
-        <MaskedSigningSecret
-          key={secret.rotationCount}
-          value={secret.value}
-          onReveal={secret.reveal}
-          isRevealing={secret.isRevealing}
-          defaultVisible={secret.rotationCount > 0}
-        />
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          The signing secret cannot be read while webhooks are not configured on
-          this instance. Set{" "}
-          <code className="font-mono text-xs">
-            WEBHOOK_SIGNING_SECRET_ENCRYPTION_KEY
-          </code>{" "}
-          to read and rotate it.
-        </p>
-      )}
-      {previousExpiresAt && (
-        <div className="flex flex-col gap-2 rounded-md border p-3 text-sm">
-          <p className="text-muted-foreground">
-            The previous secret stays valid until {previousExpiresAt}.
-          </p>
-          {hasWebhooksFeature && (
-            <div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setConfirming("expire")}
-              >
-                Expire it now
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-      {hasWebhooksFeature && isConfigured && (
-        <div>
-          <Button variant="outline" onClick={() => setConfirming("rotate")}>
+    <SettingsSection
+      title="Signing secret"
+      description="Verify the signature of each request with this secret."
+      action={
+        hasWebhooksFeature &&
+        isConfigured && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setConfirming("rotate")}
+          >
             Rotate secret
           </Button>
-        </div>
-      )}
+        )
+      }
+    >
+      <SettingsCard>
+        {isConfigured ? (
+          <MaskedSigningSecret
+            key={secret.rotationCount}
+            value={secret.value}
+            onReveal={secret.reveal}
+            isRevealing={secret.isRevealing}
+            defaultVisible={secret.rotationCount > 0}
+          />
+        ) : (
+          <p className="p-5 text-base text-muted-foreground md:px-6">
+            The signing secret cannot be read while webhooks are not configured
+            on this instance. Set{" "}
+            <code className="font-mono text-sm wrap-anywhere">
+              WEBHOOK_SIGNING_SECRET_ENCRYPTION_KEY
+            </code>{" "}
+            to read and rotate it.
+          </p>
+        )}
+        {previousExpiresAt && (
+          <SettingsActionRow
+            action={
+              hasWebhooksFeature && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setConfirming("expire")}
+                >
+                  Expire it now
+                </Button>
+              )
+            }
+          >
+            The previous secret stays valid until {previousExpiresAt}.
+          </SettingsActionRow>
+        )}
+      </SettingsCard>
 
       <AlertDialog
         open={confirming !== null}
@@ -131,7 +145,7 @@ export function WebhookSigningSecretSection({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </SettingsSection>
   );
 }
 

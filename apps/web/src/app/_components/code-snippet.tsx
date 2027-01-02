@@ -34,7 +34,7 @@ export function CodeSnippet({ code, language, picker }: CodeSnippetProps) {
           />
         </div>
       </figcaption>
-      <pre className="overflow-x-auto p-4 font-mono text-xs leading-5">
+      <pre className="overflow-x-auto p-4 font-mono text-xs leading-5.5">
         <code className="block w-max [counter-reset:line]">
           {code.split("\n").map((line, lineIndex) => (
             <span

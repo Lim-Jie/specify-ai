@@ -110,7 +110,7 @@ export function CreateWebhookEndpointDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" disabled={disabled}>
-          <Plus className="size-4" />
+          <Plus />
           Add endpoint
         </Button>
       </DialogTrigger>
@@ -125,9 +125,9 @@ export function CreateWebhookEndpointDialog({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <span className="text-sm font-medium">Signing secret</span>
-              <div className="flex items-center gap-2 rounded-md border bg-muted/50 py-1.5 pr-1.5 pl-3">
+            <div className="flex min-w-0 flex-col gap-2">
+              <span className="text-base font-medium">Signing secret</span>
+              <div className="flex items-center gap-2 rounded-lg bg-muted py-1.5 pr-1.5 pl-4">
                 <code className="min-w-0 flex-1 font-mono text-sm break-all">
                   {created.signingSecret}
                 </code>
@@ -140,8 +140,8 @@ export function CreateWebhookEndpointDialog({
               </div>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <span className="text-sm font-medium">Test event</span>
+            <div className="flex min-w-0 flex-col gap-2">
+              <span className="text-base font-medium">Test event</span>
               <p className="text-sm text-muted-foreground">
                 Send a signed sample event to check that your endpoint receives
                 and verifies it.
@@ -149,6 +149,7 @@ export function CreateWebhookEndpointDialog({
               <SendWebhookTestEventContent
                 endpointId={created.endpoint.id}
                 eventTypes={created.eventTypes}
+                variant="outline"
               />
             </div>
 

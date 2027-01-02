@@ -55,10 +55,10 @@ export default async function AuthenticatedLayout({ children }: LayoutParams) {
           <AuthenticatedSidebar />
 
           <SidebarInset className="min-w-0">
-            <header className="flex h-12 shrink-0 items-center justify-between gap-2">
-              <div className="flex w-full min-w-0 items-center justify-between gap-2 px-4">
+            <header className="flex h-14 shrink-0 items-center justify-between gap-2">
+              <div className="flex w-full min-w-0 items-center justify-between gap-3 px-5 md:px-8">
                 <div className="flex min-w-0 items-center gap-2">
-                  <SidebarTrigger className="-ml-1 shrink-0" />
+                  <SidebarTrigger className="-ml-2 shrink-0" />
                   <HeaderPath />
                 </div>
 
@@ -69,7 +69,7 @@ export default async function AuthenticatedLayout({ children }: LayoutParams) {
               </div>
             </header>
 
-            <main className="p-4">{children}</main>
+            <main className="px-5 pt-5 pb-16 md:px-8 md:pt-6">{children}</main>
           </SidebarInset>
         </BreadcrumbProvider>
       </ActiveProjectProvider>

@@ -23,32 +23,30 @@ export default async function LoginPage() {
     redirect("/inbox");
   }
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-sm">
-        <div className="space-y-6">
-          <div className="space-y-2 text-center">
-            <h1 className="text-2xl font-bold">Sign in to {APP_NAME}</h1>
-          </div>
-
-          <Suspense>
-            <LoginForm />
-          </Suspense>
-
-          <div className="text-center text-sm">
-            <span className="text-muted-foreground">
-              Don&apos;t have an account?{" "}
-            </span>
-            <Link
-              href={signupUrl}
-              className="font-medium text-primary hover:underline"
-            >
-              Sign up
-            </Link>
-          </div>
-
-          <SourceLink className="text-center" />
-        </div>
+    <div className="flex flex-col gap-7">
+      <div className="flex flex-col gap-2 text-center">
+        <h1 className="text-2xl font-semibold text-balance sm:text-3xl">
+          Sign in to {APP_NAME}
+        </h1>
       </div>
+
+      <Suspense>
+        <LoginForm />
+      </Suspense>
+
+      <div className="text-center text-base">
+        <span className="text-muted-foreground">
+          Don&apos;t have an account?{" "}
+        </span>
+        <Link
+          href={signupUrl}
+          className="font-medium text-primary-text underline-offset-4 hover:underline"
+        >
+          Sign up
+        </Link>
+      </div>
+
+      <SourceLink className="text-center" />
     </div>
   );
 }

@@ -11,9 +11,9 @@ type ReviewerPinInviteProps = {
 export function ReviewerPinInvite({ pin, siteUrl }: ReviewerPinInviteProps) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         PIN{" "}
-        <span className="ml-1 font-mono text-sm font-medium tracking-widest text-foreground">
+        <span className="ml-1 font-mono text-base font-medium tracking-widest text-foreground">
           {pin}
         </span>
       </p>
@@ -21,7 +21,6 @@ export function ReviewerPinInvite({ pin, siteUrl }: ReviewerPinInviteProps) {
         content={buildSpecifyInvite(siteUrl, pin)}
         variant="outline"
         size="sm"
-        className="h-7 text-xs"
       >
         Copy invite
       </CopyButton>

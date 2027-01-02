@@ -65,8 +65,8 @@ export function CreateReviewerDialog({ projectId }: CreateReviewerDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm">
-          <Plus className="size-4" />
+        <Button>
+          <Plus />
           Add user
         </Button>
       </DialogTrigger>
@@ -80,10 +80,10 @@ export function CreateReviewerDialog({ projectId }: CreateReviewerDialogProps) {
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-5"
           >
             {form.formState.errors.root && (
-              <p className="text-sm text-destructive">
+              <p className="text-base text-destructive">
                 {form.formState.errors.root.message}
               </p>
             )}

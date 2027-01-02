@@ -21,33 +21,34 @@ export function LinkedTeamView({
   needsReconnect,
 }: LinkedTeamViewProps) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       {link.linkHealthIssue && !needsReconnect && (
-        <Alert>
+        <Alert variant="warning">
           <AlertDescription>
             {describeLinkIssue(link.linkHealthIssue)}
           </AlertDescription>
         </Alert>
       )}
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <a
           href={`https://linear.app/${workspaceUrlKey}/team/${link.teamKey}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm font-medium hover:underline"
+          className="inline-flex min-w-0 items-center gap-1.5 text-base font-medium underline-offset-4 hover:underline"
         >
-          {link.teamKey} · {link.teamName}
-          <ExternalLink className="ml-1 inline size-3" />
+          <span className="min-w-0 break-words">
+            {link.teamKey} · {link.teamName}
+          </span>
+          <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
         </a>
+        <UnlinkTeamButton projectId={projectId} />
       </div>
 
       <AutoCreateIssuesSwitch
         projectId={projectId}
         checked={link.autoCreateIssues}
       />
-
-      <UnlinkTeamButton projectId={projectId} />
     </div>
   );
 }

@@ -50,17 +50,19 @@ export function FeedbackList({
     // bottom padding, and only the cards scroll, so the page itself does not.
     <aside
       ref={columnRef}
-      className="flex flex-col gap-3 lg:max-h-[calc(100svh-var(--document-top,0px)-1.5rem)] lg:self-start"
+      className="flex min-w-0 flex-col gap-4 lg:max-h-[calc(100svh-var(--document-top,0px)-4rem)] lg:self-start"
     >
       {/* At the head of the list column: beside the player on desktop, right
           under it on a phone. */}
       {composer}
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-medium">
+        <h2 className="text-lg font-semibold">
           Comments{" "}
-          <span className="text-muted-foreground">({feedback.length})</span>
+          <span className="font-normal text-muted-foreground tabular-nums">
+            {feedback.length}
+          </span>
         </h2>
-        <Label className="gap-2 text-xs font-normal text-muted-foreground">
+        <Label className="gap-2 text-sm font-normal text-muted-foreground">
           <Switch
             checked={showResolved}
             onCheckedChange={onShowResolvedChange}
@@ -70,7 +72,7 @@ export function FeedbackList({
       </div>
 
       {feedback.length === 0 ? (
-        <Empty className="border border-dashed">
+        <Empty>
           <EmptyHeader>
             <EmptyTitle>No comments</EmptyTitle>
             <EmptyDescription>
@@ -81,8 +83,7 @@ export function FeedbackList({
           </EmptyHeader>
         </Empty>
       ) : (
-        // The 1px padding keeps the active card's ring clear of the clip edge.
-        <div className="space-y-2 lg:-m-px lg:min-h-0 lg:overflow-y-auto lg:p-px">
+        <div className="divide-y overflow-hidden rounded-xl border bg-card lg:min-h-0 lg:overflow-y-auto">
           {feedback.map((item) => (
             <FeedbackCard
               key={item.id}

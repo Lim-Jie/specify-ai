@@ -13,6 +13,7 @@ import {
 } from "@workspace/ui/components/collapsible";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
+import { ServiceSummary } from "../../_components/service-summary";
 import type { GetLinearConnectOptionsOutput } from "../../_services/get-linear-connect-options";
 import type { GetLinearInstallationOutput } from "../../_services/get-linear-installation";
 import { LinearApiKeyForm } from "./linear-api-key-form.client";
@@ -39,12 +40,40 @@ export function LinearConnected({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col">
-        <span className="font-medium">{installation.linearOrgName}</span>
-        <span className="text-sm text-muted-foreground">
-          {describeConnection(installation)}
-        </span>
-      </div>
+      <ServiceSummary
+        name={installation.linearOrgName}
+        description={describeConnection(installation)}
+        actions={
+          <>
+            {!needsReconnect && (
+              <Button
+                variant={linkedProjects === 0 ? "default" : "outline"}
+                size="sm"
+                asChild
+              >
+                <Link href="/settings">
+                  {linkedProjects === 0 ? "Link a team" : "Project settings"}
+                </Link>
+              </Button>
+            )}
+            <Button variant="outline" size="sm" asChild>
+              <a
+                href={
+                  connectedWithApiKey
+                    ? LINEAR_API_KEYS_URL
+                    : `https://linear.app/${installation.linearOrgUrlKey}/settings/api/applications`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Manage on Linear
+                <ExternalLink aria-hidden />
+              </a>
+            </Button>
+            <LinearDisconnectButton connectedWithApiKey={connectedWithApiKey} />
+          </>
+        }
+      />
 
       {needsReconnect && (
         <>
@@ -73,46 +102,17 @@ export function LinearConnected({
       )}
 
       {!needsReconnect && connectedWithApiKey && (
-        <p className="text-sm text-muted-foreground">
+        <p className="max-w-2xl text-sm text-muted-foreground">
           Issues appear in Linear under the name of {installation.keyOwnerName}.
           Changes made there arrive here within about a minute.
         </p>
       )}
 
       {!needsReconnect && (
-        <p className="text-sm text-muted-foreground">
+        <p className="max-w-2xl text-sm text-muted-foreground">
           {describeLinkedProjects(linkedProjects)}
         </p>
       )}
-
-      <div className="flex flex-wrap gap-2">
-        {!needsReconnect && (
-          <Button
-            variant={linkedProjects === 0 ? "default" : "outline"}
-            size="sm"
-            asChild
-          >
-            <Link href="/settings">
-              {linkedProjects === 0 ? "Link a team" : "Project settings"}
-            </Link>
-          </Button>
-        )}
-        <Button variant="outline" size="sm" asChild>
-          <a
-            href={
-              connectedWithApiKey
-                ? LINEAR_API_KEYS_URL
-                : `https://linear.app/${installation.linearOrgUrlKey}/settings/api/applications`
-            }
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Manage on Linear
-            <ExternalLink className="ml-1 size-3" />
-          </a>
-        </Button>
-        <LinearDisconnectButton connectedWithApiKey={connectedWithApiKey} />
-      </div>
 
       {!needsReconnect && canReplaceKey && (
         <Collapsible
@@ -121,7 +121,7 @@ export function LinearConnected({
           className="flex flex-col gap-4"
         >
           <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="sm" className="self-start">
+            <Button variant="outline" size="sm" className="self-start">
               Replace the API key
             </Button>
           </CollapsibleTrigger>

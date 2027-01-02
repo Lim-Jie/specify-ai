@@ -12,31 +12,31 @@ type ModelUsageTableProps = {
 /** What each model used and cost. */
 export function ModelUsageTable({ models }: ModelUsageTableProps) {
   return (
-    <table className="w-full text-xs sm:text-sm">
+    <table className="w-full text-sm">
       <thead>
-        <tr className="border-b text-xs text-muted-foreground">
-          <th className="pb-2 text-left font-normal">Model</th>
+        <tr className="border-b text-muted-foreground">
+          <th className="pb-2.5 text-left font-normal">Model</th>
           <TokensHeading direction="input">In</TokensHeading>
           <TokensHeading direction="output">Out</TokensHeading>
-          <th className="pb-2 pl-3 text-right font-normal">Cost</th>
+          <th className="pb-2.5 pl-3 text-right font-normal">Cost</th>
         </tr>
       </thead>
       <tbody>
         {models.map((row) => (
           <tr key={row.model} className="align-top tabular-nums">
-            <td className="pt-2">
+            <td className="pt-3">
               <span className="flex items-center gap-2">
                 <ModelIcon model={row.model} />
                 {getModelLabel(row.model)}
               </span>
             </td>
-            <td className="pt-2 pl-3 text-right">
+            <td className="pt-3 pl-3 text-right">
               {formatTokens(row.inputTokens)}
             </td>
-            <td className="pt-2 pl-3 text-right">
+            <td className="pt-3 pl-3 text-right">
               {formatTokens(row.outputTokens)}
             </td>
-            <td className="pt-2 pl-3 text-right">{formatCost(row)}</td>
+            <td className="pt-3 pl-3 text-right">{formatCost(row)}</td>
           </tr>
         ))}
       </tbody>
@@ -52,7 +52,7 @@ type TokensHeadingProps = {
 /** With the colour it has in the chart, so the table is its legend. */
 function TokensHeading({ direction, children }: TokensHeadingProps) {
   return (
-    <th className="pb-2 pl-3 text-right font-normal">
+    <th className="pb-2.5 pl-3 text-right font-normal">
       <span className="inline-flex items-center gap-1.5">
         <span
           className={cn("size-2 rounded-full", USAGE_SWATCHES[direction])}

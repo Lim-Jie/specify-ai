@@ -52,7 +52,7 @@ export function LinkedTrelloBoardView({
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       {link.linkHealthIssue && (
         <Alert variant="destructive">
           <AlertDescription>
@@ -62,15 +62,18 @@ export function LinkedTrelloBoardView({
         </Alert>
       )}
 
-      <a
-        href={link.boardUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-sm font-medium hover:underline"
-      >
-        {link.boardName}
-        <ExternalLink className="ml-1 inline size-3" />
-      </a>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <a
+          href={link.boardUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-w-0 items-center gap-1.5 text-base font-medium underline-offset-4 hover:underline"
+        >
+          <span className="min-w-0 break-words">{link.boardName}</span>
+          <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
+        </a>
+        <UnlinkTrelloBoardButton projectId={projectId} />
+      </div>
 
       {matchQueryStatus(listsQuery, {
         Loading: <Skeleton className="h-20 w-full" />,
@@ -98,8 +101,6 @@ export function LinkedTrelloBoardView({
         projectId={projectId}
         labelIds={link.defaultLabelIds}
       />
-
-      <UnlinkTrelloBoardButton projectId={projectId} />
     </div>
   );
 }

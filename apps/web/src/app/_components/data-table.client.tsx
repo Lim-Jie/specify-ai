@@ -190,15 +190,15 @@ export function DataTable<TData, TValue>({
   return (
     <div>
       {/* Search Bar and Filters */}
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative">
-            <Search className="absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder={searchInputPlaceholder}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="min-w-64 pl-12"
+              className="min-w-72 pl-10"
             />
           </div>
           {filterComponents}
@@ -213,7 +213,7 @@ export function DataTable<TData, TValue>({
       </div>
 
       {/* Table */}
-      <div className="rounded-md border">
+      <div className="overflow-hidden rounded-xl border">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -260,11 +260,11 @@ export function DataTable<TData, TValue>({
       </div>
 
       {/* Pagination Controls */}
-      <div className="flex items-center justify-between px-2 py-4">
+      <div className="flex items-center justify-between gap-2.5 py-4">
         <div className="flex-1 text-sm text-muted-foreground">
           Page {currentPage} of {pageCount}
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-2.5">
           <Button
             variant="outline"
             size="sm"

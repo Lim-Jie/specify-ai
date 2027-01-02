@@ -18,8 +18,8 @@ type GuideSectionProps = {
 export function GuideSection({ title, children }: GuideSectionProps) {
   return (
     // Beside the name comes what is not a step: the names of steps need its column.
-    <section className="flex flex-col gap-6 lg:[&>h2+:not(ol)]:-mt-17">
-      <h2 className="sticky top-0 z-20 bg-background py-2 text-xl font-bold lg:w-1/3 lg:pt-4 lg:pb-3">
+    <section className="flex flex-col gap-6 lg:[&>h2+:not(ol)]:-mt-16.5">
+      <h2 className="sticky top-0 z-20 bg-background py-2 text-xl font-semibold lg:w-1/3 lg:pt-4 lg:pb-3">
         {title}
       </h2>
       {children}
@@ -50,8 +50,8 @@ export function GuideStep({ title, sentence, children }: GuideStepProps) {
   return (
     <li className="[counter-increment:step] lg:grid lg:grid-cols-3 lg:gap-8">
       {/* Below lg this box is not there, so the name can stick for the whole step. */}
-      <div className="contents lg:sticky lg:top-14 lg:block lg:self-start">
-        <h3 className="sticky top-11 z-10 flex items-center gap-3 bg-background py-2 text-base font-medium before:flex before:size-7 before:shrink-0 before:items-center before:justify-center before:rounded-full before:border before:text-xs before:tabular-nums before:content-[counter(step)] lg:static lg:py-0">
+      <div className="contents lg:sticky lg:top-13.5 lg:block lg:self-start">
+        <h3 className="sticky top-10.5 z-10 flex items-center gap-3 bg-background py-2 text-base font-medium before:flex before:size-7 before:shrink-0 before:items-center before:justify-center before:rounded-full before:border before:border-border before:text-sm before:tabular-nums before:content-[counter(step)] lg:static lg:py-0">
           {title}
         </h3>
         {sentence && (
@@ -74,7 +74,7 @@ type GuideTermsProps = {
 /** Names in one column and what they mean in the other. */
 export function GuideTerms({ terms }: GuideTermsProps) {
   return (
-    <dl className="divide-y text-sm">
+    <dl className="divide-y text-base">
       {terms.map(({ term, description }) => (
         <div
           key={term}
@@ -94,7 +94,7 @@ type CodeProps = {
 
 export function Code({ children }: CodeProps) {
   return (
-    <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em] whitespace-nowrap text-foreground">
+    <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.9em] whitespace-nowrap text-foreground">
       {children}
     </code>
   );

@@ -33,7 +33,9 @@ export function FeedbackConversation({
       </>
     ),
     Errored: (error) => (
-      <p className="text-sm text-muted-foreground">{getErrorMessage(error)}</p>
+      <p className="text-base text-muted-foreground">
+        {getErrorMessage(error)}
+      </p>
     ),
     Success: ({ data: conversation }) =>
       conversation ? (
@@ -48,7 +50,7 @@ export function FeedbackConversation({
             </p>
             <Link
               href={`/conversations/${conversationId}`}
-              className="inline-flex items-center gap-1 text-primary hover:underline"
+              className="inline-flex items-center gap-1 text-primary-text hover:underline"
             >
               Open conversation
               <ArrowUpRight className="size-3.5" aria-hidden />

@@ -6,7 +6,7 @@ import { CreateUserDialog } from "./_features/create-user/create-user-dialog.cli
 export default function AdminUsersPage() {
   return (
     <DashboardPageContent
-      title="Utilisateurs"
+      title="Users"
       actions={<CreateUserDialog />}
       breadcrumbs={[
         { label: "Dashboard", link: "/admin" },

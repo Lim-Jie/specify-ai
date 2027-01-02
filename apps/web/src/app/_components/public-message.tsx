@@ -17,7 +17,7 @@ export function PublicMessage({
   return (
     <div className="space-y-8">
       <div className="space-y-3 text-center">
-        <h1 className="text-2xl leading-snug font-semibold">{title}</h1>
+        <h1 className="text-3xl font-semibold text-balance">{title}</h1>
         <p className="text-lg text-muted-foreground">{description}</p>
       </div>
       {children}

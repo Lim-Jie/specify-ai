@@ -4,7 +4,11 @@ import { useTRPC } from "@/lib/trpc/trpc-client";
 import { useQuery } from "@tanstack/react-query";
 import { SubscriptionStatus } from "@/app/_domains/subscription";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
-import { ManageSubscriptionButton } from "../manage-subscription/manage-subscription-button.client";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@workspace/ui/components/alert";
 
 export const SubscriptionStatusBanner = () => {
   const trpc = useTRPC();
@@ -35,25 +39,15 @@ export const SubscriptionStatusBanner = () => {
         const formattedDate = formatDate(canceledAt);
 
         return (
-          <div className="rounded-2xl border border-yellow-800/20 bg-yellow-50 p-4">
-            <div className="flex w-full flex-col items-center justify-between gap-4 md:flex-row">
-              <div>
-                <p className="font-semibold">Subscription canceled</p>
-                <p className="text-sm opacity-90">
-                  Your subscription will end on <strong>{formattedDate}</strong>
-                  . You will lose access to premium features after this date.
-                </p>
-              </div>
-
-              {/* {subscription.stripeSubscriptionId && (
-                <RestoreSubscriptionButton
-                  subscriptionId={subscription.stripeSubscriptionId}
-                  variant="outline"
-                />
-              )} */}
-              <ManageSubscriptionButton variant="outline" />
-            </div>
-          </div>
+          <Alert variant="warning">
+            <AlertTitle>Subscription canceled</AlertTitle>
+            <AlertDescription>
+              <p>
+                Your subscription will end on <strong>{formattedDate}</strong>.
+                You will lose access to premium features after this date.
+              </p>
+            </AlertDescription>
+          </Alert>
         );
       }
 
@@ -62,19 +56,15 @@ export const SubscriptionStatusBanner = () => {
         const formattedDate = formatDate(trialEnd);
 
         return (
-          <div className="rounded-2xl border border-blue-800/20 bg-blue-50 p-4">
-            <div className="flex w-full flex-col items-center justify-between gap-4 md:flex-row">
-              <div>
-                <p className="font-semibold">Free trial</p>
-                <p className="text-sm opacity-90">
-                  Your free trial ends on <strong>{formattedDate}</strong>. Your
-                  subscription will automatically renew on this date.
-                </p>
-              </div>
-
-              <ManageSubscriptionButton variant="outline" />
-            </div>
-          </div>
+          <Alert variant="info">
+            <AlertTitle>Free trial</AlertTitle>
+            <AlertDescription>
+              <p>
+                Your free trial ends on <strong>{formattedDate}</strong>. Your
+                subscription will automatically renew on this date.
+              </p>
+            </AlertDescription>
+          </Alert>
         );
       }
 

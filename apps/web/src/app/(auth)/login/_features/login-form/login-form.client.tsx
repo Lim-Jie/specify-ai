@@ -80,7 +80,7 @@ export function LoginForm() {
       <form
         method="post"
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-4"
+        className="flex flex-col gap-5"
       >
         {/* Email Not Verified */}
         {unverifiedEmail && (
@@ -141,7 +141,7 @@ export function LoginForm() {
                 <FormLabel>Password</FormLabel>
                 <Link
                   href={forgotPasswordUrl}
-                  className="text-xs text-primary hover:underline"
+                  className="text-sm text-primary-text underline-offset-4 hover:underline"
                 >
                   Forgot?
                 </Link>

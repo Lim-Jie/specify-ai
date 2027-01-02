@@ -6,6 +6,7 @@ import { getErrorMessage } from "@/utils/error/get-error-message";
 import { matchQueryStatus } from "@/utils/tanstack-query/match-query-status";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { cn } from "@workspace/ui/lib/utils";
+import { DashboardPanel } from "../_components/dashboard-panel";
 import { FigureUnavailable } from "../_components/figure-unavailable";
 import { getDeltaTone } from "@/app/admin/_helpers/get-delta-tone";
 
@@ -16,10 +17,9 @@ export function FeedbackSummary() {
   );
 
   return (
-    <section className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border px-4 py-3 text-sm">
-      <h3 className="font-medium">Feedback</h3>
+    <DashboardPanel title="Feedback">
       {matchQueryStatus(query, {
-        Loading: <Skeleton className="h-5 w-96" />,
+        Loading: <Skeleton className="h-6 w-full max-w-3xl" />,
         Errored: (error) => (
           <FigureUnavailable description={getErrorMessage(error)} />
         ),
@@ -31,14 +31,14 @@ export function FeedbackSummary() {
           const delta = current - previous;
 
           return (
-            <>
+            <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2 text-base">
               <span>
                 <span className="font-semibold tabular-nums">{current}</span>{" "}
                 <span className="text-muted-foreground">
                   received in the last 30 days
                 </span>{" "}
                 <span
-                  className={cn("text-xs font-medium", getDeltaTone(delta))}
+                  className={cn("text-sm font-medium", getDeltaTone(delta))}
                   title="vs previous 30 days"
                 >
                   {delta > 0 ? "+" : ""}
@@ -49,16 +49,13 @@ export function FeedbackSummary() {
               <Count value={data.rejected} label="rejected" />
               <Count value={data.resolved} label="resolved" />
               <Count value={data.archived} label="archived" />
-              <span className="text-muted-foreground" aria-hidden>
-                |
-              </span>
               <Count value={data.bySource.onWebsites} label="on websites" />
               <Count value={data.bySource.onVideos} label="on videos" />
-            </>
+            </div>
           );
         },
       })}
-    </section>
+    </DashboardPanel>
   );
 }
 

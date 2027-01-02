@@ -14,7 +14,6 @@ import {
   AlertDialogTrigger,
 } from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
-import { Unlink } from "lucide-react";
 import { toast } from "sonner";
 
 type UnlinkTeamButtonProps = {
@@ -42,8 +41,7 @@ export function UnlinkTeamButton({ projectId }: UnlinkTeamButtonProps) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" size="sm" className="w-fit">
-          <Unlink className="size-3" />
+        <Button variant="outline" size="sm">
           Unlink team
         </Button>
       </AlertDialogTrigger>

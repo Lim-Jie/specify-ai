@@ -30,10 +30,7 @@ export function ReviewerFilter({
       value={value ?? EVERYONE}
       onValueChange={(next) => onChange(next === EVERYONE ? null : next)}
     >
-      <SelectTrigger
-        className="w-full sm:w-[190px]"
-        aria-label="Filter by user"
-      >
+      <SelectTrigger className="w-full sm:w-48" aria-label="Filter by user">
         <SelectValue placeholder="Unknown user" />
       </SelectTrigger>
       <SelectContent>

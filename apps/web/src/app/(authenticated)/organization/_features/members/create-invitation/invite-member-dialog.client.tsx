@@ -3,6 +3,7 @@
 import { useTRPC } from "@/lib/trpc/trpc-client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
 import {
   Dialog,
@@ -61,7 +62,7 @@ export function InviteMemberDialog({
         await queryClient.invalidateQueries(
           trpc.authenticated.organization.invitation.list.queryFilter(),
         );
-        toast.success("Invitation created");
+        toast.success("Invitation created.");
         handleOpenChange(false);
       },
       onError: (error) => {
@@ -92,12 +93,14 @@ export function InviteMemberDialog({
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-6"
           >
             {form.formState.errors.root && (
-              <p className="text-sm text-destructive">
-                {form.formState.errors.root.message}
-              </p>
+              <Alert variant="destructive">
+                <AlertDescription>
+                  {form.formState.errors.root.message}
+                </AlertDescription>
+              </Alert>
             )}
 
             <FormField
