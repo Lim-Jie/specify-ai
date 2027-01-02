@@ -1,11 +1,11 @@
-import { deleteTestimonialPhotos } from "@/app/_domains/testimonial/_services/delete-testimonial-photos";
-import { listTestimonialPhotoKeys } from "@/app/_domains/testimonial/_services/list-testimonial-photo-keys";
+import { deleteUserWithOrganizations } from "@/app/(authenticated)/account/settings/_services/delete-user-with-organizations";
 import { NotFoundError } from "@/server/errors/domain-errors";
 import { prisma } from "@workspace/db";
 
 export async function deleteUser(
   { userId }: { userId: string },
   db: typeof prisma = prisma,
+  removeUser: typeof deleteUserWithOrganizations = deleteUserWithOrganizations,
 ) {
   const user = await db.user.findUnique({
     where: { id: userId },
@@ -18,14 +18,7 @@ export async function deleteUser(
     throw new NotFoundError("User not found");
   }
 
-  const photoKeys = await listTestimonialPhotoKeys({ userId }, db);
-
-  const deletedUser = await db.user.delete({
-    where: { id: userId },
-    select: { id: true, email: true },
-  });
-
-  await deleteTestimonialPhotos({ keys: photoKeys });
+  const deletedUser = await removeUser({ userId }, db);
 
   return { success: true, user: deletedUser };
 }

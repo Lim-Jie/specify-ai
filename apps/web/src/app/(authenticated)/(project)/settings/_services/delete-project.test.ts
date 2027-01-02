@@ -149,7 +149,7 @@ describe("deleteProject", () => {
     await deleteProject(input, db, deleteSnapshots);
 
     expect(db.video.findMany).toHaveBeenCalledWith({
-      where: { projectId: "project_1" },
+      where: { projectId: { in: ["project_1"] } },
       select: { fileAssetId: true, posterAssetId: true },
     });
     expect(deleteAssets).toHaveBeenCalledTimes(1);
@@ -177,7 +177,7 @@ describe("deleteProject", () => {
 
     expect(db.feedback.findMany).toHaveBeenCalledWith({
       where: {
-        projectId: "project_1",
+        projectId: { in: ["project_1"] },
         OR: [
           { screenshotId: { not: null } },
           { screenshotAfterId: { not: null } },

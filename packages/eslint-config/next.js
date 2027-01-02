@@ -349,8 +349,8 @@ const serverDeepImportExemptions = [
   // Composition: the Better Auth database hooks call the Organization slug
   // service on sign-up and pick the Organization a new session opens on.
   "**/src/server/auth/config/database-hooks.ts",
-  // Composition: the Better Auth Organization hooks close the Organization's
-  // pending Testimonial request before it is deleted.
+  // Composition: the Better Auth Organization hooks delete what an Organization
+  // holds before it is deleted itself.
   "**/src/server/auth/plugins/organization.tsx",
   // Fixture, not production coupling: the mapping test names a real
   // second-level domain error so the assertion holds for a shipped subclass.

@@ -3,6 +3,7 @@ import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
 import { deleteAssets } from "@/server/storage/delete-assets";
 import { prisma } from "@workspace/db";
 import type { DeleteProjectInput } from "./delete-project.schema";
+import { listProjectAssetIds } from "./list-project-asset-ids";
 
 export async function deleteProject(
   { projectId, userId }: DeleteProjectInput & { userId: string },
@@ -29,62 +30,14 @@ export async function deleteProject(
     throw new ForbiddenError("Access denied.");
   }
 
-  // The cascades only null each Asset reference or drop the audio segment rows,
-  // so the screenshots, the Recordings with their audio segments and joined
-  // audio, and the Videos' file and Poster Assets are collected first and
-  // freed once the Project is gone.
-  const feedbackAssets = await db.feedback.findMany({
-    where: {
-      projectId,
-      OR: [
-        { screenshotId: { not: null } },
-        { screenshotAfterId: { not: null } },
-        { recordingId: { not: null } },
-        { audioSegments: { some: {} } },
-        { joinedAudioId: { not: null } },
-      ],
-    },
-    select: {
-      screenshotId: true,
-      screenshotAfterId: true,
-      recordingId: true,
-      audioSegments: { select: { assetId: true } },
-      joinedAudioId: true,
-    },
-  });
-  const videos = await db.video.findMany({
-    where: { projectId },
-    select: { fileAssetId: true, posterAssetId: true },
-  });
+  const assetIds = await listProjectAssetIds({ projectIds: [projectId] }, db);
 
   await db.$transaction(async (tx) => {
     await deleteSnapshots({ projectId }, { db: tx });
     await tx.project.delete({ where: { id: projectId } });
   });
 
-  await deleteAssets(
-    [
-      ...feedbackAssets.flatMap(
-        ({
-          screenshotId,
-          screenshotAfterId,
-          recordingId,
-          audioSegments,
-          joinedAudioId,
-        }) => [
-          screenshotId,
-          screenshotAfterId,
-          recordingId,
-          ...audioSegments.map((segment) => segment.assetId),
-          joinedAudioId,
-        ],
-      ),
-      ...videos.flatMap(({ fileAssetId, posterAssetId }) => [
-        fileAssetId,
-        posterAssetId,
-      ]),
-    ].filter((id): id is string => id !== null),
-  );
+  await deleteAssets(assetIds);
 
   return { id: projectId };
 }
