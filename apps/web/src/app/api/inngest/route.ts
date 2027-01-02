@@ -1,4 +1,5 @@
 import { inngest } from "@/server/inngest";
+import { createInngestHandlers } from "@/server/inngest/create-inngest-handlers";
 import { addContactToSegment } from "@/app/_domains/user/_services/add-contact-to-segment.inngest";
 import { createGitHubIssue } from "@/app/_domains/integration/_services/github/create-github-issue.inngest";
 import { checkJiraIssues } from "@/app/_domains/integration/_services/jira/check-jira-issues.inngest";
@@ -46,7 +47,6 @@ import { requestStatusChangeEmail } from "@/app/_domains/status-email/_services/
 import { requestPendingStatusEmails } from "@/app/_domains/status-email/_services/request-pending-status-emails.inngest";
 import { notifyStatusChange } from "@/app/_domains/status-email/_services/notify-status-change.inngest";
 import { withBodyLimit } from "@/server/http/with-body-limit";
-import { serve } from "inngest/next";
 
 // Required by v4 checkpointing: client maxRuntime ("50s") must sit below this.
 export const maxDuration = 60;
@@ -54,7 +54,7 @@ export const maxDuration = 60;
 // Twice the 4 MiB that Inngest itself puts in one request to an app.
 const INNGEST_BODY_MAX_BYTES = 8 * 1024 * 1024;
 
-const handlers = serve({
+const handlers = createInngestHandlers({
   client: inngest,
   functions: [
     createGitHubIssue,
