@@ -8,6 +8,7 @@ import {
   testimonialRequestClosedEvent,
 } from "@/server/inngest/events";
 import { deleteStorageObject } from "@/server/storage/objects";
+import { isStorageKeyUnder } from "@/server/storage/storage-key";
 import { prisma } from "@workspace/db";
 
 import { getTestimonialRequestState } from "../_helpers/get-testimonial-request-state";
@@ -37,12 +38,21 @@ function deleteObjectQuietly(key: string, requestId: string) {
 function getChosenImage(
   photo: SubmitTestimonialInput["photo"],
   requestId: string,
-  avatar: string | null,
+  { userId, avatar }: { userId: string; avatar: string | null },
 ) {
   switch (photo.source) {
     case "none":
       return null;
     case "avatar":
+      // The User can write any string to `image`, so a stored file is copied
+      // only from their own avatar folder.
+      if (
+        avatar &&
+        !avatar.startsWith("http") &&
+        !isStorageKeyUnder(avatar, `user-avatars/${userId}/`)
+      ) {
+        throw new BadRequestError("Upload your photo again.");
+      }
       return avatar;
     case "upload": {
       // Only an object staged for this request may be copied.
@@ -103,11 +113,10 @@ export async function submitTestimonial(
     throw new PreconditionFailedError(LINK_EXPIRED_MESSAGE);
   }
 
-  const image = getChosenImage(
-    testimonial.photo,
-    request.id,
-    request.user?.image ?? null,
-  );
+  const image = getChosenImage(testimonial.photo, request.id, {
+    userId,
+    avatar: request.user?.image ?? null,
+  });
   const photoKey = image
     ? await createTestimonialPhoto({ requestId: request.id, image, now })
     : null;

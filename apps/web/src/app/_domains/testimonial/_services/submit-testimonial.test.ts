@@ -436,6 +436,29 @@ describe("submitTestimonial", () => {
       },
     );
 
+    it.each([
+      "user-avatars/user_2/100.png",
+      "feedback-screenshots/project_1/shot.png",
+      "user-avatars/user_1/../../feedback-screenshots/project_1/shot.png",
+    ])("refuses to copy %s as the User's own avatar", async (key) => {
+      bucket.set(key, "foreign");
+      const db = fakeDb(requestRow({ user: { image: key } }));
+
+      await expect(
+        submitTestimonial(
+          {
+            token: "token_1",
+            now,
+            testimonial: { ...testimonial, photo: { source: "avatar" } },
+          },
+          db,
+        ),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+      expect(db.testimonials).toEqual([]);
+      expect(bucket.has(`${photoKey}.png`)).toBe(false);
+    });
+
     it("deletes the copied photo when the submission loses a race", async () => {
       const db = fakeDb(requestRow({ status: "submitted" }), requestRow());
 
