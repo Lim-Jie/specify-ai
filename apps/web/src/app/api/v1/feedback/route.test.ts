@@ -1194,6 +1194,36 @@ describe("POST /api/v1/feedback from the voice assistant", () => {
     );
   });
 
+  it("answers a draft that is saved already with its comment, and stores nothing", async () => {
+    const data = { ...voicePayload, metadata: { draftId: "draft-1" } };
+    const send = () =>
+      POST(
+        submitRequest(feedbackFormData({ data, screenshot: screenshotFile() })),
+      );
+    widgetApiPrisma.feedback.findFirst.mockResolvedValue(null);
+    expect((await send()).status).toBe(201);
+
+    const { id } = createdFeedbackRow;
+    widgetApiPrisma.feedback.findFirst.mockResolvedValue({ id });
+    const second = await send();
+
+    expect(second.status).toBe(200);
+    await expect(second.json()).resolves.toEqual({ id });
+    expect(widgetApiPrisma.feedback.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          projectId: PROJECT_ID,
+          reviewerId: REVIEWER_ID,
+          voiceConversationId: "conversation_1",
+          metadata: { path: ["draftId"], equals: "draft-1" },
+        },
+      }),
+    );
+    expect(widgetApiPrisma.feedback.create).toHaveBeenCalledOnce();
+    expect(putObjectDouble).toHaveBeenCalledOnce();
+    expect(inngestSendDouble).toHaveBeenCalledOnce();
+  });
+
   it("answers with how it is now, the suggested changes and the page with them", async () => {
     const suggestedChanges = [
       {

@@ -150,6 +150,7 @@ export function createCommentSender({
   return async (
     { data, said, screenshot, suggestion }: CommentSubject,
     { title, comment, requestType }: DraftContent,
+    draftId: string,
   ) => {
     // It is of the page the User has open. The assistant may be on another.
     const isTheirPage = isSamePage(data.pageUrl, window.location.href);
@@ -161,10 +162,14 @@ export function createCommentSender({
       ...said,
       voiceConversationId: conversationId(),
       diagnosticTrail: isTheirPage ? readDiagnosticTrail?.() : undefined,
-      ...(suggestion && {
-        suggestedChanges: suggestion.changes,
-        metadata: { ...data.metadata, [MADE_ON]: suggestion.madeOn },
-      }),
+      metadata: {
+        ...data.metadata,
+        // The dashboard knows a second try by it, when its answer to the first
+        // one was lost.
+        draftId,
+        ...(suggestion && { [MADE_ON]: suggestion.madeOn }),
+      },
+      ...(suggestion && { suggestedChanges: suggestion.changes }),
     };
     const created = await client.createFeedback(
       payload,

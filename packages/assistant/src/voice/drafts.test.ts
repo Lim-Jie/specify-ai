@@ -11,7 +11,7 @@ const CONTENT: DraftContent = {
 
 function setUp() {
   const save = vi.fn<
-    (subject: string, content: DraftContent) => Promise<string>
+    (subject: string, content: DraftContent, draftId: string) => Promise<string>
   >(() => Promise.resolve("fb_1"));
   const onChange = vi.fn();
   const drafts = createDrafts<string>({ save, onChange });
@@ -23,7 +23,7 @@ describe("createDrafts", () => {
     const { drafts, save } = setUp();
     const { id } = drafts.open("menu", CONTENT);
     await expect(drafts.save(id)).resolves.toBe("fb_1");
-    expect(save).toHaveBeenCalledWith("menu", CONTENT);
+    expect(save).toHaveBeenCalledWith("menu", CONTENT, id);
   });
 
   it("saves once when voice and the button both say yes", async () => {
@@ -42,6 +42,8 @@ describe("createDrafts", () => {
     await expect(drafts.save(id)).rejects.toThrow("offline");
     expect(drafts.current?.status).toBe("open");
     await expect(drafts.save(id)).resolves.toBe("fb_1");
+    // The same one, by which the dashboard knows what it saved already.
+    expect(save.mock.calls.map(([, , draftId]) => draftId)).toEqual([id, id]);
   });
 
   it("forgets a discarded or replaced draft", () => {
