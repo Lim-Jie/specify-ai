@@ -26,16 +26,26 @@ type Db = NonNullable<Parameters<typeof selectJiraSite>[1]>;
 
 const update = vi.fn();
 
-const select = (taken: { id: string } | null) =>
+const select = (
+  taken: { id: string } | null,
+  linkedElsewhere: { siteUrl: string } | null = null,
+) =>
   selectJiraSite(
     { cloudId: "cloud_1", headers: new Headers(), userId: "user_1" },
     {
       member: { findFirst: vi.fn().mockResolvedValue({ id: "member_1" }) },
-      jiraInstallation: { findFirst: vi.fn().mockResolvedValue(taken), update },
+      jiraInstallation: {
+        findFirst: vi
+          .fn()
+          .mockResolvedValueOnce(taken)
+          .mockResolvedValueOnce(linkedElsewhere),
+        update,
+      },
     } as unknown as Db,
   );
 
 beforeEach(() => {
+  send.mockReset().mockResolvedValue(undefined);
   update.mockReset().mockResolvedValue({ id: "installation_1" });
 });
 
@@ -45,11 +55,28 @@ describe("selectJiraSite", () => {
     expect(update).toHaveBeenCalledTimes(1);
   });
 
+  it("stores the chosen site while the job queue is away", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    send.mockRejectedValue(new Error("The job queue is away."));
+
+    await expect(select(null)).resolves.toEqual({ success: true });
+  });
+
   it("refuses a site another organization has connected", async () => {
     await expect(select({ id: "other" })).rejects.toMatchObject({
       code: "CONFLICT",
       message:
         "This Jira site is already connected to another organization on this server.",
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("refuses another site than the one with linked projects", async () => {
+    await expect(
+      select(null, { siteUrl: "https://old.atlassian.net" }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: expect.stringContaining("linked to old.atlassian.net"),
     });
     expect(update).not.toHaveBeenCalled();
   });

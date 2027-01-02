@@ -4,13 +4,9 @@ import {
   ConflictError,
   ForbiddenError,
 } from "@/server/errors/domain-errors";
-import { inngest } from "@/server/inngest";
-import {
-  buildEvent,
-  jiraWebhooksRefreshRequestedEvent,
-} from "@/server/inngest/events";
 import { JIRA_SITE_TAKEN } from "@/app/_domains/integration/_services/jira/jira-errors";
 import { getAccessibleResources } from "@/app/_domains/integration/_services/jira/jira-client";
+import { requestJiraWebhooksRefresh } from "@/app/_domains/integration/_services/jira/request-jira-webhooks-refresh";
 import { getValidJiraAccessToken } from "@/app/_domains/integration/_services/jira/token-access";
 import { prisma } from "@workspace/db";
 import type { SelectJiraSiteInput } from "./select-jira-site.schema";
@@ -60,6 +56,23 @@ export async function selectJiraSite(
   });
   if (taken) throw new ConflictError(JIRA_SITE_TAKEN);
 
+  // The links name projects and issues by the ids of the connected site. While
+  // the choice is still open, the stored site says nothing about them.
+  const linkedElsewhere = await db.jiraInstallation.findFirst({
+    where: {
+      organizationId: activeOrganization.id,
+      healthState: { not: "pending_site_selection" },
+      cloudId: { not: site.id },
+      projectLinks: { some: {} },
+    },
+    select: { siteUrl: true },
+  });
+  if (linkedElsewhere) {
+    throw new ConflictError(
+      `Your projects are linked to ${new URL(linkedElsewhere.siteUrl).host}. Disconnect Jira before you connect another site.`,
+    );
+  }
+
   const installation = await db.jiraInstallation.update({
     where: { organizationId: activeOrganization.id },
     data: {
@@ -74,11 +87,7 @@ export async function selectJiraSite(
 
   // This is the second half of the reconnect flow for multi-site grants, so it
   // owes the same webhook renewal the single-site callback does.
-  await inngest.send(
-    buildEvent(jiraWebhooksRefreshRequestedEvent, {
-      installationId: installation.id,
-    }),
-  );
+  await requestJiraWebhooksRefresh(installation.id);
 
   return { success: true };
 }

@@ -323,6 +323,47 @@ describe("GET /api/jira/callback", () => {
     );
   });
 
+  describe("with projects linked to the connected site", () => {
+    beforeEach(() => {
+      callbackPrisma.jiraInstallation.findMany.mockResolvedValue([
+        {
+          organizationId: ORGANIZATION_ID,
+          cloudId: "cloud_2",
+          _count: { projectLinks: 3 },
+        },
+      ]);
+    });
+
+    it("keeps that site when the grant covers several", async () => {
+      getAccessibleResourcesDouble.mockResolvedValue(TWO_SITES);
+
+      const response = await GET(callbackRequest());
+
+      expect(location(response)).toBe(
+        `${BASE_URL}/integrations?jira=connected`,
+      );
+      expect(callbackPrisma.jiraInstallation.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          update: expect.objectContaining({
+            cloudId: "cloud_2",
+            healthState: "connected",
+          }),
+        }),
+      );
+    });
+
+    it("refuses a grant that leaves that site out", async () => {
+      getAccessibleResourcesDouble.mockResolvedValue(ONE_SITE);
+
+      const response = await GET(callbackRequest());
+
+      expect(location(response)).toBe(
+        `${BASE_URL}/integrations?error=jira_other_site`,
+      );
+      expect(callbackPrisma.jiraInstallation.upsert).not.toHaveBeenCalled();
+    });
+  });
+
   it("records the only accessible site as connected and lands back on the integrations screen", async () => {
     vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
 
@@ -353,6 +394,15 @@ describe("GET /api/jira/callback", () => {
       create: { organizationId: ORGANIZATION_ID, ...installationColumns },
       select: { id: true },
     });
+  });
+
+  it("connects while the job queue is away", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    inngestSendDouble.mockRejectedValue(new Error("The job queue is away."));
+
+    const response = await GET(callbackRequest());
+
+    expect(location(response)).toBe(`${BASE_URL}/integrations?jira=connected`);
   });
 
   it("asks for a webhook refresh once the connection is live", async () => {
