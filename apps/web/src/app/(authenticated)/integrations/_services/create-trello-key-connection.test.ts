@@ -79,6 +79,7 @@ beforeEach(() => {
   getFullOrganization.mockResolvedValue({ id: "org_1" });
   findInstallation.mockResolvedValue(null);
   upsertInstallation.mockResolvedValue({ id: "installation_1" });
+  inngestSend.mockResolvedValue(undefined);
   members = [
     {
       id: "member_owner",
@@ -141,9 +142,18 @@ describe("createTrelloKeyConnection", () => {
     });
   });
 
+  it("asks for the Statuses that waited for the connection", async () => {
+    await createTrelloKeyConnection(input);
+
+    expect(inngestSend).toHaveBeenCalledWith({
+      name: "trello/installation.connected",
+      data: { installationId: "installation_1" },
+    });
+  });
+
   it("connects even while the queue is down", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    inngestSend.mockRejectedValueOnce(new Error("queue unreachable"));
+    inngestSend.mockRejectedValue(new Error("queue unreachable"));
 
     await expect(createTrelloKeyConnection(input)).resolves.toBeDefined();
   });

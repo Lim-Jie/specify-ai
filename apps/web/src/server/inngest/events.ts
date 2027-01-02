@@ -186,6 +186,13 @@ export const trelloCardCreateRequestedEvent = eventType(
   { schema: z.object({ feedbackId: z.string(), installationId: z.string() }) },
 );
 
+// Emitted each time Trello is connected or connected again, so the Statuses that
+// waited for the connection are sent.
+export const trelloInstallationConnectedEvent = eventType(
+  "trello/installation.connected",
+  { schema: z.object({ installationId: z.string() }) },
+);
+
 export const jiraWebhooksRefreshRequestedEvent = eventType(
   "jira/webhooks.refresh-requested",
   { schema: z.object({ installationId: z.string() }) },

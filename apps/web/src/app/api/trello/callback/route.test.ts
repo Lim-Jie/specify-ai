@@ -47,6 +47,10 @@ const getAuthorizedMemberDouble = vi.fn<typeof getAuthorizedMember>();
 
 vi.mock("@workspace/db", () => ({ prisma: callbackPrisma }));
 
+vi.mock("@/server/inngest", () => ({
+  inngest: { send: () => Promise.resolve() },
+}));
+
 vi.mock("@/server/auth", () => ({
   auth: {
     api: {
